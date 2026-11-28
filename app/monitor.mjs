@@ -336,6 +336,7 @@ async function refrescarRefsRest() {
   });
   pintarBarras();
 }
+const tablasAbiertas = new Set(); // tablas desplegadas por el usuario: se conservan al repintar
 function pintarBarras() {
   if (!contenedor) return;
   const sec = $('mv-barras'), caja = $('mv-barras-caja');
@@ -346,20 +347,23 @@ function pintarBarras() {
   if (!act.length) return;
   const hora = new Date(ahora).toISOString().slice(11, 19);
   const nodos = VENTANAS.map((v) => {
+    const filas = [];
     const pares = act.map((a) => {
       let ref = null;
       if (v.origen === 'base') ref = a.base;
       else if (v.origen === 'buffer') { const b = buferes.get(a.codigo); ref = b ? precioEn(b, ahora - v.ms) : null; }
       else ref = refsRest.get(a.codigo)?.[v.clave] ?? null;
+      filas.push({ codigo: a.codigo, precio: a.precio, ref });
       return [a.precio, ref];
     });
     const c = contar(pares);
     const periodo = v.origen === 'base' ? '00:00 UTC → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
     const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
-    return seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
+    return seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso, filas, abierta: tablasAbiertas.has(v.titulo) });
   });
   const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Binance en vivo · actualizado ' + hora + ' UTC';
   caja.replaceChildren(...nodos, fuente);
+  caja.querySelectorAll('details.barra-movil-tabla').forEach((d, i) => d.addEventListener('toggle', () => { const t = VENTANAS[i].titulo; d.open ? tablasAbiertas.add(t) : tablasAbiertas.delete(t); }));
 }
 
 function pintar() {

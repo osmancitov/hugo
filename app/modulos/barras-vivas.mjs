@@ -59,7 +59,32 @@ export function contar(pares) { // pares: [[precio, referencia], ...]
   return { suben: verdes + iguales, bajan: rojos, iguales, sinDato, conDato: verdes + rojos + iguales };
 }
 
-export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, periodo = '', nota = '' }) {
+export function resultado(precio, ref) {
+  if (!Number.isFinite(precio) || !Number.isFinite(ref) || !(ref > 0)) return 'Sin dato';
+  return precio > ref ? 'Verde' : precio < ref ? 'Rojo' : 'Igual';
+}
+const ORDEN = { Verde: 0, Igual: 1, Rojo: 2, 'Sin dato': 3 };
+const fmt = (x) => Number.isFinite(x) ? String(Number(x.toPrecision(7))) : '—';
+// Tabla en vivo de una barra: cada activo con su referencia, su precio actual y su resultado (verdes primero).
+export function tablaBarra(doc, filas, abierta = false) {
+  const d = doc.createElement('details'); d.className = 'barra-movil-tabla'; d.open = abierta;
+  const sm = doc.createElement('summary'); sm.textContent = 'Ver tabla'; d.append(sm);
+  const t = doc.createElement('table');
+  const cab = doc.createElement('tr');
+  for (const h of ['Activo', 'Referencia', 'Actual', 'Resultado']) { const th = doc.createElement('th'); th.textContent = h; cab.append(th); }
+  t.append(cab);
+  const orden = [...filas].map((f) => ({ ...f, res: resultado(f.precio, f.ref) })).sort((a, b) => ORDEN[a.res] - ORDEN[b.res] || a.codigo.localeCompare(b.codigo));
+  for (const f of orden) {
+    const tr = doc.createElement('tr');
+    const celdas = [f.codigo, fmt(f.ref), fmt(f.precio), f.res];
+    celdas.forEach((x, i) => { const td = doc.createElement('td'); td.textContent = x; if (i === 3) td.className = 'res-' + f.res.toLowerCase().replace(' ', '-'); tr.append(td); });
+    t.append(tr);
+  }
+  d.append(t);
+  return d;
+}
+
+export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, periodo = '', nota = '', filas = null, abierta = false }) {
   const sec = doc.createElement('div'); sec.className = 'barra-movil-sec';
   const t = doc.createElement('div'); t.className = 'barra-movil-titulo'; t.textContent = titulo;
   const g = doc.createElement('div'); g.className = 'barra-movil-graf';
@@ -75,5 +100,6 @@ export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, 
   sec.append(t, g, nums, per);
   const txt = [nota, sinDato ? `sin dato: ${sinDato}` : ''].filter(Boolean).join(' · ');
   if (txt) { const n = doc.createElement('div'); n.className = 'barra-movil-nota'; n.textContent = txt; sec.append(n); }
+  if (filas) sec.append(tablaBarra(doc, filas, abierta));
   return sec;
 }

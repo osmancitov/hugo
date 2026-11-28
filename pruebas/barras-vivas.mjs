@@ -36,3 +36,14 @@ test('las seis ventanas: 24 h, inicio del día, 1 h, 15 min, 5 min y 1 min', () 
   assert.deepEqual(VENTANAS.map((v) => v.clave), ['24h', 'dia', '1h', '15m', '5m', '1m']);
   assert.equal(VENTANAS.find((v) => v.clave === 'dia').origen, 'base');
 });
+
+test('tabla en vivo: resultado por activo, verdes primero, referencia y actual visibles', async () => {
+  const { resultado, tablaBarra } = await import('../app/modulos/barras-vivas.mjs');
+  assert.equal(resultado(2, 1), 'Verde'); assert.equal(resultado(1, 2), 'Rojo');
+  assert.equal(resultado(1, 1), 'Igual'); assert.equal(resultado(1, null), 'Sin dato');
+  const mk = (t) => { const e = { tag: t, children: [], className: '', set textContent(v) { this.t = v; }, get textContent() { return this.t ?? this.children.map((c) => c.textContent).join(''); }, append(...n) { this.children.push(...n); } }; return e; };
+  const doc = { createElement: mk };
+  const d = tablaBarra(doc, [{ codigo: 'B', precio: 1, ref: 2 }, { codigo: 'A', precio: 3, ref: 2 }, { codigo: 'C', precio: 1, ref: null }]);
+  const filas = d.children[1].children.slice(1).map((r) => r.children.map((c) => c.textContent).join('|'));
+  assert.deepEqual(filas, ['A|2|3|Verde', 'B|2|1|Rojo', 'C|—|1|Sin dato']);
+});
