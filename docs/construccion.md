@@ -274,7 +274,7 @@ Todos leen velas filtradas por el catálogo (sección 5) y **no modifican velas*
 - Ventana: 90 días, `inicio = fin - 89 días` (se cuentan ambos extremos; si la ventana pasara del piso, se recorta al piso) y `fin` = último día cerrado.
 - Archivo: `registros/pre-calculado/<mercado>/iceberg-90d/<AAMMDD inicio>-<AAMMDD fin>_iceberg`. Un archivo nuevo por día, sin sobrescribir el del día anterior. El nombre lleva los extremos reales del período.
 
-**Dato que puede confundir (hecho).** Hay un módulo viejo, `app/modulos/iceberg.mjs`, y carpetas `registros/iceberg-stock` y `registros/iceberg-cripto` (series mensuales). Ese módulo **no cuenta las velas planas en ninguno de los dos lados**, y las carpetas **dejaron de actualizarse** (su último cambio en git es del 20-nov-2026). El visor lee el iceberg de `pre-calculado/.../iceberg-90d`, no de esas carpetas (hecho: `index.html` usa esa ruta). El propio `barra-movil.mjs` lo reconoce como pendiente de unificar. **[PROPUESTA]** retirar o actualizar esas carpetas y ese módulo para no dejar dos definiciones.
+**Dato que puede confundir (hecho).** Hay un módulo, `app/modulos/iceberg.mjs`, y carpetas `registros/iceberg-stock` y `registros/iceberg-cripto` (series mensuales). Ese módulo **no cuenta las velas planas en ninguno de los dos lados**, y las carpetas **dejaron de actualizarse** (su último cambio en git es del 20-nov-2026). El visor lee el iceberg de `pre-calculado/.../iceberg-90d`, no de esas carpetas (hecho: `index.html` usa esa ruta). El propio `barra-movil.mjs` lo reconoce como pendiente de unificar. **[PROPUESTA]** retirar o actualizar esas carpetas y ese módulo para no dejar dos definiciones.
 
 **Cómo comprobarlo.** Para el último día, `verdes + rojos` = número de activos del mercado que tienen vela ese día (113 en stocks al 24-nov).
 
@@ -429,7 +429,7 @@ Lo que **no** se reconstruyó: la descarga real de velas y del universo desde Bi
 - Muchos módulos conservan la forma de una orden de bot: los flujos arman un `ctx` mínimo y llaman a `registrar(ctx)`. Funciona.
 - El encabezado de `actualizacion-diaria.yml` y de `actualizacion-diaria.mjs` dice que hay un cron de respaldo hacia la 01:00 UTC. **No existe:** el flujo solo tiene `workflow_dispatch`.
 - `reporte.mjs` y `fechas-aviso.mjs` son restos del bot que se mantienen porque `pruebas/caja.mjs` los importa.
-- El encabezado de `serie_carrera-<N>d` dice "sin las 90 velas ese día" incluso para las ventanas de 60 y 30. Es texto heredado; el dato es correcto por ventana. Del mismo modo, el comentario de `.github/campana-diaria.mjs` dice "90d" pero genera 90, 60 y 30.
+- El encabezado de `serie_carrera-<N>d` dice "sin las 90 velas ese día" incluso para las ventanas de 60 y 30. Es un texto fijo; el dato es correcto por ventana. Del mismo modo, el comentario de `.github/campana-diaria.mjs` dice "90d" pero genera 90, 60 y 30.
 - `registros/iceberg-stock` y `registros/iceberg-cripto` están congelados (7.2).
 - El visor lee datos desde `raw.githubusercontent.com` y no desde Pages (sección 2).
 
