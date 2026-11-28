@@ -3026,7 +3026,6 @@ async function rutaMonitor(grupo) {
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
   mod.entrar(caja,{RAIZ,grupo,dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
-  ponerBolsa(caja.querySelector('.estado'));
   monSalir=()=>mod.salir();
 }
 async function ruta() {

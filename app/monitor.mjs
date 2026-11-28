@@ -1,5 +1,6 @@
 // Monitor de VIPs dentro del mismo shell que Mercado (sin recargar): entrar(contenedor, opciones) y salir().
 // Fuentes y reglas son las de siempre (núcleo, catálogo, intradía, historial-monitor y Binance WS); no se duplican en otro lado.
+import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
   .monitor-vip {
@@ -60,8 +61,7 @@ const CSS = `
 const HTML = `<header class="mv-cab">
   <h1>Monitor de VIPs</h1>
   <div class="estado">
-    <span id="estado-vivo"><span id="punto" class="punto"></span><span id="conexion">iniciando…</span> · <span id="ultimo">sin datos aún</span><br>
-    Base: primera lectura del día (00:00 UTC) del Observatorio · revisión cada 5 s<br></span>
+    <span id="estado-vivo"><span id="punto" class="punto"></span><span id="conexion">iniciando…</span> · <span id="ultimo">sin datos aún</span><br></span>
     <span id="estado-historial" style="display:none"><span class="punto"></span>Historial · día cerrado, datos guardados (no en vivo)<br></span>
     <span id="reloj"></span>
   </div>
@@ -188,7 +188,7 @@ async function cargarTodo() {
       }
     } catch (e) {
       aviso.style.display = '';
-      aviso.textContent = 'Aún no está la primera lectura de hoy (' + diaUTC + '); la base aparece en cuanto el Observatorio la guarde o llegue la vela del día por el vivo.';
+      aviso.textContent = 'Aún no está la primera lectura de hoy (' + fechaLegibleUTC(diaUTC) + '); la base aparece en cuanto el Observatorio la guarde o llegue la vela del día por el vivo.';
     }
   }
   pintar();
@@ -403,7 +403,7 @@ function pintar() {
   }
   const ahora = new Date();
   $('reloj').textContent =
-    'Revisado ' + ahora.toLocaleTimeString('es-VE') + ' · ' + diaUTC + ' UTC';
+    fechaLegibleUTC(new Date(ahora - ahora.getTimezoneOffset() * 60000)) + ' · ' + ahora.toLocaleTimeString('es-VE').replace(/\s*([ap])\.\s*m\./i, ' $1.m.');
 }
 
 // Vigilante: un socket colgado no siempre avisa. Si no llega ningún dato en 90 s
@@ -449,10 +449,10 @@ async function mostrarHistorial(iso) {
   barraVivo.setAttribute('aria-pressed', 'false');
   $('grupos').style.display = 'none';
   caja.style.display = '';
-  caja.textContent = 'Cargando ' + iso + '…';
+  caja.textContent = 'Cargando ' + fechaLegibleUTC(iso) + '…';
   try {
     const idx = await traerJSON('registros/historial-monitor/stock/indice');
-    if (iso < idx.desde || iso > idx.hasta) throw new Error('Sin historial para ' + iso + ' (hay del ' + idx.desde + ' al ' + idx.hasta + ').');
+    if (iso < idx.desde || iso > idx.hasta) throw new Error('Sin historial para ' + fechaLegibleUTC(iso) + ' (hay del ' + fechaLegibleUTC(idx.desde) + ' al ' + fechaLegibleUTC(idx.hasta) + ').');
     if (!catalogosHist) {
       const [cs, cc] = await Promise.all([traerJSON('registros/catalogo/stock'), traerJSON('registros/catalogo/cripto')]);
       catalogosHist = { stock: new Map(cs.activos.map(a => [a.codigo, a])), cripto: new Map(cc.activos.map(a => [a.codigo, a])) };
@@ -460,7 +460,7 @@ async function mostrarHistorial(iso) {
     const datos = {};
     for (const m of ['stock', 'cripto']) datos[m] = (await mesHistorial(m, iso)).dias[iso];
     if (diaHistorial !== iso) return; // el usuario cambió de día mientras cargaba
-    if (!datos.stock || !datos.cripto) throw new Error('No hay jornada guardada para ' + iso + '.');
+    if (!datos.stock || !datos.cripto) throw new Error('No hay jornada guardada para ' + fechaLegibleUTC(iso) + '.');
     caja.textContent = '';
     const origenes = new Set([datos.stock.lista.origen, datos.cripto.lista.origen]);
     const grupos = { Empresas: [], Fondos: [], Cripto: [] };
@@ -480,11 +480,11 @@ async function mostrarHistorial(iso) {
     const nota = document.createElement('div');
     nota.className = 'hist-nota';
     const lineas = [
-      ['Jornada ', iso + ' (UTC)', ', cómo quedó al cierre del día.'],
-      ['Lista: ', 'VIP al cierre del ' + datos.stock.lista.cierre, ', el día anterior a la jornada (no usa datos del propio día).'],
+      ['Jornada ', fechaLegibleUTC(iso) + ' (UTC)', ', cómo quedó al cierre del día.'],
+      ['Lista: ', 'VIP al cierre del ' + fechaLegibleUTC(datos.stock.lista.cierre), ', el día anterior a la jornada (no usa datos del propio día).'],
       ['Procedencia de la lista: ', origenes.size === 1 && origenes.has('guardado') ? 'guardada' : 'reconstruida', origenes.size === 1 && origenes.has('guardado')
         ? ' (núcleo publicado ese cierre).'
-        : ' hoy con la regla actual de 54 campañas (fijada el 27-nov-2026) y las velas guardadas. Antes no existía esa lista en el Monitor.'],
+        : ' hoy con la regla actual de 54 campañas (fijada el 27 nov 2026) y las velas guardadas. Antes no existía esa lista en el Monitor.'],
       ['Rendimiento: ', 'vela diaria guardada', ', de las 00:00 a las 23:59:59 UTC.'],
       grupoFiltro ? resultadoGrupo() : ['Resultado del día: ', 'acciones y fondos ' + datos.stock.resumen.suben + ' suben, ' + datos.stock.resumen.bajan + ' bajan (media ' + fmtVariacion(datos.stock.resumen.media).texto + ')', '; cripto ' + datos.cripto.resumen.suben + ' suben, ' + datos.cripto.resumen.bajan + ' bajan (media ' + fmtVariacion(datos.cripto.resumen.media).texto + '). Media simple de las variaciones de la lista.'],
       ['Universo: ', 'activos del catálogo con velas guardadas', '; no es el universo completo de Binance.'],
@@ -529,7 +529,7 @@ async function mostrarHistorial(iso) {
     if (datos.stock.resumen.suben + datos.stock.resumen.bajan + datos.stock.resumen.iguales === 0 && datos.stock.activos.length === 0) {
       const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'Sin acciones ni fondos en la lista de ese día.'; caja.appendChild(d);
     }
-    $('reloj').textContent = 'Historial: ' + iso + ' UTC (día cerrado)';
+    $('reloj').textContent = fechaLegibleUTC(iso);
   } catch (e) {
     caja.textContent = '';
     const d = document.createElement('div'); d.className = 'aviso'; d.textContent = e.message; caja.appendChild(d);
