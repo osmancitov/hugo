@@ -29,9 +29,9 @@ test('con un grupo elegido, el resumen del día cerrado cuenta solo ese grupo y 
   assert.ok(mod.includes('<h1>Monitor de VIPs</h1>'));
   assert.ok(!mod.includes('Monitor VIP'));
 });
-test('lectura en vivo: Mín / Máx de la jornada desde la vela diaria UTC, contra la misma base de la variación', () => {
-  assert.ok(mod.includes('guardarExtremos(a, Number(d.k.h), Number(d.k.l))')); // máximo y mínimo acumulados desde 00:00 UTC
-  assert.ok(mod.includes('<th>Mín / Máx</th>'));
+test('lectura en vivo: la variación usa la base del día UTC y no hay columnas de mínimo y máximo', () => {
+  assert.ok(!mod.includes('Mín / Máx') && !mod.includes('guardarExtremos') && !mod.includes('function extremo'));
+  assert.ok(!mod.includes('.ext {'));
   assert.ok(mod.includes('/ a.base - 1) * 100'));
   assert.ok(!mod.includes('a.altoSesion')); // no se acumula solo desde que se abre la página
 });
@@ -51,12 +51,7 @@ test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persis
   assert.ok(!html.includes("hash==='#/cripto/rachas'"));
   assert.ok(!html.includes("replaceState(null,'',RAIZ+location.hash)"));
 });
-test('Mín / Máx: cero con presentación de no pérdida y ancho fijo por valor (alineación)', () => {
-  assert.ok(mod.includes("s.textContent = '▲ +0.00 %'"));
-  assert.ok(mod.includes('.monitor-vip .ext { display: inline-block; min-width: 9ch; text-align: right;'));
-  assert.ok(mod.includes("extremo(f.minimo, 'baja')") && mod.includes("extremo(f.maximo, 'sube')"));
-});
-test('variación actual: el cero se presenta igual que en Mín / Máx (▲ +0.00 %, verde), sin cambiar los demás formatos', () => {
+test('variación actual: el cero se presenta como no pérdida (▲ +0.00 %, verde), sin cambiar los demás formatos', () => {
   const src = mod.slice(mod.indexOf('function fmtVariacion(v) {'), mod.indexOf('async function traerJSON'));
   const f = new Function(src + '; return fmtVariacion;')();
   assert.deepEqual(f(0), { texto: '▲ +0.00 %', clase: 'sube' });

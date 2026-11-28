@@ -42,7 +42,6 @@ const CSS = `
   .monitor-vip .nombre { color: var(--tenue); font-size: 12px; }
   .monitor-vip .sube { color: var(--verde); }
   .monitor-vip .baja { color: var(--rojo); }
-  .monitor-vip .ext { display: inline-block; min-width: 9ch; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .monitor-vip .igual { color: var(--tenue); }
   .monitor-vip .var { font-variant-numeric: tabular-nums; font-weight: 600; }
   .monitor-vip .precio { font-variant-numeric: tabular-nums; }
@@ -115,19 +114,6 @@ function fmtPrecio(n) {
   return n.toLocaleString('en-US', { maximumFractionDigits: 8 });
 }
 
-// Máximo y mínimo de la jornada (vela diaria UTC de Binance, acumulados desde las 00:00 UTC, no desde que se abrió la página).
-// Se muestran contra la MISMA base que la variación de la tabla.
-function guardarExtremos(a, alto, bajo) {
-  if (Number.isFinite(alto) && alto > 0) a.alto = alto;
-  if (Number.isFinite(bajo) && bajo > 0) a.bajo = bajo;
-}
-
-// Mín / Máx: el cero se presenta como no pérdida (▲ +0.00 %), con el mismo ancho que los demás; solo cambia la presentación, no el cálculo.
-function extremo(v, clase) {
-  const s = document.createElement('span'); s.className = 'ext ' + (clase || '');
-  if (Number.isFinite(v) && Math.abs(v) <= 0.004) { s.className = 'ext sube'; s.textContent = '▲ +0.00 %'; return s; }
-  s.className = 'ext ' + (clase || ''); s.textContent = fmtVariacion(v).texto; return s;
-}
 function fmtVariacion(v) {
   if (!Number.isFinite(v)) return { texto: '—', clase: 'igual' };
   // El cero se presenta como no pérdida (▲ +0.00 %, verde) en toda la tabla; solo presentación, los conteos y cálculos usan el valor tal cual.
@@ -222,7 +208,6 @@ async function rellenarBasesPorVela() {
         const k = await r.json();
         const apertura = Number(k?.[0]?.[1]);
         if (a.base === null && Number.isFinite(apertura) && apertura > 0) { a.base = apertura; a.fuenteBase = 'vela'; }
-        guardarExtremos(a, Number(k?.[0]?.[2]), Number(k?.[0]?.[3])); // máximo y mínimo de la vela del día UTC (desde las 00:00), semilla hasta que llegue el vivo
         break;
       } catch (e) { /* prueba el siguiente host */ }
     }
@@ -268,7 +253,6 @@ function conectar() {
       a.precio = Number(d.k.c);
       a.ultimoDato = Date.now();
       registrarPunto(a);
-      guardarExtremos(a, Number(d.k.h), Number(d.k.l)); // la vela diaria UTC trae el máximo y el mínimo acumulados desde las 00:00
       if (a.base === null) { a.base = Number(d.k.o); a.fuenteBase = 'vela'; }
       // Si la vela abierta es de un día nuevo, el día UTC cambió: recargar bases.
       const diaVela = new Date(d.k.t).toISOString().slice(0, 10);
@@ -385,7 +369,7 @@ function pintar() {
     h.textContent = grupo + ' (' + filas.length + ')';
     sec.appendChild(h);
     const tabla = document.createElement('table');
-    tabla.innerHTML = '<tr><th>Activo</th><th>Precio (USDT)</th><th>Desde 00:00 UTC</th><th>Mín / Máx</th></tr>';
+    tabla.innerHTML = '<tr><th>Activo</th><th>Precio (USDT)</th><th>Desde 00:00 UTC</th></tr>';
     for (const a of filas) {
       const v = Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN;
       const f = fmtVariacion(v);
@@ -411,15 +395,7 @@ function pintar() {
       const celdaVariacion = document.createElement('td');
       celdaVariacion.className = 'var ' + f.clase;
       celdaVariacion.textContent = f.texto;
-      const celdaExtremos = document.createElement('td');
-      celdaExtremos.className = 'var';
-      celdaExtremos.title = 'Mínimo y máximo de la jornada (desde las 00:00 UTC) respecto a la misma base de la variación';
-      if (Number.isFinite(a.base) && Number.isFinite(a.alto) && Number.isFinite(a.bajo)) {
-        const lo = extremo((Math.min(a.bajo, a.precio ?? a.bajo) / a.base - 1) * 100, 'baja');
-        const hi = extremo((Math.max(a.alto, a.precio ?? a.alto) / a.base - 1) * 100, 'sube');
-        celdaExtremos.append(lo, document.createTextNode(' / '), hi);
-      } else celdaExtremos.textContent = '—';
-      tr.append(celdaPrecio, celdaVariacion, celdaExtremos);
+      tr.append(celdaPrecio, celdaVariacion);
       tabla.appendChild(tr);
     }
     sec.appendChild(tabla);
@@ -509,7 +485,7 @@ async function mostrarHistorial(iso) {
       ['Procedencia de la lista: ', origenes.size === 1 && origenes.has('guardado') ? 'guardada' : 'reconstruida', origenes.size === 1 && origenes.has('guardado')
         ? ' (núcleo publicado ese cierre).'
         : ' hoy con la regla actual de 54 campañas (fijada el 27-nov-2026) y las velas guardadas. Antes no existía esa lista en el Monitor.'],
-      ['Rendimiento: ', 'vela diaria guardada', ', de las 00:00 a las 23:59:59 UTC. Mín / Máx: el punto más bajo y más alto del día respecto a la misma apertura (sin hora ni orden).'],
+      ['Rendimiento: ', 'vela diaria guardada', ', de las 00:00 a las 23:59:59 UTC.'],
       grupoFiltro ? resultadoGrupo() : ['Resultado del día: ', 'acciones y fondos ' + datos.stock.resumen.suben + ' suben, ' + datos.stock.resumen.bajan + ' bajan (media ' + fmtVariacion(datos.stock.resumen.media).texto + ')', '; cripto ' + datos.cripto.resumen.suben + ' suben, ' + datos.cripto.resumen.bajan + ' bajan (media ' + fmtVariacion(datos.cripto.resumen.media).texto + '). Media simple de las variaciones de la lista.'],
       ['Universo: ', 'activos del catálogo con velas guardadas', '; no es el universo completo de Binance.'],
     ];
@@ -533,7 +509,7 @@ async function mostrarHistorial(iso) {
       sec.appendChild(h);
       const tabla = document.createElement('table');
       const cab = document.createElement('tr');
-      for (const t of ['Activo', 'Av.', 'Cierre (USDT)', 'Día', 'Mín / Máx']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
+      for (const t of ['Activo', 'Av.', 'Cierre (USDT)', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
       tabla.appendChild(cab);
       for (const f of filas) {
         const tr = document.createElement('tr');
@@ -545,15 +521,7 @@ async function mostrarHistorial(iso) {
         const td3 = document.createElement('td'); td3.className = 'precio'; td3.textContent = fmtPrecio(f.cierre);
         const v = fmtVariacion(f.variacion);
         const td4 = document.createElement('td'); td4.className = 'var ' + v.clase; td4.textContent = v.texto;
-        const td5 = document.createElement('td'); td5.className = 'var';
-        td5.title = 'Mínimo y máximo del día respecto a la misma apertura (00:00 UTC) de la variación';
-        if (f.minimo == null || f.maximo == null) td5.textContent = '—';
-        else {
-          const lo = extremo(f.minimo, 'baja');
-          const hi = extremo(f.maximo, 'sube');
-          td5.append(lo, document.createTextNode(' / '), hi);
-        }
-        tr.append(td1, td2, td3, td4, td5); tabla.appendChild(tr);
+        tr.append(td1, td2, td3, td4); tabla.appendChild(tr);
       }
       sec.appendChild(tabla);
       caja.appendChild(sec);
