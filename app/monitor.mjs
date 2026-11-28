@@ -1,5 +1,6 @@
 // Monitor de VIPs dentro del mismo shell que Mercado (sin recargar): entrar(contenedor, opciones) y salir().
 // Fuentes y reglas son las de siempre (núcleo, catálogo, intradía, historial-monitor y Binance WS); no se duplican en otro lado.
+import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
   .monitor-vip {
     --fondo: #10141a;
@@ -75,6 +76,8 @@ const HTML = `<header class="mv-cab">
   </div>
   <div id="historia" style="display:none"></div>
   <section id="grupos"></section>
+  <section id="mv-balance"></section>
+  <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
   <div class="pie">
     Solo lectura. Precios en vivo de Binance por WebSocket; la referencia del día es la primera lectura
     que guarda el Observatorio en este repositorio (si falta, la apertura de la vela de las 00:00 UTC de Binance).
@@ -83,7 +86,7 @@ const HTML = `<header class="mv-cab">
   </div>
 </main>
 `;
-let contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 const $ = (id) => contenedor.querySelector('#' + id);
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };
@@ -246,6 +249,7 @@ function conectar() {
     ultimoMensaje = Date.now();
     conexion.textContent = 'en vivo';
     $('punto').className = 'punto vivo';
+    sembrarBuferes();
   };
   ws.onmessage = (ev) => {
     ultimoMensaje = Date.now();
@@ -259,9 +263,11 @@ function conectar() {
     if (d.e === '24hrMiniTicker') {
       a.precio = Number(d.c);
       a.ultimoDato = Date.now();
+      registrarPunto(a);
     } else if (d.e === 'kline') {
       a.precio = Number(d.k.c);
       a.ultimoDato = Date.now();
+      registrarPunto(a);
       guardarExtremos(a, Number(d.k.h), Number(d.k.l)); // la vela diaria UTC trae el máximo y el mínimo acumulados desde las 00:00
       if (a.base === null) { a.base = Number(d.k.o); a.fuenteBase = 'vela'; }
       // Si la vela abierta es de un día nuevo, el día UTC cambió: recargar bases.
@@ -287,7 +293,77 @@ async function recargar() {
   recargando = false;
 }
 
+// Barras en vivo (24 h, inicio del día, 1 h, 15 min, 5 min, 1 min): ver app/modulos/barras-vivas.mjs.
+const HOSTS_KLINES = ['https://data-api.binance.vision', 'https://api.binance.com'];
+async function klines1s(simbolo, params) {
+  for (const host of HOSTS_KLINES) {
+    try {
+      const r = await fetch(host + '/api/v3/klines?symbol=' + simbolo + '&interval=1s&' + params);
+      if (r.ok) return await r.json();
+    } catch (e) { /* prueba el siguiente host */ }
+  }
+  return null;
+}
+async function enLotes(items, n, f) { for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(f)); }
+const activosBarras = () => [...estado.values()].filter(a => !grupoFiltro || a.grupo.toLowerCase() === grupoFiltro);
+function registrarPunto(a) {
+  let b = buferes.get(a.codigo);
+  if (!b) { b = nuevoBuffer(); buferes.set(a.codigo, b); }
+  anadirPunto(b, Date.now(), a.precio);
+}
+async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de velas de 1 s por activo del grupo
+  await enLotes(activosBarras(), 6, async (a) => {
+    const k = await klines1s(a.simbolo, 'limit=1000');
+    if (cerrado || !Array.isArray(k)) return;
+    let b = buferes.get(a.codigo);
+    if (!b) { b = nuevoBuffer(); buferes.set(a.codigo, b); }
+    sembrar(b, k.map(v => [Number(v[0]), Number(v[1])]));
+  });
+  sembrado = true;
+  pintarBarras();
+}
+async function refrescarRefsRest() {
+  const ahora = Date.now();
+  await enLotes(activosBarras(), 6, async (a) => {
+    for (const v of VENTANAS.filter(w => w.origen === 'rest')) {
+      const k = await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1');
+      if (cerrado) return;
+      const p = Array.isArray(k) && k.length ? Number(k[0][1]) : NaN;
+      const r = refsRest.get(a.codigo) || {};
+      if (Number.isFinite(p) && p > 0) r[v.clave] = p;
+      refsRest.set(a.codigo, r);
+    }
+  });
+  pintarBarras();
+}
+function pintarBarras() {
+  if (!contenedor) return;
+  const sec = $('mv-barras'), caja = $('mv-barras-caja');
+  if (!sec || !caja) return;
+  sec.style.display = diaHistorial ? 'none' : ''; // los días cerrados no tienen barras en vivo
+  if (diaHistorial) return;
+  const ahora = Date.now(), act = activosBarras();
+  if (!act.length) return;
+  const hora = new Date(ahora).toISOString().slice(11, 19);
+  const nodos = VENTANAS.map((v) => {
+    const pares = act.map((a) => {
+      let ref = null;
+      if (v.origen === 'base') ref = a.base;
+      else if (v.origen === 'buffer') { const b = buferes.get(a.codigo); ref = b ? precioEn(b, ahora - v.ms) : null; }
+      else ref = refsRest.get(a.codigo)?.[v.clave] ?? null;
+      return [a.precio, ref];
+    });
+    const c = contar(pares);
+    const periodo = v.origen === 'base' ? '00:00 UTC → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
+    const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
+    return seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
+  });
+  const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Binance en vivo · actualizado ' + hora + ' UTC';
+  caja.replaceChildren(...nodos, fuente);
+}
+
 function pintar() {
+  pintarBarras();
   if (diaHistorial) return; // el historial no se pisa con el repintado en vivo
   const cont = $('grupos');
   cont.innerHTML = '';
@@ -521,6 +597,8 @@ function volverEnVivo() {
     return;
   }
   conectar();
+  refrescarRefsRest();
+  temporizar(refrescarRefsRest, 60000); // 24 h y 1 h: una vela de 1 s por activo y ventana cada 60 s
   temporizar(pintar, REVISION_MS);
   temporizar(recargar, RECARGA_MS);
   temporizar(() => {
@@ -536,10 +614,11 @@ function volverEnVivo() {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); cerrado = false;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
   cont.querySelector('.mv-volver').href = RAIZ;
+  if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
 }
 export function salir() {

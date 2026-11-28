@@ -65,3 +65,15 @@ test('variación actual: el cero se presenta igual que en Mín / Máx (▲ +0.00
   assert.deepEqual(f(-1.14), { texto: '▼ -1.14 %', clase: 'baja' });
   assert.deepEqual(f(NaN), { texto: '—', clase: 'igual' });
 });
+
+test('Monitor lleva Balance del mes y las seis barras en vivo, con referencia de inicio del día', () => {
+  const m = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
+  const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(m.includes("import { VENTANAS, nuevoBuffer"));
+  assert.ok(m.includes('id="mv-balance"') && m.includes('id="mv-barras"'));
+  assert.ok(m.includes('if (v.origen === \'base\') ref = a.base;'));
+  assert.ok(m.includes('temporizar(refrescarRefsRest, 60000)'));
+  assert.ok(m.includes('pintarBarras();\n  if (diaHistorial) return;')); // cada lectura de 5 s repinta las barras
+  assert.ok(h.includes('balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)'));
+  assert.ok(h.includes("textContent = 'Balance del mes'"));
+});

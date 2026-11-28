@@ -4,12 +4,13 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sup = fs.readFileSync(new URL('../visor-superficie.mjs', import.meta.url), 'utf8');
 const unif = () => html.slice(html.indexOf('function vistaMercado'), html.indexOf('async function ruta()'));
-test('la vista Mercado mantiene el orden de componentes, con el Relieve tras las barras y la ficha del activo al final (26-nov-2026)', () => {
+test('la vista Mercado mantiene el orden de componentes, con el Relieve tras la lista y la ficha del activo al final (26-nov-2026)', () => {
   const f = unif();
-  const orden = ["cLista=sec('mercado-lista')", "tituloVIP=Object.assign", 'vistaBalanceGrupo(sec()', 'cajaBarras=sec', 'cSup=sec()', "cCamp=sec('mercado-camp')", "cFicha=sec('ficha-mercado')"].map((t) => f.indexOf(t));
+  const orden = ["cLista=sec('mercado-lista')", "tituloVIP=Object.assign", 'cSup=sec()', "cCamp=sec('mercado-camp')", "cFicha=sec('ficha-mercado')"].map((t) => f.indexOf(t));
   assert.ok(orden.every((i) => i >= 0), String(orden));
   assert.deepEqual([...orden].sort((a, b) => a - b), orden);
   assert.ok(!f.includes('app.append(cSup,aviso2)'));
+  assert.ok(!f.includes('vistaBalanceGrupo(sec()') && !f.includes('cajaBarras')); // Balance del mes y las barras viven en Monitor
 });
 test('la vista de Mercado no sustituye páginas: la superficie, el Iceberg y la Campaña conservan sus rutas', () => {
   assert.match(html, /if\(hash==='#\/i\/iceberg-stock\/superficie'\)\{vistaSuperficie\(\);return;\}/);
@@ -57,7 +58,7 @@ test('Mercado: dos pares de flechas azules (activo en horizontal, tiempo en vert
   assert.match(html, /flecha-girada \{ display: inline-block; transform: rotate\(90deg\); \}/);
 });
 test('cada gráfica de Mercado tiene su título breve en el mismo estilo, sin repetir lo que ya muestran sus datos (26-nov-2026)', () => {
-  for (const t of ["'Evolución de campaña'", "'Potencia y constancia'", "'Campaña'", "'Variación diaria'", "'Balance del día'", "'Relieve del día'"]) assert.ok(html.includes(t), t);
+  for (const t of ["'Evolución de campaña'", "'Potencia y constancia'", "'Campaña'", "'Variación diaria'", "'Balance del mes'", "'Relieve del día'"]) assert.ok(html.includes(t), t);
   assert.ok(!html.includes('Variación diaria · ${N}'));
   assert.ok(!html.includes("'El campo'"));
 });
