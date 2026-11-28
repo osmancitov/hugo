@@ -79,16 +79,15 @@ test('Mercado: cabecera única del activo (matriz dentro de la ficha, sin títul
 
 test('Mercado: sin título "Campaña de N días" ni nota "Trazada en vivo" repetidos', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /raiz\.append\(\.\.\.\(puente\?\[\]:\[t,sub\]\)/);
+  assert.doesNotMatch(html, /Campaña de \$\{n\} días/); // las vistas antiguas de Campaña se retiraron
   assert.match(html, /if \(!en\) pie\.append\(nota\)/);
 });
 
 test('Mercado: Evolución de campaña y Potencia y constancia se retiraron (sustituidas por los Horizontes, 28-nov-2026); campo y leyenda sin Rezagados', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /function graficaEvolucionCampana\(caja,s,u,seleccion,alElegir,g2=null\)/);
-  assert.ok(html.includes('if(!puente)graficaEspaguetis(cEsp,sv,sel,elegir,false);')); // solo las páginas originales de Campaña
-  assert.ok(!html.includes('graficaEvolucionCampana(cEsp,')); // en Mercado ya no se pinta
-  assert.ok(!html.includes('graficaActivosCampana(cAct,'));
+  assert.ok(!html.includes('graficaEspaguetis'));
+  assert.ok(!html.includes('graficaEvolucionCampana(cEsp,'));
   assert.match(html, /!limpio\|\|NUCLEO\.ids\.has\(a\.id\)/);
   assert.match(html, /if\(limpio&&g==='rezagados'\)continue/);
 });

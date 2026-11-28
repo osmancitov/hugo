@@ -21,7 +21,7 @@ test('la serie ordena por fecha, deja null donde no hay punto y no inventa valor
 });
 test('el visor conserva las rutas de Campaña, Stocks, Cripto y Buscar aunque no aparezcan como botones de entrada',()=>{
  const h=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- assert.match(h,/\^#\\\/campana/);
+ assert.doesNotMatch(h,/#\/campana/); // sin rutas de las vistas antiguas de Campaña
  assert.match(h,/const r=hash\.match\(\/\^#\\\/\(stock\|cripto\)/);
  assert.ok(h.includes("const esBusqueda=hash==='#/buscar'"));
  assert.ok(h.indexOf('id="portada-observatorio"') < h.indexOf('id="reloj-entrada"') && h.indexOf('id="reloj-entrada"') < h.indexOf('<nav class="mercados"'));
@@ -72,7 +72,6 @@ test('60d y 30d: nombres, primera carrera y serie topada a 90 puntos', async () 
 });
 test('Campañas: título enlazado a la ficha y columna Tipo sin Detalles', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(h, /tl\.href=urlMercado\(null,id\)/);
   assert.doesNotMatch(h, /camp-det/);
   assert.match(h, /\^fondo ETF\/i\.test\(t\)\?'Fondo ETF'/);
   assert.match(h, /startsWith\('cripto:'\)\?'Cripto'/);
@@ -82,7 +81,7 @@ test('Campañas: título enlazado a la ficha y columna Tipo sin Detalles', () =>
 test('Campañas: el campo de béisbol va bajo espaguetis y curvas, con selección compartida', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(h, /function graficaCampo\(caja,u,seleccion,alElegir,limpio=false,g2=null\)/);
-  assert.match(h, /raiz\.append\(\.\.\.\(puente\?\[\]:\[t,sub\]\),cCuad,\.\.\.\(puente\?\[cHor,cHorPC\]:\[cEsp\]\),\.\.\.\(puente&&puente\.cVar\?\[puente\.cVar\]:\[\]\),\.\.\.\(puente&&puente\.listaEn\?\[\]:\[lista\]\)\)/);
+  assert.match(h, /raiz\.append\(cCuad,cHor,cHorPC,\.\.\.\(puente&&puente\.cVar\?\[puente\.cVar\]:\[\]\),\.\.\.\(puente&&puente\.listaEn\?\[\]:\[lista\]\)\)/);
   assert.match(h, /graficaCampo\(cCuad,u,sel,elegir,Boolean\(puente\),g2\)/);
   assert.doesNotMatch(h, /graficaCuadrantes/);
 });
@@ -112,13 +111,11 @@ test('Campañas: el activo elegido se identifica junto a los cuadrantes y se dic
   assert.match(h, /camp-cuad-nombre/);
   assert.ok(!h.includes("'Cuatro cuadrantes'"));
   assert.ok(!/carreras con la ventana|Carreras en horizontal|en cada carrera/.test(h));
-  assert.match(h, /jornadas`/);
   assert.ok(!h.includes('jornadas · escala logarítmica'));
 });
 
-test('Campañas: el botón solo muestra los tres botones de ventana; la campaña se abre al elegir', () => {
+test('las vistas separadas de Campaña de 30, 60 y 90 días no existen', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(h, /\(90\|60\|30\)d/);
-  assert.match(h, /if\(!mc\[1\]\)\{app\.replaceChildren\(\);return;\}/);
-  assert.ok(!h.includes('Number(mc[1]||90)'));
+  assert.ok(!/vistaCampana\(Number/.test(h));
+  assert.ok(!h.includes("RAIZ + 'campana'"));
 });

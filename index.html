@@ -406,7 +406,7 @@ const elBuscar = $('#buscar'); // pieza única: se reubica en cada vista, nunca 
 // Lugar de la lista guardado al entrar en un activo, para que «volver» regrese ahí.
 // Direcciones limpias de Mercado: /mercado/, /mercado/<grupo>/ y /mercado/<stock|cripto>/<código>/ (sin #).
 // RAIZ es la carpeta del sitio (con o sin /mercado/ delante). Las demás vistas siguen en #/...
-const RAIZ = location.pathname.replace(/(mercado|monitor|campana)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+const RAIZ = location.pathname.replace(/(mercado|monitor)(\/.*)?$/, '').replace(/[^\/]*$/, '');
 const urlMercado = (grupo, id) => {
   if (!id) return RAIZ + 'mercado/' + (grupo ? grupo + '/' : '');
   const [t, ...c] = id.split(':');
@@ -417,10 +417,8 @@ const indicadorDeRuta = () => { const m = location.pathname.slice(RAIZ.length).m
 const irInicio = () => { history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; ruta(); };
 const enMercado = () => location.pathname.startsWith(RAIZ + 'mercado');
 const enMonitor = () => location.pathname.startsWith(RAIZ + 'monitor');
-const enCampana = () => location.pathname.startsWith(RAIZ + 'campana');
-const urlCampana = (n, id) => RAIZ + 'campana/' + (n ? n + 'd/' : '') + (id ? id.split(':')[0] + '/' + encodeURIComponent(id.split(':').slice(1).join(':')) + '/' : '');
 let monSalir = () => {}; // cierra el Monitor (WebSocket y temporizadores) al dejar su ruta
-const lugarActual = () => (enMercado() || enCampana() ? location.pathname + location.search : location.hash);
+const lugarActual = () => (enMercado() ? location.pathname + location.search : location.hash);
 let rutaPrevia = location.pathname;
 let estadoLista = null;
 let origenLista = RAIZ + 'mercado/';
@@ -2340,27 +2338,6 @@ function entradaCampana(id){return TODOS.find(e=>e.clase+':'+e.codigo===id)||nul
 function etiquetaActivo(id){const e=entradaCampana(id),c=e?e.codigo:id.split(':')[1];return c+parentesisLectura(e);}
 // En la vista Mercado la serie sigue la campaña elegida: solo las últimas n jornadas (30, 60 o 90). Las páginas originales no la recortan.
 function recortarSerie(s,n){const k=Math.max(2,n),N=s.fechas.length;if(N<=k)return s;const a=N-k;const activos={};for(const id in s.activos)activos[id]=s.activos[id].slice(a);return {...s,fechas:s.fechas.slice(a),activos};}
-function graficaEspaguetis(caja,s,seleccion,alElegir,limpio=false){
-  const W=720,H=420,L=44,R=10,T=10,B=28,N=s.fechas.length;
-  let maxP=2;for(const id in s.activos)for(const p of s.activos[id])if(p&&p[0]>maxP)maxP=p[0];
-  const x=i=>L+(N>1?i*(W-L-R)/(N-1):(W-L-R)/2),y=p=>T+(p-1)/(maxP-1)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Puesto de cada activo en cada jornada'});
-  for(const p of [1,Math.round(maxP/4),Math.round(maxP/2),Math.round(maxP*3/4),maxP]){
-    svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(p),y2:y(p),class:'camp-rej'}));
-    const t=svgEl('text',{x:L-6,y:y(p)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=p;svg.append(t);
-  }
-  [0,N-1].forEach((i,k)=>{if(k&&i===0)return;const t=svgEl('text',{x:x(i),y:H-8,'text-anchor':k?'end':'start',class:'camp-eje'});t.textContent=fechaLegibleUTC(s.fechas[i]);svg.append(t);});
-  const trazo=id=>trazoConHuecos(s.activos[id].map((p,i)=>p?[x(i),y(p[0])]:null));
-  const capa=svgEl('g'),cima=svgEl('g');svg.append(capa,cima);
-  for(const id of Object.keys(s.activos)){
-    const d=trazo(id),sel=id===seleccion,g=sel?cima:capa;
-    g.append(svgEl('path',{d,class:sel?'camp-lin camp-sel':'camp-lin','data-id':id},[]));
-    {const hit=svgEl('path',{d,class:'camp-hit','data-id':id});const ti=svgEl('title');ti.textContent=etiquetaActivo(id);hit.append(ti);g.append(hit);} // también la seleccionada: un segundo clic la suelta
-  }
-  svg.addEventListener('click',ev=>{const id=ev.target.dataset&&ev.target.dataset.id;if(id)alElegir(id);});
-  const ej=document.createElement('div');ej.className='camp-ejes';ej.textContent='Jornadas en horizontal (una por día), puesto en vertical: el 1 arriba.';
-  caja.replaceChildren(...(limpio?[svg]:[svg,ej]));
-}
 // Trazado de entrada de las gráficas SVG de líneas: una sola vez, cuando entran en pantalla (1 s, como el resto);
 // con movimiento reducido no anima. Lo comparten Evolución, Potencia y constancia y Variación diaria (usuario, audio 26-nov-2026 12:52).
 function trazadoAlEntrar(caja,svg,selector){
@@ -2513,32 +2490,6 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
   const titA=document.createElement('h3');titA.className='camp-tit';titA.textContent='Potencia y constancia'; // título breve por gráfica (26-nov-2026, audio)
   caja.replaceChildren(titA,svg,ley);
   trazadoAlEntrar(caja,svg,'.camp-curva');
-}
-function graficaActivoCampana(caja,s,id,limpio=false){
-  const W=720,H=300,L=40,R=10,T=14,B=28,N=s.fechas.length,serie=s.activos[id]||[];
-  const e=entradaCampana(id),cod=e?e.codigo:id.split(':')[1];
-  const tit=document.createElement('h3');tit.className='camp-tit';const tl=document.createElement('a');tl.className='camp-tit-enlace';tl.href=urlMercado(null,id);tl.title='Ver la página de '+cod;tl.textContent=etiquetaActivo(id)+(e&&e.nombre&&e.nombre!==cod?' · '+e.nombre:'');tit.append(tl);
-  const pts=serie.filter(Boolean).length;
-  const sub=document.createElement('p');sub.className='camp-sub';sub.textContent=`${pts} de ${N} jornadas`;if(limpio)sub.hidden=true; // en Mercado el texto se quita; la explicación técnica va a la documentación (25-nov-2026)
-  // Escala logarítmica: 2 y 1/2 quedan a la misma distancia del 1.
-  const lg=v=>Math.log2(Math.max(v,1e-3));
-  let lo=-1,hi=1;for(const p of serie)if(p)for(const k of [1,2]){lo=Math.min(lo,lg(p[k]));hi=Math.max(hi,lg(p[k]));}
-  lo-=.08;hi+=.08;
-  const x=i=>L+(N>1?i*(W-L-R)/(N-1):(W-L-R)/2),y=v=>T+(hi-lg(v))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de '+cod});
-  for(const v of [0.125,0.25,0.5,1,2,4,8,16]){if(lg(v)<lo||lg(v)>hi||v===1)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=v===0.125?'⅛':v===0.25?'¼':v===0.5?'½':String(v);svg.append(t);}
-  {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
-  svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
-  [0,N-1].forEach((i,k)=>{if(k&&i===0)return;const t=svgEl('text',{x:x(i),y:H-8,'text-anchor':k?'end':'start',class:'camp-eje'});t.textContent=fechaLegibleUTC(s.fechas[i]);svg.append(t);});
-  for(const [k,cls] of [[1,'camp-pot'],[2,'camp-con']]){
-    svg.append(svgEl('path',{d:trazoConHuecos(serie.map((p,i)=>p?[x(i),y(p[k])]:null)),class:'camp-curva '+cls}));
-    serie.forEach((p,i)=>{if(p)svg.append(svgEl('circle',{cx:x(i),cy:y(p[k]),r:2.2,class:'camp-punto '+cls}));});
-  }
-  const ley=document.createElement('div');ley.className='camp-ley';
-  const ult=serie.filter(Boolean).at(-1);
-  if(limpio){const f=(cls,nombre,v)=>{const sp=document.createElement('span');sp.innerHTML='<span class="camp-k '+cls+'"></span> ';sp.append(nombre+' ',Object.assign(document.createElement('b'),{textContent:fmtCoef(v)}));return sp;};ley.append(...(ult?[f('camp-pot','Potencia',ult[1]),' ',f('camp-con','Constancia',ult[2])]:[]));caja.replaceChildren(sub,svg,ley);return;}
-  ley.innerHTML='<span class="camp-k camp-pot"></span> Potencia <span class="camp-k camp-con"></span> Constancia <span class="camp-k camp-uno-k"></span> 1'+(ult?` · última: potencia ${fmtCoef(ult[1])}, constancia ${fmtCoef(ult[2])}`:'');
-  caja.replaceChildren(sub,svg,ley); // el nombre del activo va arriba, junto a los cuadrantes
 }
 // El campo de béisbol (pedido por el usuario, Slack 1795611217.847959) sustituye a los cuatro cuadrantes. Home en el 0,0, distancia r = Campaña
 // normalizada, dirección = balance entre P y C. La cerca es r = 1. No cambia clasificación ni cortes.
@@ -2801,12 +2752,9 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const {s,u}=datos,N=s.fechas.length;
   const g2=puente&&puente.grupo2?puente.grupo2():null;
   const raiz=document.createElement('section');raiz.className='campana';
-  const t=document.createElement('h2');t.className='camp-tit';t.textContent=`Campaña de ${n} días`;
-  const sub=document.createElement('p');sub.className='camp-sub';
-  sub.textContent=`Último día cerrado: ${fechaLegibleUTC(u.carrera.ventana.fin)} (ventana de ${n} días).`;
-  const cEsp=document.createElement('div'),cHor=document.createElement('div'),cHorPC=document.createElement('div'),cAct=document.createElement('div'),cCuad=document.createElement('div'),lista=puente&&puente.listaEn?puente.listaEn:document.createElement('div');
-  cEsp.className='camp-caja';cHor.className='camp-caja';cHorPC.className='camp-caja';cAct.className='camp-caja';cCuad.className='camp-caja';
-  raiz.append(...(puente?[]:[t,sub]),cCuad,...(puente?[cHor,cHorPC]:[cEsp]),...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica VIP Potencia/Constancia junto al campo, en bloque reservado (pedido 1795668506.350929)
+  const cHor=document.createElement('div'),cHorPC=document.createElement('div'),cCuad=document.createElement('div'),lista=puente&&puente.listaEn?puente.listaEn:document.createElement('div');
+  cHor.className='camp-caja';cHorPC.className='camp-caja';cCuad.className='camp-caja';
+  raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica VIP Potencia/Constancia junto al campo, en bloque reservado (pedido 1795668506.350929)
   let sel=inicial&&s.activos[inicial]?inicial:null;
   const filas=new Map();
   // Mercado: el espagueti de la variación diaria de los VIP vive en puente.cVar (tras Potencia y Constancia);
@@ -2845,17 +2793,15 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const pintarSel=()=>{
     const sv=puente?recortarSerie(s,n):s;
     aplicarExtra();
-    if(!puente)graficaEspaguetis(cEsp,sv,sel,elegir,false); // en Mercado ya no va Evolución de campaña: la sustituyen los Horizontes
     pintarVar();
     pintarHor();
     graficaCampo(cCuad,u,sel,elegir,Boolean(puente),g2);
-    if(puente&&sel){const a=u.clasificados.find(q=>q.id===sel),col=a&&({premium:'#6fbf8a',potentes:'#e3b341',constantes:'#7fb2e5'})[a.grupo];if(col){for(const p of cEsp.querySelectorAll('.camp-lin.camp-sel'))p.style.stroke=col;for(const p of cCuad.querySelectorAll('.camp-cuad-pto.camp-sel'))p.style.stroke='#000';}}
-    if(!puente){cAct.hidden=!sel;if(sel)graficaActivoCampana(cAct,sv,sel,false);}
+    if(puente&&sel){const a=u.clasificados.find(q=>q.id===sel),col=a&&({premium:'#6fbf8a',potentes:'#e3b341',constantes:'#7fb2e5'})[a.grupo];if(col){for(const p of cCuad.querySelectorAll('.camp-cuad-pto.camp-sel'))p.style.stroke='#000';}}
     for(const [id,a] of filas)a.classList.toggle('resaltado',id===sel);
   };
   function elegir(id,desdeLista){
     sel=sel===id?null:id;
-    if(puente)puente.alElegir(sel);else {history.replaceState(null,'',urlCampana(n,sel));rutaPrevia=location.pathname;}
+    if(puente)puente.alElegir(sel);
     pintarSel(); // la vista no se mueve al elegir, ni desde la lista ni desde las gráficas
   }
   lista.className='camp-lista';
@@ -3086,7 +3032,7 @@ async function ruta() {
   monSalir();monSalir=()=>{};
   {const enl=document.getElementById('monitor-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'monitor/';}
   {const monM=location.pathname.slice(RAIZ.length).match(/^monitor(?:\/(empresas|fondos|cripto))?\/?$/);if(monM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaMonitor(monM[1]||null);}}
-  const indRuta=indicadorDeRuta(),campM=location.pathname.slice(RAIZ.length).match(/^campana(?:\/(90|60|30)d)?(?:\/(cripto|stock)\/([^\/]+))?\/?$/),hash=campM?'#/campana'+(campM[1]?'/'+campM[1]+'d':'')+(campM[2]?'/'+campM[2]+'/'+campM[3]:''):indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),ph=location.pathname.slice(RAIZ.length);
+  const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),ph=location.pathname.slice(RAIZ.length);
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
   const tb=hash.match(/^#\/i\/iceberg-stock\/(barra-dia|barra-24h|barra-movimiento)(?:\?lectura=(.+))?$/);
   const r=hash.match(/^#\/(stock|cripto)(?:\/(empresas|fondos))?(?:\/(capitalizacion|variacion|indicadores))?$/);
@@ -3095,8 +3041,8 @@ async function ruta() {
   const mu=muA||muG, elegirGrupo=Boolean(muG&&!muG[1]); // Mercado sin grupo muestra elección directa; ventana fija a 30 días
   const g2Ruta=mu?(muA?grupoMercadoDe(muA[1]+':'+decodeURIComponent(muA[2])):muG[1]):null;
   if(mu)document.title=(muA?decodeURIComponent(muA[2])+' · ':muG[1]?{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[muG[1]]+' · ':'')+'Mercado · Observatorio Bursátil';else if(document.title.includes('Mercado ·'))document.title='Observatorio Bursátil';
-  const esBusqueda=hash==='#/buscar',mc=campM?hash.match(/^#\/campana(?:\/(90|60|30)d)?(?:\/(cripto|stock)\/(.+))?$/):null,esCampana=Boolean(mc);
-  if(!m&&!mi&&!r&&!esBusqueda&&!mu&&!esCampana&&hash!=='#/') {
+  const esBusqueda=hash==='#/buscar';
+  if(!m&&!mi&&!r&&!esBusqueda&&!mu&&hash!=='#/') {
     history.replaceState(null,'',RAIZ);rutaPrevia=location.pathname;return ruta(); // hash desconocido: portada con dirección limpia
   }
   const mercado=r?.[1]||null,categoria=r?.[2]||null,ranking=r?.[3]||null;
@@ -3115,10 +3061,9 @@ async function ruta() {
   document.querySelector('.mercados').after(relojEntrada);
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   if(mu){navCat.hidden=false;for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],urlMercado(g[0]),!elegirGrupo&&g[0]===g2Ruta);}
-  if(esCampana){navCat.hidden=false;for(const v of [30,60,90])botonNav(navCat,v+' días',urlCampana(v),mc[1]===String(v));}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
-  contraerNavegacion(navMerc,mercado||esBusqueda||esCampana||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
-  contraerNavegacion(navCat,esCampana?mc[1]:mu?g2Ruta:(categoria||(mercado==='stock'&&ranking==='indicadores')),esCampana?urlCampana():urlMercado());
+  contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
+  contraerNavegacion(navCat,mu?g2Ruta:(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
   elBuscar.hidden=fuera||!ranking||ranking==='indicadores'||ranking==='variacion';rot.hidden=true;
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
@@ -3126,8 +3071,6 @@ async function ruta() {
   if(hash==='#/i/iceberg-stock/superficie'){vistaSuperficie();return;}
   if(tb){vistaTablaBarra(tb[1],tb[2]);return;}
   if(mi){vistaIndicador(decodeURIComponent(mi[1]));return;}
-  if(mc){if(!mc[1]){app.replaceChildren();return;} // «Campañas» solo muestra los tres botones; el usuario elige
-    vistaCampana(Number(mc[1]),mc[2]?mc[2]+':'+decodeURIComponent(mc[3]):null);return;}
   app.replaceChildren();
   if(!ranking){
     const guardado=estadoLista;estadoLista=null;
@@ -3162,7 +3105,7 @@ document.querySelector('.tit-link').addEventListener('click', (ev) => {
   elBuscar.value = '';
   elBuscarGlobal.value = '';
   pintarBusquedaGlobal();
-  if (enMercado() || enMonitor() || enCampana() || location.pathname.replace(/index\.html$/, '') !== RAIZ) return; // desde Mercado lo resuelve el manejador de enlaces limpios; fuera de la portada (p. ej. Superficie) el enlace navega solo
+  if (enMercado() || enMonitor() || location.pathname.replace(/index\.html$/, '') !== RAIZ) return; // desde Mercado lo resuelve el manejador de enlaces limpios; fuera de la portada (p. ej. Superficie) el enlace navega solo
   ev.preventDefault(); // el logo lleva a la portada sin # y sin recargar
   if (location.hash) { history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; }
   ruta();
@@ -3173,7 +3116,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   const a = ev.target.closest && ev.target.closest('a[href]');
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || u.pathname.startsWith(RAIZ + 'monitor') || u.pathname.startsWith(RAIZ + 'campana') || (u.pathname === RAIZ && (enMercado() || enMonitor() || enCampana() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
+  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || u.pathname.startsWith(RAIZ + 'monitor') || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
