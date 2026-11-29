@@ -57,7 +57,7 @@ export function contar(pares) { // pares: [[precio, referencia], ...]
   return { suben: verdes + iguales, bajan: rojos, iguales, sinDato, conDato: verdes + rojos + iguales };
 }
 
-export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, periodo = '', nota = '' }) {
+export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, nota = '' }) {
   const sec = doc.createElement('div'); sec.className = 'barra-movil-sec';
   const t = doc.createElement('div'); t.className = 'barra-movil-titulo'; t.textContent = titulo;
   const g = doc.createElement('div'); g.className = 'barra-movil-graf';
@@ -69,8 +69,7 @@ export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, 
     if (i) nums.append(doc.createTextNode(' · '));
     const c = doc.createElement('span'); c.textContent = valor; c.style.color = color; c.setAttribute('aria-label', `${nombre}: ${valor}`); nums.append(c);
   });
-  const per = doc.createElement('div'); per.className = 'barra-movil-periodo'; per.textContent = periodo;
-  sec.append(t, g, nums, per);
+  sec.append(t, g, nums);
   const txt = [nota, sinDato ? `sin dato: ${sinDato}` : ''].filter(Boolean).join(' · ');
   if (txt) { const n = doc.createElement('div'); n.className = 'barra-movil-nota'; n.textContent = txt; sec.append(n); }
   return sec;
