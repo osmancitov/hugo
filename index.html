@@ -946,12 +946,13 @@ async function cargarDiaMixtoVivo(diaElegido) {
   const [lvS, lvC] = await Promise.all([vivo('stock'), vivo('cripto')]);
   const [caS, caC] = await Promise.all([lvS ? null : cargarCanonico('stock', diaElegido), lvC ? null : cargarCanonico('cripto', diaElegido)]);
   const S = lvS || (caS && caS.lecturas), C = lvC || (caC && caC.lecturas);
+  const fuente = { stock: lvS ? 'vivo' : caS ? 'canonico' : null, cripto: lvC ? 'vivo' : caC ? 'canonico' : null };
   if (!S && !C) return null;
-  if (!S) return { dia: { dia: diaElegido, lecturas: C } };
+  if (!S) return { dia: { dia: diaElegido, lecturas: C }, fuente };
   const horaB = (ms) => cubeta(Date.parse(ms)); // mismo empareje de cargarDiaMixto: la lectura del mismo intervalo
   const porHora = new Map((C || []).map((l) => [horaB(l.generada), l]));
   const lecturas = S.map((l) => { const k = porHora.get(horaB(l.generada)); return k ? { ...l, texto: l.texto + SEP_CRIPTO + k.texto } : l; });
-  return { dia: { dia: diaElegido, lecturas } };
+  return { dia: { dia: diaElegido, lecturas }, fuente };
 }
 async function relieveDiaMonitor(cont, iso, ids) {
   const estado = Object.assign(document.createElement('p'), { className: 'estado', textContent: 'Trayendo las lecturas guardadas…' });
@@ -970,6 +971,13 @@ async function relieveDiaMonitor(cont, iso, ids) {
     const conDato = new Set();
     for (const l of lecturas) { const p = parsear(l.texto); if (p) for (const id of p.activos.keys()) conDato.add(id); }
     if (!conDato.size) { cuerpo.textContent = 'Ningún VIP de este día tiene lecturas guardadas en la curva.'; return null; }
+    const notas = [];
+    if (registro.fuente.stock === 'canonico' || registro.fuente.cripto === 'canonico') {
+      const cuales = [registro.fuente.stock === 'canonico' ? 'acciones y fondos' : '', registro.fuente.cripto === 'canonico' ? 'cripto' : ''].filter(Boolean).join(' y ');
+      notas.push('Para ' + cuales + ' no hay captura viva de este día: se muestra la reconstrucción canónica filtrada a los VIP del día, no la curva original.');
+    }
+    if (registro.fuente.cripto === null && [...ids].some((id) => id.startsWith('cripto:'))) notas.push('Este día no tiene lecturas de cripto guardadas (el registro de cripto empieza el 25-nov-2026).');
+    for (const n of notas) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: n }));
     if (conDato.size < ids.size) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: 'Sin lectura guardada este día: ' + [...ids].filter((id) => !conDato.has(id)).map((id) => id.split(':')[1]).join(', ') + '.' }));
     const zona = document.createElement('div');
     cuerpo.append(zona);
