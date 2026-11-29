@@ -584,7 +584,6 @@ export function entrar(cont, opciones = {}) {
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
-  cont.querySelector('.mv-volver').href = RAIZ;
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
 }
