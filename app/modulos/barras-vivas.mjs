@@ -52,8 +52,7 @@ export function contar(pares) { // pares: [[precio, referencia], ...]
   let verdes = 0, rojos = 0, iguales = 0, sinDato = 0;
   for (const [p, r] of pares) {
     if (!Number.isFinite(p) || !Number.isFinite(r) || !(r > 0)) { sinDato++; continue; }
-    const pct = (p / r - 1) * 100; // el cero es lo que se muestra como 0.00 %
-    if (Math.abs(pct) < 0.005) iguales++; else if (pct > 0) verdes++; else rojos++;
+    if (p > r) verdes++; else if (p < r) rojos++; else iguales++;
   }
   return { suben: verdes + iguales, bajan: rojos, iguales, sinDato, conDato: verdes + rojos + iguales };
 }

@@ -31,7 +31,6 @@ test('conserva al menos 15 minutos de historia y poda lo anterior', () => {
 test('conteo: verde sube, gris igual, rojo baja; sin referencia o precio queda fuera y anotado', () => {
   const c = contar([[2, 1], [1, 1], [0.5, 1], [null, 1], [1, null], [1, 0]]);
   assert.deepEqual(c, { suben: 2, bajan: 1, iguales: 1, sinDato: 3, conDato: 3 });
-  assert.equal(contar([[100.001, 100]]).iguales, 1); // dentro de 0.005 % es 0.00 %, igual
 });
 test('las cinco ventanas: 24 h, 1 h, 15 min, 5 min y 1 min', () => {
   assert.deepEqual(VENTANAS.map((v) => v.clave), ['24h', '1h', '15m', '5m', '1m']);

@@ -47,7 +47,7 @@ const CSS = `
   .monitor-vip .igual { color: var(--tenue); }
   .monitor-vip .var { font-variant-numeric: tabular-nums; font-weight: 600; }
   .monitor-vip .precio { font-variant-numeric: tabular-nums; }
-  .monitor-vip #grupos { min-height: 440px; display: flow-root; }
+  .monitor-vip #grupos { display: flow-root; }
   .monitor-vip .barra-movil-tabla td, .monitor-vip .barra-movil-tabla th { text-align: right; padding: 8px 10px; }
   .monitor-vip .barra-movil-tabla td:first-child, .monitor-vip .barra-movil-tabla th:first-child { text-align: left; }
   .monitor-vip .barra-movil-tabla table { width: 100%; }
@@ -330,7 +330,7 @@ function tablasDeBarra(act, refs, columna) {
     const sec = document.createElement('section');
     const h = document.createElement('h2'); h.textContent = grupo + ' (' + items.length + ')'; sec.appendChild(h);
     const tabla = document.createElement('table');
-    tabla.innerHTML = '<tr><th>Activo</th><th>Precio (USDT)</th><th></th></tr>';
+    tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th></th></tr>';
     tabla.rows[0].cells[2].textContent = columna;
     for (const { a, v } of items) {
       const f = fmtVariacion(v);
@@ -371,7 +371,7 @@ function pintarBarras() {
     const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
     const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
     const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
-    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')));
+    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...tablasDeBarra(act, filas, 'Variación'));
     det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(v.titulo) : tablasAbiertas.delete(v.titulo); });
     sec.append(det);
     return sec;
@@ -399,7 +399,7 @@ function pintar() {
     h.textContent = grupo + ' (' + filas.length + ')';
     sec.appendChild(h);
     const tabla = document.createElement('table');
-    tabla.innerHTML = '<tr><th>Activo</th><th>Precio (USDT)</th><th>Desde 00:00 UTC</th></tr>';
+    tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
     for (const a of filas) {
       const v = Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN;
       const f = fmtVariacion(v);
@@ -431,6 +431,7 @@ function pintar() {
     sec.appendChild(tabla);
     cont.appendChild(sec);
   }
+  recordarAltoTabla(cont);
   const ahora = new Date();
   $('reloj').textContent =
     fechaLegibleUTC(new Date(ahora - ahora.getTimezoneOffset() * 60000)) + ' · ' + ahora.toLocaleTimeString('es-VE').replace(/\s*([ap])\.\s*m\./i, ' $1.m.');
@@ -513,7 +514,7 @@ async function mostrarHistorial(iso) {
       sec.appendChild(h);
       const tabla = document.createElement('table');
       const cab = document.createElement('tr');
-      for (const t of ['Activo', 'Av.', 'Cierre (USDT)', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
+      for (const t of ['Activo', 'Av.', 'Cierre', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
       tabla.appendChild(cab);
       for (const f of filas) {
         const tr = document.createElement('tr');
@@ -596,12 +597,29 @@ function altoBalance() {
   for (let i = 1; i < P.length; i++) if (w <= P[i][0]) { const [x0, y0] = P[i - 1], [x1, y1] = P[i]; return Math.round(y0 + (y1 - y0) * (w - x0) / (x1 - x0)); }
   return 1414;
 }
+// Alto reservado de la tabla principal, antes de que lleguen los datos. Valores medidos con los grupos de hoy (Empresas 9, Fondos 2, Cripto 16)
+// según el ancho (los nombres largos ocupan dos líneas en pantallas estrechas); después manda el último alto real visto en este navegador.
+const ALTO_TABLA = { empresas: [466, 384, 384], fondos: [211, 194, 146], cripto: [857, 653, 622] };
+function altoTabla(grupo) {
+  const cubo = window.innerWidth < 390 ? 0 : window.innerWidth < 700 ? 1 : 2;
+  let guardado = NaN;
+  try { guardado = Number(localStorage.getItem('monitor-alto-' + grupo + '-' + cubo)); } catch (e) { /* sin almacenamiento */ }
+  return { cubo, alto: guardado > 0 ? guardado : (ALTO_TABLA[grupo] || [440, 440, 440])[cubo] };
+}
+function recordarAltoTabla(cont) {
+  const ult = cont.lastElementChild;
+  if (!ult || !grupoFiltro) return;
+  const real = Math.ceil(ult.getBoundingClientRect().bottom - cont.getBoundingClientRect().top);
+  try { localStorage.setItem('monitor-alto-' + grupoFiltro + '-' + altoTabla(grupoFiltro).cubo, String(real)); } catch (e) { /* sin almacenamiento */ }
+  if (real > (parseFloat(cont.style.minHeight) || 0)) cont.style.minHeight = real + 'px';
+}
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
+  if (grupoFiltro) cont.querySelector('#grupos').style.minHeight = altoTabla(grupoFiltro).alto + 'px';
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
