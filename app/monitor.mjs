@@ -569,12 +569,14 @@ async function pintarProyeccion() {
   caja.appendChild(t);
   const tabla = document.createElement('table');
   const cab = document.createElement('tr');
-  for (const x of ['Activo', 'Máx / Cierre / Mín', '% del alza proyectada'].concat(real ? ['Real máx / cierre / mín'] : [])) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
+  for (const x of ['Activo', 'Máx / Cierre / Mín', '% de su signo'].concat(real ? ['Real máx / cierre / mín'] : [])) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
   tabla.appendChild(cab);
   const filas = Object.entries(p.activos).filter(([cod]) => !grupoFiltro || !tipos || ((tipos.get(cod) === 'empresa') === (grupoFiltro === 'empresas'))).sort((a, b) => b[1].cierre - a[1].cierre);
-  // Participación en el alza proyectada: cierre positivo del activo / suma de los cierres positivos de las filas mostradas.
-  // Sin redondeos intermedios (se redondea solo al mostrar). Si no hay cierre positivo no se divide: «—».
-  const sumaAlza = filas.reduce((t, [, a]) => (a.cierre > 0 ? t + a.cierre : t), 0);
+  // Participación por signo: cada cierre proyectado positivo entre la suma de los positivos de las filas mostradas, y cada
+  // negativo (valor absoluto) entre la suma de los valores absolutos de los negativos. Dos bases separadas, sin redondeos
+  // intermedios (se redondea solo al mostrar). Un signo sin valores no divide: no hay base. El cero no entra en ninguna.
+  const sumaAlza = filas.reduce((x, [, f]) => (f.cierre > 0 ? x + f.cierre : x), 0);
+  const sumaBaja = filas.reduce((x, [, f]) => (f.cierre < 0 ? x + Math.abs(f.cierre) : x), 0);
   const apilado = (td, vals) => {
     td.className = 'apilado';
     for (const v of vals) { const f = fmtVariacion(v); const d = document.createElement('div'); d.className = 'var ' + f.clase; d.textContent = f.texto; td.appendChild(d); }
@@ -583,7 +585,11 @@ async function pintarProyeccion() {
     const tr = document.createElement('tr');
     const td1 = document.createElement('td'); const c = enlaceFicha('stock', cod, cod); c.className = 'codigo'; td1.appendChild(c); tr.appendChild(td1);
     const td2 = document.createElement('td'); apilado(td2, [a.maximo, a.cierre, a.minimo]); tr.appendChild(td2);
-    const td3 = document.createElement('td'); td3.className = 'precio'; td3.textContent = a.cierre > 0 && sumaAlza > 0 ? (a.cierre / sumaAlza * 100).toFixed(1) + ' %' : '—'; tr.appendChild(td3);
+    const td3 = document.createElement('td'); td3.className = 'precio';
+    if (a.cierre > 0 && sumaAlza > 0) { td3.textContent = (a.cierre / sumaAlza * 100).toFixed(1) + ' %'; td3.classList.add('var', 'sube'); }
+    else if (a.cierre < 0 && sumaBaja > 0) { td3.textContent = (Math.abs(a.cierre) / sumaBaja * 100).toFixed(1) + ' %'; td3.classList.add('var', 'baja'); }
+    else td3.textContent = '—';
+    tr.appendChild(td3);
     if (real) {
       const r = real.get(cod);
       const td4 = document.createElement('td');
@@ -600,10 +606,9 @@ async function pintarProyeccion() {
     : 'Día sin sesión: media de los últimos 14 días sin sesión; sin retroprueba propia.';
   caja.appendChild(pie);
   const alza = document.createElement('div'); alza.className = 'aviso';
-  const npos = filas.filter(([, a]) => a.cierre > 0).length;
-  alza.textContent = sumaAlza > 0
-    ? '% del alza proyectada = cierre proyectado positivo ÷ suma de los cierres positivos de esta tabla (' + npos + ' de ' + filas.length + ' activos, suma +' + sumaAlza.toFixed(2) + ' %). Los cierres negativos no entran. Descriptivo, no es una probabilidad ni una recomendación de reparto.'
-    : 'Ningún cierre proyectado es positivo en esta tabla: no hay alza proyectada que repartir, la columna queda en «—».';
+  const npos = filas.filter(([, f]) => f.cierre > 0).length, nneg = filas.filter(([, f]) => f.cierre < 0).length;
+  const base = (n, suma, signo) => n ? n + ' con cierre ' + (signo > 0 ? 'positivo, suma +' : 'negativo, suma −') + suma.toFixed(2) + ' %' : 'ninguno con cierre ' + (signo > 0 ? 'positivo' : 'negativo');
+  alza.textContent = '% de su signo = cada cierre proyectado ÷ la suma de los de su mismo signo en esta tabla (' + filas.length + ' activos): positivos en verde (' + base(npos, sumaAlza, 1) + '), negativos en rojo (' + base(nneg, sumaBaja, -1) + '). Cada signo suma 100 % si tiene valores; cero queda en «—». Descriptivo, no es una probabilidad ni una recomendación de reparto.';
   caja.appendChild(alza);
 }
 
