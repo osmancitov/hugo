@@ -86,6 +86,7 @@ const HTML = `<header class="mv-cab">
 </main>
 `;
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
+let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 const $ = (id) => contenedor.querySelector('#' + id);
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };
@@ -473,6 +474,7 @@ async function mostrarHistorial(iso) {
   const caja = $('historia');
   const barraVivo = $('en-vivo');
   diaHistorial = iso;
+  if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   contenedor.querySelector('.estado').style.display = 'none'; // el estado de conexión es del modo en vivo
   barraVivo.setAttribute('aria-pressed', 'false');
   $('grupos').style.display = 'none';
@@ -510,7 +512,7 @@ async function mostrarHistorial(iso) {
       const sec = document.createElement('section');
       const tabla = document.createElement('table');
       const cab = document.createElement('tr');
-      for (const t of ['Activo', 'Av.', 'Cierre', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
+      for (const t of ['Activo', 'Av.', 'Mín', 'Máx', 'Cierre', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
       tabla.appendChild(cab);
       for (const f of filas) {
         const tr = document.createElement('tr');
@@ -519,13 +521,29 @@ async function mostrarHistorial(iso) {
         td1.appendChild(c);
         const nm = document.createElement('span'); nm.className = 'nombre'; nm.textContent = ' ' + f.nombre; td1.appendChild(nm);
         const td2 = document.createElement('td'); td2.textContent = f.ap === 54 ? '1' : f.ap >= 54 ? '1' : ('.' + String(Math.round(f.ap / 54 * 100)).padStart(2, '0'));
+        const vMn = fmtVariacion(f.minimo), vMx = fmtVariacion(f.maximo); // mínimo y máximo del día, en % contra la apertura
+        const tdMn = document.createElement('td'); tdMn.className = 'var ' + vMn.clase; tdMn.textContent = vMn.texto;
+        const tdMx = document.createElement('td'); tdMx.className = 'var ' + vMx.clase; tdMx.textContent = vMx.texto;
         const td3 = document.createElement('td'); td3.className = 'precio'; td3.textContent = fmtPrecio(f.cierre);
         const v = fmtVariacion(f.variacion);
         const td4 = document.createElement('td'); td4.className = 'var ' + v.clase; td4.textContent = v.texto;
-        tr.append(td1, td2, td3, td4); tabla.appendChild(tr);
+        tr.append(td1, td2, tdMn, tdMx, td3, td4); tabla.appendChild(tr);
       }
       sec.appendChild(tabla);
       caja.appendChild(sec);
+    }
+    if (relieveDia) { // el relieve del día consultado: los VIP que participaron en él, no los del día siguiente
+      const ids = new Set();
+      for (const g of ['Empresas', 'Fondos', 'Cripto']) {
+        if (grupoFiltro && g.toLowerCase() !== grupoFiltro) continue;
+        for (const f of grupos[g]) ids.add(f.mercado + ':' + f.codigo);
+      }
+      const secR = document.createElement('section');
+      const h2R = document.createElement('h2'); h2R.textContent = 'Relieve del día';
+      const zona = document.createElement('div');
+      secR.append(h2R, zona);
+      caja.appendChild(secR);
+      relieveDia(zona, iso, ids).then((g) => { if (g) { if (diaHistorial === iso) graficaHist = g; else g.desmontar(); } }).catch(() => {});
     }
     if (datos.stock.resumen.suben + datos.stock.resumen.bajan + datos.stock.resumen.iguales === 0 && datos.stock.activos.length === 0) {
       const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'Sin acciones ni fondos en la lista de ese día.'; caja.appendChild(d);
@@ -605,6 +623,7 @@ async function pintarProyeccion() {
 
 function volverEnVivo() {
   diaHistorial = null;
+  if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   contenedor.querySelector('.estado').style.display = '';
   $('en-vivo').setAttribute('aria-pressed', 'true');
   $('fecha').value = '';
@@ -664,7 +683,7 @@ function altoBalance() {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
@@ -673,6 +692,7 @@ export function entrar(cont, opciones = {}) {
 }
 export function salir() {
   cerrado = true; liberar();
+  if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   for (const t of temporizadores) { clearInterval(t); clearTimeout(t); }
   temporizadores = [];
   if (contenedor) { contenedor.classList.remove('monitor-vip'); contenedor.replaceChildren(); contenedor = null; }

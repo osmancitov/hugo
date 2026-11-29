@@ -899,13 +899,13 @@ async function vistaRelieve(en, puente) {
     if (!cuerpo.isConnected) return;
     estado.remove();
     if (!registro) { cuerpo.textContent = 'Todavía no hay registro intradiario publicado. La instantánea anterior no contiene un historial temporal.'; return; }
-    // Filtro de lo dibujado: los admitidos (sin Rezagados) de la campaña del período elegido en Mercado
-    // (25-nov-2026, decisión del usuario, audio 1795640578.832199), no la unión de las tres ventanas.
+    // Lo que se dibuja: los VIP del núcleo (54 campañas de duración variable) clasificados en la carrera
+    // de 30 días del último cierre, del grupo elegido en Mercado. No es un control del usuario: es la regla fija.
     const aplicarFiltro = async () => {
       const este = ++turno;
       try {
         const codigos = new Set();
-        const { u } = await cargarCampana(Number(puente?.ventana?.()) || 90);
+        const { u } = await cargarCampana(Number(puente?.ventana?.()) || 30);
         for (const a of u.clasificados) { if (NUCLEO.ids.has(a.id)) codigos.add(a.id); }
         const g2 = puente?.grupo2?.(); if (g2) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
         filtro = { codigos, nota: null }; // sin el resumen bajo el relieve (audio 1795665712.382679: es redundante)
@@ -934,6 +934,50 @@ async function vistaRelieve(en, puente) {
     };
     automatico = setTimeout(revisar, 60000);
   } catch (e) { if (estado.isConnected) estado.textContent = `No pude cargar el relieve: ${e.message}`; }
+}
+
+// Relieve de un día cerrado consultado desde el Monitor (audio del dueño, 29-nov-2026): el día como
+// se vivió, con los VIP que participaron en él. La cohorte la da el historial del Monitor (la lista
+// calculada al cierre del día anterior). El registro vivo de cada mercado manda; el canónico —que usa
+// el núcleo de ese cierre, o sea los VIP del día siguiente— solo cubre un mercado sin registro vivo,
+// y siempre filtrado a la cohorte del día para no traer admitidos después.
+async function cargarDiaMixtoVivo(diaElegido) {
+  const vivo = async (m) => { try { const r = await cargarDiaObservatorio(diaElegido, m); return r ? r.dia.lecturas : null; } catch (e) { return null; } };
+  const [lvS, lvC] = await Promise.all([vivo('stock'), vivo('cripto')]);
+  const [caS, caC] = await Promise.all([lvS ? null : cargarCanonico('stock', diaElegido), lvC ? null : cargarCanonico('cripto', diaElegido)]);
+  const S = lvS || (caS && caS.lecturas), C = lvC || (caC && caC.lecturas);
+  if (!S && !C) return null;
+  if (!S) return { dia: { dia: diaElegido, lecturas: C } };
+  const horaB = (ms) => cubeta(Date.parse(ms)); // mismo empareje de cargarDiaMixto: la lectura del mismo intervalo
+  const porHora = new Map((C || []).map((l) => [horaB(l.generada), l]));
+  const lecturas = S.map((l) => { const k = porHora.get(horaB(l.generada)); return k ? { ...l, texto: l.texto + SEP_CRIPTO + k.texto } : l; });
+  return { dia: { dia: diaElegido, lecturas } };
+}
+async function relieveDiaMonitor(cont, iso, ids) {
+  const estado = Object.assign(document.createElement('p'), { className: 'estado', textContent: 'Trayendo las lecturas guardadas…' });
+  const cuerpo = document.createElement('div');
+  cont.append(estado, cuerpo);
+  try {
+    const registro = await cargarDiaMixtoVivo(iso);
+    if (!cont.isConnected) return null;
+    estado.remove();
+    if (!registro || !registro.dia.lecturas.length) {
+      cuerpo.textContent = 'Este día no tiene curva guardada: el registro de lecturas empezó el 21-nov-2026 (acciones y fondos) y el 25-nov-2026 (cripto).';
+      return null;
+    }
+    const lecturas = registro.dia.lecturas;
+    const parsear = (t) => parsearFusion(t, ids);
+    const conDato = new Set();
+    for (const l of lecturas) { const p = parsear(l.texto); if (p) for (const id of p.activos.keys()) conDato.add(id); }
+    if (!conDato.size) { cuerpo.textContent = 'Ningún VIP de este día tiene lecturas guardadas en la curva.'; return null; }
+    if (conDato.size < ids.size) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: 'Sin lectura guardada este día: ' + [...ids].filter((id) => !conDato.has(id)).map((id) => id.split(':')[1]).join(', ') + '.' }));
+    const zona = document.createElement('div');
+    cuerpo.append(zona);
+    return montarSuperficie(zona, lecturas, parsear, { tituloArriba: true, crestas: true, ids: true, nombreId: nombreIdMercado });
+  } catch (e) {
+    if (estado.isConnected) estado.textContent = 'No pude cargar el relieve de este día: ' + e.message;
+    return null;
+  }
 }
 
 async function cargarIndicador(codigo) {
@@ -1905,8 +1949,8 @@ function vistaCapitalizacion(lista) {
   };
   actualizarCapitalizacion();
 }
-// Campaña 90d: listas del último día cerrado (4 grupos) y dos gráficas por la serie de los archivos diarios.
-// Lectura: registros/categorias/serie_carrera-90d (la junta app/modulos/campana-serie.mjs) y el último día.
+// Campaña 30d: listas del último día cerrado (4 grupos) y dos gráficas por la serie de los archivos diarios.
+// Lectura: registros/categorias/serie_carrera-30d (la junta app/modulos/campana-serie.mjs) y el último día.
 const campanaDatos={};
 async function cargarCampana(n){
   if(campanaDatos[n])return campanaDatos[n];
@@ -2576,7 +2620,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
     graficador(caja, pie, { total: () => dias.length, geometria: () => ({ ancho: ANCHO_FG(), alto: ALTO_FG() }), dibujar: (ctx, geo, hasta) => graficoFearGreedJunto(ctx, { ...geo, vertical: false, ancho: ANCHO_FG(), alto: ALTO_FG(), ph: undefined }, hasta, S), codigo: 'fear-greed-' + (solo || 'junto'), fecha: () => uf, sinDescarga: true });
   }).catch((err) => { estado.textContent = 'No pude traer los registros de este indicador (' + err.message + ').'; });
 }
-function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
+function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   limpiarGrafica?.();limpiarGrafica=()=>{};
   app.replaceChildren();
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
@@ -2605,7 +2649,7 @@ function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
     const sostener=()=>{if(!activo||performance.now()-t0>3000)return;const d=cCamp.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy({top:d,behavior:'instant'});setTimeout(sostener,16);};
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,fin,{once:true,passive:true});setTimeout(sostener,16);},0);};
   const pintarFicha=()=>{clearTimeout(cFicha._lib);cFicha.replaceChildren();if(sel){const id=sel;
-    const [clase,...r]=sel.split(':');vistaActivo(clase,r.join(':'),cFicha,ventana||90,{sinGrafica:true});
+    const [clase,...r]=sel.split(':');vistaActivo(clase,r.join(':'),cFicha,ventana||30,{sinGrafica:true});
     // Activo del catálogo que no es VIP actual: su ficha se abre igual (la lista VIP decide quién aparece, no qué se puede estudiar) y se avisa sin incluirlo en la selección.
     const avisarNoVIP=(intentos=0)=>{if(sel!==id||!cFicha.isConnected)return;const filas=cLista.querySelectorAll('.activo-fila[data-id]');
       if(!filas.length){if(intentos<40)setTimeout(()=>avisarNoVIP(intentos+1),250);return;}
@@ -2670,7 +2714,7 @@ async function rutaMonitor(grupo) {
   const mod=await import(RAIZ+'app/monitor.mjs?v=1');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
-  mod.entrar(caja,{RAIZ,grupo,dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
+  mod.entrar(caja,{RAIZ,grupo,dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
   monSalir=()=>mod.salir();
 }
 async function ruta() {

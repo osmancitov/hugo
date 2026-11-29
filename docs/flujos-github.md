@@ -49,7 +49,7 @@ Ningún flujo tiene `schedule`: solo `workflow_dispatch` (y `pages.yml` además 
 - Permisos: `contents: write`, `actions: write`. Concurrencia `actualizacion-diaria` sin cancelar. Máximo 75 min.
 - Tres pasos, en orden:
   1. `node .github/actualizacion-diaria.mjs` con `HUGO_GH_KEY` = `GITHUB_TOKEN` y `HUGO_GITHUB` = `osmancitov/hugo`. Reemplaza `fetch` por el de datos públicos (`datos-publicos-diaria.mjs`, solo lectura), ingiere las velas que faltan y corre la pasada de publicación (en este orden: indicadores, catálogo, pre-cálculos con iceberg, lectura del día y ranking, inventario). Si la ingesta no termina o llega solo a un día anterior al cierre objetivo, sale con error y no publica; la siguiente corrida lo retoma.
-  2. `node .github/campana-diaria.mjs`: alinea con `origin/main`, genera los días que faltan de las ventanas 90, 60 y 30 y sus series, y los sube en un commit (hasta 3 reintentos con rebase si `main` avanzó). Sin días nuevos no hace nada.
+  2. `node .github/campana-diaria.mjs`: alinea con `origin/main`, genera los días que faltan de la carrera de 30 días y su serie, y los sube en un commit (hasta 3 reintentos con rebase si `main` avanzó). Sin días nuevos no hace nada.
   3. `node .github/publicar-visor.mjs`: pide `pages.yml`, espera su conclusión y, si falla o se atasca, pide una corrida nueva. Pages solo publica lo que ya está en `main`.
 - Idempotente: un día ya cubierto no produce cambios ni commit. Si hubo noches sin correr, alcanza los pendientes.
 - Los avisos de inicio y resultado llegan a Slack por la app oficial de GitHub (no por un bot propio). No verificado aquí: configuración de esa app.

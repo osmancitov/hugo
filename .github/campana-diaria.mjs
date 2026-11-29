@@ -1,5 +1,5 @@
 // Paso diario de la Campaña: tras la ingesta y la pasada de publicación (que dejan las velas en main),
-// alinea el clon con main, genera los días de carrera 90d que falten (más la serie) y los sube en un
+// alinea el clon con main, genera los días de carrera 30d que falten (más la serie) y los sube en un
 // commit (autor y committer Osmancito). Sin días nuevos no hace nada. Idempotente por contenido.
 import { execFileSync } from 'node:child_process';
 import { generarCarreras } from '../app/modulos/campana-carrera.mjs';
@@ -21,7 +21,7 @@ for (const v of VENTANAS) if (!fs.existsSync(path.join(serieDir, archivoSerie(v)
 for (const v of VENTANAS) { try { escribirBalance(serieDir, v, raiz); } catch (e) { console.warn(`Balance ${v}d no calculado (no detiene la Campaña): ${e.message}`); } } // balance diario del VIP núcleo en el último cierre (idempotente: mismo cierre, mismo archivo)
 git('add', 'registros/categorias');
 if (!git('status', '--porcelain', 'registros/categorias')) { console.log('Campaña: sin días nuevos que registrar.'); process.exit(0); }
-git(...id, 'commit', '--quiet', '-m', `Campaña 90d: carrera de ${escritos.length ? [...new Set(escritos.map((n) => n.split('-')[1].slice(0, 6)))].join(', ') : 'serie'}`);
+git(...id, 'commit', '--quiet', '-m', `Campaña 30d: carrera de ${escritos.length ? [...new Set(escritos.map((n) => n.split('-')[1].slice(0, 6)))].join(', ') : 'serie'}`);
 // La lectura horaria también sube a main: si la punta se movió, se rebasa y se reintenta (máx. 3 veces).
 for (let i = 1; ; i++) {
   try { git('push', 'origin', 'HEAD:main'); break; } catch (e) {

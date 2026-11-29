@@ -1,6 +1,6 @@
 // Balance diario del VIP núcleo (25-nov-2026, decisión del usuario, audio 1795640982.456729). El
 // conjunto es el VIP núcleo (54 campañas de duración variable, de 7 a 60 días). Se sigue ese conjunto hacia atrás durante los n días calendario
-// cerrados de la ventana n (30, 60 o 90) y se recalcula toda la historia cada cierre; no es la clasificación de cada
+// cerrados de la ventana de 30 días y se recalcula toda la historia cada cierre; no es la clasificación de cada
 // día. Por día: cuántos suben (cierre > apertura), quedan iguales y bajan. Un activo sin vela ese día no cuenta como
 // igual ni como baja: queda fuera de ese día y el denominador (suma del día) lo refleja.
 // Ninguna vista vigente lee estos archivos: el «Balance del mes» del Monitor se calcula en la página (vistaBalanceGrupo).

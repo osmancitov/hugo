@@ -10,14 +10,14 @@ const a = (id, puesto, p, c) => ({ id, puesto, potencia: p, constancia: c });
 
 test('la serie ordena por fecha, deja null donde no hay punto y no inventa valores', () => {
   const d = fs.mkdtempSync(path.join(os.tmpdir(), 'camp-'));
-  fs.writeFileSync(path.join(d, '260801-261029_carrera-90d'), JSON.stringify(dia('2026-10-29', [a('stock:A', 1, 1.5, 1.2)])));
-  fs.writeFileSync(path.join(d, '260802-261030_carrera-90d'), JSON.stringify(dia('2026-10-30', [a('stock:A', 2, 1.4, 1.1), a('cripto:B', 1, 0.9, 1.3)])));
-  fs.writeFileSync(path.join(d, 'serie_carrera-90d'), '{}'); // la serie previa no cuenta como día
+  fs.writeFileSync(path.join(d, '260930-261029_carrera-30d'), JSON.stringify(dia('2026-10-29', [a('stock:A', 1, 1.5, 1.2)])));
+  fs.writeFileSync(path.join(d, '261001-261030_carrera-30d'), JSON.stringify(dia('2026-10-30', [a('stock:A', 2, 1.4, 1.1), a('cripto:B', 1, 0.9, 1.3)])));
+  fs.writeFileSync(path.join(d, 'serie_carrera-30d'), '{}'); // la serie previa no cuenta como día
   const s = construirSerie(d);
   assert.deepEqual(s.fechas, ['2026-10-29', '2026-10-30']);
   assert.deepEqual(s.activos['stock:A'], [[1, 1.5, 1.2], [2, 1.4, 1.1]]);
   assert.deepEqual(s.activos['cripto:B'], [null, [1, 0.9, 1.3]]);
-  assert.equal(s.ultimo, '260802-261030_carrera-90d');
+  assert.equal(s.ultimo, '261001-261030_carrera-30d');
 });
 test('el visor conserva las rutas de Campaña, Stocks, Cripto y Buscar aunque no aparezcan como botones de entrada',()=>{
  const h=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
@@ -36,7 +36,8 @@ test('la carrera ya escrita no se reescribe y las existentes coinciden con su re
   const { generarCarreras, nombreCarrera, grupoDe } = await import('../app/modulos/campana-carrera.mjs');
   const r = generarCarreras({ raiz: process.cwd(), hasta: Date.UTC(2026, 9, 29) });
   assert.deepEqual(r.escritos, []); // 29-oct ya existe en registros/categorias
-  assert.equal(nombreCarrera(Date.UTC(2026, 9, 29)), '260801-261029_carrera-90d');
+  assert.equal(nombreCarrera(Date.UTC(2026, 9, 29), 90), '260801-261029_carrera-90d');
+  assert.equal(nombreCarrera(Date.UTC(2026, 8, 30)), '260901-260930_carrera-30d'); // la ventana vigente es 30
   // Regla: campaña = raiz((P²+C²)/2); campaña < 1 es rezagado; desde 1, premium con P y C >= 1, potentes solo P, constantes solo C.
   assert.equal(grupoDe(1, 1), 'premium'); assert.equal(grupoDe(0.99, 0.99), 'rezagados'); assert.equal(grupoDe(1.01, 1.01), 'premium'); assert.equal(grupoDe(1, 0.9), 'rezagados'); assert.equal(grupoDe(1.5, 0.9), 'potentes'); assert.equal(grupoDe(0.9, 1.5), 'constantes'); assert.equal(grupoDe(0.99, 0.99), 'rezagados');
   assert.equal(grupoDe(1.4, 1.4), 'premium'); assert.equal(grupoDe(2, 0.1), 'potentes'); assert.equal(grupoDe(0.5, 1.5), 'constantes');
@@ -46,7 +47,7 @@ test('la carrera ya escrita no se reescribe y las existentes coinciden con su re
   assert.equal(grupoDe(0.99996, 1.4), 'constantes'); // 0,99996 se guarda como 1 y no por eso es premium
   assert.equal(grupoDe(1, 1), 'premium'); assert.equal(grupoDe(1, 0.9999), 'rezagados');
   const dir = path.join(process.cwd(), 'registros', 'categorias');
-  const ventanas = [30, 60, 90], nombres = (n) => fs.readdirSync(dir).filter((f) => new RegExp(`^\\d{6}-\\d{6}_carrera-${n}d$`).test(f));
+  const ventanas = [30], nombres = (n) => fs.readdirSync(dir).filter((f) => new RegExp(`^\\d{6}-\\d{6}_carrera-${n}d$`).test(f));
   for (const n of ventanas) {
     const pub = nombres(n), fin = Math.max(...pub.map((f) => Date.UTC(2000 + +f.slice(7, 9), +f.slice(9, 11) - 1, +f.slice(11, 13))));
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'camp-regen-'));

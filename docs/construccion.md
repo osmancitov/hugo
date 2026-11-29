@@ -74,7 +74,7 @@ Documentos de consulta del mismo repositorio: [datos.md](datos.md) (cada carpeta
 - el **ranking** del día: la lista de activos con su variación porcentual de ese día;
 - la **lectura del día** de cada activo: su **racha** (días seguidos en la misma dirección), lo que acumula en esa racha y la razón entre lo que gana y lo que pierde;
 - la **persistencia**: el puesto promedio que ocupa un activo, día tras día, al ordenar todos por variación;
-- la **Campaña**: un número que combina **potencia** (cuánto gana en comparación con lo que pierde) y **constancia** (cuántos días gana en comparación con los que pierde), y que reparte los activos en grupos, calculada sobre las últimas 90, 60 y 30 jornadas;
+- la **Campaña**: un número que combina **potencia** (cuánto gana en comparación con lo que pierde) y **constancia** (cuántos días gana en comparación con los que pierde), y que reparte los activos en grupos, calculada sobre las últimas 30 jornadas;
 - el **VIP núcleo**: la lista de activos con Campaña de 1 o más en al menos 41 de las 54 campañas de duración variable (de 7 a 60 días) que terminan en el último día cerrado; de ella salen la lectura de 15 minutos y la vista Mercado;
 - una **foto cada 15 minutos** de los precios de los VIP (stocks y cripto);
 - dos índices de **miedo y codicia**: números de 0 a 100 que publican otras páginas y que aquí solo se guardan.
@@ -110,7 +110,7 @@ Binance (API pública, solo lectura)
    ├─ persistencia                         (motor de la Campaña; sin vista propia)
    ├─ VIP núcleo, 54 campañas de 7 a 60 días   (paso aparte, tras la pasada)
    ├─ historial del Monitor                (paso aparte)
-   └─ Campaña 90/60/30                     (paso aparte, tras la pasada)
+   └─ Campaña 30d                          (paso aparte, tras la pasada)
    │
 [E] Foto cada 15 min de los VIP (stocks y cripto) ─────────►
    │
@@ -308,8 +308,8 @@ Archivo: `registros/pre-calculado/<mercado>/lectura-dia-90d/<AAMMDD>_lectura-dia
 ### 7.6 La Campaña
 **El problema.** Combinar dos ideas: que un activo gane más de lo que pierde (potencia) y que gane más días de los que pierde (constancia), y clasificarlo en grupos fáciles de entender.
 
-**Cómo funciona** (`campana-carrera.mjs`, `campana-serie.mjs`, `campana-orden.mjs`). Para cada día cerrado `fin` y cada ventana `N` en {90, 60, 30}:
-- Ventana: de `fin - (N-1) días` a `fin` (sin bajar del piso). La **primera carrera** posible de una ventana de N días es el día `piso + (N-1) días`: para 90d es el 29-oct-2026.
+**Cómo funciona** (`campana-carrera.mjs`, `campana-serie.mjs`, `campana-orden.mjs`). Para cada día cerrado `fin`, con la ventana `N` = 30:
+- Ventana: de `fin - 29 días` a `fin` (sin bajar del piso). La **primera carrera** posible es el día `piso + 29 días`: el 30-ago-2026.
 - **Clasifica solo el activo con las N velas de la ventana** (`carreras == N`). Los demás quedan en `no_clasificados` con su cuenta.
 - **Potencia P** = suma de variaciones diarias positivas / valor absoluto de la suma de las negativas.
 - **Constancia C** = días con variación positiva / días con variación negativa. Los días con variación exactamente 0 no cuentan en ninguno.
@@ -317,8 +317,8 @@ Archivo: `registros/pre-calculado/<mercado>/lectura-dia-90d/<AAMMDD>_lectura-dia
 - **Campaña** = `raíz((P² + C²) / 2)`. Vale 1 cuando P = 1 y C = 1.
 - **Grupo** (función `grupoDe`, la única fuente de esta regla): si Campaña < 1, `rezagados` (gris). Desde 1: `premium` si P ≥ 1 y C ≥ 1; `potentes` si solo P ≥ 1; `constantes` si solo C ≥ 1.
 - El **puesto** de cada clasificado sale de la misma carrera de persistencia (7.5) de esa fecha y ventana.
-- Un archivo por día y ventana: `registros/categorias/<AAMMDD inicio>-<AAMMDD fin>_carrera-<N>d`, con `carrera` (encabezado con reglas), `clasificados` (`puesto`, `id` = `mercado:código`, `carreras`, `sumaPuestos`, `promedio`, `potencia`, `constancia`, `grupo`) y `no_clasificados`. Un archivo existente **no se reescribe**.
-- La **serie** (`serie_carrera-<N>d`) junta los últimos 90 días en un solo archivo compacto: por activo `[puesto, potencia, constancia]` por día, `null` si ese día no clasificó. El visor lee solo la serie y el último día (una lectura en vez de decenas). La serie no lleva el `grupo`: el visor lo toma del archivo del último día.
+- Un archivo por día: `registros/categorias/<AAMMDD inicio>-<AAMMDD fin>_carrera-30d`, con `carrera` (encabezado con reglas), `clasificados` (`puesto`, `id` = `mercado:código`, `carreras`, `sumaPuestos`, `promedio`, `potencia`, `constancia`, `grupo`) y `no_clasificados`. Un archivo existente **no se reescribe**.
+- La **serie** (`serie_carrera-30d`) junta los últimos 90 días en un solo archivo compacto: por activo `[puesto, potencia, constancia]` por día, `null` si ese día no clasificó. El visor lee solo la serie y el último día (una lectura en vez de decenas). La serie no lleva el `grupo`: el visor lo toma del archivo del último día.
 
 **Por qué así.** P mide cuánta ganancia hay por cada punto de pérdida, y C cuántos días buenos hay por cada día malo. Promediarlas con una media cuadrática da un número comparable y un umbral natural: 1. El grupo se guarda en cada archivo para que el visor, la leyenda y los filtros lo lean sin recalcular y nunca discrepen.
 
@@ -329,7 +329,7 @@ Cómo se llegó a eso. Reproducible con `git show b1cb8f5:registros/categorias/2
 - El commit `32f29c8` corrigió esa aplicación para que coincida con la regla del dueño, que no cambió: `rezagados` solo con Campaña menor que 1 (mensaje de Slack 1795614764.016559). No volvió a calcular los grupos desde los valores sin redondear.
 Resultado: el archivo publicado refleja la regla aplicada a valores redondeados y el generador la aplica a valores sin redondear. No se cambiaron datos ni código. **[PROPUESTA]** decidir una sola forma (con o sin redondeo) y regenerar si hace falta.
 
-**El VIP núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 54 campañas de duración variable, de 7 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 41 de las 54 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de cada ventana y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. Las carreras de 90, 60 y 30 días siguen generándose a diario como capa de consulta: la de 30 días la leen el filtro del Relieve del día, el bloque Campaña de Mercado (lista, campo de béisbol, evolución, variación diaria y horizontes; ventana fija de 30 días, sin selector) y el Balance del mes del Monitor; las de 90 y 60 días no las lee hoy ninguna vista del visor.
+**El VIP núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 54 campañas de duración variable, de 7 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 41 de las 54 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de la carrera y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. La carrera de 30 días se genera a diario como capa de consulta: la leen lo que se dibuja en el Relieve del día, el bloque Campaña de Mercado (lista, campo de béisbol, evolución, variación diaria y horizontes) y el Balance del mes del Monitor.
 
 ### 7.7 Inventario de días
 **El problema.** Saber cuántos días válidos lleva registrados cada activo (por ejemplo, para exigir antigüedad).
@@ -353,11 +353,11 @@ Resultado: el archivo publicado refleja la regla aplicada a valores redondeados 
 6. **Un solo commit** con todo lo que hay que subir (`git add`, `commit`, `push` sin `--force`; si GitHub avanzó en medio, se reintenta de forma acotada). Autor y committer: la identidad de git configurada en el flujo (nombre Osmancito y el correo del dueño, que no se publica en estas páginas). La norma vigente del Núcleo (7d8d778) exige autor Osmancito y permite otro committer.
 Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas.
 
-**Después de la pasada van cinco pasos aparte (el quinto, `.github/proyeccion-diaria.mjs`, va al final del job, y guarda la proyección experimental de los VIP de la jornada que empieza), cada uno con su commit**: primero el VIP núcleo (`.github/nucleo-diario.mjs`, «VIP núcleo 54 campañas: cierre …»), luego la jornada del historial del Monitor (`.github/historial-monitor.mjs`, «Historial del Monitor: jornadas hasta …»), después la Campaña y al final el día canónico de los VIP (`.github/canonico-diario.mjs`, sección 9). **La Campaña** (`.github/campana-diaria.mjs`) se alinea con `main`, genera los días que faltan de las ventanas 90, 60 y 30, sus series y el balance de cada ventana, y los sube en un commit. Si la punta de `main` se movió (la lectura de 15 minutos también sube), reintenta con rebase, máximo 3 veces. Sin días nuevos, no hace nada.
+**Después de la pasada van cinco pasos aparte (el quinto, `.github/proyeccion-diaria.mjs`, va al final del job, y guarda la proyección experimental de los VIP de la jornada que empieza), cada uno con su commit**: primero el VIP núcleo (`.github/nucleo-diario.mjs`, «VIP núcleo 54 campañas: cierre …»), luego la jornada del historial del Monitor (`.github/historial-monitor.mjs`, «Historial del Monitor: jornadas hasta …»), después la Campaña y al final el día canónico de los VIP (`.github/canonico-diario.mjs`, sección 9). **La Campaña** (`.github/campana-diaria.mjs`) se alinea con `main`, genera los días que faltan de la ventana de 30 días, su serie y su balance, y los sube en un commit. Si la punta de `main` se movió (la lectura de 15 minutos también sube), reintenta con rebase, máximo 3 veces. Sin días nuevos, no hace nada.
 
 **Por qué así.** Un commit único para velas y cálculos garantiza consistencia. Comparar por contenido hace que repetir la pasada sea inofensivo (idempotente).
 
-**Cómo comprobarlo.** En el historial de `main`, tras la corrida de las 00:05 UTC, debe haber un commit con velas y pre-cálculos del último día cerrado, uno «VIP núcleo 54 campañas: cierre …», uno «Historial del Monitor: jornadas hasta …», otro "Campaña 90d: carrera de ..." y uno «Registro VIP horario canónico del …».
+**Cómo comprobarlo.** En el historial de `main`, tras la corrida de las 00:05 UTC, debe haber un commit con velas y pre-cálculos del último día cerrado, uno «VIP núcleo 54 campañas: cierre …», uno «Historial del Monitor: jornadas hasta …», otro "Campaña 30d: carrera de ..." y uno «Registro VIP horario canónico del …».
 
 ---
 
@@ -434,7 +434,6 @@ Lo que **no** se reconstruyó: la descarga real de velas y del universo desde Bi
 - Muchos módulos conservan la forma de una orden de bot: los flujos arman un `ctx` mínimo y llaman a `registrar(ctx)`. Funciona.
 - El encabezado de `actualizacion-diaria.yml` y de `actualizacion-diaria.mjs` dice que hay un cron de respaldo hacia la 01:00 UTC. **No existe:** el flujo solo tiene `workflow_dispatch`.
 - `reporte.mjs` y `fechas-aviso.mjs` son restos del bot que se mantienen porque `pruebas/caja.mjs` los importa.
-- El encabezado de `serie_carrera-<N>d` dice "sin las 90 velas ese día" incluso para las ventanas de 60 y 30. Es un texto fijo; el dato es correcto por ventana. Del mismo modo, el comentario de `.github/campana-diaria.mjs` dice "90d" pero genera 90, 60 y 30.
 - `registros/iceberg-stock` y `registros/iceberg-cripto` están congelados (7.2).
 - El visor lee datos desde `raw.githubusercontent.com` y no desde Pages (sección 2).
 

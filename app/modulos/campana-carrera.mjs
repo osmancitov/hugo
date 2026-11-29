@@ -1,7 +1,7 @@
-// Carrera 90d de cada día cerrado, con potencia, constancia y grupo (Campaña). Una sola fuente de reglas:
+// Carrera 30d de cada día cerrado, con potencia, constancia y grupo (Campaña). Una sola fuente de reglas:
 // los puestos salen de prepararPersistenciaGlobal (la misma carrera del visor) y las velas se validan con
-// validarMes. Un archivo por día `<inicio>-<fin>_carrera-90d`, que nunca se reescribe si ya existe.
-// Clasificado = las 90 velas de la ventana. Sin denominador (ni días a la baja) no se inventa nada: se detiene.
+// validarMes. Un archivo por día `<inicio>-<fin>_carrera-30d`, que nunca se reescribe si ya existe.
+// Clasificado = las 30 velas de la ventana. Sin denominador (ni días a la baja) no se inventa nada: se detiene.
 import fs from 'node:fs';
 import path from 'node:path';
 import { prepararPersistenciaGlobal } from './persistencia.mjs';
@@ -10,12 +10,12 @@ import { escribirSerie, sufijo } from './campana-serie.mjs';
 
 export const DIA = 86400000;
 export const PISO = Date.UTC(2026, 7, 1);
-// Primera carrera de una ventana de n días completa desde el 1-ago-2026 (90d: 29-oct; 60d y 30d por la misma regla).
-export const primeraCarrera = (n = 90) => PISO + (n - 1) * DIA;
-export const PRIMERA_CARRERA = primeraCarrera(90);
+// Primera carrera de una ventana de n días completa desde el 1-ago-2026 (30d: 30-ago).
+export const primeraCarrera = (n = 30) => PISO + (n - 1) * DIA;
+export const PRIMERA_CARRERA = primeraCarrera(30);
 const d = (ms) => new Date(ms).toISOString().slice(0, 10);
 const c6 = (ms) => d(ms).slice(2).replace(/-/g, '');
-export const nombreCarrera = (fin, n = 90) => `${c6(Math.max(PISO, fin - (n - 1) * DIA))}-${c6(fin)}${sufijo(n)}`;
+export const nombreCarrera = (fin, n = 30) => `${c6(Math.max(PISO, fin - (n - 1) * DIA))}-${c6(fin)}${sufijo(n)}`;
 
 export const ENCABEZADO = (ini, fin, n) => ({
   ventana: { inicio: d(ini), fin: d(fin), cantidad: n, unidad: 'd' },
@@ -32,7 +32,7 @@ export function grupoDe(potencia, constancia) {
 }
 
 // Escribe en `salida` los días que faltan entre PRIMERA_CARRERA y `hasta` (ms UTC del último día cerrado).
-export function generarCarreras({ raiz, hasta, ventana: N = 90, salida = path.join(raiz, 'registros', 'categorias') }) {
+export function generarCarreras({ raiz, hasta, ventana: N = 30, salida = path.join(raiz, 'registros', 'categorias') }) {
   const faltan = [];
   for (let fin = primeraCarrera(N); fin <= hasta; fin += DIA) if (!fs.existsSync(path.join(salida, nombreCarrera(fin, N)))) faltan.push(fin);
   if (!faltan.length) return { escritos: [] };
