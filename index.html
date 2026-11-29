@@ -106,6 +106,8 @@ a:hover { text-decoration: underline; }
 .camp-marca { fill: var(--tenue); }
 .camp-borde { fill: var(--tenue); font-size: 9px; }
 .camp-lin { fill: none; stroke: var(--tenue); stroke-opacity: .12; stroke-width: 1; pointer-events: none; }
+.camp-canal-rel { fill-opacity: .2; stroke: none; pointer-events: none; }
+.camp-canal-lin { fill: none; stroke-opacity: .9; stroke-width: 1; pointer-events: none; }
 .camp-lin.camp-sel { stroke: #fff3cf; stroke-opacity: 1; stroke-width: 2.6; }
 .camp-sinbajas { fill: var(--texto); }
 .camp-k-tri { color: var(--texto); font-size: .7rem; margin-left: .6rem; }
@@ -2604,7 +2606,7 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
     const meses = [...new Set(fechas.map((f) => f.slice(2, 4) + f.slice(5, 7)))].filter((m) => m >= PISO_VISOR);
     const ids = u.clasificados.filter((a) => NUCLEO.ids.has(a.id) && (!g2 || grupoMercadoDe(a.id) === g2)).map((a) => a.id);
     if (extra && !ids.includes(extra)) ids.push(extra); // activo del catálogo que no es VIP, elegido para estudiarlo: su serie sale del mismo registro
-    const series = {};
+    const series = {}, ext = {}; // ext: máximo y mínimo intradía de cada día, contra la misma apertura (audio 29-nov-2026, 1795946469.169299)
     await Promise.all(ids.map(async (id) => {
       const e = entradaCampana(id);
       if (!e || !e.meses) return;
@@ -2612,13 +2614,16 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
       if (!propios.length) return;
       try {
         const filas = (await Promise.all(propios.map((m) => cargarRegistrosMes(e, m)))).flat();
-        const porDia = new Map();
+        const porDia = new Map(), porDiaMax = new Map(), porDiaMin = new Map();
         for (const r of filas) {
           const f = new Date(r[0]);
           const d = f.getUTCFullYear() + '-' + String(f.getUTCMonth() + 1).padStart(2, '0') + '-' + String(f.getUTCDate()).padStart(2, '0');
           porDia.set(d, (+r[4] / +r[1] - 1) * 100);
+          porDiaMax.set(d, (+r[2] / +r[1] - 1) * 100);
+          porDiaMin.set(d, (+r[3] / +r[1] - 1) * 100);
         }
         series[id] = fechas.map((f) => (porDia.has(f) ? porDia.get(f) : null));
+        ext[id] = { max: fechas.map((f) => (porDiaMax.has(f) ? porDiaMax.get(f) : null)), min: fechas.map((f) => (porDiaMin.has(f) ? porDiaMin.get(f) : null)) };
       } catch { /* un activo sin su mes no frena a los demás */ }
     }));
     // El mismo conteo del balance del cierre: suben (cierre > apertura), bajan (<) e iguales (=); sin vela no cuenta.
@@ -2627,13 +2632,13 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
       for (const id in series) { const v = series[id][i]; if (v === null) continue; if (v > 0) sub++; else if (v < 0) baj++; else ig++; }
       return [Date.parse(f + 'T00:00:00Z'), sub, baj, ig];
     });
-    return { fechas, series, puntos };
+    return { fechas, series, ext, puntos };
   })();
   cacheVarEspagueti.set(clave, promesa);
   return promesa;
 }
 function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
-  const { fechas, series } = datos, N = fechas.length;
+  const { fechas, series, ext } = datos, N = fechas.length;
   const W = 720, H = 420, L = 44, R = 10, T = 10, B = 28;
   // Escala simétrica con el cero al centro. Si el valor más lejano triplica el rango donde cae el 95 %
   // de los puntos (piso ±15), aplastaría a las demás curvas: el marco se queda en ese rango legible y
@@ -2649,9 +2654,12 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   const banda = Math.max(15, Math.ceil(p95 / 5) * 5);
   const acotada = m > 3 * banda;
   if (acotada) m = banda;
+  // Canal del activo elegido (audio 29-nov-2026): el eje abarca sus máximos y mínimos completos, sin cortarlos.
+  const canal = seleccion && ext && ext[seleccion] && series[seleccion] ? ext[seleccion] : null;
+  if (canal) { let me = 0; for (const v of [...canal.max, ...canal.min]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); }
   const x = (i) => L + (N > 1 ? (i * (W - L - R)) / (N - 1) : (W - L - R) / 2);
   const y = (v) => T + ((m - v) / (2 * m)) * (H - T - B);
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'camp-svg', role: 'img', 'aria-label': 'Variación diaria de cada activo de la campaña en cada jornada' + (acotada ? '; los valores que se salen del rango llevan su porcentaje real en el borde' : '') });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'camp-svg', role: 'img', 'aria-label': 'Variación diaria de cada activo de la campaña en cada jornada' + (canal ? '; el activo elegido lleva su máximo y su mínimo de cada día' : '') + (acotada ? '; los valores que se salen del rango llevan su porcentaje real en el borde' : '') });
   // Regla cada 5 %, como en el plano de atrás del relieve; el cero va con la línea marcada.
   for (let v = -m; v <= m; v += 5) {
     svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? 'camp-uno' : 'camp-rej' }));
@@ -2666,6 +2674,20 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   svg.append(svgEl('clipPath', { id: recorte }, [svgEl('rect', { x: L, y: T, width: W - L - R, height: H - T - B })]));
   const lienzo = svgEl('g', { 'clip-path': `url(#${recorte})` }); // las curvas quedan recortadas al marco, como en la radiografía
   const capa = svgEl('g'), cima = svgEl('g'); lienzo.append(capa, cima); svg.append(lienzo);
+  if (canal) { // tres curvas del activo elegido: máximo y mínimo del día con el cierre en medio; el relleno entre ellas da el grosor del rango
+    const cc = COL[grupos[seleccion]] || '#fff3cf';
+    let tramo = [];
+    const cierra = () => {
+      if (tramo.length) {
+        const arriba = tramo.map((i) => x(i).toFixed(1) + ',' + y(canal.max[i]).toFixed(1)).join(' '), abajo = tramo.slice().reverse().map((i) => x(i).toFixed(1) + ',' + y(canal.min[i]).toFixed(1)).join(' ');
+        cima.append(svgEl('polygon', { points: arriba + ' ' + abajo, class: 'camp-canal-rel', style: 'fill:' + cc }));
+      }
+      tramo = [];
+    };
+    for (let i = 0; i < N; i++) { if (canal.max[i] !== null && canal.min[i] !== null) tramo.push(i); else cierra(); }
+    cierra();
+    for (const k of ['max', 'min']) { const dk = trazoConHuecos(canal[k].map((v, i) => (v === null ? null : [x(i), y(v)]))); if (dk) cima.append(svgEl('path', { d: dk, class: 'camp-canal-lin', style: 'stroke:' + cc })); }
+  }
   for (const id of Object.keys(series)) {
     const d = trazoConHuecos(series[id].map((v, i) => (v === null ? null : [x(i), y(v)])));
     if (!d) continue;
