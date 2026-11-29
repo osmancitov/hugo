@@ -117,6 +117,7 @@ export function calcularProyeccion({ raiz, mercado, dia, ahora = Date.now(), ret
   const f = path.join(dirNucleo(raiz, mercado), nombreNucleo(D - DIA));
   if (!fs.existsSync(f)) throw Error(`Falta el núcleo de ${mercado} con cierre ${iso(D - DIA)}; no proyecto ${dia}.`);
   const nuc = validarNucleo(JSON.parse(fs.readFileSync(f, 'utf8')), mercado);
+  if (nuc.cierre !== iso(D - DIA)) throw Error(`El núcleo ${nombreNucleo(D - DIA)} trae cierre ${nuc.cierre}, no ${iso(D - DIA)}; no proyecto ${dia}.`);
   const activos = {}, sin = [];
   for (const c of nuc.nucleo) {
     const p = proyectarActivo(leerVelasHasta(raiz, mercado, c, D), D);
