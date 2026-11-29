@@ -2391,7 +2391,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
 // Horizontes de campaña (nombre elegido por el usuario, Slack hilo 1795860335.474829, 28-nov-2026): complementa a «Evolución de campaña».
 // Aquí el cierre es siempre el último día cerrado y lo que varía es la duración de la campaña, de 60 a 7 días. Mismo indicador
 // (Campaña = raíz((P²+C²)/2), P y C como en nucleo.mjs, sin suavizado) y misma escala log2 con la referencia 1, solo para los VIP del núcleo.
-const DUR_HOR_MAX=60,DUR_HOR_MIN=7,cacheHorizontes=new Map();
+const DUR_HOR_MAX=60,DUR_HOR_MIN=7,cacheHorizontes=new Map(),ESC_HOR_LO=-1,ESC_HOR_HI=2; // log2 de 0,5 y de 4
 function cargarHorizontesCampana(u,g2=null,extra=null){
   const fin=u.carrera.ventana.fin,clave='hor|'+(g2||'todos')+'|'+fin+(extra?'|+'+extra:'');
   if(cacheHorizontes.has(clave))return cacheHorizontes.get(clave);
@@ -2417,22 +2417,28 @@ function cargarHorizontesCampana(u,g2=null,extra=null){
   });
   cacheHorizontes.set(clave,p);return p;
 }
+function clipHor(svg,W,H,L,R,T,B,...capas){ // lo que sale de la escala se recorta al marco, sin tocar los datos
+  const id='recorte-hor-'+(clipHor.n=(clipHor.n||0)+1);
+  svg.append(svgEl('clipPath',{id},[svgEl('rect',{x:L,y:T,width:W-L-R,height:H-T-B})]));
+  const g=svgEl('g',{'clip-path':`url(#${id})`});g.append(...capas);return g;
+}
 function graficaHorizontesCampana(caja,datos,grupos,seleccion,alElegir){
   const {fin,perfiles}=datos,W=720,H=420,L=44,R=10,T=10,B=28,D0=DUR_HOR_MIN,D1=DUR_HOR_MAX;
   const COL={premium:'#6fbf8a',potentes:'#e3b341',constantes:'#7fb2e5'};
   const lg=v=>Math.log2(Math.max(v,1e-3));
   const ids=Object.keys(perfiles).filter(id=>grupos[id]);
-  let lo=-1,hi=1;for(const id of ids)for(const v of perfiles[id])if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
+  let lo=ESC_HOR_LO,hi=ESC_HOR_HI; // escala predeterminada de 0,5 a 4; al elegir un activo se amplía lo justo para mostrar su curva completa
+  if(seleccion&&perfiles[seleccion])for(const v of perfiles[seleccion])if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B); // 60 a la izquierda, 7 a la derecha; sin bajas (infinito) pegado al borde de arriba
   const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Indicador Campaña de los VIP según la duración de la campaña, de 60 a 7 días, todas terminando en el último día cerrado'});
-  for(const v of [0.25,0.5,2,4,8]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
+  for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (60 a 7), como separadoresDia en las otras gráficas
   svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
   for(const n of [60,50,40,30,20,10,7]){const t=svgEl('text',{x:x(n),y:H-8,'text-anchor':n===60?'start':n===7?'end':'middle',class:'camp-eje'});t.textContent=n+' d';svg.append(t);}
   const trazo=id=>{const pts=[];for(let n=D1;n>=D0;n--){const v=perfiles[id][n];pts.push(v==null?null:[x(n),y(v)]);}return trazoConHuecos(pts);};
-  const capa=svgEl('g'),cima=svgEl('g');svg.append(capa,cima);
+  const capa=svgEl('g'),cima=svgEl('g');svg.append(clipHor(svg,W,H,L,R,T,B,capa,cima));
   for(const id of ids){
     const d=trazo(id),sel=id===seleccion,g=sel?cima:capa;
     const lin=svgEl('path',{d,class:sel?'camp-lin camp-sel':'camp-lin','data-id':id});
@@ -2451,17 +2457,18 @@ function graficaHorizontesPCCampana(caja,datos,grupos,seleccion,alElegir){
   const {fin,perfP,perfC,perfiles}=datos,W=720,H=420,L=44,R=10,T=10,B=28,D0=DUR_HOR_MIN,D1=DUR_HOR_MAX;
   const lg=v=>Math.log2(Math.max(v,1e-3));
   const ids=Object.keys(perfP).filter(id=>grupos[id]);
-  let lo=-1,hi=1;for(const id of ids)for(const A of [perfP[id],perfC[id]])for(const v of A)if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
+  let lo=ESC_HOR_LO,hi=ESC_HOR_HI; // escala predeterminada de 0,5 a 4; al elegir un activo se amplía lo justo para mostrar sus dos curvas completas
+  if(seleccion&&perfP[seleccion])for(const A of [perfP[seleccion],perfC[seleccion]])for(const v of A)if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B);
   const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de los VIP según la duración de la campaña, de 60 a 7 días, todas terminando en el último día cerrado'});
-  for(const v of [0.25,0.5,2,4,8]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
+  for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (60 a 7), como separadoresDia en las otras gráficas
   svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
   for(const n of [60,50,40,30,20,10,7]){const t=svgEl('text',{x:x(n),y:H-8,'text-anchor':n===60?'start':n===7?'end':'middle',class:'camp-eje'});t.textContent=n+' d';svg.append(t);}
   const trazo=A=>{const pts=[];for(let n=D1;n>=D0;n--){const v=A[n];pts.push(v==null||!isFinite(v)?null:[x(n),y(v)]);}return trazoConHuecos(pts);};
-  const capa=svgEl('g'),cima=svgEl('g');svg.append(capa,cima);
+  const capa=svgEl('g'),cima=svgEl('g');svg.append(clipHor(svg,W,H,L,R,T,B,capa,cima));
   for(const id of ids){
     const sel=id===seleccion,g=sel?cima:capa;
     for(const [A,cls,col] of [[perfP[id],'camp-pot','var(--oro)'],[perfC[id],'camp-con','#7fb2e5']]){
@@ -2640,25 +2647,16 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
 function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   const { fechas, series, ext } = datos, N = fechas.length;
   const W = 720, H = 420, L = 44, R = 10, T = 10, B = 28;
-  // Escala simétrica con el cero al centro. Si el valor más lejano triplica el rango donde cae el 95 %
-  // de los puntos (piso ±15), aplastaría a las demás curvas: el marco se queda en ese rango legible y
-  // cada valor que se sale lleva una marca en el borde con su porcentaje real, sin tocar los datos
-  // (usuario, audio 27-nov-2026). Es el trato que ya tenía la radiografía individual: triángulo en el
-  // borde y rótulo con el valor, escalonado para que los rótulos no se monten.
-  const vals = [];
-  for (const id in series) for (const v of series[id]) if (v !== null) vals.push(Math.abs(v));
-  let m = 5;
-  for (const v of vals) if (v > m) m = v;
-  m = Math.ceil(m / 5) * 5;
-  const p95 = vals.length ? vals.slice().sort((a, b) => a - b)[Math.floor(0.95 * (vals.length - 1))] : 0;
-  const banda = Math.max(15, Math.ceil(p95 / 5) * 5);
-  const acotada = m > 3 * banda;
-  if (acotada) m = banda;
-  // Canal del activo elegido (audio 29-nov-2026): el eje abarca sus máximos y mínimos completos, sin cortarlos.
+  // Escala simétrica con el cero al centro. Predeterminada de −10 % a +10 %; al elegir un activo el eje se ajusta para
+  // mostrar completa su curva y su canal de máximos y mínimos, y al soltarlo vuelve a la predeterminada (usuario, audio 29-nov-2026).
+  // Lo que cae fuera del marco queda recortado y lleva una marca en el borde con su porcentaje real; los datos no se tocan.
+  const ESCALA_VAR = 10;
+  let m = ESCALA_VAR;
   const canal = seleccion && ext && ext[seleccion] && series[seleccion] ? ext[seleccion] : null;
-  if (canal) { let me = 0; for (const v of [...canal.max, ...canal.min]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); } // decisión del dueño (Slack 1795947899.435769): el eje muestra el canal completo del elegido, sin cortar sus extremos
+  if (seleccion && series[seleccion]) { let me = 0; for (const v of [...series[seleccion], ...(canal ? [...canal.max, ...canal.min] : [])]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); } // decisión del dueño (Slack 1795947899.435769): el eje muestra el canal completo del elegido, sin cortar sus extremos
   const paso = m <= 30 ? 5 : m <= 60 ? 10 : m <= 150 ? 25 : 50; // regla legible: nunca más de unas 12 líneas
   m = Math.ceil(m / paso) * paso;
+  const acotada = Object.keys(series).some((id) => series[id].some((v) => v !== null && Math.abs(v) > m));
   const x = (i) => L + (N > 1 ? (i * (W - L - R)) / (N - 1) : (W - L - R) / 2);
   const y = (v) => T + ((m - v) / (2 * m)) * (H - T - B);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'camp-svg', role: 'img', 'aria-label': 'Variación diaria de cada activo de la campaña en cada jornada' + (canal ? '; el activo elegido lleva su máximo y su mínimo de cada día' : '') + (acotada ? '; los valores que se salen del rango llevan su porcentaje real en el borde' : '') });
