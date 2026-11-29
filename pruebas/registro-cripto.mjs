@@ -68,11 +68,11 @@ test('el registro de cripto empieza el 26-nov 00:00 UTC y la corrida anterior no
   if (Date.now() < INICIO_CRIPTO - 20 * 60000) { const r = spawnSync('node', ['.github/lectura-horaria-cripto.mjs'], { encoding: 'utf8', timeout: 30000 }); assert.match(r.stdout + r.stderr, /empieza el 2026-11-26|Ninguna fuente/); }
 });
 
-test('las tablas de las barras de cripto enlazan a cripto y leen su registro', () => {
+test('las tablas de las barras se retiraron con la Superficie 3D (29-nov-2026); el registro de cripto lo lee el Relieve del día en Mercado', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(html.includes("&mercado=cripto"));
-  assert.ok(html.includes("urlMercado(null, mercadoTabla + ':' + f.codigo)"));
-  assert.ok(html.includes('cargarDiaObservatorio(parametros.get(\'dia\')??diaUTC(ms), mercadoTabla)'));
+  assert.ok(!html.includes('vistaTablaBarra'));
+  assert.ok(!html.includes('&mercado=cripto'));
+  assert.ok(html.includes('cargarDiaMixto(null)'));
 });
 
 test('ritmo VIP: 15 min, cubeta por intervalo (00:00 y 00:14 comparten, 00:15 no)', () => {

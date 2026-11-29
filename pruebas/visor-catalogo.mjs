@@ -43,8 +43,7 @@ test('volver conserva búsqueda sin autoenfoque ni desplazamiento a coincidencia
  assert.match(src,/if\(guardado\)requestAnimationFrame\(\(\)=>window.scrollTo\(0,guardado.y\)\)/);
  assert.doesNotMatch(src,/scrollIntoView/);
 });
-test('tablas de barras enlazan al histórico de stock existente y conservan origen', () => {
- assert.match(src,/enlaceActivo.href = urlMercado\(null, mercadoTabla \+ ':' \+ f.codigo\)/);
- assert.match(src,/desdeTabla\) \{ origenLista = lugarActual\(\)/);
- assert.match(src,/tdA.append\(enlaceActivo\)/);
+test('las tablas de barras se retiraron con la Superficie 3D (29-nov-2026): ya no enlazan al histórico', () => {
+ assert.doesNotMatch(src,/enlaceActivo/);
+ assert.doesNotMatch(src,/vistaTablaBarra/);
 });

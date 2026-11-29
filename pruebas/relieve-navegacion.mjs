@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { montarPasos } from '../visor-superficie.mjs';
+import { montarPasos } from '../visor-relieve.mjs';
 
 class Elemento {
   constructor(tag) { this.tagName = tag; this.hijos = []; this.atributos = {}; }
@@ -52,8 +52,8 @@ test('cada flecha tiene nombre accesible y no envía formularios', () => {
   assert.equal(b.previo.type, 'button'); assert.equal(b.siguiente.type, 'button');
 });
 
-test('superficie: porcentaje de un decimal y hora sin segundos son solo formato', async () => {
-  const { porcentajeSuperficie, horaSuperficie } = await import('../visor-superficie.mjs');
+test('relieve: porcentaje de un decimal y hora sin segundos son solo formato', async () => {
+  const { porcentajeSuperficie, horaSuperficie } = await import('../visor-relieve.mjs');
   assert.equal(porcentajeSuperficie(1.234567), '+1,2 %');
   assert.equal(porcentajeSuperficie(-1.2711234), '-1,3 %');
   assert.equal(porcentajeSuperficie(0), '0,0 %');
@@ -64,7 +64,7 @@ test('superficie: porcentaje de un decimal y hora sin segundos son solo formato'
 });
 
 test('reloj del observatorio actualiza el minuto sin red y se desmonta sin dejar temporizador', async () => {
-  const { montarRelojObservatorio } = await import('../visor-superficie.mjs');
+  const { montarRelojObservatorio } = await import('../visor-relieve.mjs');
   const anterior = global.document, contenedor = new Elemento('div'), pendientes = [], cancelados = [];
   let ms = Date.parse('2026-11-21T13:07:52.736Z');
   global.document = { createElement: (tag) => new Elemento(tag), createTextNode: (textContent) => ({ textContent }) };
@@ -142,7 +142,7 @@ for (const nombre of ['Activo', 'Lectura']) test(`${nombre}: ciclo bidireccional
 
 
 test('gris representa igualdad exacta y no comparación ausente ni redondeo', async () => {
- const {colorMovimiento}=await import('../visor-superficie.mjs');
+ const {colorMovimiento}=await import('../visor-relieve.mjs');
  assert.equal(colorMovimiento(0),'#9aa0ac');
  assert.equal(colorMovimiento(null),null);
  assert.equal(colorMovimiento(.000001),'#25855c');

@@ -99,11 +99,11 @@ test('Campañas: campo con radio logarítmico solo en r desde 0,1, un color por 
   assert.ok(!h.includes('Home es solo la salida de la pelota'));
 });
 
-test('la superficie 3D tiene selectores de grupo y ventana que solo filtran lo dibujado', () => {
+test('el Relieve del día dibuja la curva 3D de los VIP; la Superficie 3D con sus selectores de grupo y ventana se retiró (29-nov-2026)', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(h, /elegirGrupo/); assert.match(h, /elegirVentana/);
   assert.match(h, /montarSuperficie\(zona, lecturas, parsearVista/);
-  assert.match(h, /no se retira ningún activo/);
+  assert.ok(!h.includes('elegirVentana'));
+  assert.ok(!h.includes("'Superficie 3D'"));
 });
 
 test('Campañas: el activo elegido se identifica junto a los cuadrantes y se dice jornadas, no carreras', () => {

@@ -27,11 +27,10 @@ jobs:
     steps:
       - name: Descargar el repositorio
         uses: actions/checkout@v5
-      - name: Generar entrada de superficie con Open Graph propio
+      - name: Generar entradas derivadas
         run: |
           node cuenta/generar.mjs
           node app/generar-colores-iceberg.mjs
-          node app/generar-pagina-superficie.mjs
           node app/generar-rutas-mercado.mjs
       - name: Preparar Pages
         uses: actions/configure-pages@v6

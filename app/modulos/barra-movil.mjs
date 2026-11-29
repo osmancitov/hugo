@@ -3,8 +3,8 @@
 // la consulta, no el dia cerrado en UTC que cuenta el iceberg). Nace del estudio horario de
 // candidatos (decision del usuario, 20-nov-2026: dos tandas equilibradas, menor proceso y
 // recursos, sin construir un registro propio ni reconstruir nada. Nacio acompanando al
-// iceberg de stocks; desde el 21-nov-2026 se muestra en la Superficie del dia (decision
-// del usuario: las vistas no se enlazan, son cosas distintas).
+// iceberg de stocks; del 21-nov al 29-nov-2026 se mostro en la Superficie del dia, ya retirada
+// (obsoleta frente al Relieve del dia de Mercado; las barras en vivo estan en el Monitor).
 //
 // Una consulta por tanda a /api/v3/ticker?windowSize=1d, calculada desde Database.
 // Binance cierra al pedirla y redondea el inicio al minuto: 24 h + hasta 59 999 ms.

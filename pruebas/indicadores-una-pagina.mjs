@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const sup = fs.readFileSync(new URL('../visor-superficie.mjs', import.meta.url), 'utf8');
+const sup = fs.readFileSync(new URL('../visor-relieve.mjs', import.meta.url), 'utf8');
 const unif = () => html.slice(html.indexOf('function vistaMercado'), html.indexOf('async function ruta()'));
 test('la vista Mercado mantiene el orden de componentes, con el Relieve tras la lista y la ficha del activo al final (26-nov-2026)', () => {
   const f = unif();
@@ -12,13 +12,9 @@ test('la vista Mercado mantiene el orden de componentes, con el Relieve tras la 
   assert.ok(!f.includes('app.append(cSup,aviso2)'));
   assert.ok(!f.includes('vistaBalanceGrupo(sec()') && !f.includes('cajaBarras')); // Balance del mes y las barras viven en Monitor
 });
-test('la vista de Mercado no sustituye páginas: la superficie, el Iceberg y la Campaña conservan sus rutas', () => {
-  assert.match(html, /if\(hash==='#\/i\/iceberg-stock\/superficie'\)\{vistaSuperficie\(\);return;\}/);
+test('la vieja dirección de la Superficie 3D redirige a Mercado, donde vive el Relieve del día (29-nov-2026)', () => {
+  assert.match(html, /if\(hash==='#\/i\/iceberg-stock\/superficie'\)\{location\.replace\(urlMercado\(\)\);return;\}/);
   assert.match(html, /\^mercado\\\/\(cripto\|stock\)/);
-});
-test('las tres barras van en orden: 24 horas, desde la referencia, contra la lectura anterior', () => {
-  const a = html.indexOf("urlIndicador('iceberg-stock/barra-24h'"), b = html.indexOf("urlIndicador('iceberg-stock/barra-dia'"), c = html.indexOf("urlIndicador('iceberg-stock/barra-movimiento'");
-  assert.ok(a > 0 && a < b && b < c);
 });
 test('el activo elegido se refleja entre superficie, Campaña y ficha', () => {
   const f = unif();
@@ -32,8 +28,6 @@ test('en la vista de Mercado no hay título del activo junto a la superficie: el
 test('la superficie elige acciones; la Campaña también puede elegir cripto (sin lectura horaria se avisa); botones sin opción previa', () => {
   assert.match(unif(), /alElegir:\(id\)=>elegido\(id,'camp'\)/);
   assert.match(unif(), /let sel=inicial,ventana=dias/);
-  assert.match(html, /\[30, '30 días'\], \[60, '60 días'\], \[90, '90 días'\]/);
-  assert.match(html, /'Campaña'/);
 });
 
 test('la función Fear & Greed conserva Bolsa y Cripto identificados, pero Mercado ya no la muestra', () => {
@@ -42,9 +36,9 @@ test('la función Fear & Greed conserva Bolsa y Cripto identificados, pero Merca
   assert.ok(j.includes("cargarIndicador('feargreedchart-bolsa')") && j.includes("cargarIndicador('alternative-fear-greed')") && j.includes("'Bolsa'") && j.includes("'Cripto'"));
   assert.ok(!f.includes('vistaFearGreedJunto(sec()')); // retirado de Mercado (26-nov-2026)
 });
-test('las crestas 3D solo se activan en la vista de Mercado; la superficie original conserva su dibujo', () => {
+test('la curva 3D se dibuja en modo crestas en la vista de Mercado', () => {
   assert.match(sup, /crestas = false/);
-  assert.equal(html.match(/crestas: Boolean\(en\)/g)?.length, 1);
+  assert.match(html, /tituloArriba: true, crestas: true, ids: true/);
   assert.match(sup, /if \(crestas\) \{/);
 });
 test('el Relieve flota sin planos de referencia ni regla; una sola etiqueta de hora, la de la lectura elegida, en la zona del eje del tiempo (26-nov-2026)', () => {
@@ -67,7 +61,7 @@ test('la ficha del activo no repite el tipo y su línea amarilla queda bajo cód
   assert.match(html, /\.ficha-mercado \.ficha h2 \{ font-size: 2rem; border-bottom: 1px solid var\(--oro\)/);
 });
 test('la escala de altura de las crestas es simétrica y relativa al mayor valor absoluto (por defecto ±15 %)', async () => {
-  const { colorAltura, ESCALA_ALTURA } = await import('../visor-superficie.mjs');
+  const { colorAltura, ESCALA_ALTURA } = await import('../visor-relieve.mjs');
   assert.equal(ESCALA_ALTURA.length, 11);
   assert.equal(colorAltura(15.01), colorAltura(80));
   assert.equal(colorAltura(-15), colorAltura(-60));
@@ -75,7 +69,7 @@ test('la escala de altura de las crestas es simétrica y relativa al mayor valor
   assert.equal(colorAltura(0), '#00' + '00' + '00');
   assert.equal(colorAltura(15), '#00ff00');
   assert.equal(colorAltura(-15), '#ff0000');
-  const { topeAltura } = await import('../visor-superficie.mjs');
+  const { topeAltura } = await import('../visor-relieve.mjs');
   { const t = topeAltura([3, -1, 0.5]); assert.equal(t, 3); assert.equal(colorAltura(3, t), '#00ff00'); assert.notEqual(colorAltura(-1, t), '#ff0000'); }
   { const t = topeAltura([2, -8, 1]); assert.equal(t, 8); assert.equal(colorAltura(-8, t), '#ff0000'); assert.notEqual(colorAltura(2, t), '#00ff00'); }
   { const t = topeAltura([0.1, -0.04, 0.02]); assert.equal(t, 0.1); assert.equal(colorAltura(0.1, t), '#00ff00'); assert.ok(colorAltura(-0.04, t) !== colorAltura(0, t)); }
@@ -91,10 +85,6 @@ test('Mercado: grupo VIP y período fijo de 30 días', () => {
   assert.ok(html.includes("urlMercado(g[0])"));
   assert.ok(html.includes("vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta)"));
   assert.ok(!html.includes('unificada/30d'));
-});
-test('Mercado siempre reserva las cuatro barras: la que falta queda marcada «sin datos» (26-nov-2026)', () => {
-  assert.ok(html.includes("barra-movil-vacia") && html.includes("'sin datos'"));
-  assert.equal(html.match(/else if \(sinFuente\) caja\.append\(vacia\(/g)?.length, 3);
 });
 test('Balance del día traza al entrar en pantalla y el Relieve de Mercado abre con zoom máximo (audio 26-nov-2026 12:35)', () => {
   assert.match(html, /alEntrar: Boolean\(limpio && e\.iceberg\)/);

@@ -70,8 +70,9 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-  // Indicadores y tablas de barras del Balance: /mercado/indicador/<código>/ (la consulta ?lectura=… la lee el visor).
-  const indicadores = new Set(['iceberg-stock/superficie', 'iceberg-stock/barra-24h', 'iceberg-stock/barra-dia', 'iceberg-stock/barra-movimiento']);
+  // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
+  // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
+  const indicadores = new Set();
   for (const m of html.matchAll(/codigo: '([^']+)'[^\n]*indicador: true/g)) indicadores.add(m[1]);
   for (const cod of indicadores) hacer(`mercado/indicador/${cod}/`, `${cod.split('/').pop()} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
   const omitidos = [];

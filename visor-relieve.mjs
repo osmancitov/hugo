@@ -1,4 +1,4 @@
-// Superficie 3D del registro real. Proyección y dibujo locales, sin dependencias externas.
+// Relieve del día: la curva 3D del registro real, una cresta por activo. Proyección y dibujo locales, sin dependencias externas.
 // Las tomas se leen directamente de GitHub; actualizar datos no requiere desplegar este módulo.
 import { terrenoDia } from './app/modulos/intradia-datos.mjs';
 import { COLORES_LECTURA, colorMovimiento } from './app/modulos/colores-lectura.mjs';

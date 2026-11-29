@@ -59,7 +59,7 @@ test('Mercado no muestra el subtítulo "conteo diario" bajo Balance diario', () 
 test('Mercado: Balance sin títulos internos ni fuente, cifras con su significado', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /if \(!e\.limpio\) \{/);
-  assert.match(html, /'en baja'/); assert.match(html, /'en alta'/); assert.match(html, /sinFuente: Boolean\(en\)/);
+  assert.match(html, /'en baja'/); assert.match(html, /'en alta'/);
 });
 
 test('Mercado: sin el resumen bajo el Relieve del día (Triple play); el filtro de grupo solo recorta códigos', () => {

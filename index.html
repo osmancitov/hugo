@@ -196,21 +196,18 @@ canvas { display: block; width: 100%; height: auto; margin: 0 auto; }
    (rojo a la izquierda, verde a la derecha) y mismos colores sólidos de la casa. */
 .barra-movil { margin-top: .6rem; }
 .barra-movil-sec { margin-top: 1.15rem; }
-.barra-tabla td { white-space: normal !important; }
 .barra-movil-titulo { font-size: .85rem; color: var(--texto); margin-bottom: .25rem; }
 .barra-movil-graf { display: flex; height: .6rem; border-radius: 2px; overflow: hidden; background: var(--borde); }
 .barra-movil-graf span { display: block; height: 100%; }
 .barras-indicadores .barra-movil-graf span + span { border-left: 2px solid #000; box-sizing: border-box; }
 .barra-movil-nums { font-size: .85rem; margin-top: .3rem; font-variant-numeric: tabular-nums; }
 .barra-movil-periodo, .barra-movil-sec .barra-movil-nums { color: var(--tenue); font-size: .8rem; }
-.barra-movil-vacia .barra-movil-nums { font-style: italic; }
 .barra-movil-nota { color: var(--tenue); font-size: .8rem; font-style: italic; margin-top: .15rem; }
 .barra-movil-tabla { margin-top:.25rem; font-size:.85rem; }
 .barra-movil-tabla summary { cursor:pointer; color:var(--tenue); }
 .barra-movil-tabla table { border-collapse:collapse; margin-top:.3rem; }
 .barra-movil-tabla th, .barra-movil-tabla td { padding:.1rem .6rem .1rem 0; text-align:left; font-variant-numeric:tabular-nums; }
 .res-verde { color:#1a7f37; } .res-rojo { color:#c62828; } .res-igual, .res-sin-dato { color:var(--tenue); }
-.barra-movil-enlace { display: inline-block; font-size: .85rem; margin-top: .2rem; }
 button.boton {
   background: none; border: 1px solid var(--oro); color: var(--oro);
   font-family: inherit; font-size: .85rem; padding: .35rem .8rem; border-radius: 3px; cursor: pointer;
@@ -276,7 +273,7 @@ a.tit-link:hover { text-decoration: none; }
 .rachas-limite { overflow-wrap:anywhere; } /* la nota de la racha no ensancha la columna */
 .negativo { color:#ec9698; } .positivo { color:#78caa4; } .igual { color:#9aa0ac; }
 @media(max-width:560px) { .rachas-tabla { font-size:.79rem; } .rachas-tabla td, .rachas-tabla th { padding:.6rem .25rem; } .rachas-tabla th { font-size:.66rem; } .rachas-nombre { max-width:6rem; } .rachas-controles { gap:.5rem; } }
-/* Registro intradiario y superficie: conserva los colores y la tipografía de Hugo. */
+/* Registro intradiario y relieve 3D: conserva los colores y la tipografía de Hugo. */
 .mercado-bloque { margin-top: 2.2rem; }
 .mercado-bloque.mercado-camp { margin-top: .9rem; } /* la Campaña continúa la ficha del activo: sin el hueco de un bloque aparte */
 .mercado-reloj { margin-top: 1.5rem; } /* respiro entre el botón del grupo y el reloj (26-nov-2026, audio) */
@@ -377,10 +374,10 @@ import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
 import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
-import { COLORES_LECTURA, LEYENDA_LECTURA, claseMovimiento, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
+import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas, ventanaDelDia } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
-import { montarSuperficie, montarRelojObservatorio } from './visor-superficie.mjs?v=38';
-import { leerDia, leerIndice, rutaDia, diaUTC, contextualizarBarra, lecturasConFrontera, diaVisible } from './app/modulos/intradia-datos.mjs';
+import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=1';
+import { leerDia, leerIndice, rutaDia, diaUTC, lecturasConFrontera, diaVisible } from './app/modulos/intradia-datos.mjs';
 import { leerCanonico } from './app/modulos/canonico-lectura.mjs';
 import { cubeta } from './app/modulos/ritmo-vip.mjs';
 /* Visualizador de Hugo: árbol de activos + radiografía trazada en vivo desde los registros. */
@@ -609,7 +606,6 @@ function vistaArbol(q, mercado) {
   app.append(nota, elBuscar);
   // Indicadores primero en la lista, en stocks y en cripto (decisión del usuario, 21-nov-2026).
   const inds = INDICADORES.filter((e) => e.mercado === mercado).sort((a,b)=>Number(Boolean(b.iceberg))-Number(Boolean(a.iceberg))).map(e=>e.iceberg?{...e,nombre:'Iceberg 2D'}:e);
-  if(mercado==='stock')inds.unshift({indicador:true,codigo:'iceberg-stock/superficie',nombre:'Superficie 3D'});
   app.appendChild(nodoArbol('Indicadores', inds.length + (inds.length === 1 ? ' indicador' : ' indicadores'), inds));
   if (mercado === 'stock') {
     const nEmp = nodoArbol('Empresas', EMPRESAS.length + ' activos', EMPRESAS, true);
@@ -814,27 +810,6 @@ function parsearFusion(t,ids=null){
   for(const a of activos.values()){if(a.aperturaN===null||a.aperturaN===undefined)continue;if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}
   return {...bs,activos,suben,bajan,conDato:suben+bajan,consultados:activos.size};
 }
-// Barras de movimiento de Mercado: «1 hora» compara contra la lectura de hace 60 min reales (tolerancia 8 min) y «15 min» contra la de hace 15 (tolerancia 6 min). Nunca se compara una hora contra una lectura de 15 min: si no existe la lectura de ese intervalo, la barra no se dibuja.
-function barraMixta(registro,i,ids){
-  const f=registro.dia.lecturas,g=(j)=>Date.parse(f[j].generada);
-  const hace=(ms,tol)=>{let mejor=null;for(let j=0;j<i;j++){const e=Math.abs(g(i)-g(j)-ms);if(e<=tol&&(mejor===null||e<Math.abs(g(i)-g(mejor)-ms)))mejor=j;}return mejor;};
-  const act=parsearFusion(f[i].texto,ids),ini=parsearFusion(f[0].texto,ids);
-  const con=(j)=>contextualizarBarra(act,ini,j===null?ini:parsearFusion(f[j].texto,ids));
-  const j60=hace(3600000,8*60000),j15=hace(900000,6*60000);
-  const b=con(j60);
-  if(j60===null)delete b.movimiento;else if(j60!==i-1&&b.movimiento)b.movimiento.sinTabla=true;
-  if(j15!==null){const m15=con(j15).movimiento;if(m15){m15.sinTabla=j15!==i-1;b.movimiento15=m15;}}
-  return b;
-}
-function barraContextual(registro,i=registro.dia.lecturas.length-1){
-  const fotos=registro.dia.lecturas;
-  return contextualizarBarra(parsearBarraVisor(fotos[i].texto),parsearBarraVisor(fotos[0].texto),parsearBarraVisor(fotos[Math.max(0,i-1)].texto));
-}
-async function cargarBarra() {
-  const registro = await cargarDiaObservatorio();
-  if (registro) return barraContextual(registro);
-  return null; // Sin historial publicado, no hay lectura que mostrar.
-}
 function parsearBarraVisor(texto) {
   const campos = {};
   const activos = new Map(); // detalle por activo: las tablas de las tres barras
@@ -878,316 +853,29 @@ function parsearBarraVisor(texto) {
   }
   return b;
 }
-// Duración visible al minuto: no confundir frecuencia configurada con intervalo real.
-function duracionBarra(desde, hasta) {
-  const ms = hasta - desde;
-  if (!Number.isFinite(ms) || ms < 0) return 'duración no disponible';
-  if (ms < 60000 && ms > 0) return '<1 min';
-  const minutos = Math.round(ms / 60000), horas = Math.floor(minutos / 60), resto = minutos % 60;
-  return [horas ? `${horas} h` : '', resto || !horas ? `${resto} min` : ''].filter(Boolean).join(' ');
-}
-function fechaPeriodoBarra(ms) {
-  if (!Number.isFinite(ms)) return 'sin dato';
-  const d = new Date(ms), meses = ['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'];
-  const h = d.getUTCHours();
-  return `${meses[d.getUTCMonth()]} ${d.getUTCDate()} · ${String(h).padStart(2,'0')}:${String(d.getUTCMinutes()).padStart(2,'0')}`;
-}
-function periodoBarra(desde, hasta, modo) {
-  if (modo === 'dia' || modo === 'horas') {
-    const hora = ms => Number.isFinite(ms) ? new Date(ms).toISOString().slice(11,16) : 'sin dato';
-    const fin=diaUTC(hasta)!==diaUTC(desde)&&hora(hasta)==='00:00'?'24:00':hora(hasta);
-    return `${hora(desde)}-${fin} UTC`;
-  }
-  return `${fechaPeriodoBarra(desde)}-${fechaPeriodoBarra(hasta)} UTC`;
-}
-function vistaBarra(b, { historica = false, compacta = false, mercado = 'stock', sinFuente = false } = {}) {
-  const sufijo = historica ? `?lectura=${encodeURIComponent(new Date(b.generada).toISOString())}&dia=${diaUTC(b.dia.base??b.generada)}${mercado === 'cripto' ? '&mercado=cripto' : ''}` : '';
-  const caja = document.createElement('div');
-  caja.className = 'barra-movil';
-  const seccion = (tituloTxt, suben, bajan, base, notaTxt, enlace, periodo, iguales = 0) => {
-    const t = document.createElement('div');
-    t.className = 'barra-movil-titulo';
-    t.textContent = tituloTxt;
-    const g = document.createElement('div');
-    g.className = 'barra-movil-graf';
-    const cifras = cifrasConteos(suben,bajan,iguales);
-    const total = Math.max(1, base);
-    cifras.forEach(({valor,fondo})=>{
-      const segmento = document.createElement('span');
-      segmento.style.background = fondo;
-      segmento.style.width = (valor / total * 100) + '%';
-      g.append(segmento);
-    });
-    const nums = document.createElement('div');
-    nums.className = 'barra-movil-nums';
-    cifras.forEach(({valor,color,nombre},i)=>{
-      if(i)nums.append(document.createTextNode(' · '));
-      const cifra=document.createElement('span');
-      cifra.textContent=valor; cifra.style.color=color;
-      cifra.setAttribute('aria-label',`${nombre}: ${valor}`);
-      nums.append(cifra);
-    });
-    const nota = document.createElement('div');
-    nota.className = 'barra-movil-nota';
-    nota.style.whiteSpace = 'pre-line';
-    nota.textContent = notaTxt;
-    const sec = document.createElement('div');
-    sec.className = 'barra-movil-sec';
-    const fechas = document.createElement('div');
-    fechas.className = 'barra-movil-periodo';
-    fechas.style.whiteSpace = 'pre-line';
-    fechas.textContent = periodo;
-    sec.append(t, g, nums, fechas);
-    if (notaTxt) sec.append(nota);
-    if (enlace) {
-      const a = document.createElement('a');
-      a.className = 'barra-movil-enlace';
-      a.href = enlace;
-      a.textContent = 'Ver tabla';
-      sec.append(a);
-    }
-    return sec;
-  };
-  // Siempre las cuatro barras (26-nov-2026, audio): si la lectura aún no alcanza para una, su espacio queda reservado y marcado «sin datos» (barra vacía, sin valor inventado),
-  // para que explorar las primeras tomas del día no cambie el alto del bloque ni mueva lo de abajo.
-  const vacia = (tituloTxt, periodo) => {
-    const sec = document.createElement('div');
-    sec.className = 'barra-movil-sec barra-movil-vacia';
-    const t = Object.assign(document.createElement('div'), { className: 'barra-movil-titulo', textContent: tituloTxt });
-    const g = Object.assign(document.createElement('div'), { className: 'barra-movil-graf' });
-    const nums = Object.assign(document.createElement('div'), { className: 'barra-movil-nums', textContent: 'sin datos' });
-    const fechas = Object.assign(document.createElement('div'), { className: 'barra-movil-periodo', textContent: periodo });
-    const enlace = Object.assign(document.createElement('span'), { className: 'barra-movil-enlace', textContent: 'Ver tabla' });
-    enlace.style.visibility = 'hidden'; // reserva la línea del enlace
-    sec.append(t, g, nums, fechas, enlace);
-    return sec;
-  };
-  // Orden de las barras (decisión del usuario, 25-nov-2026): primero 24 horas, luego la medida desde la referencia, al final la medida contra la lectura anterior.
-  // Segunda barra: la posición en la ventana móvil de 24 h (cierre sobre apertura).
-  // Sin ventana única: cada activo trae la suya y sus cierres difieren; se muestra el rango
-  // de cierres, no un corte común que no existe.
-  const iguales24h = b.activos ? [...b.activos.values()].filter(e => e.aperturaN !== null && e.ultimoN === e.aperturaN).length : 0;
-  caja.append(seccion(
-    '24 horas',
-    b.suben, b.bajan, b.conDato,
-    '',
-    urlIndicador('iceberg-stock/barra-24h') + sufijo,
-    periodoBarra(b.inicio, b.fin, '24 h por activo'), iguales24h
-  ));
-  // Primera barra (decisión del usuario, 21-nov-2026): precio actual contra el cierre de la
-  // vela diaria completa del día UTC anterior, referencia FIJA del día.
-  // Presentación: rojo bajó, gris igual, verde subió; sin alterar el conteo guardado. Los sin vela local o sin dato quedan fuera de la frontera, anotados.
-  const d = b.dia;
-  if (d) {
-    caja.append(seccion(
-      duracionBarra(d.base ?? (Date.parse(d.ref + 'T00:00:00Z') + 86400000), b.generada).replace(/\b(\d+) h\b/g, (_, n) => `${n} ${n === '1' ? 'hora' : 'horas'}`),
-      d.suben, d.bajan, d.suben + d.bajan,
-      '',
-      urlIndicador('iceberg-stock/barra-dia') + sufijo,
-      periodoBarra(d.base ?? (Date.parse(d.ref + 'T00:00:00Z') + 86400000), b.generada, 'dia'), d.iguales
-    ));
-  } else if (sinFuente) caja.append(vacia('Desde el inicio del día', 'aún sin lectura suficiente'));
-  // Tercera barra: el movimiento del último precio de cada activo entre las dos últimas
-  // consultas (decisión del usuario, 20-nov-2026: «quiero ver cuando la cuestión realmente
-  // está aumentando, no cuando la referencia bajó»). El verde de la ventana es posición
-  // (cierre sobre apertura); aquí el color muestra movimiento entre lecturas.
-  // Los conteos guardados incluyen igualdad en suben, se separa solo al representar.
-  // Los sin cierre nuevo y los sin previa quedan fuera de la frontera, anotados.
-  // Las tres barras dicen Verdes/Rojos (decisión del usuario, 21-nov-2026: «llamemos verdes
-  // y rojos y ya»).
-  // Tabla de las barras de movimiento: contra la lectura anterior usa el detalle guardado; contra otra lectura (1 hora, 15 min) se calcula por activo con las dos lecturas publicadas (`base`).
-  const enlaceMov=(x)=>!sufijo?(x.sinTabla?'':urlIndicador('iceberg-stock/barra-movimiento')):urlIndicador('iceberg-stock/barra-movimiento')+sufijo+(x.sinTabla?'&base='+encodeURIComponent(new Date(x.comparadaCon).toISOString()):'');
-  const m = b.movimiento;
-  if (m) {
-    const sec = seccion(
-      duracionBarra(m.comparadaCon, b.generada).replace(/\b(\d+) h\b/g, (_, n) => `${n} ${n === '1' ? 'hora' : 'horas'}`),
-      m.suben, m.bajan, m.suben + m.bajan,
-      '',
-      enlaceMov(m),
-      periodoBarra(m.comparadaCon, b.generada, 'horas'), m.iguales ?? 0
-    );
-    caja.append(sec);
-  } else if (sinFuente) caja.append(vacia('1 hora', 'aún sin lectura suficiente'));
-  // Cuarta barra (Mercado, 25-nov-2026): movimiento contra la lectura de hace 15 minutos.
-  const m15 = b.movimiento15;
-  if (m15) {
-    caja.append(seccion(
-      duracionBarra(m15.comparadaCon, b.generada),
-      m15.suben, m15.bajan, m15.suben + m15.bajan,
-      '',
-      enlaceMov(m15),
-      periodoBarra(m15.comparadaCon, b.generada, 'horas'), m15.iguales ?? 0
-    ));
-  } else if (sinFuente) caja.append(vacia('15 min', 'aún sin lectura suficiente'));
-  const fuente = document.createElement('div');
-  fuente.className = 'barra-movil-nota';
-  fuente.textContent = 'Fuente: Binance';
-  if (!sinFuente) caja.append(fuente); // Mercado: sin fuente al final de las barras (audio 1795641936.576919)
-  return caja;
-}
 
-// Las tablas de las tres barras (decisión del usuario, 21-nov-2026: «que cada una de esas
-// tres barras tuviera enlace a sus propias tablas donde muestran sus resultados para ver
-// cuales son los verdes»). Mismo archivo vivo de la barra, sin más consultas; cada fila dice
-// el activo, la referencia comparada, el precio actual y el resultado (verdes primero, con
-// los iguales identificados; los fuera de la frontera al final, anotados). Si la instantánea
-// no trae el detalle de esa barra, la tabla no se inventa.
-const BARRAS_TABLA = {
-  'barra-dia': {
-    titulo: 'Rojos, grises y verdes desde la primera lectura del día',
-    nota: (b) => periodoBarra(b.dia.base ?? (Date.parse(b.dia.ref + 'T00:00:00Z') + 86400000), b.generada, 'dia'),
-    apta: (b) => b.dia && b.activos && [...b.activos.values()].every((a) => a.dia_cierre !== undefined),
-    fila: (a) => {
-      if (a.diaCierreN === null) return { ref: 'sin referencia inicial', res: 'Sin referencia inicial', verde: null, refN: null };
-      const igual = a.ultimoN === a.diaCierreN;
-      return { ref: a.dia_cierre, res: a.ultimoN >= a.diaCierreN ? (igual ? 'Igual' : 'Verde') : 'Rojo', verde: a.ultimoN >= a.diaCierreN, refN: a.diaCierreN };
-    },
-  },
-  'barra-24h': {
-    titulo: 'Rojos, grises y verdes en las últimas 24 h',
-    nota: (b) => periodoBarra(b.inicio, b.fin),
-    apta: (b) => b.activos && [...b.activos.values()].every((a) => a.apertura !== undefined),
-    fila: (a) => {
-      if (a.aperturaN === null) return { ref: 'sin dato', res: 'Sin dato', verde: null, refN: null };
-      const igual = a.ultimoN === a.aperturaN;
-      return { ref: a.apertura, res: a.ultimoN >= a.aperturaN ? (igual ? 'Igual' : 'Verde') : 'Rojo', verde: a.ultimoN >= a.aperturaN, refN: a.aperturaN };
-    },
-  },
-  'barra-movimiento': {
-    titulo: 'Rojos, grises y verdes entre las dos últimas consultas',
-    nota: (b) => periodoBarra(b.movimiento.comparadaCon, b.generada, 'horas'),
-    apta: (b) => b.movimiento && b.activos && [...b.activos.values()].every((a) => a.mov !== undefined),
-    fila: (a) => {
-      const res = { sube: 'Verde', igual: 'Igual', baja: 'Rojo', sin_cierre_nuevo: 'Sin cierre nuevo', sin_previa: 'Sin previa' }[a.mov];
-      return { ref: a.previo ?? 'sin dato', res: res || 'Sin previa', verde: a.mov === 'sube' || a.mov === 'igual' ? true : a.mov === 'baja' ? false : null, refN: a.previoN };
-    },
-  },
-};
-const precioTabla = (t) => /^\d+\.\d+$/.test(t) ? t.replace(/0+$/, '').replace(/\.$/, '') : t;
-// El resultado de la tabla es el porcentaje; igualdad gris como en las barras.
-// Un negativo tan pequeño que redondea a «-0 %» se escribe con más
-// decimales antes de ocultar que es rojo.
-const pctTabla = (ultimo, ref) => {
-  if (!Number.isFinite(ultimo) || !Number.isFinite(ref) || ref === 0) return 'sin dato';
-  const v = (ultimo - ref) / ref * 100;
-  if (v >= 0) return `+${v.toFixed(2).replace(/0+$/, '').replace(/\.$/, '')}%`;
-  for (let d = 2; d <= 8; d += 2) {
-    const t = v.toFixed(d).replace(/0+$/, '').replace(/\.$/, '');
-    if (t !== '-0') return `${t}%`;
-  }
-  return `${v.toExponential(2)}%`;
-};
-async function vistaTablaBarra(clave, instante = null) {
-  const def = BARRAS_TABLA[clave];
-  if (!def) { irInicio(); return; }
-  app.innerHTML = '';
-  const volver = document.createElement('a');
-  volver.className = 'volver'; volver.href = urlIndicador('iceberg-stock/superficie'); volver.textContent = 'volver';
-  const ficha = document.createElement('div');
-  ficha.className = 'ficha';
-  const h1 = document.createElement('h1');
-  h1.textContent = def.titulo;
-  ficha.appendChild(h1);
-  const estado = document.createElement('p');
-  estado.className = 'estado'; estado.textContent = 'Trayendo la instantánea…';
-  app.append(volver, ficha, estado);
-  let b, mercadoTabla = 'stock';
-  try {
-    if (instante) {
-      const parametros=new URLSearchParams('lectura='+instante);
-      const ms = Date.parse(parametros.get('lectura'));
-      if (!Number.isFinite(ms)) throw Error('Instante de lectura inválido.');
-      mercadoTabla = parametros.get('mercado') === 'cripto' ? 'cripto' : 'stock';
-      const registro = await cargarDiaObservatorio(parametros.get('dia')??diaUTC(ms), mercadoTabla);
-      const lectura = registro?.dia.lecturas.find((l) => Date.parse(l.generada) === ms);
-      if (!lectura) throw Error('Esa lectura no está publicada.');
-      b = barraContextual(registro,registro.dia.lecturas.indexOf(lectura));
-      const baseMs = Date.parse(parametros.get('base') || '');
-      if (clave === 'barra-movimiento' && Number.isFinite(baseMs) && b?.activos) {
-        const lb = registro.dia.lecturas.find((l) => Date.parse(l.generada) === baseMs), pb = lb && parsearBarraVisor(lb.texto);
-        if (!pb?.activos) throw Error('La lectura de comparación no está publicada.');
-        for (const [c, a] of b.activos) { const p = pb.activos.get(c); a.previoN = p ? p.ultimoN : null; a.previo = p ? p.ultimo : 'sin dato'; a.mov = !p ? 'sin_previa' : a.ultimoN > p.ultimoN ? 'sube' : a.ultimoN === p.ultimoN ? 'igual' : 'baja'; }
-        b.movimiento = { ...(b.movimiento || {}), comparadaCon: baseMs };
-        h1.textContent = 'Rojos, grises y verdes contra la lectura de hace ' + duracionBarra(baseMs, b.generada);
-      }
-    } else b = await cargarBarra();
-  } catch (e) { if (estado.isConnected) estado.textContent = e.message; return; }
-  if (!estado.isConnected) return;
-  estado.remove();
-  if (!b || !def.apta(b)) {
-    app.append(Object.assign(document.createElement('p'), { className: 'estado', textContent: 'Esta instantánea no trae el detalle de esta barra; la próxima consulta lo incluirá.' }));
-    return;
-  }
-  const meta = document.createElement('div');
-  meta.className = 'meta';
-  meta.textContent = def.nota(b);
-  ficha.appendChild(meta);
-  const filas = [...b.activos.entries()].map(([codigo, a]) => ({ codigo, ultimoN: a.ultimoN, ...def.fila(a), ultimoTxt: a.ultimo }));
-  // De mayor a menor porcentaje (decisión del usuario, 21-nov-2026): los que más suben
-  // arriba, los 0 % después y las mayores caídas al final; sin comparación, aparte al final.
-  const pct = (f) => f.verde === null || f.refN == null ? null : (f.ultimoN - f.refN) / f.refN; // sin comparación no entra al orden
-  filas.sort((x, y) => {
-    const px = pct(x), py = pct(y);
-    if (px === null && py === null) return x.codigo < y.codigo ? -1 : 1;
-    if (px === null) return 1;
-    if (py === null) return -1;
-    return py - px || (x.codigo < y.codigo ? -1 : 1);
-  });
-  const caja = document.createElement('div');
-  caja.className = 'rachas-tabla-caja';
-  const tabla = document.createElement('table');
-  tabla.className = 'rachas-tabla barra-tabla';
-  tabla.innerHTML = '<thead><tr><th class="col-activo">Activo</th><th>Referencia</th><th>Precio actual</th><th>Resultado</th></tr></thead>';
-  const cuerpo = document.createElement('tbody');
-  for (const f of filas) {
-    const tr = document.createElement('tr');
-    const tdA = document.createElement('td'); tdA.className = 'col-activo';
-    const enlaceActivo = document.createElement('a');
-    enlaceActivo.className = 'barra-activo-enlace';
-    enlaceActivo.href = urlMercado(null, mercadoTabla + ':' + f.codigo);
-    enlaceActivo.textContent = f.codigo;
-    tdA.append(enlaceActivo);
-    const tdR = document.createElement('td'); tdR.textContent = precioTabla(f.ref); tdR.title = f.ref;
-    const tdU = document.createElement('td'); tdU.textContent = precioTabla(f.ultimoTxt); tdU.title = f.ultimoTxt;
-    const tdS = document.createElement('td');
-    if (f.verde !== null && f.refN !== null && f.refN !== undefined) {
-      // Resultado: positivo verde, igualdad gris, negativo rojo. Solo cambia la presentación.
-      tdS.textContent = pctTabla(f.ultimoN, f.refN);
-      tdS.className = claseMovimiento(f.ultimoN - f.refN);
-    } else {
-      tdS.textContent = f.res;
-    }
-    tr.append(tdA, tdR, tdU, tdS);
-    cuerpo.appendChild(tr);
-  }
-  tabla.appendChild(cuerpo);
-  caja.appendChild(tabla);
-  app.append(caja);
-}
 
-// en: contenedor cuando la superficie va dentro de la página de Indicadores; barraCaja: donde van las tres barras de la lectura elegida.
-async function vistaSuperficie(en = null, barraCaja = null, puente = null) {
-  if (!en) app.replaceChildren();
-  const volver = Object.assign(document.createElement('a'), { className: 'volver', href: urlMercado(), textContent: 'volver' });
-  const ficha = Object.assign(document.createElement('div'), { className: 'ficha' });
-  const titulo = Object.assign(document.createElement(en ? 'h2' : 'h1'), { textContent: en ? 'Relieve del día' : 'Superficie 3D', ...(en ? { className: 'tit-vip' } : {}) }); // en Mercado: blanco y grande como «Activos VIP»; encabeza el resto de la página (26-nov-2026, audio)
-  if (en) ficha.classList.add('ficha-relieve');
+// Relieve del día: la curva 3D de los VIP, dentro de la página de Mercado (contenedor `en`);
+// la ficha del activo y su Campaña van en la misma página. Ya no hay vista de superficie fuera de
+// Mercado: la Superficie 3D quedó obsoleta frente a este relieve y se retiró (audio del dueño, 29-nov-2026).
+async function vistaRelieve(en, puente) {
+  const ficha = Object.assign(document.createElement('div'), { className: 'ficha ficha-relieve' });
+  const titulo = Object.assign(document.createElement('h2'), { textContent: 'Relieve del día', className: 'tit-vip' }); // en Mercado: blanco y grande como «Activos VIP»; encabeza el resto de la página (26-nov-2026, audio)
   ficha.append(titulo);
   const reloj = montarRelojObservatorio(ficha);
-  if (en && puente?.relojArriba) { const r = ficha.querySelector('.superficie-reloj'); if (r) { const t0 = r.querySelector('.superficie-reloj-titulo')?.firstChild; if (t0) t0.textContent = 'Hora actual '; puente.relojArriba.append(r); } }
+  if (puente?.relojArriba) { const r = ficha.querySelector('.superficie-reloj'); if (r) { const t0 = r.querySelector('.superficie-reloj-titulo')?.firstChild; if (t0) t0.textContent = 'Hora actual '; puente.relojArriba.append(r); } }
   const estado = Object.assign(document.createElement('p'), { className: 'estado', textContent: 'Trayendo las lecturas guardadas…' });
   const cuerpo = document.createElement('section');
-  if (en) en.append(ficha, estado, cuerpo); else app.append(volver, ficha, estado, cuerpo);
-  let grafica = null, turno = 0, automatico=null, manual=false, refrescando=false, filtro=null, registroActual=null, mercado='stock';
-  const soloFiltro=(b)=>filtro&&b?{...b,activos:new Map([...b.activos].filter(([c])=>filtro.codigos.has(c)))}:b;
-  const parsearVista=en?(t)=>parsearFusion(t,filtro?filtro.codigos:null):(t)=>soloFiltro(parsearBarraVisor(t));
+  en.append(ficha, estado, cuerpo);
+  let grafica = null, turno = 0, automatico = null, refrescando = false, filtro = null, registroActual = null;
+  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null);
   const limpiezaPrevia = limpiarGrafica;
-  limpiarGrafica = () => { limpiezaPrevia();turno++;clearTimeout(automatico);grafica?.desmontar();reloj.desmontar(); };
+  limpiarGrafica = () => { limpiezaPrevia(); turno++; clearTimeout(automatico); grafica?.desmontar(); reloj.desmontar(); };
   async function mostrar(registro) {
-    grafica?.desmontar(); cuerpo.replaceChildren(); registroActual=registro;
+    grafica?.desmontar(); cuerpo.replaceChildren(); registroActual = registro;
     const lecturas = registro.dia.lecturas;
     if (filtro && filtro.nota) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: filtro.nota }));
-    if (en && registro.mixto) { // cobertura real del día, sin rellenar ni contar los huecos como cero
+    if (registro.mixto) { // cobertura real del día, sin rellenar ni contar los huecos como cero
       const ids = filtro ? filtro.codigos : null, tiene = lecturas.map((l) => new Set(parsearFusion(l.texto, ids)?.activos.keys() || []));
       const hh = (j) => new Date(lecturas[j].generada).toISOString().slice(11, 16);
       const nombres = (l) => l.map((id) => id.split(':')[1]).join(', ');
@@ -1200,129 +888,52 @@ async function vistaSuperficie(en = null, barraCaja = null, puente = null) {
       if (partes.length) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: partes.join(' ') }));
     }
     if (lecturas.length === 1) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: 'Solo hay una lectura guardada para este día. Se muestra su perfil; el terreno temporal necesita al menos dos. No se reconstruyen fotos anteriores.' }));
-    const zona = document.createElement('div'), barra = barraCaja || document.createElement('div');
-    cuerpo.append(zona); if (!barraCaja && !en) cuerpo.append(barra);
-    if (filtro && !filtro.codigos.size) { zona.textContent = 'Ningún activo de este grupo tiene lecturas en la superficie.'; return; }
-    grafica = montarSuperficie(zona, lecturas, parsearVista, { tituloArriba: Boolean(en), crestas: Boolean(en), ids: Boolean(en), nombreId: nombreIdMercado, alElegirActivo: (c) => puente?.alElegir?.(c), alSeleccionar: (i) => {
-      const b = en ? barraMixta(registro,i,filtro?filtro.codigos:null) : soloFiltro(barraContextual(registro,i));
-      if (!en) barra.replaceChildren(vistaBarra(b, { historica: true, compacta: true, mercado, sinFuente: Boolean(en) }));
-    } });    if (puente) { puente.codigosSup = new Set(grafica.datos.codigos); puente.fijarCodigosSup?.(puente.codigosSup); puente.avisoSup?.(puente.selId ? puente.selId() : (puente.inicial?.() ? 'stock:' + puente.inicial() : null)); puente.elegirSup = (c) => grafica?.elegirActivo(c); const c0 = puente.mixto ? puente.selId?.() : puente.inicial?.(); if (c0) { if (grafica.datos.codigos.includes(c0)) grafica.elegirActivo(c0); else if (!puente.mixto) puente.alElegir?.(null); /* Mercado (26-nov-2026, pedido del dueño): un activo del catálogo sin lecturas en el relieve conserva su ficha abajo y el aviso lo explica; no depende de la lista VIP */ } }
+    const zona = document.createElement('div');
+    cuerpo.append(zona);
+    if (filtro && !filtro.codigos.size) { zona.textContent = 'Ningún activo de este grupo tiene lecturas en el relieve.'; return; }
+    grafica = montarSuperficie(zona, lecturas, parsearVista, { tituloArriba: true, crestas: true, ids: true, nombreId: nombreIdMercado, alElegirActivo: (c) => puente?.alElegir?.(c) });
+    if (puente) { puente.codigosSup = new Set(grafica.datos.codigos); puente.fijarCodigosSup?.(puente.codigosSup); puente.avisoSup?.(puente.selId ? puente.selId() : (puente.inicial?.() ? 'stock:' + puente.inicial() : null)); puente.elegirSup = (c) => grafica?.elegirActivo(c); const c0 = puente.mixto ? puente.selId?.() : puente.inicial?.(); if (c0) { if (grafica.datos.codigos.includes(c0)) grafica.elegirActivo(c0); else if (!puente.mixto) puente.alElegir?.(null); /* Mercado (26-nov-2026, pedido del dueño): un activo del catálogo sin lecturas en el relieve conserva su ficha abajo y el aviso lo explica; no depende de la lista VIP */ } }
   }
   try {
-    const registro = en ? await cargarDiaMixto(null) : await cargarDiaObservatorio(null, 'stock');
+    const registro = await cargarDiaMixto(null);
     if (!cuerpo.isConnected) return;
     estado.remove();
     if (!registro) { cuerpo.textContent = 'Todavía no hay registro intradiario publicado. La instantánea anterior no contiene un historial temporal.'; return; }
-    const controles = Object.assign(document.createElement('div'), { className: 'superficie-controles' });
-    const etiqueta = Object.assign(document.createElement('label'), { textContent: 'Día ' });
-    const elegirDia = document.createElement('select');
-    for (const dia of registro.indice.dias) elegirDia.append(Object.assign(document.createElement('option'), { value: dia, textContent: fechaLegibleUTC(dia) }));
-    elegirDia.value = registro.dia.dia; etiqueta.append(elegirDia);
-    const recargar = Object.assign(document.createElement('button'), { type: 'button', textContent: 'Actualizar' });
-    recargar.onclick = () => { limpiarGrafica?.(); cacheIntradia.clear(); if (en) vistaMercado(puente?.inicial?.() ? 'stock:' + puente.inicial() : null, puente?.ventana?.() ?? 90); else vistaSuperficie(); };
-    // Subgrupo de la campaña: dos selectores (grupo y ventana). Solo filtra lo que se dibuja.
-    const etGrupo = Object.assign(document.createElement('label'), { textContent: 'Grupo ' });
-    const elegirGrupo = document.createElement('select');
-    for (const [v, t] of [['todos', 'Todos'], ['premium', 'Premium'], ['potentes', 'Potentes'], ['constantes', 'Constantes']]) elegirGrupo.append(Object.assign(document.createElement('option'), { value: v, textContent: t }));
-    etGrupo.append(elegirGrupo);
-    const etVentana = Object.assign(document.createElement('label'), { textContent: 'Ventana ' });
-    const elegirVentana = document.createElement('select');
-    for (const n of [90, 60, 30]) elegirVentana.append(Object.assign(document.createElement('option'), { value: n, textContent: n + 'd' }));
-    etVentana.append(elegirVentana); elegirVentana.disabled = true;
-    let grupoVal = 'todos', ventanaVal = en ? (puente?.ventana?.() ?? null) : 90;
-    const nombreGrupo = (g) => ({ todos: 'Todos', premium: 'Premium', potentes: 'Potentes', constantes: 'Constantes' })[g];
+    // Filtro de lo dibujado: los admitidos (sin Rezagados) de la campaña del período elegido en Mercado
+    // (25-nov-2026, decisión del usuario, audio 1795640578.832199), no la unión de las tres ventanas.
     const aplicarFiltro = async () => {
-      const g = grupoVal; if (!en) elegirVentana.disabled = g === 'todos';
       const este = ++turno;
       try {
-        if (en) {
-          // Mercado (25-nov-2026, decisión del usuario, audio 1795640578.832199): la 3D y las barras muestran los admitidos (sin Rezagados) de la campaña del período elegido arriba, no la unión de las tres.
-          const codigos = new Set(); let fechaFin = ''; const porG = { premium: new Set(), potentes: new Set(), constantes: new Set() };
-          for (const n of [Number(puente?.ventana?.()) || 90]) { const { u } = await cargarCampana(n); fechaFin = u.carrera.ventana.fin; for (const a of u.clasificados) { if (porG[a.grupo]) porG[a.grupo].add(a.id); if (NUCLEO.ids.has(a.id) && (g === 'todos' || a.grupo === g)) codigos.add(a.id); } }
-          const g2 = puente?.grupo2?.(); if (g2) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
-          filtro = { codigos, nota: null }; // sin el resumen bajo el relieve (audio 1795665712.382679: es redundante)
-        } else if (g === 'todos') filtro = null;
-        else {
-          const n = ventanaVal, { u } = await cargarCampana(n);
-          const codigos = new Set(u.clasificados.filter(a => NUCLEO.ids.has(a.id) && a.grupo === g && a.id.startsWith('stock:')).map(a => a.id.slice(6)));
-          const nombre = nombreGrupo(g);
-          filtro = { codigos, nota: `${nombre}, ventana de ${n} días, clasificación al cierre del ${fechaLegibleUTC(u.carrera.ventana.fin)}: ${codigos.size} acciones. Solo cambia lo que se dibuja; no se retira ningún activo.` };
-        }
+        const codigos = new Set();
+        const { u } = await cargarCampana(Number(puente?.ventana?.()) || 90);
+        for (const a of u.clasificados) { if (NUCLEO.ids.has(a.id)) codigos.add(a.id); }
+        const g2 = puente?.grupo2?.(); if (g2) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
+        filtro = { codigos, nota: null }; // sin el resumen bajo el relieve (audio 1795665712.382679: es redundante)
         if (este === turno && cuerpo.isConnected && registroActual) await mostrar(registroActual);
       } catch (e) { if (este === turno && cuerpo.isConnected) { grafica?.desmontar(); cuerpo.textContent = e.message; } }
     };
-    elegirGrupo.onchange = () => { grupoVal = elegirGrupo.value; aplicarFiltro(); };
-    elegirVentana.onchange = () => { ventanaVal = Number(elegirVentana.value); aplicarFiltro(); };
-    if (en) {
-      // Vista de Mercado: botones en lugar de desplegables y ninguna Campaña elegida de antemano (25-nov-2026).
-      const grupo = (titulo, opciones, valor, alElegir) => {
-        const et = Object.assign(document.createElement('label'), { textContent: titulo + ' ' });
-        const caja = Object.assign(document.createElement('span'), { className: 'superficie-pasos' });
-        const botones = opciones.map(([v, t]) => {
-          const b = Object.assign(document.createElement('button'), { type: 'button', textContent: t });
-          b.onclick = () => alElegir(v); caja.append(b); return [v, b];
-        });
-        et.append(caja);
-        return { et, pintar: () => { for (const [v, b] of botones) { b.setAttribute('aria-pressed', String(v === valor())); b.classList.toggle('hundido', v === valor()); b.disabled = false; } }, botones };
-      };
-      const gr = grupo('Grupo', [['todos', 'Todos'], ['premium', 'Premium'], ['potentes', 'Potentes'], ['constantes', 'Constantes']], () => grupoVal, (v) => { grupoVal = v; pintar(); puente?.alGrupo?.(v); aplicarFiltro(); });
-      const ca = grupo('Campaña', [[30, '30 días'], [60, '60 días'], [90, '90 días']], () => ventanaVal, (v) => {
-        ventanaVal = ventanaVal === v ? null : v;
-        
-        pintar(); puente?.alCampana?.(ventanaVal);
-      });
-      const pintar = () => { gr.pintar(); ca.pintar(); };
-      pintar(); aplicarFiltro();
-      controles.append(...(puente?.fijaVentana ? [] : [ca.et, gr.et])); // en Mercado el período se elige arriba (30, 60 o 90) y manda sobre todo; no hay selector de Campaña aquí // sin selector de día (25-nov-2026, día en curso) ni «Actualizar» (25-nov-2026): la vista se actualiza sola
-    } else controles.append(etiqueta, etGrupo, etVentana, recargar);
-    ficha.append(controles);
-    elegirDia.onchange = async () => {
-      manual=true;
-      const este = ++turno;
-      try {
-        const r = await cargarDiaObservatorio(elegirDia.value, mercado);
-        if (este === turno && cuerpo.isConnected) await mostrar(r);
-      } catch (e) { if (este === turno && cuerpo.isConnected) { grafica?.desmontar(); cuerpo.textContent = e.message; } }
-    };
-    // Cripto en Mercado: si hay registro de cripto publicado, la superficie y las barras pasan a leerlo al elegir un cripto.
-    const cambiarMercado = async (m) => {
-      if (m === mercado) return true;
-      const r = await cargarDiaObservatorio(null, m);
-      if (!r || !cuerpo.isConnected) return false;
-      mercado = m; manual = false; registroActual = r;
-      elegirDia.replaceChildren(); for (const dia of r.indice.dias) elegirDia.append(Object.assign(document.createElement('option'), { value: dia, textContent: fechaLegibleUTC(dia) }));
-      elegirDia.value = r.dia.dia;
-      puente?.fijarMercado?.(m);
-      await aplicarFiltro();
-      return true;
-    };
-    if (en && puente) puente.cambiarMercado = cambiarMercado;
+    aplicarFiltro();
     await mostrar(registro);
-    if (!puente?.mixto && en && puente?.selId?.()?.startsWith('cripto:')) { try { await cambiarMercado('cripto'); } catch (e) { console.warn('Cripto: sin lecturas.', e.message); } const c1 = puente.selId().slice(7); if (grafica?.datos.codigos.includes(c1)) grafica.elegirActivo(c1); puente.avisoSup?.(puente.selId()); }
-    let ultimaVista=registro.indice.ultima;
-    const revisar=async()=>{
-      if(!cuerpo.isConnected)return;
-      try{
-        if(document.visibilityState!=='hidden'&&!refrescando){
-          refrescando=true;
-          const r=await fetch(`${BASE_INTRADIA_WEB.replace(/\/stock$/, '/' + mercado)}/indice.json?t=${Math.floor(Date.now()/60000)}`,{cache:'no-cache'});
-          if(!r.ok)throw Error('Índice todavía no disponible.');
-          const indice=leerIndice(await r.text());
-          if(indice.ultima!==ultimaVista){
-            cacheIntradia.clear();const este=++turno;
-            const nuevo=en?await cargarDiaMixto(manual?elegirDia.value:null):await cargarDiaObservatorio(manual?elegirDia.value:null, mercado);
-            if(este===turno&&cuerpo.isConnected){
-              for(const dia of nuevo.indice.dias)if(![...elegirDia.options].some(o=>o.value===dia))elegirDia.append(Object.assign(document.createElement('option'),{value:dia,textContent:fechaLegibleUTC(dia)}));
-              elegirDia.value=nuevo.dia.dia;
-              await mostrar(nuevo);ultimaVista=nuevo.indice.ultima;
-            }
+    let ultimaVista = registro.indice.ultima;
+    const revisar = async () => {
+      if (!cuerpo.isConnected) return;
+      try {
+        if (document.visibilityState !== 'hidden' && !refrescando) {
+          refrescando = true;
+          const r = await fetch(`${BASE_INTRADIA_WEB}/indice.json?t=${Math.floor(Date.now() / 60000)}`, { cache: 'no-cache' });
+          if (!r.ok) throw Error('Índice todavía no disponible.');
+          const indice = leerIndice(await r.text());
+          if (indice.ultima !== ultimaVista) {
+            cacheIntradia.clear(); const este = ++turno;
+            const nuevo = await cargarDiaMixto(null);
+            if (este === turno && cuerpo.isConnected) { await mostrar(nuevo); ultimaVista = nuevo.indice.ultima; }
           }
         }
-      }catch(e){console.warn('Actualización del observatorio: se conserva la vista.',e.message);}
-      finally{refrescando=false;if(cuerpo.isConnected)automatico=setTimeout(revisar,60000);}
+      } catch (e) { console.warn('Actualización del observatorio: se conserva la vista.', e.message); }
+      finally { refrescando = false; if (cuerpo.isConnected) automatico = setTimeout(revisar, 60000); }
     };
-    automatico=setTimeout(revisar,60000);
-  } catch (e) { if (estado.isConnected) estado.textContent = `No pude cargar la superficie: ${e.message}`; }
+    automatico = setTimeout(revisar, 60000);
+  } catch (e) { if (estado.isConnected) estado.textContent = `No pude cargar el relieve: ${e.message}`; }
 }
 
 async function cargarIndicador(codigo) {
@@ -2281,7 +1892,6 @@ function contraerNavegacion(nav, seleccion, volver, conservarMercado=false) {
 function vistaIndicadoresMercado(mercado) {
   app.replaceChildren();
   const inds=INDICADORES.filter(e=>e.mercado===mercado).sort((a,b)=>Number(Boolean(b.iceberg))-Number(Boolean(a.iceberg)));
-  if(mercado==='stock')inds.unshift({indicador:true,codigo:'iceberg-stock/superficie',nombre:'Superficie 3D'});
   for(const e of inds)app.append(filaActivo(e,false));
 }
 function vistaCapitalizacion(lista) {
@@ -2885,7 +2495,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   pintarSel(false);
 }
 // Vista de Mercado (25-nov-2026, audio del usuario): los indicadores de stocks, la
-// superficie 3D, la ficha del activo y la Campaña de 30 días en una sola página, con un activo elegido
+// el Relieve del día, la ficha del activo y la Campaña de 30 días en una sola página, con un activo elegido
 // que se refleja en todas las vistas. No sustituye ninguna página actual.
 // Fear & Greed de Bolsa y de Cripto en una sola gráfica (25-nov-2026): dos curvas distinguibles por color.
 // Colores fuera de los reservados a las categorías (verde, amarillo, azul) y al rojo: blanco hueso y magenta.
@@ -2989,7 +2599,7 @@ function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
   let sel=inicial,ventana=dias,grupo='todos';
    // reserva solo lo que mide la ficha (101 px en móvil, 67 en ancho) para que elegir en la 3D no empuje nada ni deje huecos
   let codigosSupAct=null,mercadoSup='stock',cambiarMercadoF=null;const cVar=document.createElement('div');cVar.className='mercado-var';const puente={cVar,mixto:true,fijaVentana:true,ventana:()=>dias,relojArriba:cReloj,fijarMercado:(m)=>{mercadoSup=m;},fijarCodigosSup:(c)=>{codigosSupAct=c;},selId:()=>sel,inicial:()=>sel&&sel.startsWith('stock:')?sel.slice(6):null,grupo2:()=>grupo2,elegirSup:()=>{},elegirCamp:()=>{},ventana:()=>ventana,alGrupo:(g)=>{grupo=g;if(ventana)puente.alCampana(ventana);},alCampana:(n)=>{const cambio=ventana!==n;ventana=n;cCamp.replaceChildren();if(n)vistaCampana(n,sel,cCamp,puenteCamp);if(cambio&&sel&&puente.repintarFicha){anclarCamp();puente.repintarFicha();}}};
-  // Sin lectura horaria (cripto, o una acción fuera de la superficie): se avisa y se puede seguir consultando su ficha y su Campaña.
+  // Sin lectura horaria (cripto, o una acción fuera del relieve): se avisa y se puede seguir consultando su ficha y su Campaña.
   const aviso2=Object.assign(document.createElement('p'),{className:'camp-sub',hidden:true});cSup.after(aviso2);
   const avisoSup=(id)=>{const falta=Boolean(id)&&!(codigosSupAct&&codigosSupAct.has(id));aviso2.hidden=!falta;if(falta){const n=id.split(':')[1];aviso2.textContent=id.startsWith('cripto:')?'Cripto: '+n+' no tiene lectura horaria guardada todavía en este día (el registro cubre a los admitidos en alguna campaña y cada cierre amplía el universo en la lectura siguiente), así que no sale en el relieve ni en las barras. Su ficha y su Campaña están abajo.':n+' no tiene lecturas horarias, así que no sale en el relieve ni en las barras. Su ficha y su Campaña están abajo.';}};
   puente.avisoSup=avisoSup;
@@ -3024,7 +2634,7 @@ function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
     if(origen==='camp')anclarCamp();
     (async()=>{
       const quiere=id&&id.startsWith('cripto:')?'cripto':'stock';
-      if(!puente.mixto&&id&&quiere!==mercadoSup&&cambiarMercadoF){try{await cambiarMercadoF(quiere);}catch(e){console.warn('Cambio de mercado en la superficie:',e.message);}}
+      if(!puente.mixto&&id&&quiere!==mercadoSup&&cambiarMercadoF){try{await cambiarMercadoF(quiere);}catch(e){console.warn('Cambio de mercado en el relieve:',e.message);}}
       if(sel!==id)return;
       if(origen!=='sup')puente.elegirSup(id||null);
       if(origen!=='camp')puente.elegirCamp(id);
@@ -3034,7 +2644,7 @@ function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
   const puenteSup={...puente,alElegir:(c)=>elegido(c||null,'sup'),set cambiarMercado(f){cambiarMercadoF=f;},get elegirSup(){return puente.elegirSup;},set elegirSup(f){puente.elegirSup=f;}};
   const puenteCamp={cVar,listaEn:cLista,grupo:()=>grupo,grupo2:()=>grupo2,alElegir:(id)=>elegido(id,'camp'),set elegirCamp(f){puente.elegirCamp=f;}};
   puente.repintarFicha=pintarFicha;
-  vistaSuperficie(cSup,null,puenteSup);
+  vistaRelieve(cSup,puenteSup);
   puente.alCampana(dias);
   pintarFicha();
   // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
@@ -3085,7 +2695,6 @@ async function ruta() {
   {const monM=location.pathname.slice(RAIZ.length).match(/^monitor(?:\/(empresas|fondos|cripto))?\/?$/);if(monM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaMonitor(monM[1]||null);}}
   const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),ph=location.pathname.slice(RAIZ.length);
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
-  const tb=hash.match(/^#\/i\/iceberg-stock\/(barra-dia|barra-24h|barra-movimiento)(?:\?lectura=(.+))?$/);
   const r=hash.match(/^#\/(stock|cripto)(?:\/(empresas|fondos))?(?:\/(capitalizacion|variacion|indicadores))?$/);
   const muA=ph.match(/^mercado\/(cripto|stock)\/([^\/]+)\/?$/);
   const muG=muA?null:ph.match(/^mercado(?:\/(empresas|fondos|cripto))?\/?$/);
@@ -3119,8 +2728,7 @@ async function ruta() {
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){if(elegirGrupo){app.replaceChildren();return;}vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta);return;}
-  if(hash==='#/i/iceberg-stock/superficie'){vistaSuperficie();return;}
-  if(tb){vistaTablaBarra(tb[1],tb[2]);return;}
+  if(hash==='#/i/iceberg-stock/superficie'){location.replace(urlMercado());return;} // dirección retirada con la Superficie 3D: el Relieve del día vive en Mercado
   if(mi){vistaIndicador(decodeURIComponent(mi[1]));return;}
   app.replaceChildren();
   if(!ranking){

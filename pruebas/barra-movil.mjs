@@ -4,13 +4,11 @@
 // «solo es pérdida o no»), instantánea desechable que se pisa atómica, un dato por línea,
 // y el bloque del visor solo en el iceberg de stocks y ausente si el archivo falta.
 import { catalogoDeCarpetas } from './_catalogo.mjs';
-import { COLORES_LECTURA, separarConteos, cifrasConteos } from '../app/modulos/colores-lectura.mjs';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import vm from 'node:vm';
 import {
   universoBarra, particionar, consultarTanda, calcularBarra, calcularMovimiento,
   cierreVelaDiaAnterior, calcularDia,
@@ -270,32 +268,12 @@ test('generarBarra compara con la lectura anterior del propio archivo vivo; sin 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('guardia del visor: las barras solo en la Superficie del día, colores de la casa, ausentes si el archivo falta', () => {
+test('guardia del visor: la Superficie 3D, sus barras y sus tablas ya no están en el visor (retiradas el 29-nov-2026, obsoletas frente al Relieve del día; las barras en vivo están en el Monitor)', () => {
   const visor = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.doesNotMatch(visor, /actual_barra/);
-  assert.match(visor, /vistaBarra\(b, \{ historica: true, compacta: true, mercado(, sinFuente: Boolean\(en\))? \}\)/); // solo dentro de la Superficie del día (decisión del usuario, 21-nov-2026)
-  assert.doesNotMatch(visor, /cargarBarra\(\)\.then/); // fuera del Iceberg: las vistas no se enlazan
-  assert.match(visor, /return null; \/\/ Sin historial/); // sin archivo publicado, sin bloque
-  assert.match(visor, /ventana móvil/);
-  assert.match(visor, /Movimiento entre las dos últimas consultas/); // segunda barra: movimiento medido entre lecturas
-  assert.match(visor, /comparada_con/); // solo se dibuja si la instantánea trae el bloque y cierra
-
-  assert.match(visor, /sin cierre nuevo/);
-  assert.match(visor, /cifrasConteos/); // el verde no afirma aumento: incluye la igualdad, explícito
-  assert.match(visor, /dia_ref/); // tercera barra: solo se dibuja si la instantánea trae el bloque y cierra
-  assert.match(visor, /'24 horas'/);
-  assert.match(visor, /Fuente: Binance/);
-  assert.match(visor, /periodoBarra\(m.comparadaCon, b.generada/); // instante anterior en Desde
-  assert.match(visor, /UTC/);
-  assert.doesNotMatch(visor, /UTC-4|No bajan|`Suben/);
-  for (const ruta of ['barra-dia', 'barra-24h', 'barra-movimiento']) assert.ok(visor.includes(ruta));
-  assert.match(visor, /barra-movil-sec/);
-  assert.match(visor, /'Ver tabla'/); assert.doesNotMatch(visor, /Ver la tabla/);
-  assert.match(visor, /igual: 'Igual'/);
-  assert.match(visor, /return py - px/); // de mayor a menor porcentaje, sin comparación al final (decisión del usuario, 21-nov-2026)
-  assert.match(visor, /f\.verde === null \|\| f\.refN == null/); // la excepción no entra al orden aunque tenga previo
-  assert.match(visor, /pctTabla\(f\.ultimoN, f\.refN\)/); // el resultado de la tabla es el porcentaje, coloreado (decisión del usuario, 21-nov-2026)
-  assert.doesNotMatch(visor, /<th>Porcentaje<\/th>/); // sin columna extra: se conserva el ancho // el formato del usuario en los dos instantes
+  assert.doesNotMatch(visor, /actual_barra|vistaBarra|BARRAS_TABLA|vistaTablaBarra|barraContextual|periodoBarra|duracionBarra|pctTabla|precioTabla/);
+  assert.ok(!visor.includes("urlIndicador('iceberg-stock/barra-"));
+  // La única mención que queda es la redirección de la dirección vieja hacia Mercado.
+  assert.match(visor, /if\(hash==='#\/i\/iceberg-stock\/superficie'\)\{location\.replace\(urlMercado\(\)\);return;\}/);
 });
 
 test('la copia retirada no participa en la sincronización ni el visor', () => {
@@ -303,126 +281,4 @@ test('la copia retirada no participa en la sincronización ni el visor', () => {
   assert.doesNotMatch(sync, /esRutaBarra|actual_barra/);
   const visor = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(visor, /actual_barra|RUTA_BARRA/);
-});
-
-// Executes the real browser parser and table classifiers, not copies of their logic.
-test('tablas del visor: miembros, precios, iguales y exclusiones coinciden con cada barra', async () => {
-  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const cargar = html.slice(html.indexOf('async function cargarBarra()'), html.indexOf('function fechaPeriodoBarra('));
-  const defs = html.slice(html.indexOf('const BARRAS_TABLA ='), html.indexOf('const precioTabla ='));
-  const base = {
-    inicio: 1000, cierreMin: 2000, fin: 3000, dispersionMs: 1000,
-    consultados: 3, conDato: 3, sinDato: 0, suben: 2, bajan: 1,
-    dia: { ref: '2026-11-20', suben: 1, bajan: 1, iguales: 1, sinDato: 1 },
-    comparadaCon: 1000, movimiento: { suben: 1, bajan: 1, iguales: 1, sinCierreNuevo: 1, sinPrevia: 0 },
-    activos: [
-      { codigo: 'AAA', aperturaTexto: '10.00', ultimoTexto: '10.00', cierre: 3000, diaCierreTexto: '10.00', previoTexto: '10.00', movResultado: 'igual' },
-      { codigo: 'BBB', aperturaTexto: '10.00', ultimoTexto: '9.00', cierre: 3000, diaCierreTexto: '10.00', previoTexto: '10.00', movResultado: 'baja' },
-      { codigo: 'CCC', aperturaTexto: '8.00', ultimoTexto: '9.00', cierre: 2000, previoTexto: '9.00', movResultado: 'sin_cierre_nuevo' },
-    ],
-  };
-  const texto = formatearBarra(base, 4000);
-  const ctx = vm.createContext({ cargarDiaObservatorio: async () => ({ dia: { lecturas: [{ texto }] } }), barraContextual: (r)=>ctx.parsearBarraVisor(r.dia.lecturas[0].texto), RUTA_BARRA: 'fixture', fetch: async () => ({ ok: true, text: async () => texto }) });
-  vm.runInContext(cargar + defs + html.slice(html.indexOf('const precioTabla ='), html.indexOf('async function vistaTablaBarra(')) + ';globalThis.defs = BARRAS_TABLA;globalThis.pctTabla = pctTabla;', ctx);
-  const b = await vm.runInContext('cargarBarra()', ctx);
-  for (const [key, green, red, equal, out] of [['barra-dia',1,1,1,1], ['barra-24h',2,1,1,0], ['barra-movimiento',1,1,1,1]]) {
-    const def = ctx.defs[key];
-    assert.ok(def.apta(b));
-    const rows = [...b.activos.values()].map(def.fila);
-    assert.equal(rows.filter((r) => r.verde === true).length, green, key);
-    assert.equal(rows.filter((r) => r.verde === false).length, red, key);
-    assert.equal(rows.filter((r) => r.res === 'Igual').length, equal, key);
-    assert.equal(rows.filter((r) => r.verde === null).length, out, key);
-    for (const r of rows) assert.ok(r.refN !== undefined, key + ': referencia numérica para el porcentaje');
-    assert.equal(rows[0].ref, '10.00', 'conserva el precio comparado exacto');
-    assert.equal(ctx.pctTabla(10, 10), '+0%', key);
-    assert.equal(ctx.pctTabla(9, 10), '-10%', key);
-    assert.equal(ctx.pctTabla(11, 10), '+10%', key);
-    assert.equal(ctx.pctTabla(9.9999, 10), '-0.001%', key); // un rojo minúsculo nunca se disfraza de 0 % verde
-    assert.equal(ctx.pctTabla(9, null), 'sin dato', key);
-  }
-  assert.equal(b.activos.get('AAA').ultimo, '10.00');
-  const filaSinCierre = ctx.defs['barra-movimiento'].fila(b.activos.get('CCC'));
-  assert.equal(filaSinCierre.res, 'Sin cierre nuevo'); // sin comparación: se muestra la causa, no un porcentaje
-  delete b.activos.get('AAA').apertura;
-  assert.ok(!ctx.defs['barra-24h'].apta(b), 'sin detalle completo no inventa tabla');
-});
-
-
-test('duración de títulos: horas/minutos reales, no frecuencia nominal', () => {
-  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  const codigo = html.slice(html.indexOf('function duracionBarra('), html.indexOf('function fechaPeriodoBarra('));
-  const f = vm.runInNewContext(codigo + ';duracionBarra');
-  const inicio = Date.parse('2026-11-21T00:00:00Z');
-  assert.equal(f(inicio, inicio + 14 * 3600000 + 55 * 60000), '14 h 55 min');
-  assert.equal(f(inicio, inicio + 300000), '5 min');
-  assert.equal(f(inicio, inicio + 300043), '5 min');
-  assert.equal(f(inicio, inicio + 3600000), '1 h');
-  assert.equal(f(inicio, inicio + 11000), '<1 min');
-  assert.equal(f(inicio, inicio + 47 * 60000), '47 min');
-  assert.equal(f(inicio, inicio - 1), 'duración no disponible');
-  assert.equal(f(NaN, inicio), 'duración no disponible');
-  assert.match(html, /duracionBarra\(d.base/);
-  assert.match(html, /duracionBarra\(m.comparadaCon, b.generada\)/);
-});
-
-
-test('periodos unificados con meses legibles y reloj de24horasUTC', () => {
- const html=fs.readFileSync(new URL('../index.html', import.meta.url),'utf8');
- const codigo=html.slice(html.indexOf('function fechaPeriodoBarra('),html.indexOf('function vistaBarra('));
- const f=vm.runInNewContext(codigo+';periodoBarra',{diaUTC:ms=>new Date(ms).toISOString().slice(0,10)});
- assert.equal(f(Date.parse('2026-11-20T23:59:59.999Z'),Date.parse('2026-11-21T15:00:00Z'),'15 h'),'nov 20 · 23:59-nov 21 · 15:00 UTC');
- assert.equal(f(Date.parse('2026-11-21T00:00:00Z'),NaN,'sin dato').split('\n')[0],'nov 21 · 00:00-sin dato UTC');
- assert.equal(f(Date.parse('2026-11-20T23:59:59.999Z'),Date.parse('2026-11-21T16:00:00Z'),'dia'),'23:59-16:00 UTC');
- assert.equal(f(Date.parse('2026-11-21T15:00:00Z'),Date.parse('2026-11-21T16:00:00Z'),'horas'),'15:00-16:00 UTC');
- assert.match(html,/24 h por activo/);
-});
-
-test('las barras comparten periodos y tablas, sin Lectura redundante ni enlaces entre las vistas', () => {
- const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const vista=html.slice(html.indexOf('function vistaBarra('),html.indexOf('const BARRAS_TABLA'));
- const tablas=html.slice(html.indexOf('const BARRAS_TABLA'),html.indexOf('const precioTabla'));
- assert.doesNotMatch(vista,/Lectura:/);
- assert.ok(!vista.includes('enlaceSuperficie')); // las vistas no se comunican (decisión del usuario, 21-nov-2026)
- assert.ok(!vista.includes('Ver iceberg 2D') && !vista.includes('Ver superficie 3D'));
- assert.equal((tablas.match(/nota: \(b\) => periodoBarra\(/g)||[]).length,3);
- assert.doesNotMatch(tablas,/Lectura:|Referencia fija:|toISOString/);
-});
-
-
-test('barras comunes separan igualdad gris de subidas verdes sin cambiar datos guardados', () => {
- const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const codigo=html.slice(html.indexOf('function vistaBarra('),html.indexOf('// Las tablas de las tres barras'));
- const crear=()=>({style:{},hijos:[],setAttribute(){},append(...xs){this.hijos.push(...xs);}});
- const vista=vm.runInNewContext(codigo+';vistaBarra',{document:{createElement:crear,createTextNode:t=>({textContent:t})},COLORES_LECTURA,separarConteos,cifrasConteos,RED_S:'rojo',GREEN_S:'verde',duracionBarra:()=> '1 h',periodoBarra:()=> 'periodo',urlIndicador:(c,q='')=>'/i/'+c+'/'+q});
- const b={generada:1000,inicio:0,fin:1000,suben:2,bajan:1,conDato:3,activos:new Map([['A',{aperturaN:10,ultimoN:10}],['B',{aperturaN:10,ultimoN:11}],['C',{aperturaN:10,ultimoN:9}]]),dia:{ref:'2026-11-20',suben:2,bajan:1,iguales:1},movimiento:{comparadaCon:0,suben:2,bajan:1,iguales:1}};
- const antes=JSON.stringify({...b,activos:[...b.activos]});
- for(const compacta of [true,false]){
-  const caja=vista(b,{compacta});
-  const secs=caja.hijos.filter(x=>x.className==='barra-movil-sec');
-  assert.equal(secs.length,3);
-  for(const sec of secs){
-   assert.equal(sec.hijos[2].hijos.map(x=>x.textContent).join(''),'1 · 1 · 1');
-   const cifras=sec.hijos[2].hijos.filter(x=>x.style);
-   assert.deepEqual(sec.hijos[1].hijos.map(x=>x.style.background),[COLORES_LECTURA.rojo,COLORES_LECTURA.gris,COLORES_LECTURA.verde]);
-   assert.deepEqual(cifras.map(x=>x.style.color),cifrasConteos(2,1,1).map(x=>x.color));
-   const colores=sec.hijos[1].hijos;
-   assert.deepEqual(Array.from(colores,x=>x.style.background),[COLORES_LECTURA.rojo,COLORES_LECTURA.gris,COLORES_LECTURA.verde]);
-   for(const x of colores)assert.ok(Math.abs(parseFloat(x.style.width)-100/3)<1e-8);
-  }
- }
- assert.equal(JSON.stringify({...b,activos:[...b.activos]}),antes);
-});
-
-// El rótulo conserva extremos devueltos por la consulta, sin corregirlos artificialmente.
-test('rolling 1d conserva minuto real y separación entre tandas en rango y precios', () => {
- const inicio=Date.parse('2026-11-20T16:00:00Z');
- const fin=Date.parse('2026-11-21T16:00:00.625Z');
- const b=calcularBarra([[ticker('IWMBUSDT',265.09,259.12,inicio,fin)],[ticker('TQQQBUSDT',45.29,43.19,inicio,fin+626)]],['IWM','TQQQ']);
- assert.equal(b.inicio,inicio);assert.equal(b.fin,fin+626);
- assert.equal(b.dispersionMs,626);assert.equal(b.bajan,2);
- assert.equal(b.activos[0].ultimoTexto,'259.12');
- const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const f=vm.runInNewContext(html.slice(html.indexOf('function fechaPeriodoBarra('),html.indexOf('function vistaBarra('))+';periodoBarra');
- assert.equal(f(b.inicio,b.fin),'nov 20 · 16:00-nov 21 · 16:00 UTC');
 });
