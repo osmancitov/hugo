@@ -1,0 +1,27 @@
+// Paso diario de la proyección experimental de los VIP (proyeccion-vip.mjs): tras el núcleo, proyecta la jornada que acaba
+// de empezar (día UTC siguiente al último cierre) con las velas hasta el cierre y la guarda en registros/proyecciones/stock/<día>
+// (autor y committer Osmancito). No usa la vela del día. No sobrescribe: si el día ya tiene proyección no cambia nada.
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { escribirProyeccion } from '../app/modulos/proyeccion-vip.mjs';
+import { ultimoCerrado } from '../app/modulos/ciclo-diario.mjs';
+
+const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+const id = ['-c', 'user.name=Osmancito', '-c', 'user.email=osmanvielma@gmail.com'];
+const raiz = path.join(process.cwd(), 'registros');
+git('fetch', '--quiet', 'origin', 'main');
+git('checkout', '--quiet', '--force', '-B', 'main', 'origin/main');
+const dia = new Date(ultimoCerrado(Date.now()) + 86400000).toISOString().slice(0, 10);
+const { escrito, proyeccion } = escribirProyeccion({ raiz, mercado: 'stock', dia });
+console.log(`Proyección stock ${dia} (${proyeccion.clase}): ${Object.keys(proyeccion.activos).length} VIP, ${escrito ? 'nueva' : 'ya existía'}, emitida ${proyeccion.emitida_utc}.`);
+git('add', 'registros/proyecciones');
+if (!git('status', '--porcelain', 'registros/proyecciones')) { console.log('Proyección: sin cambios que registrar.'); process.exit(0); }
+git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `Proyección experimental de los VIP: jornada ${dia}`);
+for (let i = 1; ; i++) {
+  try { git('push', 'origin', 'HEAD:main'); break; } catch (e) {
+    if (i >= 5) throw e;
+    git('fetch', '--quiet', 'origin', 'main');
+    git(...id, 'rebase', 'origin/main');
+  }
+}
+console.log('Proyección publicada.');

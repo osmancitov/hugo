@@ -80,6 +80,7 @@ const HTML = `<header class="mv-cab">
   <div id="historia" style="display:none"></div>
   <section id="grupos"></section>
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
+  <section id="mv-proy" class="mv-proy" style="display:none"></section>
 </main>
 `;
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
@@ -477,6 +478,7 @@ async function mostrarHistorial(iso) {
   $('mv-balance').style.display = 'none'; // el balance del mes es de hoy: no se muestra al consultar un día cerrado
   caja.style.display = '';
   caja.textContent = 'Cargando ' + fechaLegibleUTC(iso) + '…';
+  pintarProyeccion();
   try {
     const idx = await traerJSON('registros/historial-monitor/stock/indice');
     if (iso < idx.desde || iso > idx.hasta) throw new Error('Sin historial para ' + fechaLegibleUTC(iso) + ' (hay del ' + fechaLegibleUTC(idx.desde) + ' al ' + fechaLegibleUTC(idx.hasta) + ').');
@@ -532,6 +534,56 @@ async function mostrarHistorial(iso) {
   }
 }
 
+// ---- Proyección experimental de los VIP (registros/proyecciones, proyeccion-vip.mjs) ----
+// Del día en vivo (hoy UTC) o del día cerrado elegido. Si el día ya cerró, se pone al lado lo que pasó (historial-monitor).
+let tokenProy = 0;
+const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2) + ' %';
+async function pintarProyeccion() {
+  const caja = $('mv-proy');
+  if (!caja) return;
+  const token = ++tokenProy;
+  const iso = diaHistorial || new Date().toISOString().slice(0, 10);
+  let p = null, real = null;
+  try { p = await traerJSON('registros/proyecciones/stock/' + iso); } catch (e) { p = null; }
+  if (p && diaHistorial) {
+    try { const d = (await mesHistorial('stock', iso)).dias[iso]; if (d) real = new Map(d.activos.map(a => [a[0], { cierre: a[4], minimo: a[5], maximo: a[6] }])); } catch (e) { real = null; }
+  }
+  let tipos = null;
+  if (p) { try { tipos = new Map((await traerJSON('registros/catalogo/stock')).activos.map(a => [a.codigo, a.tipo])); } catch (e) { tipos = null; } }
+  if (token !== tokenProy) return;
+  caja.textContent = '';
+  if (!p || grupoFiltro === 'cripto') { caja.style.display = 'none'; return; }
+  caja.style.display = '';
+  const t = document.createElement('div'); t.className = 'aviso';
+  const hh = (u) => u.slice(11, 16);
+  t.textContent = 'Proyección experimental · ' + fechaLegibleUTC(iso) + ' · día ' + p.clase + ' · ' + p.origen + ' · emitida ' + hh(p.emitida_utc) + ' UTC (' + hh(p.emitida_utc4) + ' UTC-4)'
+    + (p.emitida_tras_inicio_de_vela ? ', después de empezar la vela' : '') + ' · usa solo velas anteriores a ese día · % contra la apertura de esa vela UTC.';
+  caja.appendChild(t);
+  const tabla = document.createElement('table');
+  const cab = document.createElement('tr');
+  for (const x of ['Activo', 'Cierre', 'Mín', 'Máx', 'Cierre en el rango'].concat(real ? ['Real cierre', 'Real mín', 'Real máx'] : [])) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
+  tabla.appendChild(cab);
+  const filas = Object.entries(p.activos).filter(([cod]) => !grupoFiltro || !tipos || ((tipos.get(cod) === 'empresa') === (grupoFiltro === 'empresas'))).sort((a, b) => b[1].cierre - a[1].cierre);
+  for (const [cod, a] of filas) {
+    const tr = document.createElement('tr');
+    const td1 = document.createElement('td'); const c = enlaceFicha('stock', cod, cod); c.className = 'codigo'; td1.appendChild(c); tr.appendChild(td1);
+    for (const v of [a.cierre, a.minimo, a.maximo]) { const f = fmtVariacion(v); const td = document.createElement('td'); td.className = 'var ' + f.clase; td.textContent = f.texto; tr.appendChild(td); }
+    const tdp = document.createElement('td'); tdp.textContent = a.posicion === null ? '—' : Math.round(a.posicion * 100) + ' %'; tr.appendChild(tdp);
+    if (real) {
+      const r = real.get(cod);
+      for (const k of ['cierre', 'minimo', 'maximo']) { const td = document.createElement('td'); if (r && Number.isFinite(r[k])) { const f = fmtVariacion(r[k]); td.className = 'var ' + f.clase; td.textContent = f.texto; } else td.textContent = '—'; tr.appendChild(td); }
+    }
+    tabla.appendChild(tr);
+  }
+  caja.appendChild(tabla);
+  const pie = document.createElement('div'); pie.className = 'aviso';
+  const pr = p.precision;
+  pie.textContent = pr
+    ? 'Retroprueba ' + pr.desde.slice(5) + ' a ' + pr.hasta.slice(5) + ' (n=' + pr.n + ' VIP-día, ' + pr.jornadas + ' jornadas con sesión), error medio absoluto en puntos: cierre ' + pr.cierre.oscilacion.toFixed(1) + ' (media simple ' + pr.cierre.media.toFixed(1) + ', cero ' + pr.cierre.cero.toFixed(1) + '), máx ' + pr.maximo.oscilacion.toFixed(1) + ' (' + pr.maximo.media.toFixed(1) + ', ' + pr.maximo.cero.toFixed(1) + '), mín ' + pr.minimo.oscilacion.toFixed(1) + ' (' + pr.minimo.media.toFixed(1) + ', ' + pr.minimo.cero.toFixed(1) + '). El cierre no mejora a cero ni a la media.'
+    : 'Día sin sesión: media de los últimos 14 días sin sesión; sin retroprueba propia.';
+  caja.appendChild(pie);
+}
+
 function volverEnVivo() {
   diaHistorial = null;
   contenedor.querySelector('.estado').style.display = '';
@@ -542,6 +594,7 @@ function volverEnVivo() {
   $('grupos').style.display = '';
   $('mv-barras').style.display = '';
   pintar();
+  pintarProyeccion();
 }
 
 (async function iniciarHistorial() {
@@ -553,7 +606,7 @@ function volverEnVivo() {
   } catch (e) { campo.disabled = true; campo.title = 'Historial no disponible'; }
   campo.addEventListener('change', () => { if (campo.value) mostrarHistorial(campo.value); else volverEnVivo(); alCambiarDia(campo.value || null); });
   $('en-vivo').addEventListener('click', () => { volverEnVivo(); alCambiarDia(null); });
-  if (diaInicial) { campo.value = diaInicial; mostrarHistorial(diaInicial); }
+  if (diaInicial) { campo.value = diaInicial; mostrarHistorial(diaInicial); } else pintarProyeccion();
 })();
 
 (async function iniciar() {
