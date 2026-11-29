@@ -60,6 +60,8 @@ const CSS = `
   .monitor-vip .barra-fecha button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
   .monitor-vip .barra-fecha button[aria-pressed="true"] { border-color: #6ab0f3; color: #6ab0f3; }
   .monitor-vip .var { white-space: nowrap; }
+  .monitor-vip td.apilado { line-height: 1.35; }
+  .monitor-vip td.apilado div { text-align: right; }
   .monitor-vip .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
 `;
 const HTML = `<header class="mv-cab">
@@ -567,17 +569,26 @@ async function pintarProyeccion() {
   caja.appendChild(t);
   const tabla = document.createElement('table');
   const cab = document.createElement('tr');
-  for (const x of ['Activo', 'Cierre', 'Mín', 'Máx', 'Cierre en el rango'].concat(real ? ['Real cierre', 'Real mín', 'Real máx'] : [])) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
+  for (const x of ['Activo', 'Máx / Cierre / Mín', '% del alza proyectada'].concat(real ? ['Real máx / cierre / mín'] : [])) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
   tabla.appendChild(cab);
   const filas = Object.entries(p.activos).filter(([cod]) => !grupoFiltro || !tipos || ((tipos.get(cod) === 'empresa') === (grupoFiltro === 'empresas'))).sort((a, b) => b[1].cierre - a[1].cierre);
+  // Participación en el alza proyectada: cierre positivo del activo / suma de los cierres positivos de las filas mostradas.
+  // Sin redondeos intermedios (se redondea solo al mostrar). Si no hay cierre positivo no se divide: «—».
+  const sumaAlza = filas.reduce((t, [, a]) => (a.cierre > 0 ? t + a.cierre : t), 0);
+  const apilado = (td, vals) => {
+    td.className = 'apilado';
+    for (const v of vals) { const f = fmtVariacion(v); const d = document.createElement('div'); d.className = 'var ' + f.clase; d.textContent = f.texto; td.appendChild(d); }
+  };
   for (const [cod, a] of filas) {
     const tr = document.createElement('tr');
     const td1 = document.createElement('td'); const c = enlaceFicha('stock', cod, cod); c.className = 'codigo'; td1.appendChild(c); tr.appendChild(td1);
-    for (const v of [a.cierre, a.minimo, a.maximo]) { const f = fmtVariacion(v); const td = document.createElement('td'); td.className = 'var ' + f.clase; td.textContent = f.texto; tr.appendChild(td); }
-    const tdp = document.createElement('td'); tdp.textContent = a.posicion === null ? '—' : Math.round(a.posicion * 100) + ' %'; tr.appendChild(tdp);
+    const td2 = document.createElement('td'); apilado(td2, [a.maximo, a.cierre, a.minimo]); tr.appendChild(td2);
+    const td3 = document.createElement('td'); td3.className = 'precio'; td3.textContent = a.cierre > 0 && sumaAlza > 0 ? (a.cierre / sumaAlza * 100).toFixed(1) + ' %' : '—'; tr.appendChild(td3);
     if (real) {
       const r = real.get(cod);
-      for (const k of ['cierre', 'minimo', 'maximo']) { const td = document.createElement('td'); if (r && Number.isFinite(r[k])) { const f = fmtVariacion(r[k]); td.className = 'var ' + f.clase; td.textContent = f.texto; } else td.textContent = '—'; tr.appendChild(td); }
+      const td4 = document.createElement('td');
+      if (r && [r.maximo, r.cierre, r.minimo].every(Number.isFinite)) apilado(td4, [r.maximo, r.cierre, r.minimo]); else td4.textContent = '—';
+      tr.appendChild(td4);
     }
     tabla.appendChild(tr);
   }
@@ -588,6 +599,12 @@ async function pintarProyeccion() {
     ? 'Retroprueba ' + pr.desde.slice(5) + ' a ' + pr.hasta.slice(5) + ' (n=' + pr.n + ' VIP-día, ' + pr.jornadas + ' jornadas con sesión), error medio absoluto en puntos: cierre ' + pr.cierre.oscilacion.toFixed(1) + ' (media simple ' + pr.cierre.media.toFixed(1) + ', cero ' + pr.cierre.cero.toFixed(1) + '), máx ' + pr.maximo.oscilacion.toFixed(1) + ' (' + pr.maximo.media.toFixed(1) + ', ' + pr.maximo.cero.toFixed(1) + '), mín ' + pr.minimo.oscilacion.toFixed(1) + ' (' + pr.minimo.media.toFixed(1) + ', ' + pr.minimo.cero.toFixed(1) + '). El cierre no mejora a cero ni a la media.'
     : 'Día sin sesión: media de los últimos 14 días sin sesión; sin retroprueba propia.';
   caja.appendChild(pie);
+  const alza = document.createElement('div'); alza.className = 'aviso';
+  const npos = filas.filter(([, a]) => a.cierre > 0).length;
+  alza.textContent = sumaAlza > 0
+    ? '% del alza proyectada = cierre proyectado positivo ÷ suma de los cierres positivos de esta tabla (' + npos + ' de ' + filas.length + ' activos, suma +' + sumaAlza.toFixed(2) + ' %). Los cierres negativos no entran. Descriptivo, no es una probabilidad ni una recomendación de reparto.'
+    : 'Ningún cierre proyectado es positivo en esta tabla: no hay alza proyectada que repartir, la columna queda en «—».';
+  caja.appendChild(alza);
 }
 
 function volverEnVivo() {
