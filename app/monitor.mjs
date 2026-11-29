@@ -427,7 +427,6 @@ function pintar() {
     sec.appendChild(tabla);
     cont.appendChild(sec);
   }
-  recordarAltoTabla(cont);
   const ahora = new Date();
   $('reloj').textContent =
     fechaLegibleUTC(new Date(ahora - ahora.getTimezoneOffset() * 60000)) + ' · ' + ahora.toLocaleTimeString('es-VE').replace(/\s*([ap])\.\s*m\./i, ' $1.m.');
@@ -590,29 +589,12 @@ function altoBalance() {
   for (let i = 1; i < P.length; i++) if (w <= P[i][0]) { const [x0, y0] = P[i - 1], [x1, y1] = P[i]; return Math.round(y0 + (y1 - y0) * (w - x0) / (x1 - x0)); }
   return 1414;
 }
-// Alto reservado de la tabla principal, antes de que lleguen los datos. Valores medidos con los grupos de hoy (Empresas 9, Fondos 2, Cripto 16)
-// según el ancho (los nombres largos ocupan dos líneas en pantallas estrechas); después manda el último alto real visto en este navegador.
-const ALTO_TABLA = { empresas: [338, 338, 338], fondos: [151, 134, 100], cripto: [729, 576, 576] };
-function altoTabla(grupo) {
-  const cubo = window.innerWidth < 390 ? 0 : window.innerWidth < 700 ? 1 : 2;
-  let guardado = NaN;
-  try { guardado = Number(localStorage.getItem('monitor-alto2-' + grupo + '-' + cubo)); } catch (e) { /* sin almacenamiento */ }
-  return { cubo, alto: guardado > 0 ? guardado : (ALTO_TABLA[grupo] || [440, 440, 440])[cubo] };
-}
-function recordarAltoTabla(cont) {
-  const ult = cont.lastElementChild;
-  if (!ult || !grupoFiltro) return;
-  const real = Math.ceil(ult.getBoundingClientRect().bottom - cont.getBoundingClientRect().top);
-  try { localStorage.setItem('monitor-alto2-' + grupoFiltro + '-' + altoTabla(grupoFiltro).cubo, String(real)); } catch (e) { /* sin almacenamiento */ }
-  if (real > (parseFloat(cont.style.minHeight) || 0)) cont.style.minHeight = real + 'px';
-}
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
-  if (grupoFiltro) cont.querySelector('#grupos').style.minHeight = altoTabla(grupoFiltro).alto + 'px';
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
