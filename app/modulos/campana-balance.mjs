@@ -1,9 +1,9 @@
-// Balance diario de Mercado (25-nov-2026, decisión del usuario, audio 1795640982.456729). Desde el 27-nov-2026 el
-// conjunto es el VIP núcleo (54 campañas de duración variable, de 7 a 60 días); antes eran los clasificados (sin
-// Rezagados) del último cierre de cada campaña. Se sigue ese conjunto hacia atrás durante los n días calendario
+// Balance diario del VIP núcleo (25-nov-2026, decisión del usuario, audio 1795640982.456729). El
+// conjunto es el VIP núcleo (54 campañas de duración variable, de 7 a 60 días). Se sigue ese conjunto hacia atrás durante los n días calendario
 // cerrados de la ventana n (30, 60 o 90) y se recalcula toda la historia cada cierre; no es la clasificación de cada
 // día. Por día: cuántos suben (cierre > apertura), quedan iguales y bajan. Un activo sin vela ese día no cuenta como
 // igual ni como baja: queda fuera de ese día y el denominador (suma del día) lo refleja.
+// Ninguna vista vigente lee estos archivos: el «Balance del mes» del Monitor se calcula en la página (vistaBalanceGrupo).
 // Solo lee las carreras y las velas diarias ya guardadas; no escribe registros crudos.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -19,7 +19,7 @@ export function construirBalance({ raiz, n, salida = path.join(raiz, 'registros'
   if (!archivos.length) throw Error(`Sin carrera de ${n}d para el balance`);
   const ultima = JSON.parse(fs.readFileSync(path.join(salida, archivos.at(-1)), 'utf8'));
   const fin = Date.parse(ultima.carrera.ventana.fin + 'T00:00:00Z'), ini = fin - (n - 1) * DIA;
-  // Cohorte: el VIP núcleo 54 campañas, de 7 a 60 días (27-nov-2026). Sin núcleo no hay balance: lanza, nunca vuelve a los clasificados.
+  // Cohorte: el VIP núcleo 54 campañas, de 7 a 60 días. Sin núcleo no hay balance: lanza, no usa los clasificados de cada campaña.
   const cohorte = [];
   for (const m of ['stock', 'cripto']) {
     const f = path.join(raiz, 'registros', dirNucleo('', m), 'actual_nucleo');

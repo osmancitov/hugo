@@ -59,4 +59,4 @@ Guía para levantar uno nuevo, o recuperar este, sin depender de ninguna convers
 
 ## Límites de esta guía
 - El horario real del reloj de Google, la configuración de Settings de GitHub y la app de Slack de GitHub no se pudieron leer desde el repositorio.
-- La primera diaria generada con la regla de categorías «menor que 1» estaba pendiente de comprobar en vivo al escribir esto (00:05 UTC del 26-nov-2026).
+- La primera diaria generada con la regla de categorías «menor que 1» no se llegó a comprobar en vivo.

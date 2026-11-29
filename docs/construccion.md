@@ -54,7 +54,7 @@ El Observatorio Bursátil es una página web que cada día ordena cientos de act
 
 ## Cómo se marca lo que se afirma
 
-- **Hecho** quiere decir leído en el código de este repositorio (commit publicado, 25-nov-2026) o ejecutado. **Propuesta** quiere decir una idea no probada y lleva la etiqueta **[PROPUESTA]** donde aparece. Lo que no pude verificar lleva **[NO VERIFICADO]**.
+- **Hecho** quiere decir leído en el código de este repositorio (commit publicado) o ejecutado. **Propuesta** quiere decir una idea no probada y lleva la etiqueta **[PROPUESTA]** donde aparece. Lo que no pude verificar lleva **[NO VERIFICADO]**.
 - El orden de las piezas es el orden real de los datos: universo de activos (Pieza A), velas diarias (Pieza B), catálogo (Pieza C), cálculos, publicación. El catálogo se deriva de las carpetas de velas ya descargadas.
 
 Documentos de consulta del mismo repositorio: [datos.md](datos.md) (cada carpeta), [flujos-github.md](flujos-github.md) (los flujos), [visor.md](visor.md) (pantallas), [arquitectura.md](arquitectura.md) (módulos), [reconstruir.md](reconstruir.md) (lista corta de pasos) y [decisiones.md](decisiones.md) (reglas del dueño con su origen).
@@ -329,7 +329,7 @@ Cómo se llegó a eso. Reproducible con `git show b1cb8f5:registros/categorias/2
 - El commit `32f29c8` corrigió esa aplicación para que coincida con la regla del dueño, que no cambió: `rezagados` solo con Campaña menor que 1 (mensaje de Slack 1795614764.016559). No volvió a calcular los grupos desde los valores sin redondear.
 Resultado: el archivo publicado refleja la regla aplicada a valores redondeados y el generador la aplica a valores sin redondear. No se cambiaron datos ni código. **[PROPUESTA]** decidir una sola forma (con o sin redondeo) y regenerar si hace falta.
 
-**El VIP núcleo (la selección vigente desde el 27-nov-2026)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 54 campañas de duración variable, de 7 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 41 de las 54 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de cada ventana y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días (que fue la selección entre el 25 y el 27-nov-2026). Las carreras de 90, 60 y 30 días siguen generándose a diario como capa de consulta: la matriz de categorías de la ficha, el filtro «Campaña» de la variación y el campo de béisbol las leen.
+**El VIP núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 54 campañas de duración variable, de 7 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 41 de las 54 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de cada ventana y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. Las carreras de 90, 60 y 30 días siguen generándose a diario como capa de consulta: la matriz de categorías de la ficha, el filtro «Campaña» de la variación y el campo de béisbol las leen.
 
 ### 7.7 Inventario de días
 **El problema.** Saber cuántos días válidos lleva registrados cada activo (por ejemplo, para exigir antigüedad).
@@ -365,7 +365,7 @@ Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas
 
 **El problema.** El iceberg y las velas son diarios. Se quiere ver también cómo se mueven los activos que importan **durante** el día.
 
-**Qué se lee.** Solo los VIP: el núcleo del último cierre (54 campañas de duración variable, de 7 a 60 días), en stocks y en cripto. Entre el 25 y el 27-nov-2026 se leía la unión de las campañas de 30, 60 y 90 días (27 stocks y 78 cripto el 25-nov). Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
+**Qué se lee.** Solo los VIP: el núcleo del último cierre (54 campañas de duración variable, de 7 a 60 días), en stocks y en cripto. Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
 
 **Cuándo.** Cada 15 minutos. El flujo lo despacha el reloj de Google unos 5 minutos antes de cada cuarto de hora, y cada lectura guarda su instante real de consulta, agrupado por intervalo de 15 minutos (`cubeta`, `app/modulos/ritmo-vip.mjs`). Si el repositorio ya cubre el intervalo, la corrida no toma otra.
 

@@ -31,7 +31,7 @@ Referencia técnica de consulta. El porqué de cada pieza está en [construccion
 - **Google Apps Script**: servicio de Google que ejecuta programas pequeños; aquí, el que el repositorio menciona como lanzador externo, no comprobado.
 
 
-Estado leído del código y de los flujos de este repositorio el 25-nov-2026. Lo que no se puede ver desde aquí está marcado "no verificado aquí".
+Estado leído del código y de los flujos de este repositorio. Lo que no se puede ver desde aquí está marcado "no verificado aquí".
 
 ## Qué es
 Un visor público estático (GitHub Pages) con los registros de mercado que lo alimentan. No hay servidor propio: todo lo produce GitHub Actions, todo se guarda como archivos en este repositorio (`registros/`) y el visor los lee directo desde el sitio y desde `raw.githubusercontent.com/osmancitov/hugo/main/registros/`.

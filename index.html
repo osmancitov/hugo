@@ -1170,7 +1170,7 @@ async function vistaSuperficie(en = null, barraCaja = null, puente = null) {
   if (!en) app.replaceChildren();
   const volver = Object.assign(document.createElement('a'), { className: 'volver', href: urlMercado(), textContent: 'volver' });
   const ficha = Object.assign(document.createElement('div'), { className: 'ficha' });
-  const titulo = Object.assign(document.createElement(en ? 'h2' : 'h1'), { textContent: en ? 'Relieve del día' : 'Superficie 3D', ...(en ? { className: 'tit-vip' } : {}) }); // en Mercado: blanco y grande como «Activos VIP» y «Balance diario»; encabeza el resto de la página (26-nov-2026, audio)
+  const titulo = Object.assign(document.createElement(en ? 'h2' : 'h1'), { textContent: en ? 'Relieve del día' : 'Superficie 3D', ...(en ? { className: 'tit-vip' } : {}) }); // en Mercado: blanco y grande como «Activos VIP»; encabeza el resto de la página (26-nov-2026, audio)
   if (en) ficha.classList.add('ficha-relieve');
   ficha.append(titulo);
   const reloj = montarRelojObservatorio(ficha);
@@ -2753,9 +2753,9 @@ function grupoMercadoDe(id) {
   const e = entradaCampana(id);
   return e && e.tipo === 'empresa' ? 'empresas' : 'fondos';
 }
-// Balance diario del grupo elegido (Triple play): el mismo conteo del precálculo (suben/bajan/iguales por día,
+// Balance del mes del grupo elegido: el mismo conteo del balance del cierre (suben/bajan/iguales por día,
 // cierre contra apertura; sin vela no cuenta), calculado en la página con la misma regla sobre las velas que ya
-// trae el espagueti de variación. El cierre diario y sus archivos no se tocan.
+// trae el espagueti de variación. El cierre diario y sus archivos no se tocan. Lo muestra el Monitor.
 function vistaBalanceGrupo(en, ndias, g2) { // Balance del mes: evolución de los VIP del grupo en los últimos 30 días; vive en Monitor
   const e = INDICADORES.find((x) => x.codigo === 'iceberg-stock');
   const ficha = document.createElement('div'); ficha.className = 'ficha ficha-balance';
@@ -2974,9 +2974,8 @@ function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   // El reloj de entrada está entre la portada y los botones; aquí se reserva el reloj UTC compacto de Mercado.
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
-  // Triple play: Miedo y codicia del mercado del grupo (Bolsa para empresas y fondos, Cripto para cripto),
-  // luego la lista de los VIP del grupo y su balance; después barras, ficha, Campaña y, al final, Relieve del día.
-  // Miedo y codicia se retiró de Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato VIP. La función y sus registros se conservan.
+  // Triple play: cada vista muestra la lista de los VIP del grupo («Activos VIP»), el Relieve del día,
+  // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato VIP.
   const cLista=sec('mercado-lista');
   const tituloVIP=Object.assign(document.createElement('h2'),{className:'tit-vip',textContent:'Activos VIP'});cLista.append(tituloVIP);
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
@@ -3045,7 +3044,7 @@ function vistaMercado(inicial=null,dias=90,grupo2='empresas'){
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,finAnclajeFicha,{once:true,passive:true});
     const sostenerFicha=()=>{if(!anclajeFicha||performance.now()-tA0>6000)return;const t=tituloVIP;if(t&&t.isConnected){const d=t.getBoundingClientRect().top-8;if(Math.abs(d)>1)window.scrollBy({top:d,behavior:'instant'});}setTimeout(sostenerFicha,16);};
     setTimeout(sostenerFicha,16);}
-  // Relieve del día entre las barras y la ficha del activo (26-nov-2026, audio): se recorren los activos en la 3D y la información con sus enlaces queda justo debajo.
+  // Relieve del día tras la lista de los VIP y antes de la Campaña (26-nov-2026, audio): se recorren los activos en la 3D; la información del activo con sus enlaces queda en la ficha, al final de la página.
 }
 // Estado de la bolsa de Nueva York (próxima apertura y cierre, hora fija de Caracas); no toca ningún cálculo ni selección.
 const bolsaEl=typeof document.createElement==='function'?document.createElement('a'):null;
