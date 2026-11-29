@@ -564,7 +564,7 @@ async function pintarProyeccion() {
   caja.style.display = '';
   const t = document.createElement('div'); t.className = 'aviso';
   const hh = (u) => u.slice(11, 16);
-  t.textContent = 'Proyección experimental · ' + fechaLegibleUTC(iso) + ' · día ' + p.clase + ' · ' + p.origen + ' · emitida ' + hh(p.emitida_utc) + ' UTC (' + hh(p.emitida_utc4) + ' UTC-4)'
+  t.textContent = 'Proyección experimental · ' + fechaLegibleUTC(iso) + ' · día ' + p.clase + ' · ' + p.origen + ' · método v' + (p.version || 1) + ' · emitida ' + hh(p.emitida_utc) + ' UTC (' + hh(p.emitida_utc4) + ' UTC-4)'
     + (p.emitida_tras_inicio_de_vela ? ', después de empezar la vela' : '') + ' · usa solo velas anteriores a ese día · % contra la apertura de esa vela UTC.';
   caja.appendChild(t);
   const tabla = document.createElement('table');

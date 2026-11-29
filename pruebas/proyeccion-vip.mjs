@@ -73,3 +73,10 @@ test('flujo diario: la proyección corre después del núcleo y no esconde sus f
   assert.ok(i > y.indexOf('node .github/nucleo-diario.mjs') && i > y.indexOf('node .github/historial-monitor.mjs'));
   assert.ok(!/continue-on-error:\s*true/.test(y.slice(y.lastIndexOf('- name:', i))));
 });
+test('método v2: una sola ventana de 14 sesiones para cierre, máximo y mínimo; sin sesión, media de 14', async () => {
+  const m = await import('../app/modulos/proyeccion-vip.mjs');
+  assert.equal(m.VERSION, 2);
+  assert.deepEqual(m.METODO.sesion.ventanas, { cierre: 14, maximo: 14, minimo: 14 });
+  assert.equal(m.METODO.sesion.periodo_sesiones, 5); assert.equal(m.METODO.sesion.factor, 0.5);
+  assert.equal(m.METODO.sin_sesion.ventana, 14);
+});

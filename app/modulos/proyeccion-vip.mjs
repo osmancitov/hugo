@@ -3,7 +3,8 @@
 // Usa SOLO velas diarias con inicio anterior a D (nunca la vela de D ni datos parciales). No es un pronóstico demostrado.
 // Método fijado el 29-nov-2026 con datos hasta el 13-nov (la evaluación fue después, y no se reajustó con el 29-nov):
 //   jornada CON sesión: oscilación (media + 0,5 × (ajuste coseno/seno de periodo fijo, 5 sesiones, evaluado en hoy − media))
-//     sobre las últimas sesiones: cierre 14, máximo 30, mínimo 14 (las sesiones, sin los días sin sesión);
+//     sobre las últimas 14 sesiones para cierre, máximo y mínimo (las sesiones, sin los días sin sesión). 14 por continuidad
+//     (ya se usaba en dos de tres cifras), no porque se haya demostrado mejor que 30; la versión 1 usaba 30 para el máximo;
 //   jornada SIN sesión: media de los últimos 14 días sin sesión (no hubo retroprueba de oscilación para esta clase).
 // Referencia siempre incluida: media simple de la misma ventana. Coherencia declarada: la vela contiene su apertura, así que
 // máximo >= 0, mínimo <= 0, máximo >= cierre >= mínimo; el ajuste se aplica a lo proyectado y queda anotado.
@@ -12,18 +13,18 @@ import path from 'node:path';
 import { haySesion } from './bolsa-nyse.mjs';
 import { aparicionesActivo, validarNucleo, nombreNucleo, dirNucleo, DIA } from './nucleo.mjs';
 
-export const VERSION = 1;
+export const VERSION = 2; // 1: ventanas 14/30/14 (jornada 27-nov, retrospectiva, archivo conservado tal como se emitió); 2: una sola ventana de 14 sesiones
 export const METODO = {
-  sesion: { serie: 'sesiones', ventanas: { cierre: 14, maximo: 30, minimo: 14 }, periodo_sesiones: 5, factor: 0.5 },
+  sesion: { serie: 'sesiones', ventanas: { cierre: 14, maximo: 14, minimo: 14 }, periodo_sesiones: 5, factor: 0.5 },
   sin_sesion: { serie: 'dias sin sesion', ventana: 14, estimador: 'media' },
   piso: '2026-09-01', // sin velas guardadas antes; igual que en la retroprueba
 };
 // Error medio absoluto (puntos porcentuales) medido por retroprueba en jornadas con sesión del 14 al 27-nov (n=86, 9 jornadas),
-// con el método elegido antes del 14-nov. Se muestra junto a la proyección. No hay medida para días sin sesión.
+// con periodo 5 y factor 0,5 elegidos antes del 14-nov y la ventana de 14 sesiones para las tres cifras (evaluada aparte el 29-nov). Se muestra junto a la proyección. No hay medida para días sin sesión.
 export const PRECISION = {
   n: 86, jornadas: 9, desde: '2026-11-14', hasta: '2026-11-27',
   cierre: { oscilacion: 4.876, media: 4.738, cero: 4.702 },
-  maximo: { oscilacion: 3.129, media: 3.045, cero: 4.751 },
+  maximo: { oscilacion: 3.071, media: 3.043, cero: 4.751 },
   minimo: { oscilacion: 2.951, media: 2.849, cero: 4.574 },
 };
 const iso = (ms) => new Date(ms).toISOString().slice(0, 10);
