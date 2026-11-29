@@ -24,15 +24,15 @@ test('el filtro de grupo vale también para el día cerrado y se conserva con el
   assert.ok(html.includes("RAIZ+'monitor/'+g[0]+'/'+location.search"));
   assert.ok(html.includes('enlazarGrupos()'));
 });
-test('con un grupo elegido, el resumen del día cerrado cuenta solo ese grupo y el título es Monitor de VIPs', () => {
-  assert.ok(mod.includes('grupoFiltro ? resultadoGrupo()'));
+test('el día cerrado muestra solo la tabla (sin notas, resumen ni rótulo de estado) y el título es Monitor de VIPs', () => {
+  assert.ok(!mod.includes('resultadoGrupo') && !mod.includes('hist-nota') && !mod.includes('estado-historial'));
   assert.ok(mod.includes('<h1>Monitor de VIPs</h1>'));
   assert.ok(!mod.includes('Monitor VIP'));
 });
 test('lectura en vivo: la variación usa la base del día UTC y no hay columnas de mínimo y máximo', () => {
   assert.ok(!mod.includes('Mín / Máx') && !mod.includes('guardarExtremos') && !mod.includes('function extremo'));
   assert.ok(!mod.includes('.ext {'));
-  assert.ok(mod.includes('/ a.base - 1) * 100'));
+  assert.ok(mod.includes('/ a.base - 1) * 100')); // la tabla principal usa la base del día
   assert.ok(!mod.includes('a.altoSesion')); // no se acumula solo desde que se abre la página
 });
 test('Mercado: un activo del catálogo que no es VIP se dibuja resaltado en Horizontes y Variación diaria con su propia serie', () => {
@@ -51,17 +51,31 @@ test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persis
   assert.ok(!html.includes("hash==='#/cripto/rachas'"));
   assert.ok(!html.includes("replaceState(null,'',RAIZ+location.hash)"));
 });
-test('variación actual: el cero se presenta como no pérdida (▲ +0.00 %, verde), sin cambiar los demás formatos', () => {
+test('variación actual: el cero va en gris y sin triángulo, sin cambiar los demás formatos', () => {
+  const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
   const src = mod.slice(mod.indexOf('function fmtVariacion(v) {'), mod.indexOf('async function traerJSON'));
   const f = new Function(src + '; return fmtVariacion;')();
-  assert.deepEqual(f(0), { texto: '▲ +0.00 %', clase: 'sube' });
-  assert.deepEqual(f(-0.002), { texto: '▲ +0.00 %', clase: 'sube' });
+  assert.deepEqual(f(0), { texto: '0.00 %', clase: 'igual' });
+  assert.deepEqual(f(-0.002), { texto: '0.00 %', clase: 'igual' });
+  assert.deepEqual(f(3.11), { texto: '▲ +3.11 %', clase: 'sube' });
   assert.deepEqual(f(0.04), { texto: '▲ +0.04 %', clase: 'sube' });
   assert.deepEqual(f(-1.14), { texto: '▼ -1.14 %', clase: 'baja' });
   assert.deepEqual(f(NaN), { texto: '—', clase: 'igual' });
 });
 
-test('Monitor lleva Balance del mes y las seis barras en vivo, con referencia de inicio del día', () => {
+test('cada barra lleva su tabla plegable «Ver tabla» (activo con enlace, precio, variación; cero gris sin triángulo); la tabla principal reemplaza a la barra del inicio del día', () => {
+  assert.ok(mod.includes('tablasDeBarra(') && mod.includes('id="grupos"') && mod.includes("textContent = 'Ver tabla'"));
+  assert.ok(mod.indexOf('id="mv-balance"') < mod.indexOf('id="grupos"') && mod.indexOf('id="grupos"') < mod.indexOf('id="mv-barras"')); // balance, tabla principal, barras
+  const f = new Function(mod.slice(mod.indexOf('function fmtVariacion(v) {'), mod.indexOf('async function traerJSON')) + '; return fmtVariacion;')();
+  assert.deepEqual(f(0), { texto: '0.00 %', clase: 'igual' });
+  assert.deepEqual(f(0.003), { texto: '0.00 %', clase: 'igual' });
+  assert.deepEqual(f(3.11), { texto: '▲ +3.11 %', clase: 'sube' });
+  assert.deepEqual(f(-1.14), { texto: '▼ -1.14 %', clase: 'baja' });
+});
+test('lo que se ve en el Monitor no nombra a Binance', () => {
+  assert.ok(!mod.includes("'Binance en vivo"));
+});
+test('Monitor lleva Balance del mes y las cinco barras en vivo, con referencia de inicio del día', () => {
   const m = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(m.includes("import { VENTANAS, nuevoBuffer"));

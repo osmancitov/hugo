@@ -1,15 +1,13 @@
-// Barras de Monitor en vivo: cada activo se compara con su precio de referencia (de hace N o desde el inicio del día UTC).
+// Barras de Monitor en vivo: cada activo se compara con su precio de referencia (de hace N).
 // Precio actual: el de Binance por WebSocket, cada 5 s. Referencias de 1, 5 y 15 min: buffer de precios por activo, sembrado
 // con velas de 1 segundo al conectar (apertura de la vela que contiene el instante) y alimentado por el WebSocket.
-// Referencias de 1 h y 24 h: una vela de 1 segundo pedida en el instante exacto. Inicio del día: la primera lectura del día
-// que guarda el Observatorio (a.base), contra el precio actual. Nada de esto toca los cálculos de Mercado.
+// Referencias de 1 h y 24 h: una vela de 1 segundo pedida en el instante exacto. Nada de esto toca los cálculos de Mercado.
 import { cifrasConteos } from './colores-lectura.mjs';
 
 export const RETENCION_MS = 20 * 60 * 1000; // el buffer conserva al menos 15 min de historia, con margen
 
 export const VENTANAS = [
   { clave: '24h', titulo: '24 horas', ms: 24 * 3600000, origen: 'rest' },
-  { clave: 'dia', titulo: 'Desde el inicio del día', ms: null, origen: 'base' },
   { clave: '1h', titulo: '1 hora', ms: 3600000, origen: 'rest' },
   { clave: '15m', titulo: '15 min', ms: 15 * 60000, origen: 'buffer' },
   { clave: '5m', titulo: '5 min', ms: 5 * 60000, origen: 'buffer' },
@@ -54,37 +52,13 @@ export function contar(pares) { // pares: [[precio, referencia], ...]
   let verdes = 0, rojos = 0, iguales = 0, sinDato = 0;
   for (const [p, r] of pares) {
     if (!Number.isFinite(p) || !Number.isFinite(r) || !(r > 0)) { sinDato++; continue; }
-    if (p > r) verdes++; else if (p < r) rojos++; else iguales++;
+    const pct = (p / r - 1) * 100; // el cero es lo que se muestra como 0.00 %
+    if (Math.abs(pct) < 0.005) iguales++; else if (pct > 0) verdes++; else rojos++;
   }
   return { suben: verdes + iguales, bajan: rojos, iguales, sinDato, conDato: verdes + rojos + iguales };
 }
 
-export function resultado(precio, ref) {
-  if (!Number.isFinite(precio) || !Number.isFinite(ref) || !(ref > 0)) return 'Sin dato';
-  return precio > ref ? 'Verde' : precio < ref ? 'Rojo' : 'Igual';
-}
-const ORDEN = { Verde: 0, Igual: 1, Rojo: 2, 'Sin dato': 3 };
-const fmt = (x) => Number.isFinite(x) ? String(Number(x.toPrecision(7))) : '—';
-// Tabla en vivo de una barra: cada activo con su referencia, su precio actual y su resultado (verdes primero).
-export function tablaBarra(doc, filas, abierta = false) {
-  const d = doc.createElement('details'); d.className = 'barra-movil-tabla'; d.open = abierta;
-  const sm = doc.createElement('summary'); sm.textContent = 'Ver tabla'; d.append(sm);
-  const t = doc.createElement('table');
-  const cab = doc.createElement('tr');
-  for (const h of ['Activo', 'Referencia', 'Actual', 'Resultado']) { const th = doc.createElement('th'); th.textContent = h; cab.append(th); }
-  t.append(cab);
-  const orden = [...filas].map((f) => ({ ...f, res: resultado(f.precio, f.ref) })).sort((a, b) => ORDEN[a.res] - ORDEN[b.res] || a.codigo.localeCompare(b.codigo));
-  for (const f of orden) {
-    const tr = doc.createElement('tr');
-    const celdas = [f.codigo, fmt(f.ref), fmt(f.precio), f.res];
-    celdas.forEach((x, i) => { const td = doc.createElement('td'); td.textContent = x; if (i === 3) td.className = 'res-' + f.res.toLowerCase().replace(' ', '-'); tr.append(td); });
-    t.append(tr);
-  }
-  d.append(t);
-  return d;
-}
-
-export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, periodo = '', nota = '', filas = null, abierta = false }) {
+export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, periodo = '', nota = '' }) {
   const sec = doc.createElement('div'); sec.className = 'barra-movil-sec';
   const t = doc.createElement('div'); t.className = 'barra-movil-titulo'; t.textContent = titulo;
   const g = doc.createElement('div'); g.className = 'barra-movil-graf';
@@ -100,6 +74,5 @@ export function seccionBarra(doc, { titulo, suben, bajan, iguales, sinDato = 0, 
   sec.append(t, g, nums, per);
   const txt = [nota, sinDato ? `sin dato: ${sinDato}` : ''].filter(Boolean).join(' · ');
   if (txt) { const n = doc.createElement('div'); n.className = 'barra-movil-nota'; n.textContent = txt; sec.append(n); }
-  if (filas) sec.append(tablaBarra(doc, filas, abierta));
   return sec;
 }

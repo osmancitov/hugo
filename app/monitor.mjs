@@ -26,6 +26,7 @@ const CSS = `
   }
   .monitor-vip h1 { font-size: 18px; margin: 0 0 4px; }
   .monitor-vip .estado { text-align: left; font-style: normal; color: var(--tenue); font-size: 13px; line-height: 1.5; }
+  .monitor-vip .estado #reloj { display: block; min-height: 1.5em; }
   .monitor-vip .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--tenue); }
   .monitor-vip .punto.vivo { background: var(--verde); }
   .monitor-vip .punto.caido { background: var(--rojo); }
@@ -46,7 +47,11 @@ const CSS = `
   .monitor-vip .igual { color: var(--tenue); }
   .monitor-vip .var { font-variant-numeric: tabular-nums; font-weight: 600; }
   .monitor-vip .precio { font-variant-numeric: tabular-nums; }
-  .monitor-vip #grupos { min-height: 440px; }
+  .monitor-vip #grupos { min-height: 440px; display: flow-root; }
+  .monitor-vip .barra-movil-tabla td, .monitor-vip .barra-movil-tabla th { text-align: right; padding: 8px 10px; }
+  .monitor-vip .barra-movil-tabla td:first-child, .monitor-vip .barra-movil-tabla th:first-child { text-align: left; }
+  .monitor-vip .barra-movil-tabla table { width: 100%; }
+  .monitor-vip #mv-balance { display: flow-root; }
   .monitor-vip .pie { color: var(--tenue); font-size: 12px; margin-top: 24px; line-height: 1.6; padding: 0 4px; }
   .monitor-vip a { color: #6ab0f3; text-decoration: none; }
   .monitor-vip .aviso { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin-top: 16px; color: var(--tenue); font-size: 13px; }
@@ -54,16 +59,13 @@ const CSS = `
   .monitor-vip .barra-fecha input { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 8px; font: inherit; color-scheme: dark; }
   .monitor-vip .barra-fecha button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
   .monitor-vip .barra-fecha button[aria-pressed="true"] { border-color: #6ab0f3; color: #6ab0f3; }
-  .monitor-vip .hist-nota { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin-top: 12px; color: var(--tenue); font-size: 13px; line-height: 1.55; }
-  .monitor-vip .hist-nota b { color: var(--texto); font-weight: 600; }
-  .monitor-vip .hist-nota + section h2,.monitor-vip .var { white-space: nowrap; }
+  .monitor-vip .var { white-space: nowrap; }
   .monitor-vip .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
 `;
 const HTML = `<header class="mv-cab">
   <h1>Monitor de VIPs</h1>
   <div class="estado">
     <span id="estado-vivo"><span id="punto" class="punto"></span><span id="conexion">iniciando…</span> · <span id="ultimo">sin datos aún</span><br></span>
-    <span id="estado-historial" style="display:none"><span class="punto"></span>Historial · día cerrado, datos guardados (no en vivo)<br></span>
     <span id="reloj"></span>
   </div>
 </header>
@@ -76,8 +78,8 @@ const HTML = `<header class="mv-cab">
   </div>
   <div id="historia" style="display:none"></div>
   <section id="mv-balance"></section>
-  <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
   <section id="grupos"></section>
+  <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
 `;
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
@@ -111,8 +113,8 @@ function fmtPrecio(n) {
 
 function fmtVariacion(v) {
   if (!Number.isFinite(v)) return { texto: '—', clase: 'igual' };
-  // El cero se presenta como no pérdida (▲ +0.00 %, verde) en toda la tabla; solo presentación, los conteos y cálculos usan el valor tal cual.
-  if (Math.abs(v) <= 0.004) return { texto: '▲ +0.00 %', clase: 'sube' };
+  // El cero (0.00 %) va en gris y sin triángulo, en todas las tablas.
+  if (Math.abs(v) < 0.005) return { texto: '0.00 %', clase: 'igual' };
   const signo = v > 0 ? '+' : '';
   const clase = v > 0 ? 'sube' : 'baja';
   const flecha = v > 0 ? '▲ ' : '▼ ';
@@ -315,6 +317,35 @@ async function refrescarRefsRest() {
   });
   pintarBarras();
 }
+// Una tabla por grupo (Empresas, Fondos, Cripto) bajo cada barra: activo con enlace a su ficha, precio y variación contra la referencia de esa barra.
+function tablasDeBarra(act, refs, columna) {
+  const out = [];
+  for (const grupo of ['Empresas', 'Fondos', 'Cripto']) {
+    const items = act.filter(a => a.grupo === grupo).map(a => {
+      const r = refs.get(a.codigo);
+      return { a, v: Number.isFinite(a.precio) && Number.isFinite(r) && r > 0 ? (a.precio / r - 1) * 100 : NaN };
+    });
+    if (!items.length) continue;
+    items.sort((x, y) => (Number.isFinite(y.v) ? y.v : -Infinity) - (Number.isFinite(x.v) ? x.v : -Infinity));
+    const sec = document.createElement('section');
+    const h = document.createElement('h2'); h.textContent = grupo + ' (' + items.length + ')'; sec.appendChild(h);
+    const tabla = document.createElement('table');
+    tabla.innerHTML = '<tr><th>Activo</th><th>Precio (USDT)</th><th></th></tr>';
+    tabla.rows[0].cells[2].textContent = columna;
+    for (const { a, v } of items) {
+      const f = fmtVariacion(v);
+      const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.textContent = a.codigo;
+      enlace.href = RAIZ + 'mercado/' + (a.grupo === 'Cripto' ? 'cripto' : 'stock') + '/' + encodeURIComponent(a.codigo) + '/';
+      const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
+      const t1 = document.createElement('td'); t1.append(enlace, document.createTextNode(' '), nombre);
+      const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(a.precio);
+      const t3 = document.createElement('td'); t3.className = 'var ' + f.clase; t3.textContent = f.texto;
+      const tr = document.createElement('tr'); tr.append(t1, t2, t3); tabla.appendChild(tr);
+    }
+    sec.appendChild(tabla); out.push(sec);
+  }
+  return out;
+}
 const tablasAbiertas = new Set(); // tablas desplegadas por el usuario: se conservan al repintar
 function pintarBarras() {
   if (!contenedor) return;
@@ -326,23 +357,27 @@ function pintarBarras() {
   if (!act.length) return;
   const hora = new Date(ahora).toISOString().slice(11, 19);
   const nodos = VENTANAS.map((v) => {
-    const filas = [];
+    const filas = new Map();
     const pares = act.map((a) => {
       let ref = null;
       if (v.origen === 'base') ref = a.base;
       else if (v.origen === 'buffer') { const b = buferes.get(a.codigo); ref = b ? precioEn(b, ahora - v.ms) : null; }
       else ref = refsRest.get(a.codigo)?.[v.clave] ?? null;
-      filas.push({ codigo: a.codigo, precio: a.precio, ref });
+      filas.set(a.codigo, ref);
       return [a.precio, ref];
     });
     const c = contar(pares);
     const periodo = v.origen === 'base' ? '00:00 UTC → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
     const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
-    return seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso, filas, abierta: tablasAbiertas.has(v.titulo) });
+    const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
+    const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
+    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')));
+    det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(v.titulo) : tablasAbiertas.delete(v.titulo); });
+    sec.append(det);
+    return sec;
   });
-  const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Binance en vivo · actualizado ' + hora + ' UTC';
+  const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Actualizado ' + hora + ' UTC';
   caja.replaceChildren(...nodos, fuente);
-  caja.querySelectorAll('details.barra-movil-tabla').forEach((d, i) => d.addEventListener('toggle', () => { const t = VENTANAS[i].titulo; d.open ? tablasAbiertas.add(t) : tablasAbiertas.delete(t); }));
 }
 
 function pintar() {
@@ -439,10 +474,11 @@ async function mostrarHistorial(iso) {
   const caja = $('historia');
   const barraVivo = $('en-vivo');
   diaHistorial = iso;
-  $('estado-vivo').style.display = 'none';
-  $('estado-historial').style.display = '';
+  contenedor.querySelector('.estado').style.display = 'none'; // el estado de conexión es del modo en vivo
   barraVivo.setAttribute('aria-pressed', 'false');
   $('grupos').style.display = 'none';
+  $('mv-barras').style.display = 'none';
+  $('mv-balance').style.display = 'none'; // el balance del mes es de hoy: no se muestra al consultar un día cerrado
   caja.style.display = '';
   caja.textContent = 'Cargando ' + fechaLegibleUTC(iso) + '…';
   try {
@@ -457,7 +493,6 @@ async function mostrarHistorial(iso) {
     if (diaHistorial !== iso) return; // el usuario cambió de día mientras cargaba
     if (!datos.stock || !datos.cripto) throw new Error('No hay jornada guardada para ' + fechaLegibleUTC(iso) + '.');
     caja.textContent = '';
-    const origenes = new Set([datos.stock.lista.origen, datos.cripto.lista.origen]);
     const grupos = { Empresas: [], Fondos: [], Cripto: [] };
     for (const mercado of ['stock', 'cripto']) {
       for (const [codigo, ap, apertura, cierre, variacion, minimo, maximo] of datos[mercado].activos) {
@@ -466,32 +501,6 @@ async function mostrarHistorial(iso) {
         grupos[g].push({ mercado, codigo, nombre: info.nombre || codigo, ap, cierre, variacion, minimo, maximo });
       }
     }
-    const resultadoGrupo = () => { // con un grupo elegido, el resumen cuenta solo ese grupo (no los ajenos)
-      const nombre = grupoFiltro[0].toUpperCase() + grupoFiltro.slice(1);
-      const v = grupos[nombre].map(f => f.variacion).filter(Number.isFinite);
-      const media = v.length ? v.reduce((a, b) => a + b, 0) / v.length : NaN;
-      return ['Resultado del día: ', nombre.toLowerCase() + ' ' + v.filter(x => x > 0.004).length + ' suben, ' + v.filter(x => x < -0.004).length + ' bajan (media ' + fmtVariacion(media).texto + ')', '. Media simple de las variaciones de la lista de este grupo.'];
-    };
-    const nota = document.createElement('div');
-    nota.className = 'hist-nota';
-    const lineas = [
-      ['Jornada ', fechaLegibleUTC(iso) + ' (UTC)', ', cómo quedó al cierre del día.'],
-      ['Lista: ', 'VIP al cierre del ' + fechaLegibleUTC(datos.stock.lista.cierre), ', el día anterior a la jornada (no usa datos del propio día).'],
-      ['Procedencia de la lista: ', origenes.size === 1 && origenes.has('guardado') ? 'guardada' : 'reconstruida', origenes.size === 1 && origenes.has('guardado')
-        ? ' (núcleo publicado ese cierre).'
-        : ' hoy con la regla actual de 54 campañas (fijada el 27 nov 2026) y las velas guardadas. Antes no existía esa lista en el Monitor.'],
-      ['Rendimiento: ', 'vela diaria guardada', ', de las 00:00 a las 23:59:59 UTC.'],
-      grupoFiltro ? resultadoGrupo() : ['Resultado del día: ', 'acciones y fondos ' + datos.stock.resumen.suben + ' suben, ' + datos.stock.resumen.bajan + ' bajan (media ' + fmtVariacion(datos.stock.resumen.media).texto + ')', '; cripto ' + datos.cripto.resumen.suben + ' suben, ' + datos.cripto.resumen.bajan + ' bajan (media ' + fmtVariacion(datos.cripto.resumen.media).texto + '). Media simple de las variaciones de la lista.'],
-      ['Universo: ', 'activos del catálogo con velas guardadas', '; no es el universo completo de Binance.'],
-    ];
-    for (const [a, b, c] of lineas) {
-      const d = document.createElement('div');
-      d.appendChild(document.createTextNode(a));
-      const strong = document.createElement('b'); strong.textContent = b; d.appendChild(strong);
-      d.appendChild(document.createTextNode(c));
-      nota.appendChild(d);
-    }
-    caja.appendChild(nota);
     for (const g of ['Empresas', 'Fondos', 'Cripto']) {
       if (grupoFiltro && g.toLowerCase() !== grupoFiltro) continue;
       const filas = grupos[g];
@@ -524,7 +533,6 @@ async function mostrarHistorial(iso) {
     if (datos.stock.resumen.suben + datos.stock.resumen.bajan + datos.stock.resumen.iguales === 0 && datos.stock.activos.length === 0) {
       const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'Sin acciones ni fondos en la lista de ese día.'; caja.appendChild(d);
     }
-    $('reloj').textContent = fechaLegibleUTC(iso);
   } catch (e) {
     caja.textContent = '';
     const d = document.createElement('div'); d.className = 'aviso'; d.textContent = e.message; caja.appendChild(d);
@@ -533,12 +541,13 @@ async function mostrarHistorial(iso) {
 
 function volverEnVivo() {
   diaHistorial = null;
-  $('estado-vivo').style.display = '';
-  $('estado-historial').style.display = 'none';
+  contenedor.querySelector('.estado').style.display = '';
   $('en-vivo').setAttribute('aria-pressed', 'true');
   $('fecha').value = '';
   $('historia').style.display = 'none';
+  $('mv-balance').style.display = '';
   $('grupos').style.display = '';
+  $('mv-barras').style.display = '';
   pintar();
 }
 
@@ -578,12 +587,22 @@ function volverEnVivo() {
   liberar = () => { try { if (ws) { ws.onclose = null; ws.close(); } } catch (e) {} };
 }
 
+// Alto que ocupa el balance del mes ya dibujado (medido), para reservarlo antes de que cargue y no mover lo de abajo:
+// en horizontal es fijo; en vertical (pantalla alta) crece con el ancho hasta un tope.
+function altoBalance() {
+  if (!matchMedia('(orientation: portrait)').matches) return 411;
+  const P = [[360, 630], [420, 750], [600, 1080], [700, 1280], [744, 1414]], w = window.innerWidth;
+  if (w <= P[0][0]) return Math.round(P[0][1] - (P[0][0] - w) * 2);
+  for (let i = 1; i < P.length; i++) if (w <= P[i][0]) { const [x0, y0] = P[i - 1], [x1, y1] = P[i]; return Math.round(y0 + (y1 - y0) * (w - x0) / (x1 - x0)); }
+  return 1414;
+}
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
+  if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
 }
