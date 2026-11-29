@@ -69,12 +69,16 @@ test('Mercado: sin el resumen bajo el Relieve del día (Triple play); el filtro 
   assert.doesNotMatch(html, /activos VIP · \$\{conteoG\}/);
 });
 
-test('Mercado: cabecera única del activo (matriz dentro de la ficha, sin títulos repetidos ni descarga)', () => {
+test('Mercado: cabecera única del activo (sin títulos repetidos ni descarga)', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /ficha\.appendChild\(extra\.matriz\)/);
   assert.match(html, /sinDescarga: Boolean\(en\)/);
   assert.match(html, /cab\.append\(\.\.\.\(limpio\?\[d\]:\[h,d\]\)\)/);
   assert.match(html, /en \? null : e\.codigo/);
+});
+
+test('la matriz de categorías 3×3 nunca llegó al DOM (se calculaba sin insertarse) y se retiró el 29-nov-2026', () => {
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /FILAS_MATRIZ|matriz-categorias|extra\.matriz/);
 });
 
 test('Mercado: sin título "Campaña de N días" ni nota "Trazada en vivo" repetidos', () => {
