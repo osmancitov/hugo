@@ -552,7 +552,13 @@ async function pintarProyeccion() {
   if (p) { try { tipos = new Map((await traerJSON('registros/catalogo/stock')).activos.map(a => [a.codigo, a.tipo])); } catch (e) { tipos = null; } }
   if (token !== tokenProy) return;
   caja.textContent = '';
-  if (!p || grupoFiltro === 'cripto') { caja.style.display = 'none'; return; }
+  if (grupoFiltro === 'cripto') { caja.style.display = 'none'; return; }
+  if (!p) {
+    caja.style.display = '';
+    const d = document.createElement('div'); d.className = 'aviso';
+    d.textContent = 'Sin proyección guardada para ' + fechaLegibleUTC(iso) + (diaHistorial ? '.' : ' (todavía no se generó o falló el paso diario).');
+    caja.appendChild(d); return;
+  }
   caja.style.display = '';
   const t = document.createElement('div'); t.className = 'aviso';
   const hh = (u) => u.slice(11, 16);

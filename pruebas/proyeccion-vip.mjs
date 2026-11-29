@@ -59,3 +59,9 @@ test('escribirProyeccion no sobrescribe y marca emisión tras inicio de vela', (
   assert.equal(r2.escrito, false); assert.equal(r2.proyeccion.emitida_utc, r1.proyeccion.emitida_utc);
   assert.throws(() => calcularProyeccion({ raiz, mercado: 'stock', dia: '2026-12-02' }), /Falta el núcleo/);
 });
+test('flujo diario: la proyección corre después del núcleo y no esconde sus fallos', () => {
+  const y = fs.readFileSync(new URL('../.github/workflows/actualizacion-diaria.yml', import.meta.url), 'utf8');
+  const i = y.indexOf('node .github/proyeccion-diaria.mjs');
+  assert.ok(i > y.indexOf('node .github/nucleo-diario.mjs') && i > y.indexOf('node .github/historial-monitor.mjs'));
+  assert.ok(!/continue-on-error:\s*true/.test(y.slice(y.lastIndexOf('- name:', i))));
+});

@@ -37,9 +37,6 @@ jobs:
         run: node .github/nucleo-diario.mjs
       - name: Agregar la jornada cerrada al historial del Monitor
         run: node .github/historial-monitor.mjs
-      - name: Proyectar la jornada de los VIP (experimental)
-        run: node .github/proyeccion-diaria.mjs
-        continue-on-error: true # experimental: si falla no frena Campaña, canónico ni publicación
       - name: Registrar la carrera 90d de la Campaña
         run: node .github/campana-diaria.mjs
       - name: Reconstruir el día cerrado de los VIP (registro horario canónico)
@@ -48,3 +45,6 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node .github/publicar-visor.mjs
+      - name: Proyectar la jornada de los VIP (experimental)
+        if: always() # va al final para no frenar los demás pasos; sin continue-on-error, así que si falla la corrida queda en rojo
+        run: node .github/proyeccion-diaria.mjs
