@@ -107,6 +107,7 @@ a:hover { text-decoration: underline; }
 .camp-borde { fill: var(--tenue); font-size: 9px; }
 .camp-lin { fill: none; stroke: var(--tenue); stroke-opacity: .12; stroke-width: 1; pointer-events: none; }
 .camp-canal-rel { fill-opacity: .2; stroke: none; pointer-events: none; }
+.camp-sinsesion { fill: #9fb3c8; fill-opacity: .1; stroke: none; pointer-events: none; }
 .camp-canal-lin { fill: none; stroke-opacity: .9; stroke-width: 1; pointer-events: none; }
 .camp-lin.camp-sel { stroke: #fff3cf; stroke-opacity: 1; stroke-width: 2.6; }
 .camp-sinbajas { fill: var(--texto); }
@@ -373,7 +374,7 @@ document.getElementById('portada-observatorio').hidden = /^#\/(a|i)\//.test(loca
 <script type="module">
 import { parentesisLectura } from './app/modulos/lectura-latina.mjs?v=1';
 import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
-import { estadoBolsa, textoBolsa, textoCorto } from './app/modulos/bolsa-nyse.mjs';
+import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { COLORES_LECTURA, LEYENDA_LECTURA, claseMovimiento, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
@@ -2668,6 +2669,18 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
     svg.append(t);
   }
   [0, N - 1].forEach((i, k) => { if (k && i === 0) return; const t = svgEl('text', { x: x(i), y: H - 8, 'text-anchor': k ? 'end' : 'start', class: 'camp-eje' }); t.textContent = fechaLegibleUTC(fechas[i]); svg.append(t); });
+  // Días sin sesión de la bolsa (fines de semana y feriados de Nueva York): franja de fondo ligada a las fechas de la propia gráfica,
+  // así avanza con los días sin marcarla a mano. Solo stocks; cripto no tiene sesión. Fuera de 2026-2028 no hay calendario: no se sombrea nada.
+  if (Object.keys(series).length && Object.keys(series).every((id) => id.startsWith('stock:'))) {
+    const medio = N > 1 ? (x(1) - x(0)) / 2 : 0;
+    fechas.forEach((f, i) => {
+      if (haySesion(f) !== false) return;
+      const x0 = Math.max(L, x(i) - medio), x1 = Math.min(W - R, x(i) + medio);
+      const r = svgEl('rect', { x: x0.toFixed(1), y: T, width: (x1 - x0).toFixed(1), height: H - T - B, class: 'camp-sinsesion', 'data-sin-sesion': f });
+      const ti = svgEl('title'); ti.textContent = fechaLegibleUTC(f) + ': sin sesión de la bolsa'; r.append(ti);
+      svg.append(r);
+    });
+  }
   separadoresDia(svg,x,N,T,H,B);
   const COL = { premium: '#6fbf8a', potentes: '#e3b341', constantes: '#7fb2e5' };
   const recorte = 'recorte-var-' + (graficaVariacionEspagueti.recorte = (graficaVariacionEspagueti.recorte || 0) + 1);

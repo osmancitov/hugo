@@ -32,6 +32,14 @@ function sesionDe(y, m, d) { // {abre, cierra, anticipado} o {motivo}
   const anticipado = CIERRE_ANTICIPADO.has(clave);
   return { abre: instanteNY(y, m, d, 9, 30), cierra: instanteNY(y, m, d, anticipado ? 13 : 16, 0), anticipado };
 }
+// ¿Hay sesión regular ese día (fecha 'AAAA-MM-DD' del calendario)? true/false; null fuera de 2026-2028 (sin calendario, no se afirma nada).
+export function haySesion(fecha) {
+  const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(fecha || '');
+  if (!m) return null;
+  const y = +m[1];
+  if (y < 2026 || y > 2028) return null;
+  return !!sesionDe(y, +m[2], +m[3]).abre;
+}
 export function horaUTC4(t) { // «lunes 30 nov, 10:30 a. m.»
   const f = new Date(t - 4 * 3600000), h = f.getUTCHours(), mi = f.getUTCMinutes();
   return DIAS[f.getUTCDay()] + ' ' + f.getUTCDate() + ' ' + MESES[f.getUTCMonth()] + ', ' + (h % 12 || 12) + ':' + dos(mi) + (h < 12 ? ' a. m.' : ' p. m.');

@@ -17,3 +17,14 @@ test('Horizontes: escala predeterminada de 0,5 a 4, ajustada al activo elegido y
   assert.ok(html.includes('if(seleccion&&perfiles[seleccion])') && html.includes('if(seleccion&&perfP[seleccion])'));
   assert.equal(html.split('svg.append(clipHor(svg,W,H,L,R,T,B,capa,cima))').length - 1, 2);
 });
+test('Variación diaria: los días sin sesión de la bolsa llevan franja de fondo ligada a las fechas, solo en stocks', async () => {
+  const { haySesion } = await import('../app/modulos/bolsa-nyse.mjs');
+  assert.equal(haySesion('2026-11-28'), false); // sábado
+  assert.equal(haySesion('2026-11-29'), false); // domingo
+  assert.equal(haySesion('2026-11-26'), false); // Acción de Gracias
+  assert.equal(haySesion('2026-11-27'), true);  // cierre anticipado, hay sesión
+  assert.equal(haySesion('2026-11-30'), true);  // lunes
+  assert.equal(haySesion('2029-01-02'), null);  // sin calendario
+  assert.ok(html.includes("import { estadoBolsa, textoBolsa, textoCorto, haySesion }"));
+  assert.ok(html.includes("class: 'camp-sinsesion'") && html.includes("id.startsWith('stock:')") && html.includes('if (haySesion(f) !== false) return;'));
+});
