@@ -46,6 +46,7 @@ const CSS = `
   .monitor-vip .igual { color: var(--tenue); }
   .monitor-vip .var { font-variant-numeric: tabular-nums; font-weight: 600; }
   .monitor-vip .precio { font-variant-numeric: tabular-nums; }
+  .monitor-vip #grupos { min-height: 440px; }
   .monitor-vip .pie { color: var(--tenue); font-size: 12px; margin-top: 24px; line-height: 1.6; padding: 0 4px; }
   .monitor-vip a { color: #6ab0f3; text-decoration: none; }
   .monitor-vip .aviso { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin-top: 16px; color: var(--tenue); font-size: 13px; }
@@ -74,15 +75,9 @@ const HTML = `<header class="mv-cab">
     <button id="en-vivo" type="button" aria-pressed="true">En vivo</button>
   </div>
   <div id="historia" style="display:none"></div>
-  <section id="grupos"></section>
   <section id="mv-balance"></section>
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
-  <div class="pie">
-    Solo lectura. Precios en vivo de Binance por WebSocket; la referencia del día es la primera lectura
-    que guarda el Observatorio en este repositorio (si falta, la apertura de la vela de las 00:00 UTC de Binance).
-    Sin compras, sin ventas, sin claves.
-    <a class="mv-volver" href="">Volver al Observatorio</a>.
-  </div>
+  <section id="grupos"></section>
 </main>
 `;
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
