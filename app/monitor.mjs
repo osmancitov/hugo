@@ -36,6 +36,7 @@ const CSS = `
     color: var(--tenue); margin: 22px 4px 6px;
   }
   .monitor-vip table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+  .monitor-vip #historia section { overflow-x: auto; } /* la tabla del día cerrado se desplaza horizontal en pantallas angostas: con Mín y Máx no caben las 6 columnas a 390 px */
   .monitor-vip td,.monitor-vip th { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--borde); }
   .monitor-vip th { font-size: 12px; color: var(--tenue); font-weight: 600; }
   .monitor-vip td:first-child,.monitor-vip th:first-child { text-align: left; }
