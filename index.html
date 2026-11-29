@@ -2656,7 +2656,7 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   if (acotada) m = banda;
   // Canal del activo elegido (audio 29-nov-2026): el eje abarca sus máximos y mínimos completos, sin cortarlos.
   const canal = seleccion && ext && ext[seleccion] && series[seleccion] ? ext[seleccion] : null;
-  if (canal) { let me = 0; for (const v of [...canal.max, ...canal.min]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); const cand = Math.ceil(me / 5) * 5; if (cand <= 3 * banda || cand <= m) m = Math.max(m, cand); } // un extremo desmesurado (más del triple del rango legible) no aplasta el resto: va con marca de borde y su valor real, como los cierres
+  if (canal) { let me = 0; for (const v of [...canal.max, ...canal.min]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); } // decisión del dueño (Slack 1795947899.435769): el eje muestra el canal completo del elegido, sin cortar sus extremos
   const paso = m <= 30 ? 5 : m <= 60 ? 10 : m <= 150 ? 25 : 50; // regla legible: nunca más de unas 12 líneas
   m = Math.ceil(m / paso) * paso;
   const x = (i) => L + (N > 1 ? (i * (W - L - R)) / (N - 1) : (W - L - R) / 2);
@@ -2701,12 +2701,11 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
     const hit = svgEl('path', { d, class: 'camp-hit', 'data-id': id });
     const ti = svgEl('title'); ti.textContent = etiquetaActivo(id); hit.append(ti); g.append(hit);
   }
-  if (acotada || canal) {
+  if (acotada) {
     // Marcas de borde: triángulo del color de la curva apuntando hacia el valor y rótulo con el
     // porcentaje real, en filas hacia adentro con separación mínima para que no se monten.
     const fuera = [];
     for (const id of Object.keys(series)) series[id].forEach((v, i) => { if (v !== null && Math.abs(v) > m) fuera.push({ id, i, v }); });
-    if (canal) for (const k of ['max', 'min']) canal[k].forEach((v, i) => { if (v !== null && Math.abs(v) > m && !(series[seleccion][i] !== null && Math.abs(series[seleccion][i]) > m && Math.sign(series[seleccion][i]) === Math.sign(v) && Math.abs(series[seleccion][i]) >= Math.abs(v))) fuera.push({ id: seleccion, i, v }); }); // extremos del canal fuera del marco
     fuera.sort((a, b) => a.i - b.i || Math.abs(b.v) - Math.abs(a.v));
     const marcas = svgEl('g'), filas = { arriba: [], abajo: [] }, MIN_DX = 56, PASO = 13;
     for (const p of fuera) {
