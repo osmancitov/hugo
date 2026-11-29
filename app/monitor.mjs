@@ -562,11 +562,7 @@ async function pintarProyeccion() {
     caja.appendChild(d); return;
   }
   caja.style.display = '';
-  const t = document.createElement('div'); t.className = 'aviso';
-  const hh = (u) => u.slice(11, 16);
-  t.textContent = 'Proyección experimental · ' + fechaLegibleUTC(iso) + ' · día ' + p.clase + ' · ' + p.origen + ' · método v' + (p.version || 1) + ' · emitida ' + hh(p.emitida_utc) + ' UTC (' + hh(p.emitida_utc4) + ' UTC-4)'
-    + (p.emitida_tras_inicio_de_vela ? ', después de empezar la vela' : '') + ' · usa solo velas anteriores a ese día · % contra la apertura de esa vela UTC.';
-  caja.appendChild(t);
+  const t = document.createElement('div'); t.className = 'aviso'; t.textContent = 'Proyección'; caja.appendChild(t);
   const tabla = document.createElement('table');
   const cab = document.createElement('tr');
   for (const x of ['Activo', 'Máx / Cierre / Mín', '% de su signo'].concat(real ? ['Real máx / cierre / mín'] : [])) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
@@ -603,13 +599,8 @@ async function pintarProyeccion() {
   const pr = p.precision;
   pie.textContent = pr
     ? 'Retroprueba ' + pr.desde.slice(5) + ' a ' + pr.hasta.slice(5) + ' (n=' + pr.n + ' VIP-día, ' + pr.jornadas + ' jornadas con sesión), error medio absoluto en puntos: cierre ' + pr.cierre.oscilacion.toFixed(1) + ' (media simple ' + pr.cierre.media.toFixed(1) + ', cero ' + pr.cierre.cero.toFixed(1) + '), máx ' + pr.maximo.oscilacion.toFixed(1) + ' (' + pr.maximo.media.toFixed(1) + ', ' + pr.maximo.cero.toFixed(1) + '), mín ' + pr.minimo.oscilacion.toFixed(1) + ' (' + pr.minimo.media.toFixed(1) + ', ' + pr.minimo.cero.toFixed(1) + '). El cierre no mejora a cero ni a la media.'
-    : 'Día sin sesión: media de los últimos 14 días sin sesión; sin retroprueba propia.';
+    : 'Día sin sesión: media de los últimos 14 días sin sesión.';
   caja.appendChild(pie);
-  const alza = document.createElement('div'); alza.className = 'aviso';
-  const npos = filas.filter(([, f]) => f.cierre > 0).length, nneg = filas.filter(([, f]) => f.cierre < 0).length;
-  const base = (n, suma, signo) => n ? n + ' con cierre ' + (signo > 0 ? 'positivo, suma +' : 'negativo, suma −') + suma.toFixed(2) + ' %' : 'ninguno con cierre ' + (signo > 0 ? 'positivo' : 'negativo');
-  alza.textContent = '% de su signo = cada cierre proyectado ÷ la suma de los de su mismo signo en esta tabla (' + filas.length + ' activos): positivos en verde (' + base(npos, sumaAlza, 1) + '), negativos en rojo (' + base(nneg, sumaBaja, -1) + '). Cada signo suma 100 % si tiene valores; cero queda en «—». Descriptivo, no es una probabilidad ni una recomendación de reparto.';
-  caja.appendChild(alza);
 }
 
 function volverEnVivo() {
