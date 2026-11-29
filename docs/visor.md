@@ -70,7 +70,7 @@ Es la entrada del visor. Dirección `/mercado/`: muestra tres botones, Empresas,
 
 **Orden de la página**, de arriba abajo:
 1. Botones de grupo, y debajo el reloj: «Hora actual» en amarillo y la hora local de quien mira en blanco, con el indicador corto de la Bolsa de Nueva York.
-2. **Activos VIP**: lista de los VIP del grupo elegido. Elegir uno de la lista lo marca en todas las vistas de abajo.
+2. **Activos VIP**: lista de los VIP del grupo elegido. Elegir uno de la lista lo marca en todas las vistas de abajo. Las flechas → y ← eligen el siguiente y el anterior en el orden visible de la lista (circular, sin mover la página); no actúan al escribir en un campo ni con Ctrl, Cmd, Alt o Mayús.
 3. **Relieve del día**: superficie 3D de los VIP.
 4. **Campaña**: campo de béisbol del activo elegido, con su nombre y enlace a su ficha.
 5. **Horizontes de campaña**: Campaña de cada VIP del núcleo según la duración de la campaña, de 60 a 7 días, con cierre en el último día cerrado. Escala predeterminada de 0,5 a 4 (logarítmica, con el 1 como referencia); lo que sale de ella se recorta al marco. Al elegir un activo, la escala se amplía lo justo para mostrar su curva completa; al soltarlo, vuelve a la predeterminada.
