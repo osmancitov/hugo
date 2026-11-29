@@ -12,6 +12,8 @@ const raiz = path.join(process.cwd(), 'registros');
 git('fetch', '--quiet', 'origin', 'main');
 git('checkout', '--quiet', '--force', '-B', 'main', 'origin/main');
 const dia = new Date(ultimoCerrado(Date.now()) + 86400000).toISOString().slice(0, 10);
+const hoy = new Date().toISOString().slice(0, 10);
+if (dia !== hoy) throw Error(`La jornada a proyectar (${dia}) no es el día UTC de hoy (${hoy}): datos o reloj atrasados; no escribo.`);
 const { escrito, proyeccion } = escribirProyeccion({ raiz, mercado: 'stock', dia });
 console.log(`Proyección stock ${dia} (${proyeccion.clase}): ${Object.keys(proyeccion.activos).length} VIP, ${escrito ? 'nueva' : 'ya existía'}, emitida ${proyeccion.emitida_utc}.`);
 git('add', 'registros/proyecciones');

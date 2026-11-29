@@ -120,9 +120,11 @@ export function calcularProyeccion({ raiz, mercado, dia, ahora = Date.now(), ret
   if (nuc.cierre !== iso(D - DIA)) throw Error(`El núcleo ${nombreNucleo(D - DIA)} trae cierre ${nuc.cierre}, no ${iso(D - DIA)}; no proyecto ${dia}.`);
   const activos = {}, sin = [];
   for (const c of nuc.nucleo) {
-    const p = proyectarActivo(leerVelasHasta(raiz, mercado, c, D), D);
+    const velas = leerVelasHasta(raiz, mercado, c, D);
+    const p = velas.has(D - DIA) ? proyectarActivo(velas, D) : null; // sin la vela de D-1 los datos están atrasados: no se proyecta
     if (p) activos[c] = p; else sin.push(c);
   }
+  if (!Object.keys(activos).length) throw Error(`Sin ningún VIP proyectable para ${dia} (núcleo de ${nuc.nucleo.length}, velas atrasadas o lista vacía); no escribo.`);
   const sesion = haySesion(dia);
   return {
     version: VERSION, mercado, dia, experimental: true,

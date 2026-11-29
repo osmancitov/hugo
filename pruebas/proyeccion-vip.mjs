@@ -58,6 +58,11 @@ test('escribirProyeccion no sobrescribe y marca emisión tras inicio de vela', (
   const r2 = escribirProyeccion({ raiz, mercado: 'stock', dia: '2026-11-29', ahora: ahora + 3600000 });
   assert.equal(r2.escrito, false); assert.equal(r2.proyeccion.emitida_utc, r1.proyeccion.emitida_utc);
   assert.throws(() => calcularProyeccion({ raiz, mercado: 'stock', dia: '2026-12-02' }), /Falta el núcleo/);
+  fs.rmSync(path.join(raiz, 'proyecciones'), { recursive: true });
+  const mes = path.join(dir, '2611_ABC'), v = JSON.parse(fs.readFileSync(mes, 'utf8'));
+  fs.writeFileSync(mes, JSON.stringify(v.filter((x) => x[0] < dms('2026-11-28')))); // proveedor atrasado: falta la vela del 28
+  assert.throws(() => calcularProyeccion({ raiz, mercado: 'stock', dia: '2026-11-29', ahora }), /Sin ningún VIP proyectable/);
+  fs.writeFileSync(mes, JSON.stringify(v));
   const n = path.join(raiz, 'nucleo/stock/261128_nucleo'), j = JSON.parse(fs.readFileSync(n, 'utf8'));
   fs.writeFileSync(n, JSON.stringify({ ...j, cierre: '2026-11-27' }));
   assert.throws(() => calcularProyeccion({ raiz, mercado: 'stock', dia: '2026-11-29', ahora }), /no 2026-11-28/);
