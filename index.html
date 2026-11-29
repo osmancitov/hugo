@@ -2656,12 +2656,14 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   if (acotada) m = banda;
   // Canal del activo elegido (audio 29-nov-2026): el eje abarca sus máximos y mínimos completos, sin cortarlos.
   const canal = seleccion && ext && ext[seleccion] && series[seleccion] ? ext[seleccion] : null;
-  if (canal) { let me = 0; for (const v of [...canal.max, ...canal.min]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); }
+  if (canal) { let me = 0; for (const v of [...canal.max, ...canal.min]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); const cand = Math.ceil(me / 5) * 5; if (cand <= 3 * banda || cand <= m) m = Math.max(m, cand); } // un extremo desmesurado (más del triple del rango legible) no aplasta el resto: va con marca de borde y su valor real, como los cierres
+  const paso = m <= 30 ? 5 : m <= 60 ? 10 : m <= 150 ? 25 : 50; // regla legible: nunca más de unas 12 líneas
+  m = Math.ceil(m / paso) * paso;
   const x = (i) => L + (N > 1 ? (i * (W - L - R)) / (N - 1) : (W - L - R) / 2);
   const y = (v) => T + ((m - v) / (2 * m)) * (H - T - B);
   const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'camp-svg', role: 'img', 'aria-label': 'Variación diaria de cada activo de la campaña en cada jornada' + (canal ? '; el activo elegido lleva su máximo y su mínimo de cada día' : '') + (acotada ? '; los valores que se salen del rango llevan su porcentaje real en el borde' : '') });
   // Regla cada 5 %, como en el plano de atrás del relieve; el cero va con la línea marcada.
-  for (let v = -m; v <= m; v += 5) {
+  for (let v = -m; v <= m; v += paso) {
     svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? 'camp-uno' : 'camp-rej' }));
     const t = svgEl('text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end', class: 'camp-eje' });
     t.textContent = (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' %';
@@ -2699,11 +2701,12 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
     const hit = svgEl('path', { d, class: 'camp-hit', 'data-id': id });
     const ti = svgEl('title'); ti.textContent = etiquetaActivo(id); hit.append(ti); g.append(hit);
   }
-  if (acotada) {
+  if (acotada || canal) {
     // Marcas de borde: triángulo del color de la curva apuntando hacia el valor y rótulo con el
     // porcentaje real, en filas hacia adentro con separación mínima para que no se monten.
     const fuera = [];
     for (const id of Object.keys(series)) series[id].forEach((v, i) => { if (v !== null && Math.abs(v) > m) fuera.push({ id, i, v }); });
+    if (canal) for (const k of ['max', 'min']) canal[k].forEach((v, i) => { if (v !== null && Math.abs(v) > m && !(series[seleccion][i] !== null && Math.abs(series[seleccion][i]) > m && Math.sign(series[seleccion][i]) === Math.sign(v) && Math.abs(series[seleccion][i]) >= Math.abs(v))) fuera.push({ id: seleccion, i, v }); }); // extremos del canal fuera del marco
     fuera.sort((a, b) => a.i - b.i || Math.abs(b.v) - Math.abs(a.v));
     const marcas = svgEl('g'), filas = { arriba: [], abajo: [] }, MIN_DX = 56, PASO = 13;
     for (const p of fuera) {

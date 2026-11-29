@@ -7,6 +7,6 @@ test('Variación diaria: el activo elegido lleva canal de máximo y mínimo de l
   assert.ok(html.includes('porDiaMin.set(d, (+r[3] / +r[1] - 1) * 100)'));
   assert.ok(html.includes('return { fechas, series, ext, puntos };'));
   assert.ok(html.includes("const canal = seleccion && ext && ext[seleccion] && series[seleccion] ? ext[seleccion] : null;"));
-  assert.ok(html.includes('m = Math.max(m, Math.ceil(me / 5) * 5)'));
+  assert.ok(html.includes('if (cand <= 3 * banda || cand <= m) m = Math.max(m, cand);'));
   assert.ok(html.includes("class: 'camp-canal-rel'") && html.includes("class: 'camp-canal-lin'"));
 });
