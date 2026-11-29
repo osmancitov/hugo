@@ -12,6 +12,7 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 - [docs/visor.md](docs/visor.md): rutas, Campaña (regla y campo), nombres con lectura latina y pruebas.
 - [docs/reconstruir.md](docs/reconstruir.md): pasos para levantar un Observatorio nuevo desde cero.
 - [docs/decisiones.md](docs/decisiones.md): reglas fijadas por el dueño y su origen.
+- [docs/noticias.md](docs/noticias.md): páginas de noticias archivadas por activo (ventana de 30 días), su retorno a Mercado y los límites de cada carga.
 
 ## Proyecto Cimiento
 
@@ -28,4 +29,4 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 Claves, `node_modules/` y cualquier dato local. Nunca se publican.
 
 ## Pruebas sin red
-`node --test pruebas/*.mjs` (484 pruebas, todas deben pasar).
+`node --test pruebas/*.mjs` (485 pruebas, todas deben pasar).

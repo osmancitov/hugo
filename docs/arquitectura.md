@@ -45,7 +45,10 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 2. **Lectura horaria** (`lectura-horaria.yml`): toma una foto intradiaria cada 15 minutos y la guarda en `registros/intradia/<mercado>/`. Lee **solo los VIP** (el núcleo del último cierre: 54 campañas de duración variable, de 7 a 60 días): stocks por este flujo, cripto por su propio trabajo. El día cerrado se reconstruye en el cierre diario (`registros/intradia/<mercado>/canonico/`).
 3. **Puesta al día diaria** (`actualizacion-diaria.yml`), pensada para las 00:05 a 00:14 UTC, con la vela diaria cerrada:
    - `actualizacion-diaria.mjs`: ingesta de velas diarias de Binance (solo lo que falta) y «pasada de publicación»: indicadores (miedo y codicia), catálogo, pre-cálculos (iceberg, lectura del día, ranking), inventario de días. Un commit.
-   - `campana-diaria.mjs`: genera los días que faltan de la carrera de Campaña en las tres ventanas (90, 60 y 30 días) y la serie de cada ventana. Otro commit.
+   - `nucleo-diario.mjs`: calcula el VIP núcleo del último cierre (54 campañas de 7 a 60 días) y lo guarda en `registros/nucleo/<mercado>/`. Otro commit.
+   - `historial-monitor.mjs`: agrega la jornada cerrada al historial del Monitor (`registros/historial-monitor/`). Otro commit.
+   - `campana-diaria.mjs`: genera los días que faltan de la carrera de Campaña en las tres ventanas (90, 60 y 30 días), la serie y el balance de cada ventana. Otro commit.
+   - `canonico-diario.mjs`: reconstruye el día cerrado de los VIP del núcleo (registro canónico) en `registros/intradia/<mercado>/canonico/`. Otro commit.
    - `publicar-visor.mjs`: pide la publicación de Pages y comprueba que terminó bien.
 4. **Pages** (`pages.yml`): con cada push a `main` (salvo las lecturas intradiarias) genera las entradas derivadas y publica el sitio desde la raíz del repositorio.
 5. **Visor** (`index.html` y `visor-*.mjs`): carga catálogo, series y carreras y dibuja las vistas.

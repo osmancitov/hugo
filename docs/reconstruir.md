@@ -39,11 +39,11 @@ Guía para levantar uno nuevo, o recuperar este, sin depender de ninguna convers
 1. **Copia el repositorio** completo (incluida la carpeta `registros/`: es el historial publicado; las velas pasadas no se vuelven a pedir para los días que ya están).
 2. **Ajusta el nombre del repositorio**: `HUGO_GITHUB` en `actualizacion-diaria.yml` (`osmancitov/hugo`), las rutas `raw.githubusercontent.com/osmancitov/hugo/main/...` de `index.html` (constantes `RAW`, `RAW_IND`, `RAW_CAT` y las de las vistas) y los scripts de `.github/` que construyen URLs del repositorio.
 3. **Activa Pages** con fuente «GitHub Actions» y permite que Actions escriba en el repositorio (Settings). No verificado aquí.
-4. **Comprueba las pruebas** en local: `node --test pruebas/*.mjs`. Las 419 deben pasar.
+4. **Comprueba las pruebas** en local: `node --test pruebas/*.mjs`. Las 485 deben pasar.
 5. **Primera publicación**: haz un push a `main`. `pages.yml` genera las entradas derivadas y publica. Abre `https://<usuario>.github.io/<repo>/?v=<sha7>` y comprueba el encabezado «Observatorio Bursátil».
 6. **Lectura horaria**: lanza `lectura-horaria.yml` a mano una vez (con permiso de quien administra) y comprueba que sube un commit "Guardar lectura horaria…" que toca solo `registros/intradia/stock/`.
-7. **Diaria**: lanza `actualizacion-diaria.yml`. Debe producir (a) un commit de la pasada con velas, indicadores, pre-cálculos, ranking, catálogo e inventario; (b) un commit de campaña con `*_carrera-90d`, `-60d` y `-30d` del día más sus series; (c) una corrida de `pages.yml` en `success`.
-8. **Automatiza**: configura el reloj externo para lanzar la horaria cada hora en punto UTC (el flujo tarda unos minutos y guarda la hora real de la lectura) y la diaria entre las 00:05 y las 00:14 UTC. Las dos son seguras de repetir: no duplican lo ya publicado.
+7. **Diaria**: lanza `actualizacion-diaria.yml`. Debe producir (a) un commit de la pasada con velas, indicadores, pre-cálculos, ranking, catálogo e inventario; (b) un commit del VIP núcleo (`registros/nucleo/<mercado>/`); (c) un commit del historial del Monitor (`registros/historial-monitor/`); (d) un commit de campaña con `*_carrera-90d`, `-60d` y `-30d` del día más sus series y balances; (e) un commit del día canónico de los VIP (`registros/intradia/<mercado>/canonico/`); (f) una corrida de `pages.yml` en `success`.
+8. **Automatiza**: configura el reloj externo para lanzar la horaria una vez por cuarto de hora UTC, unos 5 minutos antes del cuarto (el flujo tarda unos minutos y guarda el instante real de la lectura, nunca uno forzado), y la diaria entre las 00:05 y las 00:14 UTC. Las dos son seguras de repetir: no duplican lo ya publicado.
 9. **Verifica la primera diaria automática**: al día siguiente, comprueba que los archivos nuevos de `registros/categorias/` traen `grupo` según la regla vigente (`visor.md`) y que el sitio muestra el último día cerrado.
 
 ## Si hay que empezar sin historial
@@ -52,7 +52,7 @@ Guía para levantar uno nuevo, o recuperar este, sin depender de ninguna convers
 - Catálogo: se regenera en la pasada desde las velas, usando `activos-info.mjs` y `activos-curados.json` (nombre, tipo, capitalización, lectura latina). Sin entradas curadas, un activo aparece con su código y el nombre que dé el cotejo con Binance.
 
 ## Qué NO tocar sin pensar
-- Los módulos que importan los flujos: `barra-movil`, `ciclo-diario`, `intradia-*`, `registro-*`, `sincronizar-registros`, `velas`, `indicadores`, `pre-calculado`, `catalogo`, `campana-*`. Antes de renombrar o borrar uno, buscar sus imports en `.github/*.mjs` y en `index.html`.
+- Los módulos que importan los flujos: `barra-movil`, `ciclo-diario`, `intradia-*`, `registro-*`, `sincronizar-registros`, `velas`, `indicadores`, `pre-calculado`, `catalogo`, `campana-*`, `nucleo`, `historial-monitor`, `ritmo-vip`. Antes de renombrar o borrar uno, buscar sus imports en `.github/*.mjs` y en `index.html`.
 - `grupoDe` (`campana-carrera.mjs`): es la única regla de categorías. Cambiarla exige regrupar los archivos diarios existentes y actualizar su encabezado.
 - Los registros históricos: no se reescriben; los derivados salen de ellos. Excepción registrada: el 25-nov-2026 se regrupó el campo `grupo` de 171 archivos de la Campaña (commit `cc539d9`).
 - La identidad de commits: los flujos usan la identidad de git del dueño. Al reconstruir, configura la tuya con `git config user.name` y `git config user.email` en el repositorio y en el valor que usen los flujos. La norma del Núcleo exige que el autor sea Osmancito.
