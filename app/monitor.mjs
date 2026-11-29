@@ -55,7 +55,7 @@ const CSS = `
   .monitor-vip .pie { color: var(--tenue); font-size: 12px; margin-top: 24px; line-height: 1.6; padding: 0 4px; }
   .monitor-vip a { color: #6ab0f3; text-decoration: none; }
   .monitor-vip .aviso { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin-top: 16px; color: var(--tenue); font-size: 13px; }
-  .monitor-vip .barra-fecha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 4px 0; font-size: 13px; color: var(--tenue); }
+  .monitor-vip .barra-fecha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 4px 8px; font-size: 13px; color: var(--tenue); }
   .monitor-vip .barra-fecha input { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 8px; font: inherit; color-scheme: dark; }
   .monitor-vip .barra-fecha button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
   .monitor-vip .barra-fecha button[aria-pressed="true"] { border-color: #6ab0f3; color: #6ab0f3; }
@@ -71,13 +71,13 @@ const HTML = `<header class="mv-cab">
 </header>
 <main>
   <div id="aviso" class="aviso" style="display:none"></div>
+  <section id="mv-balance"></section>
   <div class="barra-fecha">
     <label for="fecha">Día cerrado</label>
     <input id="fecha" type="date" min="2026-09-30" aria-label="Elegir un día cerrado del historial">
     <button id="en-vivo" type="button" aria-pressed="true">En vivo</button>
   </div>
   <div id="historia" style="display:none"></div>
-  <section id="mv-balance"></section>
   <section id="grupos"></section>
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
@@ -317,7 +317,7 @@ async function refrescarRefsRest() {
   });
   pintarBarras();
 }
-// Una tabla por grupo (Empresas, Fondos, Cripto) bajo cada barra: activo con enlace a su ficha, precio y variación contra la referencia de esa barra.
+// Tabla bajo cada barra: activo con enlace a su ficha, precio de referencia de esa barra (cabecera «Hace 1 h», etc.) y variación del precio actual contra esa referencia.
 function tablasDeBarra(act, refs, columna) {
   const out = [];
   for (const grupo of ['Empresas', 'Fondos', 'Cripto']) {
@@ -328,17 +328,16 @@ function tablasDeBarra(act, refs, columna) {
     if (!items.length) continue;
     items.sort((x, y) => (Number.isFinite(y.v) ? y.v : -Infinity) - (Number.isFinite(x.v) ? x.v : -Infinity));
     const sec = document.createElement('section');
-    const h = document.createElement('h2'); h.textContent = grupo + ' (' + items.length + ')'; sec.appendChild(h);
     const tabla = document.createElement('table');
-    tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th></th></tr>';
-    tabla.rows[0].cells[2].textContent = columna;
+    tabla.innerHTML = '<tr><th>Activo</th><th></th><th>Variación</th></tr>';
+    tabla.rows[0].cells[1].textContent = columna;
     for (const { a, v } of items) {
       const f = fmtVariacion(v);
       const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.textContent = a.codigo;
       enlace.href = RAIZ + 'mercado/' + (a.grupo === 'Cripto' ? 'cripto' : 'stock') + '/' + encodeURIComponent(a.codigo) + '/';
       const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
       const t1 = document.createElement('td'); t1.append(enlace, document.createTextNode(' '), nombre);
-      const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(a.precio);
+      const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(refs.get(a.codigo));
       const t3 = document.createElement('td'); t3.className = 'var ' + f.clase; t3.textContent = f.texto;
       const tr = document.createElement('tr'); tr.append(t1, t2, t3); tabla.appendChild(tr);
     }
@@ -371,7 +370,7 @@ function pintarBarras() {
     const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
     const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
     const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
-    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...tablasDeBarra(act, filas, 'Variación'));
+    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')));
     det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(v.titulo) : tablasAbiertas.delete(v.titulo); });
     sec.append(det);
     return sec;
@@ -395,9 +394,6 @@ function pintar() {
       return vy - vx;
     });
     const sec = document.createElement('section');
-    const h = document.createElement('h2');
-    h.textContent = grupo + ' (' + filas.length + ')';
-    sec.appendChild(h);
     const tabla = document.createElement('table');
     tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
     for (const a of filas) {
@@ -509,9 +505,6 @@ async function mostrarHistorial(iso) {
       filas.sort((x, y) => y.variacion - x.variacion);
       const mercado = g === 'Cripto' ? 'cripto' : 'stock';
       const sec = document.createElement('section');
-      const h = document.createElement('h2');
-      h.textContent = g + ' (' + filas.length + ')';
-      sec.appendChild(h);
       const tabla = document.createElement('table');
       const cab = document.createElement('tr');
       for (const t of ['Activo', 'Av.', 'Cierre', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
@@ -599,18 +592,18 @@ function altoBalance() {
 }
 // Alto reservado de la tabla principal, antes de que lleguen los datos. Valores medidos con los grupos de hoy (Empresas 9, Fondos 2, Cripto 16)
 // según el ancho (los nombres largos ocupan dos líneas en pantallas estrechas); después manda el último alto real visto en este navegador.
-const ALTO_TABLA = { empresas: [466, 384, 384], fondos: [211, 194, 146], cripto: [857, 653, 622] };
+const ALTO_TABLA = { empresas: [338, 338, 338], fondos: [151, 134, 100], cripto: [729, 576, 576] };
 function altoTabla(grupo) {
   const cubo = window.innerWidth < 390 ? 0 : window.innerWidth < 700 ? 1 : 2;
   let guardado = NaN;
-  try { guardado = Number(localStorage.getItem('monitor-alto-' + grupo + '-' + cubo)); } catch (e) { /* sin almacenamiento */ }
+  try { guardado = Number(localStorage.getItem('monitor-alto2-' + grupo + '-' + cubo)); } catch (e) { /* sin almacenamiento */ }
   return { cubo, alto: guardado > 0 ? guardado : (ALTO_TABLA[grupo] || [440, 440, 440])[cubo] };
 }
 function recordarAltoTabla(cont) {
   const ult = cont.lastElementChild;
   if (!ult || !grupoFiltro) return;
   const real = Math.ceil(ult.getBoundingClientRect().bottom - cont.getBoundingClientRect().top);
-  try { localStorage.setItem('monitor-alto-' + grupoFiltro + '-' + altoTabla(grupoFiltro).cubo, String(real)); } catch (e) { /* sin almacenamiento */ }
+  try { localStorage.setItem('monitor-alto2-' + grupoFiltro + '-' + altoTabla(grupoFiltro).cubo, String(real)); } catch (e) { /* sin almacenamiento */ }
   if (real > (parseFloat(cont.style.minHeight) || 0)) cont.style.minHeight = real + 'px';
 }
 export function entrar(cont, opciones = {}) {
