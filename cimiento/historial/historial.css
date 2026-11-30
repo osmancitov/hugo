@@ -18,8 +18,8 @@ header h1{font-size:1.35rem;letter-spacing:.04em;margin:0}
 #portada-observatorio img{display:block;width:100%;height:auto;aspect-ratio:1440/810}
 .portada-titulo{position:absolute;top:33%;left:3.5%;font-family:Lora,Georgia,serif;font-size:clamp(1rem,2.8vw,2rem);line-height:1.45;text-transform:uppercase}
 .portada-titulo span{color:#c2a15a}
-.mercados{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.55rem}
-.mercados a{border:1px solid #c2a15a;border-radius:3px;font-family:Cinzel,Lora,serif;font-size:1.05rem;padding:.5rem .95rem;color:#c2a15a}
-.mercados a.actual{background:#c2a15a;color:#080604}
-.mercados a:hover{text-decoration:none}
+.mercados,.categorias{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.55rem}
+.mercados a,.categorias a{border:1px solid #c2a15a;border-radius:3px;font-family:Cinzel,Lora,serif;font-size:1.05rem;padding:.5rem .95rem;color:#c2a15a}
+.mercados a.actual,.categorias a.actual{background:#c2a15a;color:#080604}
+.mercados a:hover,.categorias a:hover{text-decoration:none}
 @media(max-width:560px){header h1{font-size:1rem}#portada-observatorio{margin-bottom:1rem}.portada-titulo{font-size:clamp(.8rem,3.6vw,1.25rem)}.mercados a{padding:.5rem .8rem}}

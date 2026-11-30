@@ -16,7 +16,7 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 
 ## Proyecto Cimiento
 
-[Aprender el oficio y construir las herramientas](https://osmancitov.github.io/hugo/cuenta/), del aporte inicial a las operaciones más recientes.
+[Aprender el oficio y construir las herramientas](https://osmancitov.github.io/hugo/cimiento/historial/), del aporte inicial a las operaciones más recientes.
 
 ## Contenido
 - `index.html` y `visor-*.mjs`: el visor.

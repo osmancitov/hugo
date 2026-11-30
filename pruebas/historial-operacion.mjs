@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {cuadrarOperacion,nuevoRegistro,etiquetaFecha} from '../cuenta/operacion.mjs';
+import {cuadrarOperacion,nuevoRegistro,etiquetaFecha} from '../cimiento/historial/operacion.mjs';
 test('la venta se calcula para que la compra cuadre con el saldo final',()=>{
   const r=cuadrarOperacion({saldoPrevio:240.71,compra:210,saldoFinal:250});
   assert.equal(Math.round(240.71*r.venta/210*100)/100,250);assert.equal(r.change,9.29);assert.equal(r.percent,3.86);

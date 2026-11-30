@@ -392,12 +392,12 @@ Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas
 ## 10. Publicar y ver: Pages y el visor
 
 **Pages** (`pages.yml`). En cada `push` a `main` (salvo cuando solo cambian las fotos intradiarias) corre en GitHub, en este orden:
-`node cuenta/generar.mjs` y `node app/generar-colores-iceberg.mjs`, y empaqueta **toda la raíz del repositorio** y la publica. Si la publicación falla, espera 20 segundos y reintenta una vez. Los dos generadores escriben derivados que no son historia: `persistencia-90d.json` e `iceberg-colores.json`. Ninguno existe en el repositorio.
+`node cimiento/historial/generar.mjs` y `node app/generar-colores-iceberg.mjs`, y empaqueta **toda la raíz del repositorio** y la publica. Si la publicación falla, espera 20 segundos y reintenta una vez. Los dos generadores escriben derivados que no son historia: `persistencia-90d.json` e `iceberg-colores.json`. Ninguno existe en el repositorio.
 Después de la diaria, `.github/publicar-visor.mjs` pide explícitamente una corrida de Pages y espera su resultado (hasta 22 minutos). Si falla, pide **una** nueva; si falla otra vez, termina con error visible.
 
 **El visor.** `index.html` (HTML, estilos y el script principal) y los módulos `visor-rachas.mjs` y `visor-relieve.mjs`. Importa módulos de `app/modulos/` con `?v=N` en la URL: al cambiar un módulo hay que subir ese número, o los navegadores siguen usando el viejo. Dibuja Mercado (la página principal: lista, balance, barras, relieve 3D, Campaña, evolución y ficha), las listas por mercado, la ficha de cada activo y los indicadores. Detalles de pantallas y de la regla visual: [visor.md](visor.md). Reglas de nombre: el título visible es "Observatorio Bursátil"; "hugo" solo queda en la URL y el nombre del repositorio. Los nombres en caracteres chinos se muestran con su lectura y traducción entre paréntesis, con una sola función (`app/modulos/lectura-latina.mjs`).
 
-**Aparte del Observatorio.** El repositorio también contiene `cuenta/` ("Proyecto Cimiento"): un registro de operaciones propias con su página. Comparte el repositorio y su publicación, pero no forma parte de los datos ni de los cálculos del Observatorio.
+**Aparte del Observatorio.** El repositorio también contiene `cimiento/historial/` ("Proyecto Cimiento"): un registro de operaciones propias con su página. Comparte el repositorio y su publicación, pero no forma parte de los datos ni de los cálculos del Observatorio.
 
 ---
 

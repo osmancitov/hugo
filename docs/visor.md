@@ -31,7 +31,7 @@ Referencia técnica de consulta. El porqué de cada pieza está en [construccion
 | `#/stock/...`, `#/cripto/...` con `empresas` o `fondos` (solo stock) y `capitalizacion`, `variacion` o `indicadores` | Listas por mercado. Los enlaces a `persistencia` llevan a `variacion`. |
 | `#/buscar` | Búsqueda por código, nombre o lectura. |
 | `/mercado/<grupo>/<rama>/<modo>/[<código>/]`, `/mercado/<grupo>/todas/[<código>/]` | Mercado, la página principal (sección siguiente). Direcciones reales sin `#`: se generan al publicar (`app/generar-rutas-mercado.mjs`) a partir de `index.html`. |
-| `/cimiento/`, `/cimiento/posiciones/` | Cimiento ofrece Posiciones e Historial (sección «Menú»). |
+| `/cimiento/`, `/cimiento/posiciones/`, `/cimiento/historial/` | Cimiento ofrece Posiciones e Historial (sección «Menú»). El Historial es una página generada (`cimiento/historial/generar.mjs`) con la misma cadena de botones: Cimiento e Historial encendidos. |
 
 Menú principal: Mercado y Cimiento (sección «Menú»).
 
@@ -132,7 +132,7 @@ De arriba abajo (sin título grande: los botones encendidos de arriba ya dicen e
 - **Conjunto fijo**: Posiciones y Todas usan el mismo mecanismo (`CONJUNTO_FIJO` y `PAGINA_FIJA`) para dar a la página de lista sus activos y su dirección.
 
 ## Menú
-La cadena de Mercado: Mercado → Empresas, Fondos o Cripto → Campaña, Potencia, Constancia o Todas → Líderes o Medianos (Todas no tiene ese nivel). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (la página de Cimiento, `/cuenta/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.
+La cadena de Mercado: Mercado → Empresas, Fondos o Cripto → Campaña, Potencia, Constancia o Todas → Líderes o Medianos (Todas no tiene ese nivel). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (`/cimiento/historial/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.
 
 
 ## Todos (activo promedio, 30-nov-2026)

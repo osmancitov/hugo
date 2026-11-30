@@ -2416,7 +2416,7 @@ async function rutaCimiento(posiciones) {
   navMerc.hidden=false;for(const a of navMerc.children)a.hidden=false;
   navCat.replaceChildren();navV.replaceChildren();navV.hidden=true;navCat.hidden=false;
   if(posiciones)botonNav(navCat,'Posiciones',RAIZ+'cimiento/',true);
-  else{botonNav(navCat,'Posiciones',RAIZ+'cimiento/posiciones/'+location.search,false);botonNav(navCat,'Historial',RAIZ+'cuenta/',false);}
+  else{botonNav(navCat,'Posiciones',RAIZ+'cimiento/posiciones/'+location.search,false);botonNav(navCat,'Historial',RAIZ+'cimiento/historial/',false);}
   document.getElementById('mercado-enlace').classList.remove('actual');document.getElementById('mercado-enlace').href=RAIZ+'mercado/';
   const cim=document.getElementById('cimiento-enlace');cim.href=RAIZ+'cimiento/';cim.classList.add('actual'); // Cimiento elegido queda encendido; soltarlo vuelve a la portada
   contraerNavegacion(navMerc,true,RAIZ);
@@ -2534,7 +2534,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   const a = ev.target.closest && ev.target.closest('a[href]');
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || u.pathname.startsWith(RAIZ + 'cimiento') || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
+  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'cimiento') && !u.pathname.startsWith(RAIZ + 'cimiento/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
