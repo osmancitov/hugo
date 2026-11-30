@@ -12,10 +12,6 @@ test('la vista Mercado mantiene el orden de componentes, con la tabla en vivo y 
   assert.ok(!f.includes('app.append(cSup,aviso2)'));
   assert.ok(!f.includes('vistaBalanceGrupo(sec()') && !f.includes('cajaBarras')); // Balance del mes y las barras viven en Monitor
 });
-test('la vieja dirección de la Superficie 3D redirige a Mercado, donde vive el Relieve del día (29-nov-2026)', () => {
-  assert.match(html, /if\(hash==='#\/i\/iceberg-stock\/superficie'\)\{location\.replace\(urlMercado\(\)\);return;\}/);
-  assert.match(html, /\^mercado\\\/\(cripto\|stock\)/);
-});
 test('el activo elegido se refleja entre superficie, Campaña y ficha', () => {
   const f = unif();
   assert.match(f, /puente\.elegirSup\(/); assert.match(f, /puente\.elegirCamp\(/); assert.match(f, /pintarFicha\(\)/);

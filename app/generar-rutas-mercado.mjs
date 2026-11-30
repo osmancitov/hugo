@@ -65,21 +65,9 @@ export function generar(raiz, { escribir = true } = {}) {
   const paginas = new Map(); // ruta relativa → html
   const hacer = (ruta, titulo, descripcion) => paginas.set(ruta, entrada(partes, { base, titulo, descripcion, url: og + ruta, hashCss, hashJs }));
   hacer('mercado/', 'Mercado · Observatorio Bursátil', 'Empresas, fondos y cripto');
-  // Monitor (mismo shell): /monitor/ y /monitor/<grupo>/; la lógica en vivo e historial va en app/monitor.mjs.
   const descMonitor = 'Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura';
-  hacer('monitor/', 'Monitor · Observatorio Bursátil', descMonitor);
   hacer('cimiento/', 'Cimiento · Observatorio Bursátil', descMonitor);
   hacer('cimiento/posiciones/', 'Posiciones · Cimiento · Observatorio Bursátil', descMonitor);
-  // Monitor con el mismo menú que Mercado (30-nov-2026): /monitor/<rama>/, /monitor/<rama>/<modo>/ y /monitor/<rama>/<modo>/<grupo>/; /monitor/<grupo>/ (direcciones de antes) entra a Campaña Líderes.
-  hacer('monitor/posiciones/', 'Posiciones · Monitor · Observatorio Bursátil', descMonitor);
-  for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
-  for (const r of ['campana', 'potencia', 'constancia']) {
-    hacer(`monitor/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
-    for (const m of ['lideres', 'medianos']) {
-      hacer(`monitor/${r}/${m}/`, `${r[0].toUpperCase() + r.slice(1)} · ${m[0].toUpperCase() + m.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
-      for (const g of GRUPOS) hacer(`monitor/${r}/${m}/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · ${r[0].toUpperCase() + r.slice(1)} · ${m[0].toUpperCase() + m.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
-    }
-  }
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
   // Menú Mercado (30-nov-2026): /mercado/ ofrece las ramas; /mercado/<rama>/ sus dos listas; cada lista (LISTAS, nucleo-regla.mjs) tiene su entrada, sus grupos y sus fichas.

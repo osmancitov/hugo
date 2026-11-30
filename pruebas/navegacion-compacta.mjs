@@ -51,9 +51,9 @@ test('el logo y los retornos de Mercado usan dirección limpia, sin #/',async()=
  assert.doesNotMatch(html,/location\.(replace|hash\s*=)\s*\(?\s*'#\/'\s*[);]/);
  assert.ok(html.includes("Boolean(mu),RAIZ,Boolean(mu))"));
   const { generar } = await import('../app/generar-rutas-mercado.mjs');
- const mon=generar(new URL('../',import.meta.url).pathname,{escribir:false}).paginas.get('monitor/');
+ const mon=generar(new URL('../',import.meta.url).pathname,{escribir:false}).paginas.get('cimiento/');
  for(const m of ['theme-color','description','og:title','og:description','og:image','og:url','og:type'])assert.ok(mon.includes('"'+m+'"'),m);
- assert.match(mon,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/monitor\/"/);
+ assert.match(mon,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/cimiento\/"/);
  assert.match(mon,/name="description" content="Precios en vivo e historial/);
 });
 

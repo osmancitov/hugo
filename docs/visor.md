@@ -29,10 +29,9 @@ Referencia técnica de consulta. El porqué de cada pieza está en [construccion
 | Ruta | Vista |
 |---|---|
 | `#/stock/...`, `#/cripto/...` con `empresas` o `fondos` (solo stock) y `capitalizacion`, `variacion` o `indicadores` | Listas por mercado. Los enlaces a `persistencia` llevan a `variacion`. |
-| `#/i/iceberg-stock/superficie` | Dirección retirada con la Superficie 3D (29-nov-2026): redirige a Mercado, donde vive el Relieve del día. |
 | `#/buscar` | Búsqueda por código, nombre o lectura. |
 | `/mercado/`, `/mercado/<empresas\|fondos\|cripto>/`, `/mercado/<stock\|cripto>/<código>/` | Mercado, la página principal (sección siguiente). Direcciones reales sin `#`: se generan al publicar (`app/generar-rutas-mercado.mjs`) a partir de `index.html`. |
-| `/cimiento/`, `/cimiento/posiciones/` | Cimiento ofrece Posiciones e Historial (sección «Menú»). Las direcciones `/monitor/…` redirigen a Mercado, a la página de la lista o a Posiciones. |
+| `/cimiento/`, `/cimiento/posiciones/` | Cimiento ofrece Posiciones e Historial (sección «Menú»). |
 
 Menú principal: Mercado y Cimiento (sección «Menú»).
 
@@ -125,4 +124,4 @@ Mercado ofrece tres ramas (Campaña, Potencia, Constancia) y cada rama dos lista
 De arriba abajo: nombre de la lista (título de la página); reloj, estado en vivo, «Día cerrado» y «En vivo»; tabla en vivo; relieve del día sin título (se rearma cada minuto); «Ranking actual» (código, nombre, Av. y valor: cómo clasificaron y quién va primero); ficha del activo elegido (nombre y enlaces); balance del mes con las barras en vivo; Campaña (campo, horizontes y variación diaria). Todos los relieves (lista, día cerrado y Posiciones) usan `opcionesRelieve` de `index.html`: zoom inicial 1,35 (dos toques de zoom out), nombre de cada curva al inicio y `vista` (giro, inclinación, altura y zoom), que el rearmado no reinicia.
 
 ## Menú
-Mercado ofrece Campaña, Potencia y Constancia (cada una con Líderes y Medianos, y estos con Empresas, Fondos y Cripto). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (la página de Cimiento, `/cuenta/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo. Las direcciones `/monitor/…` redirigen a Mercado, a la página de la lista o a Posiciones.
+Mercado ofrece Campaña, Potencia y Constancia (cada una con Líderes y Medianos, y estos con Empresas, Fondos y Cripto). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (la página de Cimiento, `/cuenta/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.

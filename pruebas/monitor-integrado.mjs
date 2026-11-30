@@ -3,13 +3,12 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
-test('el Monitor se abre en el mismo shell: ruta /monitor/<grupo>/, botón encendido y módulo por import dinámico', () => {
+test('el monitor se monta dentro de la página de cada lista, con módulo por import dinámico y sin botón propio', () => {
   assert.ok(!html.includes('id="monitor-enlace"')); // el Monitor ya no es un botón: cada lista trae el suyo
   assert.ok(html.includes("id=\"cimiento-enlace\"") && html.includes("rutaCimiento(Boolean(cimM[1]))"));
-  assert.ok(html.includes("^monitor(?:\\/(posiciones)|\\/(campana|potencia|constancia)(?:\\/(lideres|medianos)(?:\\/(empresas|fondos|cripto))?)?|\\/(empresas|fondos|cripto))?\\/?$"));
   assert.ok(html.includes("import(RAIZ+'app/monitor.mjs"));
   assert.ok(html.includes("monSalir();monSalir=()=>{};")); // al dejar el Monitor se cierra el WebSocket
-  assert.ok(html.includes("u.pathname.startsWith(RAIZ + 'monitor')"));
+  assert.ok(!html.includes("RAIZ + 'monitor'") && !html.includes('rutaMonitor'));
   assert.ok(!html.includes("'#/monitor"));
 });
 test('el módulo conserva las fuentes y reglas del Monitor (en vivo e historial) sin duplicarlas', () => {
@@ -17,7 +16,6 @@ test('el módulo conserva las fuentes y reglas del Monitor (en vivo e historial)
   assert.match(mod, /export function entrar\(/);
   assert.match(mod, /export function salir\(/);
   assert.ok(mod.includes('if (cerrado) return;')); // sin reconexión tras salir
-  assert.ok(!fs.existsSync(new URL('../monitor/index.html', import.meta.url)) || !fs.readFileSync(new URL('../monitor/index.html', import.meta.url), 'utf8').includes('const REVISION_MS'));
 });
 test('el filtro de grupo vale también para el día cerrado y se conserva con el día', () => {
   assert.ok(mod.includes("if (grupoFiltro && grupo.toLowerCase() !== grupoFiltro) continue;")); // en vivo
@@ -39,11 +37,6 @@ test('Mercado: un activo del catálogo que no está en la lista se dibuja resalt
   assert.ok(html.includes("if (extra && !ids.includes(extra)) ids.push(extra);"));
   assert.ok(html.includes("gruposVar[id]='fuera';gruposHor[id]='fuera'"));
   assert.ok(html.includes("if(sel===id){aplicarExtra();pintarVar();pintarHor();}")); // al cambiar de selección vuelve a los datos de solo la lista
-});
-test('las direcciones de antes (/monitor/…) llevan a Mercado, a la página de la lista o a Cimiento', () => {
-  assert.ok(html.includes("function rutaMonitor(rama,modo,grupo)"));
-  assert.ok(html.includes("rama==='posiciones'?'cimiento/posiciones/':!rama?'mercado/'"));
-  assert.ok(!html.includes('monitor-elegir'));
 });
 test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persistencia ni conversión de # dentro de Mercado', () => {
   assert.ok(!html.includes("hash==='#/stock/rachas'"));
@@ -84,4 +77,7 @@ test('Monitor lleva Balance del mes y las cinco barras en vivo, con referencia d
   assert.ok(m.includes('pintarBarras();\n  if (diaHistorial) return;')); // cada lectura de 5 s repinta las barras
   assert.ok(h.includes('balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)'));
   assert.ok(h.includes("textContent = 'Balance del mes'"));
+});
+test('al cambiar de lista dentro de la página, el ranking y lo de abajo se piden de la lista nueva: el núcleo se carga antes de usar la caché', () => {
+  assert.match(html, /async function cargarCampana\(n\)\{\s*await cargarNucleoTodo\(\);[^\n]*\n\s*if\(campanaDatos\[n\]\)return campanaDatos\[n\];/);
 });

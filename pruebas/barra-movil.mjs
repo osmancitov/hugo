@@ -268,12 +268,11 @@ test('generarBarra compara con la lectura anterior del propio archivo vivo; sin 
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('guardia del visor: la Superficie 3D, sus barras y sus tablas ya no están en el visor (retiradas el 29-nov-2026, obsoletas frente al Relieve del día; las barras en vivo están en el Monitor)', () => {
+test('guardia del visor: la Superficie 3D, sus barras y sus tablas ya no están en el visor', () => {
   const visor = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(visor, /actual_barra|vistaBarra|BARRAS_TABLA|vistaTablaBarra|barraContextual|periodoBarra|duracionBarra|pctTabla|precioTabla/);
   assert.ok(!visor.includes("urlIndicador('iceberg-stock/barra-"));
-  // La única mención que queda es la redirección de la dirección vieja hacia Mercado.
-  assert.match(visor, /if\(hash==='#\/i\/iceberg-stock\/superficie'\)\{location\.replace\(urlMercado\(\)\);return;\}/);
+  assert.ok(!visor.includes('iceberg-stock/superficie'));
 });
 
 test('la copia retirada no participa en la sincronización ni el visor', () => {

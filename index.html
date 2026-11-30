@@ -442,7 +442,7 @@ const urlIndicador = (codigo, consulta = '') => RAIZ + 'mercado/indicador/' + co
 const indicadorDeRuta = () => { const m = location.pathname.slice(RAIZ.length).match(/^mercado\/indicador\/(.+?)\/?$/); return m ? m[1].split('/').map(decodeURIComponent).join('/') : null; };
 const irInicio = () => { history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; ruta(); };
 const enMercado = () => location.pathname.startsWith(RAIZ + 'mercado') || LISTAS.some((l) => location.pathname.startsWith(RAIZ + l.prefijo + '/') || location.pathname === RAIZ + l.prefijo);
-const enMonitor = () => location.pathname.startsWith(RAIZ + 'monitor') || location.pathname.startsWith(RAIZ + 'cimiento'); // direcciones de antes (monitor) y Cimiento
+const enMonitor = () => location.pathname.startsWith(RAIZ + 'cimiento'); // Cimiento
 let monSalir = () => {}; // cierra el Monitor (WebSocket y temporizadores) al dejar su ruta
 const lugarActual = () => (enMercado() ? location.pathname + location.search : location.hash);
 let rutaPrevia = location.pathname;
@@ -1999,10 +1999,10 @@ function vistaCapitalizacion(lista) {
 // Lectura: registros/categorias/serie_carrera-30d (la junta app/modulos/campana-serie.mjs) y el último día.
 const campanaDatos={};
 async function cargarCampana(n){
+  await cargarNucleoTodo(); // sin núcleo no hay selección: error visible, nunca la lista anterior; se pide siempre, porque cada lista tiene el suyo
   if(campanaDatos[n])return campanaDatos[n];
   const base='registros/categorias/';
   const leer=async n=>{const r=await fetch(base+n,{cache:'no-cache'});if(!r.ok)throw Error('No se pudo leer '+n);return r.json();};
-  await cargarNucleoTodo(); // sin núcleo no hay selección: error visible, nunca la lista anterior
   const s=await leer(`serie_carrera-${n}d`),u=await leer(s.ultimo);
   return campanaDatos[n]={s,u};
 }
@@ -2753,11 +2753,6 @@ if(bolsaEl){bolsaEl.className='bolsa-estado';bolsaEl.id='bolsa-estado';bolsaEl.h
 const pintarBolsa=()=>{if(!bolsaEl||typeof estadoBolsa!=='function')return;const e=estadoBolsa();bolsaEl.textContent=textoCorto(e);bolsaEl.title=textoBolsa(e)+' Sesión regular: 9:30 a. m. a 4:00 p. m. de Nueva York, de lunes a viernes. Fuente: calendario oficial de NYSE.';};
 const ponerBolsa=(donde)=>{if(bolsaEl&&donde)donde.append(bolsaEl);}; // junto al reloj de Mercado y de Monitor; sin vista cargada no hay indicador
 pintarBolsa();if(typeof setInterval==='function')setInterval(pintarBolsa,30000);
-// Direcciones de antes (/monitor/…): llevan a lo nuevo. El Monitor ya no es un botón: cada lista trae su monitor, y Posiciones vive en Cimiento.
-function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constancia|posiciones|null; modo: lideres|medianos|null; grupo: empresas|fondos|cripto|null
-  const destino=rama==='posiciones'?'cimiento/posiciones/':!rama?'mercado/':!modo?'mercado/'+rama+'/':grupo?LISTAS.find(l=>l.clave===rama+'-'+modo).prefijo+'/'+grupo+'/':urlEntradaLista(rama+'-'+modo);
-  history.replaceState(null,'',RAIZ+destino+location.search);rutaPrevia=location.pathname;return ruta();
-}
 // Cimiento ofrece dos opciones: Historial (la página de Cimiento tal como está) y Posiciones (la página de Posiciones). El botón elegido queda encendido.
 async function rutaCimiento(posiciones) {
   const navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
@@ -2784,9 +2779,6 @@ async function ruta() {
   monSalir();monSalir=()=>{};
   {const enl=document.getElementById('cimiento-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'cimiento/';}
   {const cimM=location.pathname.slice(RAIZ.length).match(/^cimiento(\/posiciones)?\/?$/);if(cimM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaCimiento(Boolean(cimM[1]));}}
-  {const monM=location.pathname.slice(RAIZ.length).match(/^monitor(?:\/(posiciones)|\/(campana|potencia|constancia)(?:\/(lideres|medianos)(?:\/(empresas|fondos|cripto))?)?|\/(empresas|fondos|cripto))?\/?$/);if(monM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));
-    if(monM[5]){history.replaceState(null,'',RAIZ+'monitor/campana/lideres/'+monM[5]+'/'+location.search);rutaPrevia=location.pathname;} // direcciones de antes (monitor/<grupo>/): Campaña Líderes
-    const mm=monM[5]?[null,null,'campana','lideres',monM[5]]:monM;return rutaMonitor(mm[1]||mm[2]||null,mm[3]||null,mm[4]||null);}}
   const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),phCrudo=location.pathname.slice(RAIZ.length),entradaCampana=/^mercado\/campana\/lideres\/?$/.test(phCrudo),ramaEntrada=phCrudo.match(/^mercado\/(campana|potencia|constancia)\/?$/),ph=ramaEntrada?'mercado/':entradaCampana?'mercado/':phCrudo.replace(/^(campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia)(\/|$)/,'mercado/'); // cada lista es la misma vista con otra selección; /mercado/<rama>/ ofrece sus dos listas
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
   const r=hash.match(/^#\/(stock|cripto)(?:\/(empresas|fondos))?(?:\/(capitalizacion|variacion|indicadores))?$/);
@@ -2800,7 +2792,6 @@ async function ruta() {
     history.replaceState(null,'',RAIZ);rutaPrevia=location.pathname;return ruta(); // hash desconocido: portada con dirección limpia
   }
   const mercado=r?.[1]||null,categoria=r?.[2]||null,ranking=r?.[3]||null;
-  if(r&&((mercado==='cripto'&&categoria)||(mercado==='stock'&&ranking&&ranking!=='indicadores'&&!categoria))){location.replace('#/'+mercado);return;}
     const relojEntrada=document.getElementById('reloj-entrada');
   const tituloReloj=Object.assign(document.createElement('p'),{className:'superficie-reloj-titulo'});
   const horaEntrada=document.createElement('time');horaEntrada.title='Hora local del usuario';
@@ -2823,7 +2814,6 @@ async function ruta() {
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){if(elegirGrupo){app.replaceChildren();return;}vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta);return;}
-  if(hash==='#/i/iceberg-stock/superficie'){location.replace(urlMercado());return;} // dirección retirada con la Superficie 3D: el Relieve del día vive en Mercado
   if(mi){vistaIndicador(decodeURIComponent(mi[1]));return;}
   app.replaceChildren();
   if(!ranking){
@@ -2870,7 +2860,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   const a = ev.target.closest && ev.target.closest('a[href]');
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || LISTAS.some((l) => u.pathname.startsWith(RAIZ + l.prefijo)) || u.pathname.startsWith(RAIZ + 'monitor') || u.pathname.startsWith(RAIZ + 'cimiento') || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
+  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || LISTAS.some((l) => u.pathname.startsWith(RAIZ + l.prefijo)) || u.pathname.startsWith(RAIZ + 'cimiento') || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
