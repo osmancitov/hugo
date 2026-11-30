@@ -133,3 +133,10 @@ De arriba abajo (sin título grande: los botones encendidos de arriba ya dicen e
 
 ## Menú
 La cadena de Mercado: Mercado → Empresas, Fondos o Cripto → Campaña, Potencia, Constancia o Todas → Líderes o Medianos (Todas no tiene ese nivel). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (la página de Cimiento, `/cuenta/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.
+
+
+## Todos (activo promedio, 30-nov-2026)
+Cada lista tiene un activo más, «Todos» (código `TODOS`, `/mercado/<grupo>/<rama>/<modo>/TODOS/` y `/mercado/<grupo>/todas/TODOS/`): el promedio simple de las variaciones diarias de los activos de la lista (cierre/apertura − 1 de la vela diaria), tomando cada día solo a los que tienen vela; los demás suman cuando aparecen. Equivale a una cartera de pesos iguales rebalanceada cada día. El cálculo vive en `app/modulos/todos-promedio.mjs` (promedio, potencia y constancia; el grupo sale de `grupoDe` de `campana-carrera.mjs`); no está en el catálogo ni se guarda: se arma en el visor con las mismas velas que Variación diaria.
+- **Dónde sale**: primera fila de la tabla en vivo (Actual en raya, Hoy = promedio de los activos con dato), curva blanca en Variación diaria y en los horizontes (Campaña y Potencia/Constancia, con los mismos 15 a 60 días), punto blanco en el campo de béisbol con su P y C de 30 días (no cuenta en la leyenda; sin bajas en la ventana no hay punto), ficha propia sin enlaces externos y primero en el ciclo de las flechas ← →.
+- **No lleva**: ranking ni Av. (no clasifica en ninguna campaña), ni canal de máximo y mínimo (el promedio de los máximos individuales no ocurrió).
+- **Pendiente**: la curva promedio en el relieve (hay que inyectar una curva sintética al fusionar las lecturas horarias).

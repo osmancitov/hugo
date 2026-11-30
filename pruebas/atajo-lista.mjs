@@ -8,7 +8,7 @@ const fin = html.indexOf("window.atajoLista=atajo;window.addEventListener('keydo
 assert.ok(ini > 0 && fin > ini, 'falta el atajo de los activos de la lista');
 const cuerpo = html.slice(ini, fin);
 
-function montar(ids, sel0) {
+function montar(ids, sel0, idT = null) {
   const llamadas = [];
   let oyente = null;
   const ventana = { atajoLista: null, removeEventListener() {}, addEventListener: (_, f) => { oyente = f; } };
@@ -16,9 +16,9 @@ function montar(ids, sel0) {
   const filasLista = ids.map(id => ({ id }));
   let sel = sel0;
   const elegir = id => { llamadas.push(id); sel = id; };
-  const f = new Function('window', 'lista', 'filasLista', 'elegir', 'estado', `with(estado){ ${cuerpo} window.atajoLista=atajo;window.addEventListener('keydown',atajo); }`);
+  const f = new Function('window', 'lista', 'filasLista', 'elegir', 'estado', 'idT', `with(estado){ ${cuerpo} window.atajoLista=atajo;window.addEventListener('keydown',atajo); }`);
   const estado = { get sel() { return sel; } };
-  f(ventana, lista, filasLista, elegir, estado);
+  f(ventana, lista, filasLista, elegir, estado, idT);
   const tecla = (key, extra = {}) => {
     let previno = false;
     oyente({ key, target: { closest: () => null }, preventDefault() { previno = true; }, ...extra });
@@ -51,4 +51,10 @@ test('con un solo activo elegido no lo deselecciona', () => {
   const m = montar(['a'], 'a');
   m.tecla('ArrowRight');
   assert.deepEqual(m.llamadas, []);
+});
+
+test('Todos va primero en el ciclo de las flechas cuando la lista lo tiene', () => {
+  const m = montar(['a', 'b'], null, 'stock:TODOS');
+  m.tecla('ArrowRight'); m.tecla('ArrowRight'); m.tecla('ArrowRight');
+  assert.deepEqual(m.llamadas, ['stock:TODOS', 'a', 'b']);
 });

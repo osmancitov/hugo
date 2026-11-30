@@ -96,6 +96,11 @@ export function generar(raiz, { escribir = true } = {}) {
     for (const l of LISTAS) hacer(urlLista(g, l.clave, cod), `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
     hacer(urlTodas(g, cod), `${cod} · Todas · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
   }
+  // Todos, el activo promedio de cada lista (no está en el catálogo): una entrada por grupo y lista, y la de Todas.
+  for (const g of GRUPOS) {
+    for (const l of LISTAS) hacer(urlLista(g, l.clave, 'TODOS'), `TODOS · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
+    hacer(urlTodas(g, 'TODOS'), 'TODOS · Todas · Observatorio Bursátil', 'Todo el catálogo del grupo, sin ranking');
+  }
   if (escribir) {
     fs.mkdirSync(path.join(raiz, 'app'), { recursive: true });
     fs.writeFileSync(path.join(raiz, 'app/observatorio.css'), partes.css);

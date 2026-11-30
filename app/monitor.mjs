@@ -1,6 +1,7 @@
 // Monitor dentro del mismo shell que Mercado (sin recargar): entrar(contenedor, opciones) y salir().
 // Fuentes y reglas son las de siempre (núcleo, catálogo, intradía, historial-monitor y Binance WS); no se duplican en otro lado.
 import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
+import { CODIGO_TODOS } from './modulos/todos-promedio.mjs';
 import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
 import { referenciaPreApertura, horaUTC4 } from './modulos/bolsa-nyse.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
@@ -63,6 +64,7 @@ const CSS = `
   .monitor-lista .barra-fecha button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
   .monitor-lista .barra-fecha button[aria-pressed="true"] { border-color: #6ab0f3; color: #6ab0f3; }
   .monitor-lista .var { white-space: nowrap; }
+  .monitor-lista tr.fila-todos td { border-bottom: 1px solid var(--borde); font-weight: 600; }
   .monitor-lista td.apilado { line-height: 1.35; }
   .monitor-lista td.apilado div { text-align: right; }
   .monitor-lista td.fraccion { text-align: right; line-height: 1.3; }
@@ -472,6 +474,18 @@ function nuevaFila(a) {
   tr.append(tdA, tdP, tdV);
   return { tr, tdP, tdV, txtP: null, txtV: null, clase: null };
 }
+// «Todos»: fila que corona la tabla de cada grupo, el activo promedio de la lista. «Hoy» es el promedio de las variaciones de los activos con dato; «Actual» queda en raya (un promedio de porcentajes no tiene precio).
+function filaTodos(t, grupo, filas) {
+  if (!t.todos) {
+    const mercado = grupo === 'Cripto' ? 'cripto' : 'stock', f = nuevaFila({ grupo, codigo: CODIGO_TODOS, nombre: '' });
+    f.tr.className = 'fila-todos'; f.tdP.textContent = '—'; f.nombre = f.tr.querySelector('.nombre');
+    t.todos = f; t.tabla.querySelector('tr').after(f.tr);
+  }
+  const vs = filas.map(a => (Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN)).filter(Number.isFinite);
+  const nombre = 'promedio de ' + vs.length, v = vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : NaN, g = fmtVariacion(v), f = t.todos;
+  if (f.nombre.textContent !== nombre) f.nombre.textContent = nombre;
+  if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
+}
 function pintar() {
   pintarBarras();
   if (diaHistorial) return; // el historial no se pisa con el repintado en vivo
@@ -492,6 +506,7 @@ function pintar() {
       if (f.txtP !== txtP) { f.tdP.textContent = txtP; f.txtP = txtP; }
       if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
     }
+    filaTodos(t, grupo, filas);
     const orden = filas.map(a => a.codigo);
     if (orden.join('|') !== t.orden.join('|')) { for (const c of orden) t.tabla.appendChild(t.mapa.get(c).tr); t.orden = orden; }
   }

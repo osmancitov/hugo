@@ -11,7 +11,7 @@ test('Horizontes de potencia y constancia: un panel bajo Horizontes de campaña 
 test('P y C se guardan como en nucleo.mjs y la duración sin bajas no se dibuja',()=>{
  assert.ok(html.includes('if(dn){vp[n]=pos/Math.abs(neg);vc[n]=dp/dn;}'));
  assert.ok(html.includes("pts.push(v==null||!isFinite(v)?null:[x(n),y(v)])"));
- assert.ok(html.includes("lin.style.strokeOpacity=sel?'1':'.12'"));
+ assert.ok(html.includes("lin.style.strokeOpacity=sel||esTodos(id)?'1':'.12'"));
  assert.ok(html.includes("'var(--oro)'") && html.includes("'#7fb2e5'"));
 });
 test('Horizontes de campaña sigue presente',()=>{
