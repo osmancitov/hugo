@@ -33,17 +33,17 @@ jobs:
           HUGO_GH_KEY: ${{ secrets.GITHUB_TOKEN }}
           HUGO_GITHUB: osmancitov/hugo
         run: node .github/actualizacion-diaria.mjs
-      - name: Calcular el VIP núcleo (46 campañas, de 15 a 60 días)
+      - name: Calcular el núcleo (46 campañas, de 15 a 60 días)
         run: node .github/nucleo-diario.mjs
-      - name: Calcular el VIP de constancia (cercanía de la constancia a 1)
+      - name: Calcular el lista de constancia (cercanía de la constancia a 1)
         run: node .github/constancia-diaria.mjs
-      - name: Calcular las demás Listas VIP (Líderes y Medianos de Campaña, Potencia y Constancia)
+      - name: Calcular las demás Listas (Líderes y Medianos de Campaña, Potencia y Constancia)
         run: node .github/listas-diaria.mjs
       - name: Agregar la jornada cerrada al historial del Monitor
         run: node .github/historial-monitor.mjs
       - name: Registrar la carrera 30d de la Campaña
         run: node .github/campana-diaria.mjs
-      - name: Reconstruir el día cerrado de los VIP (registro horario canónico)
+      - name: Reconstruir el día cerrado de los activos de la lista (registro horario canónico)
         run: node .github/canonico-diario.mjs
       - name: Publicar el visor con los registros actualizados
         env:

@@ -1,7 +1,7 @@
-// Paso diario del VIP de constancia (constancia.mjs): mismas 46 campañas, de 15 a 60 días, pero por cercanía de la constancia a 1. Tras el núcleo,
+// Paso diario del lista de constancia (constancia.mjs): mismas 46 campañas, de 15 a 60 días, pero por cercanía de la constancia a 1. Tras el núcleo,
 // calcula el del último día cerrado para stock y cripto, lo guarda en registros/constancia/<mercado>/ y lo sube en un commit
 // (autor y committer Osmancito). Debe correr antes del canónico y de la lectura horaria, que lo leen.
-// Idempotente: si el cierre ya tiene VIP de constancia no cambia nada. Sin VIP de constancia válido el paso falla a la vista.
+// Idempotente: si el cierre ya tiene lista de constancia no cambia nada. Sin lista de constancia válido el paso falla a la vista.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { escribirConstancia } from '../app/modulos/constancia.mjs';
@@ -15,11 +15,11 @@ git('checkout', '--quiet', '--force', '-B', 'main', 'origin/main');
 const cierre = ultimoCerrado(Date.now());
 for (const mercado of ['stock', 'cripto']) {
   const j = escribirConstancia({ raiz, mercado, cierre });
-  console.log(`VIP de constancia ${mercado} del cierre ${j.cierre}: ${j.nucleo.length} activos (${j.nucleo.join(', ')}).`);
+  console.log(`lista de constancia ${mercado} del cierre ${j.cierre}: ${j.nucleo.length} activos (${j.nucleo.join(', ')}).`);
 }
 git('add', 'registros/constancia');
-if (!git('status', '--porcelain', 'registros/constancia')) { console.log('VIP de constancia: sin cambios que registrar.'); process.exit(0); }
-git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `VIP de constancia: cierre ${new Date(cierre).toISOString().slice(0, 10)}`);
+if (!git('status', '--porcelain', 'registros/constancia')) { console.log('lista de constancia: sin cambios que registrar.'); process.exit(0); }
+git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `lista de constancia: cierre ${new Date(cierre).toISOString().slice(0, 10)}`);
 for (let i = 1; ; i++) {
   try { git('push', 'origin', 'HEAD:main'); break; } catch (e) {
     if (i >= 5) throw e;
@@ -27,4 +27,4 @@ for (let i = 1; ; i++) {
     git(...id, 'rebase', 'origin/main');
   }
 }
-console.log('VIP de constancia publicado.');
+console.log('lista de constancia publicado.');

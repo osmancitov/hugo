@@ -278,7 +278,7 @@ a.tit-link:hover { text-decoration: none; }
 .mercado-bloque { margin-top: 2.2rem; }
 .mercado-bloque.mercado-camp { margin-top: .9rem; } /* la Campaña continúa la ficha del activo: sin el hueco de un bloque aparte */
 .mercado-reloj { margin-top: 1.5rem; } /* respiro entre el botón del grupo y el reloj (26-nov-2026, audio) */
-.mercado-reloj + .camp-lista { margin-top: 2.2rem; } /* almohadita del reloj antes de «Activos VIP»: el mismo respiro que lleva «Balance del día» (26-nov-2026, audio) */
+.mercado-reloj + .camp-lista { margin-top: 2.2rem; } /* almohadita del reloj antes de «la lista»: el mismo respiro que lleva «Balance del día» (26-nov-2026, audio) */
 .mercado-reloj .superficie-reloj { margin: 0; padding-left: .6rem; }
 .mercado-reloj .superficie-reloj-titulo { display: inline; margin: 0 .5rem 0 0; }
 .mercado-reloj .superficie-reloj-hora { display: none; }
@@ -317,7 +317,7 @@ a.tit-link:hover { text-decoration: none; }
 .superficie-pasos button:disabled { opacity: .35; cursor: default; }
 .camp-lista.solo-lectura .camp-fila { cursor: default; }
 .ficha-mercado .ficha h2 { font-size: 1.5rem; display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
-h2.tit-vip { font-size: 1.5rem; margin: 0; }
+h2.tit-lista { font-size: 1.5rem; margin: 0; }
 .ficha.ficha-balance { border-bottom: 0; padding-bottom: 0; }
 .ficha-mercado .ficha { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 .ficha-mercado .ficha h2 { font-size: 2rem; border-bottom: 1px solid var(--oro); padding-bottom: .5rem; margin-bottom: .2rem; }
@@ -375,10 +375,10 @@ import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
 import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
-import { reglaDe, LISTAS, RAMAS, MODOS, listaDeRuta, urlEntradaLista, archivoActualLista } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del VIP núcleo (un solo lugar)
+import { reglaDe, LISTAS, RAMAS, MODOS, listaDeRuta, urlEntradaLista, archivoActualLista } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas, ventanaDelDia } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
-import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=2';
+import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
 import { leerDia, leerIndice, rutaDia, diaUTC, lecturasConFrontera, diaVisible } from './app/modulos/intradia-datos.mjs';
 import { leerCanonico } from './app/modulos/canonico-lectura.mjs';
 import { cubeta } from './app/modulos/ritmo-vip.mjs';
@@ -414,7 +414,7 @@ const elBuscar = $('#buscar'); // pieza única: se reubica en cada vista, nunca 
 // Direcciones limpias de Mercado: /mercado/, /mercado/<grupo>/ y /mercado/<stock|cripto>/<código>/ (sin #).
 // RAIZ es la carpeta del sitio (con o sin /mercado/ delante). Las demás vistas siguen en #/...
 const RAIZ = location.pathname.replace(/(mercado|campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia|monitor)(\/.*)?$/, '').replace(/[^\/]*$/, '');
-// Constancia (30-nov-2026): la misma vista con otra selección VIP, bajo /constancia/; en ella los enlaces se quedan en /constancia/.
+// Constancia (30-nov-2026): la misma vista con otra selección, bajo /constancia/; en ella los enlaces se quedan en /constancia/.
 // Menú Mercado (30-nov-2026, audio): Mercado ofrece tres ramas (Campaña, Potencia, Constancia); cada rama, dos listas (Líderes: los más altos, de 1 hacia arriba; Medianos: los cercanos a 1);
 // cada lista, Empresas, Fondos y Cripto. LISTAS (nucleo-regla.mjs) da el prefijo de dirección de cada una; la de Campaña Líderes sigue en /mercado/… y la de Constancia Medianos en /constancia/….
 const listaVip = () => listaDeRuta(location.pathname.slice(RAIZ.length));
@@ -423,7 +423,8 @@ const modoLista = () => listaVip().split('-')[1]; // lideres | medianos
 const valLista = (a) => (valorLista() === 'constancia' ? a.constancia : valorLista() === 'potencia' ? a.potencia : Math.sqrt((a.potencia ** 2 + a.constancia ** 2) / 2)); // el número con que cada lista elige y ordena
 const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'Constancia' };
 const NOMBRE_MODO = Object.fromEntries(MODOS);
-const nombreLista = () => NOMBRE_VALOR[valorLista()] + ' · ' + NOMBRE_MODO[modoLista()];
+const nombreListaDe = (v, m) => NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase(); // «Líderes de potencia»: el nombre de cada una de las seis listas
+const nombreLista = () => nombreListaDe(valorLista(), modoLista());
 const baseVista = () => LISTAS.find((l) => l.clave === listaVip()).prefijo + '/';
 const urlMercado = (grupo, id) => {
   if (!id) return grupo ? RAIZ + baseVista() + grupo + '/' : RAIZ + urlEntradaLista(listaVip());
@@ -796,7 +797,7 @@ async function cargarDiaObservatorio(diaElegido = null, mercado = 'stock') {
 }
 // Mercado: stock y cripto juntos. El texto de cada lectura lleva el de cripto de la misma hora tras un separador; los activos se identifican como 'stock:XXX' o 'cripto:XXX'.
 const SEP_CRIPTO='\n#CRIPTO\n';
-// Registro VIP canónico del día cerrado: 25 puntos (00:00 a 24:00 UTC) reconstruidos desde cero con velas de 1 h. Convive con
+// Registro canónico del día cerrado: 25 puntos (00:00 a 24:00 UTC) reconstruidos desde cero con velas de 1 h. Convive con
 // el registro vivo, que no se toca; si el canónico existe para un día cerrado, Mercado lo usa. Sin él, usa el vivo.
 async function cargarCanonico(mercado,dia){
   try{
@@ -877,12 +878,13 @@ function parsearBarraVisor(texto) {
 }
 
 
-// Relieve del día: la curva 3D de los VIP, dentro de la página de Mercado (contenedor `en`);
+// Relieve del día: la curva 3D de los activos de la lista, dentro de la página de Mercado (contenedor `en`);
 // la ficha del activo y su Campaña van en la misma página. Ya no hay vista de superficie fuera de
 // Mercado: la Superficie 3D quedó obsoleta frente a este relieve y se retiró (audio del dueño, 29-nov-2026).
 async function vistaRelieve(en, puente) {
+  const vistaRelieveFija = {}; // zoom y giro elegidos: el rearmado de cada minuto los conserva
   const ficha = Object.assign(document.createElement('div'), { className: 'ficha ficha-relieve' });
-  const titulo = Object.assign(document.createElement('h2'), { textContent: 'Relieve del día', className: 'tit-vip' }); // en Mercado: blanco y grande como «Activos VIP»; encabeza el resto de la página (26-nov-2026, audio)
+  const titulo = Object.assign(document.createElement('h2'), { textContent: 'Relieve del día', className: 'tit-lista' }); // en Mercado: blanco y grande como «la lista»; encabeza el resto de la página (26-nov-2026, audio)
   ficha.append(titulo);
   const reloj = montarRelojObservatorio(ficha);
   if (puente?.relojArriba) { const r = ficha.querySelector('.superficie-reloj'); if (r) { const t0 = r.querySelector('.superficie-reloj-titulo')?.firstChild; if (t0) t0.textContent = 'Hora actual '; puente.relojArriba.append(r); } }
@@ -913,15 +915,15 @@ async function vistaRelieve(en, puente) {
     const zona = document.createElement('div');
     cuerpo.append(zona);
     if (filtro && !filtro.codigos.size) { zona.textContent = 'Ningún activo de este grupo tiene lecturas en el relieve.'; return; }
-    grafica = montarSuperficie(zona, lecturas, parsearVista, { tituloArriba: true, crestas: true, ids: true, nombreId: nombreIdMercado, alElegirActivo: (c) => puente?.alElegir?.(c) });
-    if (puente) { puente.codigosSup = new Set(grafica.datos.codigos); puente.fijarCodigosSup?.(puente.codigosSup); puente.avisoSup?.(puente.selId ? puente.selId() : (puente.inicial?.() ? 'stock:' + puente.inicial() : null)); puente.elegirSup = (c) => grafica?.elegirActivo(c); const c0 = puente.mixto ? puente.selId?.() : puente.inicial?.(); if (c0) { if (grafica.datos.codigos.includes(c0)) grafica.elegirActivo(c0); else if (!puente.mixto) puente.alElegir?.(null); /* Mercado (26-nov-2026, pedido del dueño): un activo del catálogo sin lecturas en el relieve conserva su ficha abajo y el aviso lo explica; no depende de la lista VIP */ } }
+    grafica = montarSuperficie(zona, lecturas, parsearVista, { ...opcionesRelieve(vistaRelieveFija), alElegirActivo: (c) => puente?.alElegir?.(c) });
+    if (puente) { puente.codigosSup = new Set(grafica.datos.codigos); puente.fijarCodigosSup?.(puente.codigosSup); puente.avisoSup?.(puente.selId ? puente.selId() : (puente.inicial?.() ? 'stock:' + puente.inicial() : null)); puente.elegirSup = (c) => grafica?.elegirActivo(c); const c0 = puente.mixto ? puente.selId?.() : puente.inicial?.(); if (c0) { if (grafica.datos.codigos.includes(c0)) grafica.elegirActivo(c0); else if (!puente.mixto) puente.alElegir?.(null); /* Mercado (26-nov-2026, pedido del dueño): un activo del catálogo sin lecturas en el relieve conserva su ficha abajo y el aviso lo explica; no depende de la lista */ } }
   }
   try {
     const registro = await cargarDiaMixto(null);
     if (!cuerpo.isConnected) return;
     estado.remove();
     if (!registro) { cuerpo.textContent = 'Todavía no hay registro intradiario publicado. La instantánea anterior no contiene un historial temporal.'; return; }
-    // Lo que se dibuja: los VIP del núcleo (campañas de duración variable de nucleo-regla.mjs) clasificados en la carrera
+    // Lo que se dibuja: los activos de la lista del núcleo (campañas de duración variable de nucleo-regla.mjs) clasificados en la carrera
     // de 30 días del último cierre, del grupo elegido en Mercado. No es un control del usuario: es la regla fija.
     const aplicarFiltro = async () => {
       const este = ++turno;
@@ -959,9 +961,9 @@ async function vistaRelieve(en, puente) {
 }
 
 // Relieve de un día cerrado consultado desde el Monitor (audio del dueño, 29-nov-2026): el día como
-// se vivió, con los VIP que participaron en él. La cohorte la da el historial del Monitor (la lista
+// se vivió, con los activos de la lista que participaron en él. La cohorte la da el historial del Monitor (la lista
 // calculada al cierre del día anterior). El registro vivo de cada mercado manda; el canónico —que usa
-// el núcleo de ese cierre, o sea los VIP del día siguiente— solo cubre un mercado sin registro vivo,
+// el núcleo de ese cierre, o sea los activos de la lista del día siguiente— solo cubre un mercado sin registro vivo,
 // y siempre filtrado a la cohorte del día para no traer admitidos después.
 async function cargarDiaMixtoVivo(diaElegido) {
   const vivo = async (m) => { try { const r = await cargarDiaObservatorio(diaElegido, m); return r ? r.dia.lecturas : null; } catch (e) { return null; } };
@@ -992,18 +994,18 @@ async function relieveDiaMonitor(cont, iso, ids) {
     const parsear = (t) => parsearFusion(t, ids);
     const conDato = new Set();
     for (const l of lecturas) { const p = parsear(l.texto); if (p) for (const id of p.activos.keys()) conDato.add(id); }
-    if (!conDato.size) { cuerpo.textContent = 'Ningún VIP de este día tiene lecturas guardadas en la curva.'; return null; }
+    if (!conDato.size) { cuerpo.textContent = 'Ningún activo de este día tiene lecturas guardadas en la curva.'; return null; }
     const notas = [];
     if (registro.fuente.stock === 'canonico' || registro.fuente.cripto === 'canonico') {
       const cuales = [registro.fuente.stock === 'canonico' ? 'acciones y fondos' : '', registro.fuente.cripto === 'canonico' ? 'cripto' : ''].filter(Boolean).join(' y ');
-      notas.push('Para ' + cuales + ' no hay captura viva de este día: se muestra la reconstrucción canónica filtrada a los VIP del día, no la curva original.');
+      notas.push('Para ' + cuales + ' no hay captura viva de este día: se muestra la reconstrucción canónica filtrada a los activos de la lista del día, no la curva original.');
     }
     if (registro.fuente.cripto === null && [...ids].some((id) => id.startsWith('cripto:'))) notas.push('Este día no tiene lecturas de cripto guardadas (el registro de cripto empieza el 25-nov-2026).');
     for (const n of notas) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: n }));
     if (conDato.size < ids.size) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: 'Sin lectura guardada este día: ' + [...ids].filter((id) => !conDato.has(id)).map((id) => id.split(':')[1]).join(', ') + '.' }));
     const zona = document.createElement('div');
     cuerpo.append(zona);
-    return montarSuperficie(zona, lecturas, parsear, { tituloArriba: true, crestas: true, ids: true, nombreId: nombreIdMercado });
+    return montarSuperficie(zona, lecturas, parsear, opcionesRelieve({}));
   } catch (e) {
     if (estado.isConnected) estado.textContent = 'No pude cargar el relieve de este día: ' + e.message;
     return null;
@@ -1884,7 +1886,7 @@ function vistaActivo(clase, codigo, en = null, dias = 90, extra = {}) {
     }
   }
   ficha.appendChild(meta);
-  if (en && extra.sinGrafica) { en.append(ficha); return; } // Mercado: la variación diaria es el espagueti de todos los VIP (audio Slack 1795664817.359699); la ficha no la repite
+  if (en && extra.sinGrafica) { en.append(ficha); return; } // Mercado: la variación diaria es el espagueti de todos los activos de la lista (audio Slack 1795664817.359699); la ficha no la repite
 
   const caja = document.createElement('div');
   caja.className = 'lienzo-caja';
@@ -1990,15 +1992,15 @@ async function cargarCampana(n){
   const s=await leer(`serie_carrera-${n}d`),u=await leer(s.ultimo);
   return campanaDatos[n]={s,u};
 }
-// VIP núcleo (46 campañas, de 15 a 60 días): registros/nucleo/<mercado>/actual_nucleo, calculado en el cierre diario.
+// núcleo (46 campañas, de 15 a 60 días): registros/nucleo/<mercado>/actual_nucleo, calculado en el cierre diario.
 const nucleoCache={};
 async function cargarNucleo(m){
   const clave=m+'-'+listaVip(); // Constancia lee su propio archivo (registros/constancia/<mercado>/actual_constancia), con la misma forma
   if(nucleoCache[clave])return nucleoCache[clave];
   const lk=listaVip(),cons=lk!=='campana-lideres',r=await fetch(archivoActualLista(lk,m),{cache:'no-cache'});
-  if(!r.ok)throw Error(cons?'No se pudo leer el VIP de '+nombreLista()+' de '+m+'.':'No se pudo leer el VIP núcleo de '+m+'.');
+  if(!r.ok)throw Error(cons?'No se pudo leer '+nombreLista()+' de '+m+'.':'No se pudo leer el núcleo de '+m+'.');
   const j=await r.json();
-  if(!j||!Array.isArray(j.nucleo)||!Array.isArray(j.activos)||!j.nucleo.length)throw Error((cons?'El VIP de '+nombreLista()+' de ':'El VIP núcleo de ')+m+' no sirve.');
+  if(!j||!Array.isArray(j.nucleo)||!Array.isArray(j.activos)||!j.nucleo.length)throw Error((cons?nombreLista()+' de ':'El núcleo de ')+m+' no sirve.');
   return nucleoCache[clave]={ids:j.nucleo.map(c=>m+':'+c),ap:j.activos.map(a=>[m+':'+a.codigo,a.apariciones]),reg:{total:(j.regla&&j.regla.total)||54,desde:(j.regla&&j.regla.duraciones&&j.regla.duraciones[0])||7,hasta:(j.regla&&j.regla.duraciones&&j.regla.duraciones[1])||60}};
 }
 let NUCLEO=null,NUCLEO_CONST='campana-lideres';
@@ -2008,6 +2010,8 @@ async function cargarNucleoTodo(){
   NUCLEO_CONST=listaVip();
   return NUCLEO={ids:new Set([...a.ids,...b.ids]),ap:new Map([...a.ap,...b.ap]),regStock:a.reg,regCripto:b.reg};
 }
+// Opciones de TODOS los relieves (Mercado, Monitor y Posiciones): un solo módulo y un solo comportamiento (30-nov-2026, audio del dueño): zoom inicial con dos toques de zoom out, nombre de cada curva al inicio y la vista (zoom, giro) que no se reinicia al rearmar cada minuto.
+const opcionesRelieve=(vista)=>({tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true,vista});
 const SVGNS='http://www.w3.org/2000/svg';
 function svgEl(nombre,attrs={},hijos=[]){const e=document.createElementNS(SVGNS,nombre);for(const k in attrs)e.setAttribute(k,attrs[k]);for(const h of hijos)e.append(h);return e;}
 // Separadores diarios (usuario, Slack 1795742719.841869): una línea vertical muy suave, casi invisible,
@@ -2044,7 +2048,7 @@ function trazadoAlEntrar(caja,svg,selector){
 }
 function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
   // Mercado (aprobado por el usuario, Slack 1795644099.837059): evolución del indicador Campaña, raíz((P²+C²)/2) de la ventana que termina cada día,
-  // solo para los VIP (sin Rezagados) del último cierre de la campaña elegida, en un eje logarítmico común con la referencia 1. Sin relleno: donde falta dato, la línea se corta.
+  // solo para los activos de la lista (sin Rezagados) del último cierre de la campaña elegida, en un eje logarítmico común con la referencia 1. Sin relleno: donde falta dato, la línea se corta.
   const W=720,H=420,L=44,R=10,T=10,B=28,N=s.fechas.length;
   const grupo=Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&(!g2||grupoMercadoDe(a.id)===g2)).map(a=>[a.id,a.grupo]));
   const COL={premium:'#6fbf8a',potentes:'#e3b341',constantes:'#7fb2e5'};
@@ -2053,7 +2057,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
   let lo=-1,hi=1;for(const id of ids)for(const p of s.activos[id])if(p){const v=lg(camp(p));lo=Math.min(lo,v);hi=Math.max(hi,v);}
   lo-=.06;hi+=.06;
   const x=i=>L+(N>1?i*(W-L-R)/(N-1):(W-L-R)/2),y=v=>T+(hi-lg(v))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Evolución del indicador Campaña de los VIP de la campaña elegida'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Evolución del indicador Campaña de los activos de la lista de la campaña elegida'});
   for(const v of [0.25,0.5,2,4,8]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
@@ -2075,7 +2079,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
 }
 // Horizontes de campaña (nombre elegido por el usuario, Slack hilo 1795860335.474829, 28-nov-2026): complementa a «Evolución de campaña».
 // Aquí el cierre es siempre el último día cerrado y lo que varía es la duración de la campaña, de 60 a 7 días. Mismo indicador
-// (Campaña = raíz((P²+C²)/2), P y C como en nucleo.mjs, sin suavizado) y misma escala log2 con la referencia 1, solo para los VIP del núcleo.
+// (Campaña = raíz((P²+C²)/2), P y C como en nucleo.mjs, sin suavizado) y misma escala log2 con la referencia 1, solo para los activos de la lista del núcleo.
 const cacheHorizontes=new Map(),ESC_HOR_LO=-1,ESC_HOR_HI=2; // log2 de 0,5 y de 4
 function cargarHorizontesCampana(u,g2=null,extra=null){
   const fin=u.carrera.ventana.fin,clave='hor|'+(g2||'todos')+'|'+fin+(extra?'|+'+extra:'');
@@ -2116,7 +2120,7 @@ function graficaHorizontesCampana(caja,datos,grupos,seleccion,alElegir){
   if(seleccion&&perfiles[seleccion])for(const v of perfiles[seleccion])if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B); // 60 a la izquierda, 7 a la derecha; sin bajas (infinito) pegado al borde de arriba
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Indicador Campaña de los VIP según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Indicador Campaña de los activos de la lista según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
   for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (las de la regla), como separadoresDia en las otras gráficas
@@ -2146,7 +2150,7 @@ function graficaHorizontesPCCampana(caja,datos,grupos,seleccion,alElegir){
   if(seleccion&&perfP[seleccion])for(const A of [perfP[seleccion],perfC[seleccion]])for(const v of A)if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de los VIP según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de los activos de la lista según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
   for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (las de la regla), como separadoresDia en las otras gráficas
@@ -2179,7 +2183,7 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
   const valores=activos.flatMap(([id])=>(s.activos[id]||[]).filter(Boolean).flatMap(p=>[p[1],p[2]]));
   let lo=Math.log2(Math.max(.001,Math.min(1,...valores))),hi=Math.log2(Math.max(1,...valores));lo-=.08;hi+=.08;
   const x=i=>L+(N>1?i*(W-L-R)/(N-1):(W-L-R)/2), y=v=>T+(hi-Math.log2(Math.max(v,.001)))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de todos los Activos VIP'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de todos los la lista'});
   for(const v of [.125,.25,.5,1,2,4,8,16]){if(Math.log2(v)<lo||Math.log2(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:v===1?'camp-uno':'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=v===.125?'⅛':v===.25?'¼':v===.5?'½':String(v);svg.append(t);}
   separadoresDia(svg,x,N,T,H,B);
   // El activo elegido se dibuja al final (sus dos curvas encima de todas) y las demás más atenuadas, conservando dorado y azul (usuario, Slack 1795740439.524069).
@@ -2275,7 +2279,7 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
   if (limpio) { const titC = document.createElement('h3'); titC.className = 'camp-tit'; titC.textContent = NOMBRE_VALOR[valorLista()]; caja.replaceChildren(titC, cab, envol, ley); } else caja.replaceChildren(cab,envol,ley); // título breve por gráfica (26-nov-2026, audio)
 }
 // Espagueti de la variación diaria (audio del usuario, Slack 1795664817.359699): la gráfica de variación
-// de Mercado pasa de un solo activo a una curva por activo VIP de la campaña elegida, para verlas juntas.
+// de Mercado pasa de un solo activo a una curva por activo de la lista de la campaña elegida, para verlas juntas.
 // Solo se piden los meses de la ventana (no toda la historia del activo); la variación es la misma de la
 // gráfica individual: (cierre/apertura - 1) de cada vela diaria. Donde un activo no tiene vela, la línea se corta.
 const cacheRegistrosMes = new Map();
@@ -2297,7 +2301,7 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
   const promesa = (async () => {
     const meses = [...new Set(fechas.map((f) => f.slice(2, 4) + f.slice(5, 7)))].filter((m) => m >= PISO_VISOR);
     const ids = u.clasificados.filter((a) => NUCLEO.ids.has(a.id) && (!g2 || grupoMercadoDe(a.id) === g2)).map((a) => a.id);
-    if (extra && !ids.includes(extra)) ids.push(extra); // activo del catálogo que no es VIP, elegido para estudiarlo: su serie sale del mismo registro
+    if (extra && !ids.includes(extra)) ids.push(extra); // activo del catálogo que no está en la lista, elegido para estudiarlo: su serie sale del mismo registro
     const series = {}, ext = {}; // ext: máximo y mínimo intradía de cada día, contra la misma apertura (audio 29-nov-2026, 1795946469.169299)
     await Promise.all(ids.map(async (id) => {
       const e = entradaCampana(id);
@@ -2440,10 +2444,10 @@ function grupoMercadoDe(id) {
 // Balance del mes del grupo elegido: el mismo conteo del balance del cierre (suben/bajan/iguales por día,
 // cierre contra apertura; sin vela no cuenta), calculado en la página con la misma regla sobre las velas que ya
 // trae el espagueti de variación. El cierre diario y sus archivos no se tocan. Lo muestra el Monitor.
-function vistaBalanceGrupo(en, ndias, g2) { // Balance del mes: evolución de los VIP del grupo en los últimos 30 días; vive en Monitor
+function vistaBalanceGrupo(en, ndias, g2) { // Balance del mes: evolución de los activos de la lista del grupo en los últimos 30 días; vive en Monitor
   const e = INDICADORES.find((x) => x.codigo === 'iceberg-stock');
   const ficha = document.createElement('div'); ficha.className = 'ficha ficha-balance';
-  const h = document.createElement('h2'); h.className = 'tit-vip'; h.textContent = 'Balance del mes'; // blanco y grande como «Activos VIP» (26-nov-2026, audio)
+  const h = document.createElement('h2'); h.className = 'tit-lista'; h.textContent = 'Balance del mes'; // blanco y grande como «la lista» (26-nov-2026, audio)
   ficha.append(h);
   const caja = document.createElement('div'); caja.className = 'lienzo-caja';
   const estado = document.createElement('p'); estado.className = 'estado'; estado.textContent = 'Trayendo los registros…';
@@ -2478,13 +2482,13 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const raiz=document.createElement('section');raiz.className='campana';
   const cHor=document.createElement('div'),cHorPC=document.createElement('div'),cCuad=document.createElement('div'),lista=puente&&puente.listaEn?puente.listaEn:document.createElement('div');
   cHor.className='camp-caja';cHorPC.className='camp-caja';cCuad.className='camp-caja';
-  raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica VIP Potencia/Constancia junto al campo, en bloque reservado (pedido 1795668506.350929)
+  raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica Potencia/Constancia junto al campo, en bloque reservado (pedido 1795668506.350929)
   let sel=inicial&&s.activos[inicial]?inicial:null;
   const filas=new Map();
-  // Mercado: el espagueti de la variación diaria de los VIP vive en puente.cVar (tras Potencia y Constancia);
+  // Mercado: el espagueti de la variación diaria de los activos de la lista vive en puente.cVar (tras Potencia y Constancia);
   // los datos se traen una vez por campaña y solo se repinta la selección.
   let datosVar=null;
-  // Un activo del catálogo que no es VIP se estudia en las mismas gráficas: su serie se pide aparte (mismo registro) y se dibuja resaltada; los VIP no cambian.
+  // Un activo del catálogo que no está en la lista se estudia en las mismas gráficas: su serie se pide aparte (mismo registro) y se dibuja resaltada; los activos de la lista no cambian.
   let baseVar=null,baseHor=null,extraDatos=null,extraPend=null;
   const aplicarExtra=()=>{
     const id=puente&&sel&&!NUCLEO.ids.has(sel)?sel:null;
@@ -2552,8 +2556,8 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   lista.addEventListener('click',ev=>{const f=ev.target.closest('.camp-fila');if(!f)return;elegir(f.dataset.id,true);});
   lista.addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const f=ev.target.closest('.camp-fila');if(!f)return;ev.preventDefault();elegir(f.dataset.id,true);});
   if(puente)puente.elegirCamp=(id)=>{sel=id&&s.activos[id]?id:null;pintarSel(false);};
-  if(puente){ // Mercado: flechas ← → recorren los VIP en el orden visible de la lista (circular), sin mover la página
-    if(window.atajoVIP)window.removeEventListener('keydown',window.atajoVIP);
+  if(puente){ // Mercado: flechas ← → recorren los activos de la lista en el orden visible de la lista (circular), sin mover la página
+    if(window.atajoLista)window.removeEventListener('keydown',window.atajoLista);
     const ids=filasLista.map(a=>a.id);
     const atajo=ev=>{
       if(!lista.isConnected){window.removeEventListener('keydown',atajo);return;}
@@ -2565,7 +2569,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
       ev.preventDefault();
       if(ids[n]!==sel)elegir(ids[n],false);
     };
-    window.atajoVIP=atajo;window.addEventListener('keydown',atajo);
+    window.atajoLista=atajo;window.addEventListener('keydown',atajo);
   }
   pintarSel(false);
 }
@@ -2653,22 +2657,29 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
     graficador(caja, pie, { total: () => dias.length, geometria: () => ({ ancho: ANCHO_FG(), alto: ALTO_FG() }), dibujar: (ctx, geo, hasta) => graficoFearGreedJunto(ctx, { ...geo, vertical: false, ancho: ANCHO_FG(), alto: ALTO_FG(), ph: undefined }, hasta, S), codigo: 'fear-greed-' + (solo || 'junto'), fecha: () => uf, sinDescarga: true });
   }).catch((err) => { estado.textContent = 'No pude traer los registros de este indicador (' + err.message + ').'; });
 }
+// Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
+async function montarMonitorLista(caja,grupo){
+  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=4');
+  if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
+  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreLista(),dia:lk==='campana-lideres'?new URLSearchParams(location.search).get('dia'):null,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  monSalir=()=>mod.salir();
+}
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   limpiarGrafica?.();limpiarGrafica=()=>{};
   app.replaceChildren();
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   // El reloj de entrada está entre la portada y los botones; aquí se reserva el reloj UTC compacto de Mercado.
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
-  // Triple play: cada vista muestra la lista de los VIP del grupo («Activos VIP»), el Relieve del día,
-  // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato VIP.
+  // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
+  // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato de la lista.
   const cLista=sec('mercado-lista');
-  const tituloVIP=Object.assign(document.createElement('h2'),{className:'tit-vip',textContent:'VIP de '+NOMBRE_VALOR[valorLista()].toLowerCase()+' · '+NOMBRE_MODO[modoLista()]});cLista.append(tituloVIP);
+  const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:nombreLista()});cLista.append(tituloLista);
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
-  const cSup=sec(),cCamp=sec('mercado-camp'),cFicha=sec('ficha-mercado'); // la ficha del activo va al final de la página (26-nov-2026, audio): aparece y desaparece sin empujar nada, y el relieve y Campaña quedan juntos
+  const cFicha=sec('ficha-mercado'),cMon=sec('mercado-monitor'),cCamp=sec('mercado-camp'),cSup=sec(); // una sola página por lista (30-nov-2026, audio del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
   // medida (o, la primera vez en pantalla angosta, una proporción medida del ancho) y se libera cuando el bloque ya cargó. Solo afecta a Mercado.
   {const wv=Math.round(app.clientWidth||innerWidth),clave='mercado-alturas2-'+wv,guard=(()=>{try{return JSON.parse(sessionStorage.getItem(clave)||'null');}catch(e){return null;}})();
-   const bloques=[1,2].map(i=>app.children[i]).filter(Boolean),prop=[0.9,0.8];
+   const bloques=[cLista,cSup],prop=[0.9,0.8];
    bloques.forEach((b,i)=>{const h=guard?guard[i]:(wv<700?Math.round(prop[i]*wv):0);if(h)b.style.minHeight=h+'px';});
    setTimeout(()=>{try{sessionStorage.setItem(clave,JSON.stringify(bloques.map(b=>{b.style.minHeight='';return b.offsetHeight;})));}catch(e){bloques.forEach(b=>{b.style.minHeight='';});}},4500);}
   let sel=inicial,ventana=dias,grupo='todos';
@@ -2683,12 +2694,12 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,fin,{once:true,passive:true});setTimeout(sostener,16);},0);};
   const pintarFicha=()=>{clearTimeout(cFicha._lib);cFicha.replaceChildren();if(sel){const id=sel;
     const [clase,...r]=sel.split(':');vistaActivo(clase,r.join(':'),cFicha,ventana||30,{sinGrafica:true});
-    // Activo del catálogo que no es VIP actual: su ficha se abre igual (la lista VIP decide quién aparece, no qué se puede estudiar) y se avisa sin incluirlo en la selección.
-    const avisarNoVIP=(intentos=0)=>{if(sel!==id||!cFicha.isConnected)return;const filas=cLista.querySelectorAll('.activo-fila[data-id]');
-      if(!filas.length){if(intentos<40)setTimeout(()=>avisarNoVIP(intentos+1),250);return;}
+    // Activo del catálogo que no está en la lista actual: su ficha se abre igual (la lista decide quién aparece, no qué se puede estudiar) y se avisa sin incluirlo en la selección.
+    const avisarNoLista=(intentos=0)=>{if(sel!==id||!cFicha.isConnected)return;const filas=cLista.querySelectorAll('.activo-fila[data-id]');
+      if(!filas.length){if(intentos<40)setTimeout(()=>avisarNoLista(intentos+1),250);return;}
       if([...filas].some(f=>f.dataset.id===id)||cFicha.querySelector('.aviso-no-vip'))return;
-      const n=Object.assign(document.createElement('p'),{className:'camp-sub aviso-no-vip',textContent:r.join(':')+' no está entre los VIP actuales: se muestra su ficha sin incluirlo en la selección.'});cFicha.prepend(n);};
-    avisarNoVIP();}};
+      const n=Object.assign(document.createElement('p'),{className:'camp-sub aviso-no-vip',textContent:r.join(':')+' no está entre los activos de la lista actuales: se muestra su ficha sin incluirlo en la selección.'});cFicha.prepend(n);};
+    avisarNoLista();}};
   const elegido=(id,origen)=>{
     sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;document.title=(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+(listaVip()==='campana-lideres'?'Mercado':nombreLista())+' · Observatorio Bursátil';
     pintarFicha();
@@ -2708,16 +2719,17 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const puenteCamp={cVar,listaEn:cLista,grupo:()=>grupo,grupo2:()=>grupo2,alElegir:(id)=>elegido(id,'camp'),set elegirCamp(f){puente.elegirCamp=f;}};
   puente.repintarFicha=pintarFicha;
   vistaRelieve(cSup,puenteSup);
+  montarMonitorLista(cMon,grupo2);
   puente.alCampana(dias);
   pintarFicha();
   // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
-  // 26-nov-2026, pedido del dueño): lleva al encabezado «Activos VIP» (con el activo marcado y sus compañeros a la vista; corrección del audio del 26-nov-2026: antes iba a la ficha, al final) y lo sostiene
-  // mientras cargan los bloques de arriba, que la empujan. La ficha sale del catálogo: no depende de la lista VIP.
+  // 26-nov-2026, pedido del dueño): lleva al encabezado «la lista» (con el activo marcado y sus compañeros a la vista; corrección del audio del 26-nov-2026: antes iba a la ficha, al final) y lo sostiene
+  // mientras cargan los bloques de arriba, que la empujan. La ficha sale del catálogo: no depende de la lista.
   if(sel){const tA0=performance.now();let anclajeFicha=true;const finAnclajeFicha=()=>{anclajeFicha=false;};
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,finAnclajeFicha,{once:true,passive:true});
-    const sostenerFicha=()=>{if(!anclajeFicha||performance.now()-tA0>6000)return;const t=tituloVIP;if(t&&t.isConnected){const d=t.getBoundingClientRect().top-8;if(Math.abs(d)>1)window.scrollBy({top:d,behavior:'instant'});}setTimeout(sostenerFicha,16);};
+    const sostenerFicha=()=>{if(!anclajeFicha||performance.now()-tA0>6000)return;const t=tituloLista;if(t&&t.isConnected){const d=t.getBoundingClientRect().top-8;if(Math.abs(d)>1)window.scrollBy({top:d,behavior:'instant'});}setTimeout(sostenerFicha,16);};
     setTimeout(sostenerFicha,16);}
-  // Relieve del día tras la lista de los VIP y antes de la Campaña (26-nov-2026, audio): se recorren los activos en la 3D; la información del activo con sus enlaces queda en la ficha, al final de la página.
+  // Relieve del día tras la lista de los activos de la lista y antes de la Campaña (26-nov-2026, audio): se recorren los activos en la 3D; la información del activo con sus enlaces queda en la ficha, al final de la página.
 }
 // Estado de la bolsa de Nueva York (próxima apertura y cierre, hora fija de Caracas); no toca ningún cálculo ni selección.
 const bolsaEl=typeof document.createElement==='function'?document.createElement('a'):null;
@@ -2746,15 +2758,16 @@ async function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constanc
   const enlazarGrupos=()=>{for(const a of navCat.children)if(a.dataset.g)a.href=base+(a.classList.contains('actual')?'':a.dataset.g+'/')+location.search;};
   elBuscar.hidden=true;rot.hidden=true;document.getElementById('reloj-entrada').hidden=true;
   const lk=rama&&rama!=='posiciones'&&modo?rama+'-'+modo:null;
-  document.title=(grupo?GRUPOS_MERCADO.find(g=>g[0]===grupo)[1]+' · ':rama==='posiciones'?'Posiciones · ':'')+(lk?'Monitor de VIP de '+NOMBRE_VALOR[rama].toLowerCase()+' · '+NOMBRE_MODO[modo]:'Monitor de VIPs')+' · Observatorio Bursátil';
+  document.title=(grupo?GRUPOS_MERCADO.find(g=>g[0]===grupo)[1]+' · ':rama==='posiciones'?'Posiciones · ':'')+(lk?nombreListaDe(rama,modo):'Monitor')+' · Observatorio Bursátil';
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
+  if(lk&&grupo){history.replaceState(null,'',RAIZ+LISTAS.find(l=>l.clave===lk).prefijo+'/'+grupo+'/');rutaPrevia=location.pathname;return ruta();} // la lista con su grupo es una sola página: tabla, ficha, monitor, Campaña y relieve
   if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo: ningún contenido (ni título ni aviso) y ninguna fuente abierta hasta elegir Empresas, Fondos o Cripto (usuario, Slack 1795899268.190249 y 1795900945.638709)
-  if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),{tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true})});monSalir=()=>pm.salir();return;}
+  if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});monSalir=()=>pm.salir();return;}
   const mod=await import(RAIZ+'app/monitor.mjs?v=4');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
-  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:'Monitor de VIP de '+NOMBRE_VALOR[rama].toLowerCase()+' · '+NOMBRE_MODO[modo],dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
+  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreListaDe(rama,modo),dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
   monSalir=()=>mod.salir();
 }
 async function ruta() {

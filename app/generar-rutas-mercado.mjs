@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LISTAS, listaDeRuta, urlEntradaLista } from './modulos/nucleo-regla.mjs';
+import { LISTAS, RAMAS, MODOS, listaDeRuta, urlEntradaLista } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -66,26 +66,26 @@ export function generar(raiz, { escribir = true } = {}) {
   const hacer = (ruta, titulo, descripcion) => paginas.set(ruta, entrada(partes, { base, titulo, descripcion, url: og + ruta, hashCss, hashJs }));
   hacer('mercado/', 'Mercado · Observatorio Bursátil', 'Empresas, fondos y cripto');
   // Monitor (mismo shell): /monitor/ y /monitor/<grupo>/; la lógica en vivo e historial va en app/monitor.mjs.
-  const descMonitor = 'Precios en vivo e historial de días cerrados de los activos VIP del Observatorio · solo lectura';
-  hacer('monitor/', 'Monitor de VIPs · Observatorio Bursátil', descMonitor);
+  const descMonitor = 'Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura';
+  hacer('monitor/', 'Monitor · Observatorio Bursátil', descMonitor);
   // Monitor con el mismo menú que Mercado (30-nov-2026): /monitor/<rama>/, /monitor/<rama>/<modo>/ y /monitor/<rama>/<modo>/<grupo>/; /monitor/<grupo>/ (direcciones de antes) entra a Campaña Líderes.
-  hacer('monitor/posiciones/', 'Posiciones · Monitor de VIPs · Observatorio Bursátil', descMonitor);
-  for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
+  hacer('monitor/posiciones/', 'Posiciones · Monitor · Observatorio Bursátil', descMonitor);
+  for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
   for (const r of ['campana', 'potencia', 'constancia']) {
-    hacer(`monitor/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
+    hacer(`monitor/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
     for (const m of ['lideres', 'medianos']) {
-      hacer(`monitor/${r}/${m}/`, `${r[0].toUpperCase() + r.slice(1)} · ${m[0].toUpperCase() + m.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
-      for (const g of GRUPOS) hacer(`monitor/${r}/${m}/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · ${r[0].toUpperCase() + r.slice(1)} · ${m[0].toUpperCase() + m.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
+      hacer(`monitor/${r}/${m}/`, `${r[0].toUpperCase() + r.slice(1)} · ${m[0].toUpperCase() + m.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
+      for (const g of GRUPOS) hacer(`monitor/${r}/${m}/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · ${r[0].toUpperCase() + r.slice(1)} · ${m[0].toUpperCase() + m.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);
     }
   }
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
   // Menú Mercado (30-nov-2026): /mercado/ ofrece las ramas; /mercado/<rama>/ sus dos listas; cada lista (LISTAS, nucleo-regla.mjs) tiene su entrada, sus grupos y sus fichas.
-  for (const r of ['campana', 'potencia', 'constancia']) hacer(`mercado/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Observatorio Bursátil`, 'Listas VIP: Líderes y Medianos');
+  for (const r of ['campana', 'potencia', 'constancia']) hacer(`mercado/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Observatorio Bursátil`, 'Listas: Líderes y Medianos');
   for (const l of LISTAS) {
-    const nom = l.clave.split('-').map((x) => x[0].toUpperCase() + x.slice(1)).join(' · ');
-    hacer(urlEntradaLista(l.clave), `${nom} · Observatorio Bursátil`, `VIP de ${nom}: empresas, fondos y cripto`);
-    if (l.prefijo !== 'mercado') for (const g of GRUPOS) hacer(`${l.prefijo}/${g}/`, `${nombres[g]} · ${nom} · Observatorio Bursátil`, `VIP de ${nom}: empresas, fondos y cripto`);
+    const [vl, md] = l.clave.split('-'), nom = `${MODOS.find((x) => x[0] === md)[1]} de ${RAMAS.find((x) => x[0] === vl)[1].toLowerCase()}`; // «Líderes de potencia»
+    hacer(urlEntradaLista(l.clave), `${nom} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
+    if (l.prefijo !== 'mercado') for (const g of GRUPOS) hacer(`${l.prefijo}/${g}/`, `${nombres[g]} · ${nom} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
   }
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
@@ -96,7 +96,7 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const [m, cod] of activos(raiz)) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
     hacer(`mercado/${m}/${cod}/`, `${cod} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-    for (const l of LISTAS) if (l.prefijo !== 'mercado') hacer(`${l.prefijo}/${m}/${cod}/`, `${cod} · ${l.clave} · Observatorio Bursátil`, 'VIP: empresas, fondos y cripto');
+    for (const l of LISTAS) if (l.prefijo !== 'mercado') hacer(`${l.prefijo}/${m}/${cod}/`, `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
   }
   if (escribir) {
     fs.mkdirSync(path.join(raiz, 'app'), { recursive: true });

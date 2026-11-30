@@ -24,10 +24,10 @@ test('el filtro de grupo vale también para el día cerrado y se conserva con el
   assert.ok(html.includes("base+g[0]+'/'+location.search"));
   assert.ok(html.includes('enlazarGrupos()'));
 });
-test('el día cerrado muestra solo la tabla (sin notas, resumen ni rótulo de estado) y el título es Monitor de VIPs', () => {
+test('el día cerrado muestra solo la tabla (sin notas, resumen ni rótulo de estado) y el título es Monitor', () => {
   assert.ok(!mod.includes('resultadoGrupo') && !mod.includes('hist-nota') && !mod.includes('estado-historial'));
-  assert.ok(mod.includes('<h1>Monitor de VIPs</h1>'));
-  assert.ok(!mod.includes('Monitor VIP'));
+  assert.ok(mod.includes('<h1>Monitor</h1>'));
+  assert.ok(!mod.includes('Monitor VIPs'));
 });
 test('lectura en vivo: la variación usa la base del día UTC y no hay columnas de mínimo y máximo', () => {
   assert.ok(!mod.includes('Mín / Máx') && !mod.includes('guardarExtremos') && !mod.includes('function extremo'));
@@ -44,7 +44,7 @@ test('Mercado: un activo del catálogo que no es VIP se dibuja resaltado en Hori
 test('Monitor sin grupo no muestra activos ni abre fuentes: espera la elección de Empresas, Fondos o Cripto', () => {
   assert.ok(html.includes("if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo"));
   assert.ok(!html.includes('monitor-elegir')); // sin título ni aviso: debajo de los botones no hay contenido
-  assert.ok(html.indexOf("if(rama!=='posiciones'&&!grupo)return;") < html.indexOf("import(RAIZ+'app/monitor.mjs?v=4')")); // antes de cargar el módulo
+  assert.ok(html.indexOf("if(rama!=='posiciones'&&!grupo)return;") < html.indexOf("const mod=await import(RAIZ+'app/monitor.mjs?v=4')")); // antes de cargar el módulo
 });
 test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persistencia ni conversión de # dentro de Mercado', () => {
   assert.ok(!html.includes("hash==='#/stock/rachas'"));

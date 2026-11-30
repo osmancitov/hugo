@@ -1,6 +1,6 @@
 // Posiciones: las compras del dueño en Binance Spot, seguidas en vivo contra su precio de compra, dentro del Monitor (/monitor/posiciones/).
 // Las compras están en registros/posiciones/binance-spot (un archivo del repositorio, no depende de ningún equipo local). El precio llega por el
-// WebSocket público de Binance (miniTicker) y se repinta cada 5 s, como el Monitor de VIPs; si el WebSocket cae, se consulta el precio por REST.
+// WebSocket público de Binance (miniTicker) y se repinta cada 5 s, como el Monitor; si el WebSocket cae, se consulta el precio por REST.
 // Cambio = precio actual / precio de compra - 1; ganancia = (actual - compra) x cantidad, en USDT y sin comisiones. Solo lectura.
 import { estilosMonitor } from './monitor.mjs?v=4';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
@@ -14,7 +14,7 @@ const HTML = `<header class="mv-cab">
 <main>
   <div id="aviso" class="aviso" style="display:none"></div>
   <section id="pos-tabla"></section>
-  <h2 class="tit-vip">Relieve de posiciones</h2>
+  <h2 class="tit-lista">Relieve de posiciones</h2>
   <p class="pie" id="pos-rel-nota"></p>
   <section id="pos-relieve"></section>
   <p class="pie" id="pos-pie"></p>

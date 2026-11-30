@@ -1,5 +1,5 @@
-// Balance diario del VIP núcleo (25-nov-2026, decisión del usuario, audio 1795640982.456729). El
-// conjunto es el VIP núcleo (46 campañas de duración variable, de 15 a 60 días). Se sigue ese conjunto hacia atrás durante los n días calendario
+// Balance diario del núcleo (25-nov-2026, decisión del usuario, audio 1795640982.456729). El
+// conjunto es el núcleo (46 campañas de duración variable, de 15 a 60 días). Se sigue ese conjunto hacia atrás durante los n días calendario
 // cerrados de la ventana de 30 días y se recalcula toda la historia cada cierre; no es la clasificación de cada
 // día. Por día: cuántos suben (cierre > apertura), quedan iguales y bajan. Un activo sin vela ese día no cuenta como
 // igual ni como baja: queda fuera de ese día y el denominador (suma del día) lo refleja.
@@ -19,7 +19,7 @@ export function construirBalance({ raiz, n, salida = path.join(raiz, 'registros'
   if (!archivos.length) throw Error(`Sin carrera de ${n}d para el balance`);
   const ultima = JSON.parse(fs.readFileSync(path.join(salida, archivos.at(-1)), 'utf8'));
   const fin = Date.parse(ultima.carrera.ventana.fin + 'T00:00:00Z'), ini = fin - (n - 1) * DIA;
-  // Cohorte: el VIP núcleo (sus campañas, según nucleo-regla.mjs). Sin núcleo no hay balance: lanza, no usa los clasificados de cada campaña.
+  // Cohorte: el núcleo (sus campañas, según nucleo-regla.mjs). Sin núcleo no hay balance: lanza, no usa los clasificados de cada campaña.
   const cohorte = []; let regla = null;
   for (const m of ['stock', 'cripto']) {
     const f = path.join(raiz, 'registros', dirNucleo('', m), 'actual_nucleo');
@@ -51,7 +51,7 @@ export function construirBalance({ raiz, n, salida = path.join(raiz, 'registros'
   return {
     balance: {
       ventana: { inicio: iso(ini), fin: iso(fin), cantidad: n, unidad: 'd' },
-      conjunto: `VIP núcleo (${regla.TOTAL} campañas, de ${regla.DESDE} a ${regla.HASTA} días), seguidos hacia atrás los ${n} días calendario cerrados. Se recalcula entera en cada cierre; no es la clasificación de cada día.`,
+      conjunto: `núcleo (${regla.TOTAL} campañas, de ${regla.DESDE} a ${regla.HASTA} días), seguidos hacia atrás los ${n} días calendario cerrados. Se recalcula entera en cada cierre; no es la clasificación de cada día.`,
       conteo: 'por día: suben (cierre > apertura), bajan (cierre < apertura) e iguales. Un activo sin vela ese día no cuenta en ninguna columna; el total del día es el número de activos con vela.',
       cohorte: { total: cohorte.length, ...porMercado },
       punto: '[día UTC en ms, suben, bajan, iguales]',

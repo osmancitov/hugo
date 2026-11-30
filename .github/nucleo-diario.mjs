@@ -1,4 +1,4 @@
-// Paso diario del VIP núcleo (46 campañas, de 15 a 60 días) (nucleo.mjs): tras la ingesta y la campaña, calcula el núcleo
+// Paso diario del núcleo (46 campañas, de 15 a 60 días) (nucleo.mjs): tras la ingesta y la campaña, calcula el núcleo
 // del último día cerrado para stock y cripto, lo guarda en registros/nucleo/<mercado>/ y lo sube en un commit
 // (autor y committer Osmancito). Debe correr antes del canónico y de la lectura horaria, que lo leen.
 // Idempotente: si el cierre ya tiene núcleo no cambia nada. Sin núcleo válido el paso falla a la vista.
@@ -19,7 +19,7 @@ for (const mercado of ['stock', 'cripto']) {
 }
 git('add', 'registros/nucleo');
 if (!git('status', '--porcelain', 'registros/nucleo')) { console.log('Núcleo: sin cambios que registrar.'); process.exit(0); }
-git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `VIP núcleo: cierre ${new Date(cierre).toISOString().slice(0, 10)}`);
+git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `núcleo: cierre ${new Date(cierre).toISOString().slice(0, 10)}`);
 for (let i = 1; ; i++) {
   try { git('push', 'origin', 'HEAD:main'); break; } catch (e) {
     if (i >= 5) throw e;

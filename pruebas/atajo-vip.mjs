@@ -3,20 +3,20 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-const ini = html.indexOf("if(window.atajoVIP)window.removeEventListener('keydown',window.atajoVIP);");
-const fin = html.indexOf("window.atajoVIP=atajo;window.addEventListener('keydown',atajo);");
+const ini = html.indexOf("if(window.atajoLista)window.removeEventListener('keydown',window.atajoLista);");
+const fin = html.indexOf("window.atajoLista=atajo;window.addEventListener('keydown',atajo);");
 assert.ok(ini > 0 && fin > ini, 'falta el atajo de los VIP');
 const cuerpo = html.slice(ini, fin);
 
 function montar(ids, sel0) {
   const llamadas = [];
   let oyente = null;
-  const ventana = { atajoVIP: null, removeEventListener() {}, addEventListener: (_, f) => { oyente = f; } };
+  const ventana = { atajoLista: null, removeEventListener() {}, addEventListener: (_, f) => { oyente = f; } };
   const lista = { isConnected: true };
   const filasLista = ids.map(id => ({ id }));
   let sel = sel0;
   const elegir = id => { llamadas.push(id); sel = id; };
-  const f = new Function('window', 'lista', 'filasLista', 'elegir', 'estado', `with(estado){ ${cuerpo} window.atajoVIP=atajo;window.addEventListener('keydown',atajo); }`);
+  const f = new Function('window', 'lista', 'filasLista', 'elegir', 'estado', `with(estado){ ${cuerpo} window.atajoLista=atajo;window.addEventListener('keydown',atajo); }`);
   const estado = { get sel() { return sel; } };
   f(ventana, lista, filasLista, elegir, estado);
   const tecla = (key, extra = {}) => {

@@ -41,7 +41,7 @@ test('vipAdmitidos: unión de las seis listas VIP por mercado; si falta una lanz
   assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay núcleo/);
   const reg = (ruta, mercado, nucleo, extra = {}) => escribir(path.join(raiz, ruta), { version: 1, mercado, cierre: DIA, generado: 'x', regla: { minimo: 41, total: 54 }, nucleo, activos: nucleo.map((codigo) => ({ codigo, apariciones: 54 })), ...extra });
   reg('nucleo/stock/actual_nucleo', 'stock', ['AAA', 'SLOW']); reg('nucleo/cripto/actual_nucleo', 'cripto', ['YYY']);
-  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay VIP de constancia/);
+  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay lista de constancia/);
   reg('constancia/stock/actual_constancia', 'stock', ['BBB']); reg('constancia/cripto/actual_constancia', 'cripto', ['YYY']);
   assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay lista campana-medianos/);
   const otras = { 'campana-medianos': ['CCC'], 'potencia-lideres': ['DDD'], 'potencia-medianos': [], 'constancia-lideres': ['AAA'] };
@@ -79,7 +79,7 @@ test('un activo sin vela queda sin dato en esa hora: no se rellena ni se inventa
 test('no se construye un día que no ha cerrado, ni con VIP vacío; un canónico existente no se reescribe', async () => {
   const raiz = fixture();
   await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA'], ahora: T0 + D + 60000, fetchImpl: klines() }), /no está cerrado/);
-  await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: [], ahora: AHORA, fetchImpl: klines() }), /No hay VIP/);
+  await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: [], ahora: AHORA, fetchImpl: klines() }), /No hay activos/);
   await construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA'], ahora: AHORA, fetchImpl: klines() });
   const antes = fs.readFileSync(rutaCanonico(raiz, 'stock', DIA), 'utf8');
   let consultas = 0;

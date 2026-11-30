@@ -1,4 +1,4 @@
-// Ritmo de la lectura VIP en vivo (aprobado por el usuario el 25-nov-2026): una lectura cada 15 minutos UTC
+// Ritmo de la lectura en vivo (aprobado por el usuario el 25-nov-2026): una lectura cada 15 minutos UTC
 // (00, 15, 30, 45). Sin dependencias de Node: lo usan los flujos y el visor.
 export const RITMO_MIN = 15;
 export const RITMO_MS = RITMO_MIN * 60000;

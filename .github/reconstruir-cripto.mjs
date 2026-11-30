@@ -1,5 +1,5 @@
-// Reconstruccion (NO es lectura en vivo) de precios horarios de cripto VIP para el dia 25-nov-2026
-// y de la frontera 00:00 UTC del 26-nov de los VIP que no entraron en la lectura real.
+// Reconstruccion (NO es lectura en vivo) de precios horarios de cripto para el dia 25-nov-2026
+// y de la frontera 00:00 UTC del 26-nov de los activos de la lista que no entraron en la lectura real.
 // Fuente: velas de 1 hora de Binance (/api/v3/klines, apertura = primer precio negociado de H:00:00 UTC).
 // Salida aparte: registros/intradia/cripto-reconstruido/. No toca el registro programado ni sus lecturas.
 // Solo lectura de red; escribe unicamente con --escribir. Uso: node .github/reconstruir-cripto.mjs [--escribir]
@@ -12,7 +12,7 @@ const HOST = 'https://data-api.binance.vision', H = 3600000, D = 24 * H;
 const DIA = Date.parse('2026-11-25T00:00:00Z');
 const FRONTERA = DIA + D;
 const RECUPERADO = new Date().toISOString().slice(0, 19) + 'Z';
-// VIP cripto de las tres campañas en el ultimo cierre (sin Rezagados).
+// cripto de las tres campañas en el ultimo cierre (sin Rezagados).
 const vip = new Set();
 for (const n of [30, 60, 90]) {
   const dir = path.join(RAIZ, 'registros/categorias');
@@ -54,7 +54,7 @@ for (let t = DIA; t < FRONTERA; t += H) {
 const f = lectura(FRONTERA, faltan, null);
 salida.dia26.lecturas = [{ generada: new Date(FRONTERA).toISOString(), texto: f.texto, solo: faltan }];
 for (const l of [...salida.dia25.lecturas, ...salida.dia26.lecturas]) leerBarra(l.texto); // valida el formato
-console.log('VIP cripto', codigos.length, '| en lectura real 00:00:', codigos.length - faltan.length, '| sin ella:', faltan.join(','));
+console.log('cripto', codigos.length, '| en lectura real 00:00:', codigos.length - faltan.length, '| sin ella:', faltan.join(','));
 console.log('dia25 lecturas', salida.dia25.lecturas.length, 'activos/lectura', salida.dia25.lecturas.map((l) => leerBarra(l.texto).conDato).join(','));
 console.log('frontera 26 (solo faltantes):', leerBarra(salida.dia26.lecturas[0].texto).activos.size, [...leerBarra(salida.dia26.lecturas[0].texto).activos].map(([c, a]) => c + '=' + a.ultimoTexto).join(' '));
 if (process.argv.includes('--registrar')) {
@@ -75,7 +75,7 @@ if (process.argv.includes('--registrar')) {
   }
   const n = b8.activos.size, inc = (k, d) => { tx = tx.replace(new RegExp(`^${k}: (\\d+)$`, 'm'), (_, v) => `${k}: ${Number(v) + d}`); };
   inc('consultados', n); inc('con_dato', n); inc('suben', suben); inc('bajan', bajan); inc('dia_suben', n); inc('dia_iguales', n); inc('mov_suben', n); inc('mov_iguales', n);
-  tx += '\n# Completada con los activos VIP sin lectura a las 00:00 UTC (' + [...b8.activos.keys()].sort().join(', ') + '): primer precio de la vela de 1 h de Binance a las 00:00:00 UTC, recuperado el ' + RECUPERADO + '. Los valores reales existentes no se tocan.\n' + add.join('\n') + '\n';
+  tx += '\n# Completada con los activos de la lista sin lectura a las 00:00 UTC (' + [...b8.activos.keys()].sort().join(', ') + '): primer precio de la vela de 1 h de Binance a las 00:00:00 UTC, recuperado el ' + RECUPERADO + '. Los valores reales existentes no se tocan.\n' + add.join('\n') + '\n';
   leerBarra(tx);
   prim.texto = tx;
   fs.writeFileSync(f26, JSON.stringify(j26) + '\n');

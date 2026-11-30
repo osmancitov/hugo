@@ -107,11 +107,11 @@ export function montarPasos(selector, nombre, mover, { repetir = false, ciclar =
   } };
 }
 
-export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar = () => {}, alElegirActivo = null, tituloArriba = false, crestas = false, ids = false, nombreId = null, zoomInicial = null, rotulosCurvas = false } = {}) {
+export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar = () => {}, alElegirActivo = null, tituloArriba = false, crestas = false, ids = false, nombreId = null, zoomInicial = null, rotulosCurvas = false, vista = null } = {}) {
   const etq = (c) => (ids ? String(c).split(':')[1] : c), nom = (c) => (ids && nombreId ? nombreId(c) : etq(c)); // ids (solo Mercado): los códigos son 'stock:XXX' o 'cripto:XXX' para no mezclar mercados
   const horaVista=(ms)=>ms>=Date.parse(new Date(parsear(lecturas[0].texto).generada).toISOString().slice(0,10))+86400000&&hora(ms)==='00:00'?'24:00':hora(ms);
   const datos = terrenoDia(lecturas, parsear, { refPropia: ids }), { codigos, barras, puntos } = datos;
-  let giro = -0.7854, inclinacion = 0.5774, amplitud = 1, zoom = zoomInicial ?? (crestas ? 2 : 1), ultima = barras.length - 1, todas = true, activo = -1, arrastre = null, proyecciones = [], viva = true;
+  let giro = vista?.giro ?? -0.7854, inclinacion = vista?.inclinacion ?? 0.5774, amplitud = vista?.amplitud ?? 1, zoom = vista?.zoom ?? zoomInicial ?? (crestas ? 2 : 1), ultima = barras.length - 1, todas = true, activo = -1, arrastre = null, proyecciones = [], viva = true;
   const valores = puntos.flat().filter(Boolean).map((p) => Math.abs(p.altura));
   const maximo = Math.max(0.1, ...valores);
   // Mercado (crestas): el eje vertical va desde el mínimo hasta el máximo de los datos (con el cero incluido y un margen), sin simetría forzada ni el cero al centro.
@@ -178,6 +178,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
   }
   function dibujar() {
     if (!viva) return;
+    if (vista) Object.assign(vista, { giro, inclinacion, amplitud, zoom }); // la vista (giro, inclinación, altura y zoom) sobrevive al rearmado periódico
     const ancho = Math.max(280, caja.clientWidth), alto = crestas ? (ancho < 600 ? Math.round(ancho * .84) : 560) : (ancho < 600 ? 560 : 640), dpr = Math.min(2, window.devicePixelRatio || 1);
     canvas.width = ancho * dpr; canvas.height = alto * dpr;
     canvas.style.height = `${alto}px`;
@@ -342,6 +343,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
   };
   canvas.onpointercancel = (e) => { dedos.delete(e.pointerId); pellizco = null; arrastre = null; };
   const observador = new ResizeObserver(dibujar); observador.observe(caja);
+  acercar.value = String(Math.round(zoom * 20) / 20); relieve.value = String(amplitud);
   dibujar(); alSeleccionar(ultima);
   // Elegir el activo desde fuera (otra vista de la página de Mercado), sin avisar de vuelta.
   const elegirDesdeFuera = (codigo) => { silencioso = true; try { seleccionar(ultima, codigo ? codigos.indexOf(codigo) : -1); } finally { silencioso = false; } };

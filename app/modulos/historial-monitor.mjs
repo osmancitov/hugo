@@ -1,5 +1,5 @@
 // Historial diario del Monitor (pedido del usuario, 28-nov-2026): elegir un día cerrado y ver cómo quedó.
-// Significado fijado con el usuario: la jornada D muestra la lista VIP núcleo (54 campañas, nucleo.mjs) calculada
+// Significado fijado con el usuario: la jornada D muestra la lista núcleo (54 campañas, nucleo.mjs) calculada
 // AL CIERRE DE D-1 y el rendimiento de la vela diaria de D (apertura 00:00 UTC, cierre 23:59:59 UTC). La lista
 // nunca usa velas de D ni posteriores: aparicionesActivo solo recorre hacia atrás desde D-1.
 // Primera jornada: 2026-09-30 (con el cierre del 29-sep hay 60 velas desde el piso del 1-ago).

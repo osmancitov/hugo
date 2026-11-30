@@ -1,5 +1,5 @@
-// Paso diario del registro VIP horario: tras la campaña (que deja las categorías del cierre en main), reconstruye
-// desde cero el día UTC recién cerrado de los VIP del núcleo (stock y cripto; antes del 27-nov-2026, la unión VIP 30/60/90) con velas de 1 h, 25 puntos
+// Paso diario del registro horario: tras la campaña (que deja las categorías del cierre en main), reconstruye
+// desde cero el día UTC recién cerrado de los activos de la lista del núcleo (stock y cripto; antes del 27-nov-2026, la unión 30/60/90) con velas de 1 h, 25 puntos
 // (00:00 a 24:00). Escribe SOLO registros/intradia/<mercado>/canonico/<día>.json: nunca toca los archivos vivos de la
 // lectura horaria, así que no hay archivo compartido con ella. Idempotente (si ya existe y es válido no hace nada).
 // Uso: node .github/canonico-diario.mjs [--dia AAAA-MM-DD]
@@ -34,7 +34,7 @@ for (const mercado of ['stock', 'cripto']) {
 }
 if (!tocados.length) process.exit(0);
 git('add', ...tocados);
-git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `Registro VIP horario canónico del ${dia}`);
+git(...id, 'commit', '--quiet', '--author=Osmancito <osmanvielma@gmail.com>', '-m', `Registro horario canónico del ${dia}`);
 // Solo archivos propios: un rebase nunca choca con la lectura horaria (que escribe otros archivos).
 for (let n = 1; ; n++) {
   try { git('push', 'origin', 'HEAD:main'); break; } catch (e) {

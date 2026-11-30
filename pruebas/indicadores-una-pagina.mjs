@@ -4,9 +4,9 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const sup = fs.readFileSync(new URL('../visor-relieve.mjs', import.meta.url), 'utf8');
 const unif = () => html.slice(html.indexOf('function vistaMercado'), html.indexOf('async function ruta()'));
-test('la vista Mercado mantiene el orden de componentes, con el Relieve tras la lista y la ficha del activo al final (26-nov-2026)', () => {
+test('la vista Mercado mantiene el orden de componentes, con la ficha del activo tras la lista, el monitor, la Campaña y el Relieve al último (30-nov-2026)', () => {
   const f = unif();
-  const orden = ["cLista=sec('mercado-lista')", "tituloVIP=Object.assign", 'cSup=sec()', "cCamp=sec('mercado-camp')", "cFicha=sec('ficha-mercado')"].map((t) => f.indexOf(t));
+  const orden = ["cLista=sec('mercado-lista')", "tituloLista=Object.assign", "cFicha=sec('ficha-mercado')", "cMon=sec('mercado-monitor')", "cCamp=sec('mercado-camp')", 'cSup=sec()'].map((t) => f.indexOf(t));
   assert.ok(orden.every((i) => i >= 0), String(orden));
   assert.deepEqual([...orden].sort((a, b) => a - b), orden);
   assert.ok(!f.includes('app.append(cSup,aviso2)'));
@@ -38,7 +38,7 @@ test('la función Fear & Greed conserva Bolsa y Cripto identificados, pero Merca
 });
 test('la curva 3D se dibuja en modo crestas en la vista de Mercado', () => {
   assert.match(sup, /crestas = false/);
-  assert.match(html, /tituloArriba: true, crestas: true, ids: true/);
+  assert.match(html, /tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1\.35,rotulosCurvas:true,vista/); // un solo juego de opciones para Mercado, Monitor y Posiciones
   assert.match(sup, /if \(crestas\) \{/);
 });
 test('el Relieve flota sin planos de referencia ni regla; una sola etiqueta de hora, la de la lectura elegida, en la zona del eje del tiempo (26-nov-2026)', () => {
@@ -86,12 +86,14 @@ test('Mercado: grupo VIP y período fijo de 30 días', () => {
   assert.ok(html.includes("vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta)"));
   assert.ok(!html.includes('unificada/30d'));
 });
-test('Balance del día traza al entrar en pantalla y el Relieve de Mercado abre con zoom máximo (audio 26-nov-2026 12:35)', () => {
+test('Balance del día traza al entrar en pantalla y todos los relieves abren con el mismo zoom y conservan la vista al rearmarse (audio 30-nov-2026)', () => {
   assert.match(html, /alEntrar: Boolean\(limpio && e\.iceberg\)/);
   assert.match(html, /alEntrar: true,\n/);
   assert.match(html, /cfg\.alEntrar && !movimientoReducido\(\)/);
-  assert.match(sup, /zoom = zoomInicial \?\? \(crestas \? 2 : 1\)/); // Mercado sigue en 2; solo Posiciones pasa zoomInicial
+  assert.match(sup, /zoom = vista\?\.zoom \?\? zoomInicial \?\? \(crestas \? 2 : 1\)/); // sin zoomInicial, el de siempre; con vista, el que el usuario dejó
+  assert.equal(html.match(/opcionesRelieve\(/g).length >= 3, true); // Mercado, día cerrado del Monitor y Posiciones usan las mismas opciones
   assert.match(sup, /acercar\.value = crestas \? '2' : '1'/);
+  assert.match(sup, /if \(vista\) Object\.assign\(vista, \{ giro, inclinacion, amplitud, zoom \}\)/);
 });
 test('Toda gráfica con trazado lo muestra al entrar en pantalla: graficador común y las tres de líneas SVG (audio 26-nov-2026 12:52)', () => {
   assert.match(html, /cfg\.alEntrar && !movimientoReducido\(\)/);

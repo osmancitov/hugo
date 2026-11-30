@@ -18,7 +18,7 @@ const hasta = ultimoCerrado(Date.now());
 const escritos = VENTANAS.flatMap((ventana) => generarCarreras({ raiz, hasta, ventana }).escritos);
 const serieDir = path.join(raiz, 'registros', 'categorias');
 for (const v of VENTANAS) if (!fs.existsSync(path.join(serieDir, archivoSerie(v)))) escribirSerie(serieDir, v);
-for (const v of VENTANAS) { try { escribirBalance(serieDir, v, raiz); } catch (e) { console.warn(`Balance ${v}d no calculado (no detiene la Campaña): ${e.message}`); } } // balance diario del VIP núcleo en el último cierre (idempotente: mismo cierre, mismo archivo)
+for (const v of VENTANAS) { try { escribirBalance(serieDir, v, raiz); } catch (e) { console.warn(`Balance ${v}d no calculado (no detiene la Campaña): ${e.message}`); } } // balance diario del núcleo en el último cierre (idempotente: mismo cierre, mismo archivo)
 git('add', 'registros/categorias');
 if (!git('status', '--porcelain', 'registros/categorias')) { console.log('Campaña: sin días nuevos que registrar.'); process.exit(0); }
 git(...id, 'commit', '--quiet', '-m', `Campaña 30d: carrera de ${escritos.length ? [...new Set(escritos.map((n) => n.split('-')[1].slice(0, 6)))].join(', ') : 'serie'}`);

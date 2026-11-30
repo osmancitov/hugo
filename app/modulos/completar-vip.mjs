@@ -1,5 +1,5 @@
-// Registro VIP horario canónico del día cerrado (relanzamiento aprobado por el usuario el 25-nov-2026, audios 21:03, 21:08, 21:11 y 21:15).
-// Desde el 27-nov-2026 el universo es el VIP núcleo (46 campañas, de 15 a 60 días); antes era la unión VIP de las campañas 30, 60 y 90. Al cierre se reconstruye DESDE CERO el
+// Registro horario canónico del día cerrado (relanzamiento aprobado por el usuario el 25-nov-2026, audios 21:03, 21:08, 21:11 y 21:15).
+// Desde el 27-nov-2026 el universo es el núcleo (46 campañas, de 15 a 60 días); antes era la unión de las campañas 30, 60 y 90. Al cierre se reconstruye DESDE CERO el
 // día cerrado de esos activos con velas de 1 h de Binance: 97 puntos (cada 15 min, de 00:00 a 24:00 UTC; 25 si ritmo = 60) (el 24:00 es propio de esta versión
 // y no toca el 00:00 del día en curso). Precio = primer precio negociado de H:00:00 UTC; apertura de 24 h = vela de 24 h antes.
 // Sin vela no hay dato (no se rellena). Escribe solo registros/intradia/<mercado>/canonico/<día>.json: nunca los archivos vivos.
@@ -17,7 +17,7 @@ export const simbolo = (mercado, c) => `${c}${mercado === 'cripto' ? 'USDT' : 'B
 const iso = (ms) => new Date(ms).toISOString();
 const baseMercado = (mercado) => `intradia/${mercado}`;
 
-// `raiz` es la carpeta registros/. Universo de lectura = unión de las seis listas VIP (46 campañas, de 15 a 60 días; listas-vip.mjs, decisión del
+// `raiz` es la carpeta registros/. Universo de lectura = unión de las seis listas (46 campañas, de 15 a 60 días; listas-vip.mjs, decisión del
 // dueño del 30-nov-2026; antes solo el núcleo), por mercado. Si el núcleo falta, no sirve o está atrasado, LANZA: no hay vuelta a la unión 30/60/90.
 export function vipAdmitidos(raiz, ahora = Date.now()) {
   return { stock: universoVip(raiz, 'stock', { ahora }), cripto: universoVip(raiz, 'cripto', { ahora }) };
@@ -73,7 +73,7 @@ export async function construirCanonico({ raiz, mercado, dia, vip, ahora = Date.
   const ruta = rutaCanonico(raiz, mercado, dia);
   const previo = leerOpc(ruta);
   if (previo !== null && !rehacer) { leerCanonico(previo, dia); return { dia, mercado, estado: 'existe', activos: 0, sinVela: [] }; }
-  if (!vip.length) throw Error('No hay VIP: no construyo un canónico vacío.');
+  if (!vip.length) throw Error('No hay activos: no construyo un canónico vacío.');
   const velas = new Map();
   for (const c of vip) velas.set(c, await velasK(mercado, c, t0 - D, fin, fetchImpl, host, ritmo));
   const nota = `registro canonico del dia cerrado, reconstruido desde cero con Binance klines ${ritmo === 15 ? '15m' : '1h'} (primer precio negociado del inicio de cada vela UTC; apertura de 24 h = vela de 24 h antes), el ${iso(ahora).slice(0, 19)}Z.`;

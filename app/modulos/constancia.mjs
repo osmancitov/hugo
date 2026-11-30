@@ -1,4 +1,4 @@
-// VIP de constancia (pestaña Constancia, 30-nov-2026). Calculado con las mismas campañas que el núcleo (nucleo-regla.mjs: duraciones, total y 75 %),
+// lista de constancia (pestaña Constancia, 30-nov-2026). Calculado con las mismas campañas que el núcleo (nucleo-regla.mjs: duraciones, total y 75 %),
 // pero el criterio de cada campaña es la cercanía de la constancia a 1 (cercaDeUno), por arriba o por abajo: se buscan los constantes y callados,
 // no los extremos. Archivo propio, registros/constancia/<mercado>/<cierre>_constancia y actual_constancia, con la misma forma que el núcleo
 // (nucleo, activos[{codigo, apariciones}], regla) para que el visor lea ambos con el mismo código. No toca registros/nucleo ni nada emitido.
@@ -52,11 +52,11 @@ export function calcularConstancia({ raiz, mercado, cierre, generado = new Date(
 }
 
 export function validarConstancia(j, mercado) {
-  if (!j || j.version !== 1 || j.mercado !== mercado || !/^\d{4}-\d\d-\d\d$/.test(j.cierre || '') || !Array.isArray(j.nucleo) || !Array.isArray(j.activos)) throw Error(`VIP de constancia de ${mercado} ilegible o de otro mercado.`);
+  if (!j || j.version !== 1 || j.mercado !== mercado || !/^\d{4}-\d\d-\d\d$/.test(j.cierre || '') || !Array.isArray(j.nucleo) || !Array.isArray(j.activos)) throw Error(`lista de constancia de ${mercado} ilegible o de otro mercado.`);
   const rg = reglaDe(j.cierre);
-  if (j.regla?.minimo !== rg.MINIMO || j.regla?.total !== rg.TOTAL || (j.regla?.duraciones && (j.regla.duraciones[0] !== rg.DESDE || j.regla.duraciones[1] !== rg.HASTA))) throw Error(`VIP de constancia de ${mercado} con regla distinta de la que rige para su cierre ${j.cierre}.`);
+  if (j.regla?.minimo !== rg.MINIMO || j.regla?.total !== rg.TOTAL || (j.regla?.duraciones && (j.regla.duraciones[0] !== rg.DESDE || j.regla.duraciones[1] !== rg.HASTA))) throw Error(`lista de constancia de ${mercado} con regla distinta de la que rige para su cierre ${j.cierre}.`);
   const ap = new Map(j.activos.map((a) => [a.codigo, a.apariciones]));
-  for (const c of j.nucleo) if (!(ap.get(c) >= rg.MINIMO)) throw Error(`VIP de constancia de ${mercado}: ${c} no alcanza ${rg.MINIMO} apariciones.`);
+  for (const c of j.nucleo) if (!(ap.get(c) >= rg.MINIMO)) throw Error(`lista de constancia de ${mercado}: ${c} no alcanza ${rg.MINIMO} apariciones.`);
   return j;
 }
 
@@ -76,11 +76,11 @@ export function escribirConstancia({ raiz, mercado, cierre, generado }) {
 export function leerConstancia(raiz, mercado, { ahora = Date.now(), maxAtraso = MAX_ATRASO_DIAS } = {}) {
   const f = path.join(dirConstancia(raiz, mercado), 'actual_constancia');
   let j;
-  try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw Error(`No hay VIP de constancia de ${mercado} (${e.code === 'ENOENT' ? 'ausente' : 'ilegible'}).`); }
+  try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw Error(`No hay lista de constancia de ${mercado} (${e.code === 'ENOENT' ? 'ausente' : 'ilegible'}).`); }
   validarConstancia(j, mercado);
   const esperado = Math.floor(ahora / DIA) * DIA - DIA;
   const atraso = Math.round((esperado - Date.parse(j.cierre)) / DIA);
-  if (atraso > maxAtraso - 1) throw Error(`El VIP de constancia de ${mercado} es del cierre ${j.cierre}, atrasado ${atraso} día(s); no lo uso en silencio.`);
-  if (!j.nucleo.length) throw Error(`El VIP de constancia de ${mercado} del cierre ${j.cierre} está vacío.`);
+  if (atraso > maxAtraso - 1) throw Error(`El lista de constancia de ${mercado} es del cierre ${j.cierre}, atrasado ${atraso} día(s); no lo uso en silencio.`);
+  if (!j.nucleo.length) throw Error(`El lista de constancia de ${mercado} del cierre ${j.cierre} está vacío.`);
   return j;
 }

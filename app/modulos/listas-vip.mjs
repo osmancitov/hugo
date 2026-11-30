@@ -1,4 +1,4 @@
-// Listas VIP del menú Mercado (30-nov-2026). Cuatro de las seis listas (Campaña Líderes es el núcleo y Constancia Medianos
+// Listas del menú Mercado (30-nov-2026). Cuatro de las seis listas (Campaña Líderes es el núcleo y Constancia Medianos
 // es constancia.mjs): Campaña Medianos, Potencia Líderes, Potencia Medianos y Constancia Líderes. Mismas campañas que el núcleo (nucleo-regla.mjs: duraciones, total y 75 %);
 // cambia solo el criterio de cada campaña (entraEnLista). Archivo propio: registros/listas/<clave>/<mercado>/<cierre> y actual, con la forma del núcleo. No toca registros/nucleo.
 import fs from 'node:fs';
@@ -79,7 +79,7 @@ export function leerLista(raiz, clave, mercado, { ahora = Date.now(), maxAtraso 
   return j;
 }
 
-// Universo de la lectura horaria: la unión de las seis listas VIP (Campaña, Potencia y Constancia, Líderes y Medianos) de un mercado, ordenada. Lanza si alguna falta o está atrasada.
+// Universo de la lectura horaria: la unión de las seis listas (Campaña, Potencia y Constancia, Líderes y Medianos) de un mercado, ordenada. Lanza si alguna falta o está atrasada.
 export function universoVip(raiz, mercado, { ahora = Date.now() } = {}) {
   const u = new Set([...leerNucleo(raiz, mercado, { ahora }).nucleo, ...leerConstancia(raiz, mercado, { ahora }).nucleo]);
   for (const clave of CLAVES_NUEVAS) for (const c of leerLista(raiz, clave, mercado, { ahora }).nucleo) u.add(c);

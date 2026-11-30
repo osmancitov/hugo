@@ -66,7 +66,7 @@ Documentos de consulta del mismo repositorio: [datos.md](datos.md) (cada carpeta
 **La pregunta.** Cada día, sobre un mercado de cientos de activos: ¿cuáles vienen rindiendo mejor y con qué consistencia? Mirar el precio de hoy no basta. Un activo que subió 40 % un solo día y cayó el resto no es lo mismo que otro que sube un poco casi todos los días.
 
 **Qué mira.** Dos mercados que Binance ofrece contra USDT:
-- `stock`: acciones y fondos tokenizados (Binance los etiqueta "bStocks"). Son unos 113 a 118 en el catálogo; la lectura intradiaria toma solo los VIP.
+- `stock`: acciones y fondos tokenizados (Binance los etiqueta "bStocks"). Son unos 113 a 118 en el catálogo; la lectura intradiaria toma solo los activos de la lista.
 - `cripto`: criptomonedas. Son unas 400 y pico.
 
 **Qué produce.** A partir de una vela diaria por activo y por día:
@@ -75,8 +75,8 @@ Documentos de consulta del mismo repositorio: [datos.md](datos.md) (cada carpeta
 - la **lectura del día** de cada activo: su **racha** (días seguidos en la misma dirección), lo que acumula en esa racha y la razón entre lo que gana y lo que pierde;
 - la **persistencia**: el puesto promedio que ocupa un activo, día tras día, al ordenar todos por variación;
 - la **Campaña**: un número que combina **potencia** (cuánto gana en comparación con lo que pierde) y **constancia** (cuántos días gana en comparación con los que pierde), y que reparte los activos en grupos, calculada sobre las últimas 30 jornadas;
-- el **VIP núcleo**: la lista de activos con Campaña de 1 o más en al menos 35 de las 46 campañas de duración variable (de 15 a 60 días) que terminan en el último día cerrado; de ella salen la lectura de 15 minutos y la vista Mercado;
-- una **foto cada 15 minutos** de los precios de los VIP (stocks y cripto);
+- el **núcleo**: la lista de activos con Campaña de 1 o más en al menos 35 de las 46 campañas de duración variable (de 15 a 60 días) que terminan en el último día cerrado; de ella salen la lectura de 15 minutos y la vista Mercado;
+- una **foto cada 15 minutos** de los precios de los activos de la lista (stocks y cripto);
 - dos índices de **miedo y codicia**: números de 0 a 100 que publican otras páginas y que aquí solo se guardan.
 
 Todo se publica en https://osmancitov.github.io/hugo/ como una página estática, y los datos quedan abiertos en el repositorio https://github.com/osmancitov/hugo.
@@ -108,11 +108,11 @@ Binance (API pública, solo lectura)
 [D] CÁLCULOS que leen velas filtradas por el catálogo
    ├─ iceberg, ranking, lectura del día   (pre-calculado)
    ├─ persistencia                         (motor de la Campaña; sin vista propia)
-   ├─ VIP núcleo, 46 campañas de 15 a 60 días   (paso aparte, tras la pasada)
+   ├─ núcleo, 46 campañas de 15 a 60 días   (paso aparte, tras la pasada)
    ├─ historial del Monitor                (paso aparte)
    └─ Campaña 30d                          (paso aparte, tras la pasada)
    │
-[E] Foto cada 15 min de los VIP (stocks y cripto) ─────────►
+[E] Foto cada 15 min de los activos de la lista (stocks y cripto) ─────────►
    │
    ▼
 Todo se guarda en registros/ y se sube a la rama main
@@ -329,7 +329,7 @@ Cómo se llegó a eso. Reproducible con `git show b1cb8f5:registros/categorias/2
 - El commit `32f29c8` corrigió esa aplicación para que coincida con la regla del dueño, que no cambió: `rezagados` solo con Campaña menor que 1 (mensaje de Slack 1795614764.016559). No volvió a calcular los grupos desde los valores sin redondear.
 Resultado: el archivo publicado refleja la regla aplicada a valores redondeados y el generador la aplica a valores sin redondear. No se cambiaron datos ni código. **[PROPUESTA]** decidir una sola forma (con o sin redondeo) y regenerar si hace falta.
 
-**El VIP núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 46 campañas de duración variable, de 15 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 35 de las 46 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de la carrera y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. La carrera de 30 días se genera a diario como capa de consulta: la leen lo que se dibuja en el Relieve del día, el bloque Campaña de Mercado (lista, campo de béisbol, evolución, variación diaria y horizontes) y el Balance del mes del Monitor.
+**El núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 46 campañas de duración variable, de 15 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo está en la lista si su Campaña es 1 o más en al menos 35 de las 46 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de la carrera y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. La carrera de 30 días se genera a diario como capa de consulta: la leen lo que se dibuja en el Relieve del día, el bloque Campaña de Mercado (lista, campo de béisbol, evolución, variación diaria y horizontes) y el Balance del mes del Monitor.
 
 ### 7.7 Inventario de días
 **El problema.** Saber cuántos días válidos lleva registrados cada activo (por ejemplo, para exigir antigüedad).
@@ -353,24 +353,24 @@ Resultado: el archivo publicado refleja la regla aplicada a valores redondeados 
 6. **Un solo commit** con todo lo que hay que subir (`git add`, `commit`, `push` sin `--force`; si GitHub avanzó en medio, se reintenta de forma acotada). Autor y committer: la identidad de git configurada en el flujo (nombre Osmancito y el correo del dueño, que no se publica en estas páginas). La norma vigente del Núcleo (7d8d778) exige autor Osmancito y permite otro committer.
 Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas.
 
-**Después de la pasada van cuatro pasos aparte, cada uno con su commit**: primero el VIP núcleo (`.github/nucleo-diario.mjs`, «VIP núcleo: cierre …»), luego la jornada del historial del Monitor (`.github/historial-monitor.mjs`, «Historial del Monitor: jornadas hasta …»), después la Campaña y al final el día canónico de los VIP (`.github/canonico-diario.mjs`, sección 9). **La Campaña** (`.github/campana-diaria.mjs`) se alinea con `main`, genera los días que faltan de la ventana de 30 días, su serie y su balance, y los sube en un commit. Si la punta de `main` se movió (la lectura de 15 minutos también sube), reintenta con rebase, máximo 3 veces. Sin días nuevos, no hace nada.
+**Después de la pasada van cuatro pasos aparte, cada uno con su commit**: primero el núcleo (`.github/nucleo-diario.mjs`, «núcleo: cierre …»), luego la jornada del historial del Monitor (`.github/historial-monitor.mjs`, «Historial del Monitor: jornadas hasta …»), después la Campaña y al final el día canónico de los activos de la lista (`.github/canonico-diario.mjs`, sección 9). **La Campaña** (`.github/campana-diaria.mjs`) se alinea con `main`, genera los días que faltan de la ventana de 30 días, su serie y su balance, y los sube en un commit. Si la punta de `main` se movió (la lectura de 15 minutos también sube), reintenta con rebase, máximo 3 veces. Sin días nuevos, no hace nada.
 
 **Por qué así.** Un commit único para velas y cálculos garantiza consistencia. Comparar por contenido hace que repetir la pasada sea inofensivo (idempotente).
 
-**Cómo comprobarlo.** En el historial de `main`, tras la corrida de las 00:05 UTC, debe haber un commit con velas y pre-cálculos del último día cerrado, uno «VIP núcleo: cierre …», uno «Historial del Monitor: jornadas hasta …», otro "Campaña 30d: carrera de ..." y uno «Registro VIP horario canónico del …».
+**Cómo comprobarlo.** En el historial de `main`, tras la corrida de las 00:05 UTC, debe haber un commit con velas y pre-cálculos del último día cerrado, uno «núcleo: cierre …», uno «Historial del Monitor: jornadas hasta …», otro "Campaña 30d: carrera de ..." y uno «Registro horario canónico del …».
 
 ---
 
-## 9. La lectura intradiaria de los VIP
+## 9. La lectura intradiaria de los activos de la lista
 
 **El problema.** El iceberg y las velas son diarios. Se quiere ver también cómo se mueven los activos que importan **durante** el día.
 
-**Qué se lee.** Solo los VIP: la unión de las seis listas del último cierre (46 campañas de duración variable, de 15 a 60 días), en stocks y en cripto. Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
+**Qué se lee.** Solo los activos de la lista: la unión de las seis listas del último cierre (46 campañas de duración variable, de 15 a 60 días), en stocks y en cripto. Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
 
 **Cuándo.** Cada 15 minutos. El flujo lo despacha el reloj de Google unos 5 minutos antes de cada cuarto de hora, y cada lectura guarda su instante real de consulta, agrupado por intervalo de 15 minutos (`cubeta`, `app/modulos/ritmo-vip.mjs`). Si el repositorio ya cubre el intervalo, la corrida no toma otra.
 
 **Cómo funciona** (`.github/workflows/lectura-horaria.yml`, `.github/lectura-horaria.mjs`, `.github/lectura-horaria-cripto.mjs`, `app/modulos/barra-movil.mjs`, `registro-intradia.mjs`, `intradia-*.mjs`).
-- Cada lectura es una "barra móvil de 24 h": para cada VIP, la variación entre el precio de apertura de las últimas 24 horas y el último precio. Se pide a Binance `/api/v3/ticker?windowSize=1d`, con un máximo de 100 símbolos por petición, y el universo se parte en tandas estables. Esa ventana móvil **no es** el día cerrado del iceberg.
+- Cada lectura es una "barra móvil de 24 h": para cada activo, la variación entre el precio de apertura de las últimas 24 horas y el último precio. Se pide a Binance `/api/v3/ticker?windowSize=1d`, con un máximo de 100 símbolos por petición, y el universo se parte en tandas estables. Esa ventana móvil **no es** el día cerrado del iceberg.
 - Regla de la barra: cierre >= apertura cuenta como "sube" (la misma regla verde/rojo que el iceberg).
 - Se elige el host leyendo `/api/v3/time` primero en `data-api.binance.vision` y, si no responde, en `api.binance.com`.
 - El instante real de consulta se guarda con la foto; **nunca se fuerza ni se arrastra un intervalo distinto**. La corrida empieza unos minutos antes del cuarto de hora y espera hasta 7 minutos (`ESPERA_MAX_MS`) para absorber la demora de GitHub; si ya va más tarde, toma la lectura de inmediato.
@@ -379,9 +379,9 @@ Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas
 - Formato: `registros/intradia/<mercado>/<AAAA-MM-DD>.json` = `{version: 1, dia, lecturas: [{generada, texto}]}`. El `texto` es la foto en líneas (`generada:`, `suben:`, `bajan:`, `dia_ref:` y por activo su último precio y cierre de referencia). `indice.json` = `{version, dias, ultima}`.
 - Commit: "Guardar lectura horaria de las HH:MM UTC desde Actions" (y "de cripto" para cripto). Los commits de stock en `registros/intradia/stock/` no republican Pages (`paths-ignore` en `pages.yml`); `pages.yml` no ignora `registros/intradia/cripto/`, de modo que esa ruta sí lo dispara.
 
-**El registro canónico del día cerrado.** Al cerrar cada día se reconstruye desde cero, para los VIP, el día UTC completo: 97 puntos de 00:00 a 24:00 con velas de 15 minutos de Binance (`ritmo_min: 15`; un canónico sin `ritmo_min` es de 60 minutos y 25 puntos y sigue siendo válido). Se guarda aparte en `registros/intradia/<mercado>/canonico/`. Mercado usa el canónico para un día cerrado si existe, y el registro vivo si no.
+**El registro canónico del día cerrado.** Al cerrar cada día se reconstruye desde cero, para los activos de la lista, el día UTC completo: 97 puntos de 00:00 a 24:00 con velas de 15 minutos de Binance (`ritmo_min: 15`; un canónico sin `ritmo_min` es de 60 minutos y 25 puntos y sigue siendo válido). Se guarda aparte en `registros/intradia/<mercado>/canonico/`. Mercado usa el canónico para un día cerrado si existe, y el registro vivo si no.
 
-**Cripto.** El registro horario de cripto empieza el 26-nov-2026 a las 00:00 UTC. Los VIP sin lectura guardada en una hora se completan con el precio histórico horario de Binance y se marcan como completados; no se inventa ningún valor.
+**Cripto.** El registro horario de cripto empieza el 26-nov-2026 a las 00:00 UTC. Los activos de la lista sin lectura guardada en una hora se completan con el precio histórico horario de Binance y se marcan como completados; no se inventa ningún valor.
 
 **Por qué así.** Guardar el instante real y rechazar duplicados evita series inventadas. La cola evita perder una foto si GitHub falla justo al publicar.
 
@@ -395,7 +395,7 @@ Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas
 `node cuenta/generar.mjs` y `node app/generar-colores-iceberg.mjs`, y empaqueta **toda la raíz del repositorio** y la publica. Si la publicación falla, espera 20 segundos y reintenta una vez. Los dos generadores escriben derivados que no son historia: `persistencia-90d.json` e `iceberg-colores.json`. Ninguno existe en el repositorio.
 Después de la diaria, `.github/publicar-visor.mjs` pide explícitamente una corrida de Pages y espera su resultado (hasta 22 minutos). Si falla, pide **una** nueva; si falla otra vez, termina con error visible.
 
-**El visor.** `index.html` (HTML, estilos y el script principal) y los módulos `visor-rachas.mjs` y `visor-relieve.mjs`. Importa módulos de `app/modulos/` con `?v=N` en la URL: al cambiar un módulo hay que subir ese número, o los navegadores siguen usando el viejo. Dibuja Mercado (la página principal: VIP, balance, barras, relieve 3D, Campaña, evolución y ficha), las listas por mercado, la ficha de cada activo y los indicadores. Detalles de pantallas y de la regla visual: [visor.md](visor.md). Reglas de nombre: el título visible es "Observatorio Bursátil"; "hugo" solo queda en la URL y el nombre del repositorio. Los nombres en caracteres chinos se muestran con su lectura y traducción entre paréntesis, con una sola función (`app/modulos/lectura-latina.mjs`).
+**El visor.** `index.html` (HTML, estilos y el script principal) y los módulos `visor-rachas.mjs` y `visor-relieve.mjs`. Importa módulos de `app/modulos/` con `?v=N` en la URL: al cambiar un módulo hay que subir ese número, o los navegadores siguen usando el viejo. Dibuja Mercado (la página principal: lista, balance, barras, relieve 3D, Campaña, evolución y ficha), las listas por mercado, la ficha de cada activo y los indicadores. Detalles de pantallas y de la regla visual: [visor.md](visor.md). Reglas de nombre: el título visible es "Observatorio Bursátil"; "hugo" solo queda en la URL y el nombre del repositorio. Los nombres en caracteres chinos se muestran con su lectura y traducción entre paréntesis, con una sola función (`app/modulos/lectura-latina.mjs`).
 
 **Aparte del Observatorio.** El repositorio también contiene `cuenta/` ("Proyecto Cimiento"): un registro de operaciones propias con su página. Comparte el repositorio y su publicación, pero no forma parte de los datos ni de los cálculos del Observatorio.
 

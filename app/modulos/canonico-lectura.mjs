@@ -1,4 +1,4 @@
-// Lectura y validación del registro VIP canónico de un día cerrado. Sin dependencias de Node: lo usa también el visor.
+// Lectura y validación del registro canónico de un día cerrado. Sin dependencias de Node: lo usa también el visor.
 // `ritmo_min` (15 o 60; sin campo = 60, los canónicos del 25-nov-2026): 97 puntos (00:00 a 24:00 cada 15 min) o 25 (cada hora).
 export const PUNTOS = { 15: 97, 60: 25 };
 export function leerCanonico(texto, dia = null) {
