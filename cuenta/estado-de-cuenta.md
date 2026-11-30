@@ -6,19 +6,23 @@ Aprender el oficio y construir las herramientas.
 
 ## Rendimiento de la cuenta
 
-## Día: 26 nov → 27 nov
+## Día: 28 nov → 29 nov
 
-235,59 USD → 224,75 USD. Variación: −4,60%.
+224,75 USD → 223,54 USD. Variación: −0,54%.
 
-## Semana: 20 nov → 27 nov
+## Semana: 22 nov → 29 nov
 
-240,78 USD → 224,75 USD. Variación: −6,66%.
+240,78 USD → 223,54 USD. Variación: −7,16%.
 
-## Mes: 27 oct → 27 nov
+## Mes: 29 oct → 29 nov
 
-306,55 USD → 224,75 USD. Variación: −26,68%.
+306,55 USD → 223,54 USD. Variación: −27,08%.
 
 ## Historial de movimientos
+
+## 29 de noviembre: [PDD](https://osmancitov.github.io/hugo/mercado/stock/PDD/)
+
+−1,21 USD. −0,54 %. Saldo: 223,54 USD. Compra: 88,67 USD. Venta: 88,19 USD.
 
 ## 27 de noviembre: [MMT](https://osmancitov.github.io/hugo/mercado/cripto/MMT/)
 
