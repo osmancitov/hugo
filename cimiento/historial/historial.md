@@ -6,29 +6,33 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Día: 29 nov → 30 nov
 
-223,54 USD → 223,98 USD. Variación: +0,20%.
+223,54 USD → 222,79 USD. Variación: −0,34%.
 
 ## Semana: 23 nov → 30 nov
 
-240,71 USD → 223,98 USD. Variación: −6,95%.
+240,71 USD → 222,79 USD. Variación: −7,44%.
 
 ## Mes: 30 oct → 30 nov
 
-306,55 USD → 223,98 USD. Variación: −26,94%.
+306,55 USD → 222,79 USD. Variación: −27,32%.
 
 ## Historial de movimientos
 
+## 30 de noviembre: [AMD](https://osmancitov.github.io/hugo/mercado/stock/AMD/)
+
+−0,85 USD. −0,38 %. Saldo: 222,79 USD. Compra: 0,125 * 438,22 = 54,78 USD. Venta: 0,125 * 431,40 = 53,93 USD.
+
 ## 30 de noviembre: [AVGO](https://osmancitov.github.io/hugo/mercado/stock/AVGO/)
 
-+1,01 USD. +0,45 %. Saldo: 223,98 USD. Compra: 0,171 * 321,50 = 54,98 USD. Venta: 0,171 * 327,43 = 55,99 USD.
++0,89 USD. +0,40 %. Saldo: 223,64 USD. Compra: 0,171 * 321,50 = 54,98 USD. Venta: 0,171 * 327,43 = 55,87 USD.
 
 ## 30 de noviembre: [GLW](https://osmancitov.github.io/hugo/mercado/stock/GLW/)
 
-+0,32 USD. +0,14 %. Saldo: 222,97 USD. Compra: 0,505 * 108,83 = 54,96 USD. Venta: 0,505 * 109,46 = 55,28 USD.
++0,21 USD. +0,09 %. Saldo: 222,75 USD. Compra: 0,505 * 108,83 = 54,96 USD. Venta: 0,505 * 109,46 = 55,17 USD.
 
 ## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 
-−0,89 USD. −0,40 %. Saldo: 222,65 USD. Compra: 2,08 * 26,37 = 54,85 USD. Venta: 2,08 * 25,94 = 53,96 USD.
+−1,00 USD. −0,45 %. Saldo: 222,54 USD. Compra: 2,08 * 26,37 = 54,85 USD. Venta: 2,08 * 25,94 = 53,85 USD.
 
 ## 29 de noviembre: [PDD](https://osmancitov.github.io/hugo/mercado/stock/PDD/)
 
