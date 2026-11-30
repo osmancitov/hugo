@@ -32,6 +32,8 @@ export const rutaMercado = (ruta) => {
 };
 export const urlLista = (grupo, clave, codigo = null) => `mercado/${grupo}/${clave.replace('-', '/')}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlTodas = (grupo, codigo = null) => `mercado/${grupo}/todas/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
+// El nombre visible del eslabón final sigue al grupo: «Todas» las empresas, «Todos» los fondos y los cripto (dueño, 30-nov-2026).
+export const nombreTodas = (grupo) => (grupo === 'empresas' ? 'Todas' : 'Todos');
 // La lista de la dirección actual; en páginas sin lista (elección, Cimiento, portada) queda la de siempre.
 export const listaDeRuta = (ruta) => rutaMercado(ruta)?.clave || 'campana-lideres';
 // Archivo con la lista vigente de un mercado: Campaña Líderes es el núcleo, Constancia Medianos su archivo de siempre y las otras cuatro viven en registros/listas/.

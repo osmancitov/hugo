@@ -23,7 +23,8 @@ test('la tabla se actualiza por celdas y las referencias REST se renuevan por ve
   assert.ok(idx.includes('<details open>') || mon.includes('<details open>') || mon.includes("'details'"));
 });
 test('Todas es la página de lista de siempre con todo el catálogo del grupo, sin «Ranking actual»', () => {
-  assert.ok(idx.includes("CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:'Todas',todos:true,"));
+  assert.ok(idx.includes("CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:nombreTodas(mu.grupo),todos:true,"), 'el nombre visible sigue al grupo («Todas» las empresas, «Todos» los fondos y los cripto)');
+  assert.ok(leer('app/modulos/nucleo-regla.mjs').includes("export const nombreTodas = (grupo) => (grupo === 'empresas' ? 'Todas' : 'Todos')"), 'nombreTodas vive en nucleo-regla.mjs');
   assert.ok(idx.includes('const enTodas=Boolean(PAGINA_FIJA?.todos)'), 'la vista sabe cuándo está en Todas');
   assert.ok(idx.includes('if(!enTodas)cLista.append(tituloLista)'), 'sin «Ranking actual» en Todas');
   assert.ok(idx.includes('vistaMercado(mu.codigo?claseRuta+\':\'+mu.codigo:null,30,g2Ruta)'), 'el mismo módulo de las demás listas');

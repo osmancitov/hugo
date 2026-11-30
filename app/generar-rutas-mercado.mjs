@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LISTAS, RAMAS, MODOS, urlLista, urlTodas } from './modulos/nucleo-regla.mjs';
+import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, nombreTodas } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -75,7 +75,7 @@ export function generar(raiz, { escribir = true } = {}) {
   // /mercado/<grupo>/<rama>/ los modos (Líderes y Medianos); cada lista y «Todas» tienen su página y la ficha de cada activo del catálogo.
   for (const g of GRUPOS) {
     hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-    hacer(urlTodas(g), `Todas · ${nombres[g]} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
+    hacer(urlTodas(g), `${nombreTodas(g)} · ${nombres[g]} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
     for (const r of RAMAS) {
       hacer(`mercado/${g}/${r[0]}/`, `${r[1]} · ${nombres[g]} · Observatorio Bursátil`, 'Listas: Líderes y Medianos');
       for (const md of MODOS) {
@@ -94,12 +94,12 @@ export function generar(raiz, { escribir = true } = {}) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
     const g = grupoDe(m, cod);
     for (const l of LISTAS) hacer(urlLista(g, l.clave, cod), `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
-    hacer(urlTodas(g, cod), `${cod} · Todas · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
+    hacer(urlTodas(g, cod), `${cod} · ${nombreTodas(g)} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
   }
   // Todos, el activo promedio de cada lista (no está en el catálogo): una entrada por grupo y lista, y la de Todas.
   for (const g of GRUPOS) {
     for (const l of LISTAS) hacer(urlLista(g, l.clave, 'TODOS'), `TODOS · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
-    hacer(urlTodas(g, 'TODOS'), 'TODOS · Todas · Observatorio Bursátil', 'Todo el catálogo del grupo, sin ranking');
+    hacer(urlTodas(g, 'TODOS'), `TODOS · ${nombreTodas(g)} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
   }
   if (escribir) {
     fs.mkdirSync(path.join(raiz, 'app'), { recursive: true });

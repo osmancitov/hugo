@@ -29,11 +29,23 @@ test('grupos: rezagados bajo 1, premium con P y C de 1 o más, potentes, constan
 import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const monitor = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
-test('Todos entra en la serie de Variación diaria después de los conteos del balance, y en horizontes y campo sin ranking', () => {
+test('Todos entra en la serie de Variación diaria después de los conteos del balance, y en horizontes y campo', () => {
   assert.ok(html.indexOf('return [Date.parse(f') < html.indexOf('promediarSeries(series, miembros'));
   assert.match(html, /gruposVar\[idT\]='todos'/); assert.match(html, /gruposHor\[idT\]='todos'/);
   assert.match(html, /datoTodos=\(\)=>/); assert.match(html, /grupo:'todos'/);
-  assert.ok(!/filasLista[^;]*idT/.test(html.slice(html.indexOf('const filasLista'), html.indexOf('lisCons'))), 'Todos no va en el Ranking actual');
+});
+test('Todos corona el Ranking actual (dueño, 30-nov-2026): fila propia, seleccionable y con su valor de la ventana', () => {
+  assert.match(html, /camp-fila camp-fila-todos/);
+  assert.match(html, /filas\.set\(idT,f\);lista\.append\(f\)/);
+  assert.match(html, /pintarValorTodos=\(\)=>/);
+});
+test('la curva sintética de Todos en el relieve usa el primer precio real del día de cada activo', () => {
+  assert.match(html, /base instanceof Map\?base:preciosBase\(base\)/);
+  assert.match(html, /const baseDia = \(reg\) =>/);
+});
+test('las series y los horizontes se guardan por lista: al cambiar de lista no se reusa lo de la anterior', () => {
+  assert.match(html, /const clave = listaActual\(\) \+ '\|' \+ n/);
+  assert.match(html, /'hor\|'\+listaActual\(\)/);
 });
 test('la tabla en vivo lleva la fila Todos arriba, con «Actual» en raya', () => {
   assert.match(monitor, /function filaTodos/); assert.match(monitor, /f\.tdP\.textContent = '—'/); assert.match(monitor, /filaTodos\(t, grupo, filas\)/);

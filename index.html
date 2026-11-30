@@ -382,8 +382,8 @@ import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
 import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
-import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia } from './app/modulos/todos-promedio.mjs';
-import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, archivoActualLista } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
+import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
+import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, archivoActualLista, nombreTodas } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
@@ -436,7 +436,7 @@ const tituloMercado = (rm) => { // el título de cada página de Mercado, desde 
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
   if (rm.nivel === 'grupo') return g + ' · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'rama') return NOMBRE_VALOR[rm.rama] + ' · ' + g + ' · Observatorio Bursátil';
-  return cod + (rm.nivel === 'todas' ? 'Todas' : nombreListaDe(rm.rama, rm.modo)) + ' · ' + g + ' · Observatorio Bursátil';
+  return cod + (rm.nivel === 'todas' ? nombreTodas(rm.grupo) : nombreListaDe(rm.rama, rm.modo)) + ' · ' + g + ' · Observatorio Bursátil';
 };
 const nombreLista = () => (PAGINA_FIJA ? PAGINA_FIJA.nombre : nombreListaDe(valorLista(), modoLista()));
 let PAGINA_FIJA = null; // {nombre, url(id), todos?} de la página de conjunto fijo (Posiciones, Todos); null en las listas
@@ -834,8 +834,8 @@ function parsearFusion(t,ids=null,base=null){
   let suben=0,bajan=0;
   for(const a of activos.values()){if(a.aperturaN===null||a.aperturaN===undefined)continue;if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}
   const consultados=activos.size;
-  if(ids&&base){ // Todos en el relieve: curva sintética = promedio de las alturas de los activos de la lista contra la primera lectura del día (como cada cresta); base 100
-    const ref=preciosBase(base);
+  if(ids&&base){ // Todos en el relieve: curva sintética = promedio de las alturas de los activos de la lista contra su primera lectura real del día (como cada cresta); base 100
+    const ref=base instanceof Map?base:preciosBase(base); // Map ya armada (vistaRelieve) o texto de una lectura
     for(const m of ['stock','cripto']){const idT=idTodos(m);if(!ids.has(idT))continue;let suma=0,n=0;
       for(const [id,a] of activos){if(!id.startsWith(m+':')||!(ref.get(id)>0))continue;suma+=a.ultimoN/ref.get(id)-1;n++;}
       if(n){const v=100*(1+suma/n);activos.set(idT,{ultimo:String(v),ultimoN:v,aperturaN:100,sintetico:true});}}
@@ -902,7 +902,10 @@ async function vistaRelieve(en, puente) {
   const cuerpo = document.createElement('section');
   en.append(ficha, estado, cuerpo);
   let grafica = null, turno = 0, automatico = null, refrescando = false, filtro = null, registroActual = null;
-  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null, registroActual ? registroActual.dia.lecturas[0].texto : null);
+  // Base de la curva sintética de Todos: el primer precio real del día de CADA activo (30-nov-2026). Con solo la primera
+  // lectura del día, los activos que entran después (las listas fuera del núcleo se suman en las lecturas siguientes) dejaban a Todos sin curva.
+  const baseDia = (reg) => { if (!reg._baseTodos) { const m = new Map(); for (const l of reg.dia.lecturas) { const [ts, tc] = l.texto.split(SEP_CRIPTO); for (const [pre, tx] of [['stock', ts], ['cripto', tc]]) { const b = tx ? parsearBarraVisor(tx) : null; for (const [c, a] of b?.activos || []) if (a.ultimoN > 0 && !m.has(pre + ':' + c)) m.set(pre + ':' + c, a.ultimoN); } } reg._baseTodos = m; } return reg._baseTodos; };
+  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null, registroActual ? baseDia(registroActual) : null);
   const limpiezaPrevia = limpiarGrafica;
   limpiarGrafica = () => { limpiezaPrevia(); turno++; clearTimeout(automatico); grafica?.desmontar(); reloj.desmontar(); };
   async function mostrar(registro) {
@@ -1740,7 +1743,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
 // (Campaña = raíz((P²+C²)/2), P y C como en nucleo.mjs, sin suavizado) y misma escala log2 con la referencia 1, solo para los activos de la lista del núcleo.
 const cacheHorizontes=new Map(),ESC_HOR_LO=-1,ESC_HOR_HI=2; // log2 de 0,5 y de 4
 function cargarHorizontesCampana(u,g2=null,extra=null){
-  const fin=u.carrera.ventana.fin,clave='hor|'+(g2||'todos')+'|'+fin+(extra?'|+'+extra:'');
+  const fin=u.carrera.ventana.fin,clave='hor|'+listaActual()+'|'+(g2||'todos')+'|'+fin+(extra?'|+'+extra:''); // clave por lista, como en cargarVariacionCampana (30-nov-2026)
   if(cacheHorizontes.has(clave))return cacheHorizontes.get(clave);
   const [a,m,d]=fin.split('-').map(Number),t0=Date.UTC(a,m-1,d),{DESDE:DUR_HOR_MIN,HASTA:DUR_HOR_MAX}=reglaDe(fin); // duraciones de la regla del cierre mostrado
   const fechas=[];for(let k=DUR_HOR_MAX-1;k>=0;k--)fechas.push(new Date(t0-k*86400000).toISOString().slice(0,10)); // 60 días terminando en el último cierre
@@ -1955,7 +1958,7 @@ async function cargarRegistrosMes(e, mes) {
 }
 const cacheVarEspagueti = new Map();
 async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
-  const clave = n + '|' + (g2 || 'todos') + '|' + u.carrera.ventana.fin + (extra ? '|+' + extra : '');
+  const clave = listaActual() + '|' + n + '|' + (g2 || 'todos') + '|' + u.carrera.ventana.fin + (extra ? '|+' + extra : ''); // la lista entra en la clave (30-nov-2026): cada una filtra por su núcleo; sin ella, al pasar de Líderes a Medianos en la misma sesión se veían las curvas de la lista anterior
   if (cacheVarEspagueti.has(clave)) return cacheVarEspagueti.get(clave);
   const promesa = (async () => {
     const meses = [...new Set(fechas.map((f) => f.slice(2, 4) + f.slice(5, 7)))].filter((m) => m >= PISO_VISOR);
@@ -2169,7 +2172,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     if(idT)gruposVar[idT]='todos';
     const cajaV=puente.cVar,sv0=recortarSerie(s,n);
     cajaV.replaceChildren(Object.assign(document.createElement('p'),{className:'estado',textContent:'Trayendo los registros…'}));
-    cargarVariacionCampana(n,u,sv0.fechas,g2).then(d=>{baseVar=d;aplicarExtra();pintarVar();pintarCampo();if(sel&&esTodos(sel)&&puente.repintarFicha)puente.repintarFicha();})
+    cargarVariacionCampana(n,u,sv0.fechas,g2).then(d=>{baseVar=d;aplicarExtra();pintarVar();pintarCampo();pintarValorTodos();if(sel&&esTodos(sel)&&puente.repintarFicha)puente.repintarFicha();})
       .catch(()=>{if(cajaV.isConnected)cajaV.replaceChildren(Object.assign(document.createElement('p'),{className:'estado',textContent:'No pude traer los registros de la variación diaria.'}));});
   }
   // Horizontes de campaña: se calcula una vez por cierre y grupo; solo se repinta la selección.
@@ -2185,6 +2188,8 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   }
   // Campo de béisbol: Todos se ubica con la potencia y la constancia de su serie promedio en la misma ventana (30 días); sin bajas en la ventana no hay punto posible.
   const datoTodos=()=>{const sr=idT&&baseVar&&baseVar.series[idT];if(!sr)return null;const pc=potenciaConstancia(sr,n);return pc&&isFinite(pc.potencia)&&isFinite(pc.constancia)?{id:idT,potencia:pc.potencia,constancia:pc.constancia,grupo:'todos'}:null;};
+  // La fila de Todos en el ranking muestra el valor de la página (Campaña, Potencia o Constancia) de su serie promedio en la ventana; sin bajas no hay número finito y queda la raya.
+  const pintarValorTodos=()=>{const f=idT&&filas.get(idT);if(!f||!baseVar||!baseVar.series[idT])return;const cp=f.querySelector('.cap');const pc=potenciaConstancia(baseVar.series[idT],n);if(!pc||!isFinite(pc.potencia)||!isFinite(pc.constancia)){cp.textContent='—';return;}const v=valorLista()==='potencia'?pc.potencia:valorLista()==='constancia'?pc.constancia:campanaDe(pc);cp.textContent=fmtCoef(v);};
   const pintarCampo=()=>graficaCampo(cCuad,u,sel,elegir,Boolean(puente),g2,datoTodos());
   const pintarSel=()=>{
     const sv=puente?recortarSerie(s,n):s;
@@ -2202,6 +2207,16 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   }
   lista.className='camp-lista';
   {const c=document.createElement('div');c.className='activo-fila camp-fila camp-cab';for(const [k,t] of [['cod','Código'],['nom','Nombre'],...(puente?[['av','Av.']]:[['tipo','Tipo']]),['cap',puente?NOMBRE_VALOR[valorLista()]:'Campaña']]){const e=document.createElement('span');e.className=k;e.textContent=t;if(k==='av'){const rg=NUCLEO.regStock,tx=`Av.: apariciones en las ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días, por unidad`;e.title=tx+` (1 = en las ${rg.total})`;e.setAttribute('aria-label',tx+`; 1 es estar en las ${rg.total}`);}c.append(e);}lista.append(c);}
+  if(puente&&idT){ // «Todos» corona el ranking, como en la tabla en vivo (dueño, 30-nov-2026): se elige y se ve elegido aquí también. Sin Av. (el promedio no participa en las campañas); su valor sale de su serie promedio cuando llega (pintarValorTodos).
+    const f=document.createElement('div');f.className='activo-fila camp-fila camp-fila-todos';
+    f.dataset.id=idT;f.tabIndex=0;f.setAttribute('role','button');
+    f.innerHTML='<span class="cod"></span><span class="nom"></span><span class="av"></span><span class="cap"></span>';
+    f.querySelector('.cod').textContent=CODIGO_TODOS;
+    f.querySelector('.nom').textContent=entradaTodos(idT).nombre;
+    const avT=f.querySelector('.av');avT.textContent='—';avT.title='El promedio de la lista no participa en las campañas: no tiene Av.';
+    const cpT=f.querySelector('.cap');cpT.textContent='…';cpT.title=NOMBRE_VALOR[valorLista()]+' de la serie promedio de la lista en la misma ventana';
+    filas.set(idT,f);lista.append(f);
+  }
   const filasLista=ordenarCampana(u.clasificados).filter(a=>(!puente||(NUCLEO.ids.has(a.id)&&(!puente.grupo||puente.grupo()==='todos'||a.grupo===puente.grupo())))&&(!g2||grupoMercadoDe(a.id)===g2));
   if(puente)filasLista.sort((x,y)=>NUCLEO.ap.get(y.id)-NUCLEO.ap.get(x.id)||(listaActual()==='campana-lideres'?0:modoLista()==='medianos'?Math.abs(valLista(x)-1)-Math.abs(valLista(y)-1):valLista(y)-valLista(x))); // Mercado: de mayor a menor Av.; a igual Av. queda el orden por Campaña. Constancia: a igual Av., el más cerca de 1
   const lisCons=Boolean(puente)&&valorLista()!=='campana', lisPot=valorLista()==='potencia'; // Constancia: la columna y su número son la constancia, no la Campaña
@@ -2468,9 +2483,9 @@ async function ruta() {
     if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
-    if(mu.nivel==='todas')fija('Todas',RAIZ+'mercado/'+mu.grupo+'/');
+    if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='mercado')for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);
-    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,'Todas',RAIZ+urlTodas(mu.grupo),false);}
+    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
@@ -2484,7 +2499,7 @@ async function ruta() {
     if(mu.nivel==='todas'){ // «Todas»: la misma página de lista, con todo el catálogo del grupo como lista
       const ids=TODOS.filter(e=>grupoMercadoDe(e.clase+':'+e.codigo)===mu.grupo).map(e=>e.clase+':'+e.codigo);
       if(mu.codigo&&mu.codigo!==CODIGO_TODOS&&!ids.includes(claseRuta+':'+mu.codigo)){irInicio();return;}
-      CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:'Todas',todos:true,url:(id)=>RAIZ+urlTodas(mu.grupo,id?id.split(':').slice(1).join(':'):null)};
+      CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:nombreTodas(mu.grupo),todos:true,url:(id)=>RAIZ+urlTodas(mu.grupo,id?id.split(':').slice(1).join(':'):null)};
     }
     vistaMercado(mu.codigo?claseRuta+':'+mu.codigo:null,30,g2Ruta);return;
   }
