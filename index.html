@@ -2506,7 +2506,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     pintarSel(); // la vista no se mueve al elegir, ni desde la lista ni desde las gráficas
   }
   lista.className='camp-lista';
-  {const c=document.createElement('div');c.className='activo-fila camp-fila camp-cab';for(const [k,t] of [['cod','Código'],['nom','Nombre'],...(puente?[['av','Av.']]:[['tipo','Tipo']]),['cap','Campaña']]){const e=document.createElement('span');e.className=k;e.textContent=t;if(k==='av'){e.title='Av.: apariciones en las 54 campañas, de 7 a 60 días, por unidad (1 = en las 54)';e.setAttribute('aria-label','Av.: apariciones en las 54 campañas, de 7 a 60 días, por unidad; 1 es estar en las 54');}c.append(e);}lista.append(c);}
+  {const c=document.createElement('div');c.className='activo-fila camp-fila camp-cab';for(const [k,t] of [['cod','Código'],['nom','Nombre'],...(puente?[['av','Av.']]:[['tipo','Tipo']]),['cap','Campaña']]){const e=document.createElement('span');e.className=k;e.textContent=t;if(k==='av'){const rg=NUCLEO.regStock,tx=`Av.: apariciones en las ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días, por unidad`;e.title=tx+` (1 = en las ${rg.total})`;e.setAttribute('aria-label',tx+`; 1 es estar en las ${rg.total}`);}c.append(e);}lista.append(c);}
   const filasLista=ordenarCampana(u.clasificados).filter(a=>(!puente||(NUCLEO.ids.has(a.id)&&(!puente.grupo||puente.grupo()==='todos'||a.grupo===puente.grupo())))&&(!g2||grupoMercadoDe(a.id)===g2));
   if(puente)filasLista.sort((x,y)=>NUCLEO.ap.get(y.id)-NUCLEO.ap.get(x.id)); // Mercado: de mayor a menor Av.; a igual Av. queda el orden por Campaña
   for(const a of filasLista){
