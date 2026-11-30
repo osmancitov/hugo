@@ -45,11 +45,13 @@ export function entrada(partes, { base, titulo, descripcion, url, hashCss, hashJ
     `<script type="module" src="app/observatorio.mjs?v=${hashJs}"></script>` + partes.despues;
 }
 
+export function grupoDe(mercado, codigo) { return mercado === 'cripto' ? 'cripto' : (tiposStock.get(codigo) === 'empresa' ? 'empresas' : 'fondos'); }
+const tiposStock = new Map();
 export function activos(raiz) {
   const lista = [];
   for (const m of ['stock', 'cripto']) {
     const cat = JSON.parse(fs.readFileSync(path.join(raiz, 'registros/catalogo', m), 'utf8'));
-    for (const a of cat.activos) lista.push([m, a.codigo]);
+    for (const a of cat.activos) { lista.push([m, a.codigo]); if (m === 'stock') tiposStock.set(a.codigo, a.tipo); }
   }
   return lista;
 }
@@ -88,6 +90,7 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const [m, cod] of activos(raiz)) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
     hacer(`mercado/${m}/${cod}/`, `${cod} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
+    hacer(`todos/${grupoDe(m, cod)}/${m}/${cod}/`, `${cod} · Todos · Observatorio Bursátil`, 'El pulso de todo el mercado: empresas, fondos y cripto'); // detalle del activo en la lista general
     for (const l of LISTAS) if (l.prefijo !== 'mercado') hacer(`${l.prefijo}/${m}/${cod}/`, `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
   }
   if (escribir) {

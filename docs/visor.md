@@ -127,6 +127,7 @@ De arriba abajo: nombre de la lista (título de la página); reloj, estado en vi
 Página `/todos/<empresas|fondos|cripto>/`, cuarta opción de Mercado. Sigue todo el catálogo del grupo (Cripto: 403 activos; no solo los de una lista). Arriba el pulso general: barras de suben, igual y bajan en cada ventana y el balance del mes. Debajo, la tabla en vivo, ordenada por variación del día, plegable por grupo («Cripto · 403»).
 - **Un solo flujo**: una conexión `!miniTicker@arr` trae todos los precios; el precio inicial sale de una sola llamada REST de precios. No toca el registro horario.
 - **Tabla**: se arma una vez y solo cambian las celdas cuyo valor cambió.
+- **Detalle de un activo**: al elegirlo (en «Todos» y en Posiciones) abre `/todos/<grupo>/<mercado>/<código>/`: su ficha, gráfica y datos, sin ranking ni listas de ninguna rama.
 - **Referencias**: las de 24 h y 1 h se piden por activo y se renuevan cada 5 min (solo las vencidas).
 
 ## Menú

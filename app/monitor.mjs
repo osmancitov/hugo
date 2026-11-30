@@ -92,6 +92,7 @@ const HTML = `<header class="mv-cab">
 </main>
 `;
 const selloRefs = new Map();
+let fichaGeneral = false; // «Todos» y Posiciones: el detalle de cada activo vive en /todos/…
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
@@ -373,7 +374,7 @@ function tablasDeBarra(act, refs, columna) {
     for (const { a, v } of items) {
       const f = fmtVariacion(v);
       const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.textContent = a.codigo;
-      enlace.href = RAIZ + 'mercado/' + (a.grupo === 'Cripto' ? 'cripto' : 'stock') + '/' + encodeURIComponent(a.codigo) + '/';
+      enlace.href = hrefFicha(a.grupo === 'Cripto' ? 'cripto' : 'stock', a.codigo, a.grupo);
       const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
       const t1 = document.createElement('td'); t1.append(enlace, document.createTextNode(' '), nombre);
       const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(refs.get(a.codigo));
@@ -464,7 +465,7 @@ function nuevaTabla(grupo, n) {
 }
 function nuevaFila(a) {
   const tr = document.createElement('tr'), mercado = a.grupo === 'Cripto' ? 'cripto' : 'stock';
-  const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.href = RAIZ + 'mercado/' + mercado + '/' + encodeURIComponent(a.codigo) + '/'; enlace.textContent = a.codigo;
+  const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.href = hrefFicha(mercado, a.codigo, a.grupo); enlace.textContent = a.codigo;
   const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
   const tdA = document.createElement('td'); tdA.append(enlace, document.createTextNode(' '), nombre);
   const tdP = document.createElement('td'); tdP.className = 'precio';
@@ -529,9 +530,15 @@ async function mesHistorial(mercado, iso) {
   try { return await cacheHist.get(k); } catch (e) { cacheHist.delete(k); throw e; }
 }
 
+// Dónde se abre el detalle de un activo. En las listas, su página bajo /mercado/. En «Todos» y Posiciones (listas generales, sin ranking propio),
+// su página de detalle bajo /todos/<grupo>/<mercado>/<código>/, que no mezcla el ranking de ninguna lista.
+function hrefFicha(mercado, codigo, grupo) {
+  const g = grupo || estado.get(codigo)?.grupo || (mercado === 'cripto' ? 'Cripto' : 'Empresas');
+  return RAIZ + (fichaGeneral ? 'todos/' + g.toLowerCase() + '/' : 'mercado/') + mercado + '/' + encodeURIComponent(codigo) + '/';
+}
 function enlaceFicha(mercado, codigo, texto) {
   const a = document.createElement('a');
-  a.href = RAIZ + 'mercado/' + mercado + '/' + encodeURIComponent(codigo) + '/';
+  a.href = hrefFicha(mercado, codigo);
   a.textContent = texto;
   return a;
 }
@@ -682,7 +689,7 @@ function altoBalance() {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear();
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral);
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido

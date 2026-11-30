@@ -2,7 +2,7 @@
 // Las compras están en registros/posiciones/binance-spot (un archivo del repositorio, no depende de ningún equipo local). El precio llega por el
 // WebSocket público de Binance (miniTicker) y se repinta cada 5 s, como el Monitor; si el WebSocket cae, se consulta el precio por REST.
 // Cambio = precio actual / precio de compra - 1; ganancia = (actual - compra) x cantidad, en USDT y sin comisiones. Solo lectura.
-import { estilosMonitor } from './monitor.mjs?v=11';
+import { estilosMonitor } from './monitor.mjs?v=12';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const HOSTS_REST = ['https://data-api.binance.vision', 'https://api.binance.com'];

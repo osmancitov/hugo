@@ -2677,9 +2677,9 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=11');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=12');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:[]}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:[]}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
@@ -2758,7 +2758,7 @@ const pintarBolsa=()=>{if(!bolsaEl||typeof estadoBolsa!=='function')return;const
 const ponerBolsa=(donde)=>{if(bolsaEl&&donde)donde.append(bolsaEl);}; // junto al reloj de Mercado y de Monitor; sin vista cargada no hay indicador
 pintarBolsa();if(typeof setInterval==='function')setInterval(pintarBolsa,30000);
 // «Todos»: el pulso de todo el mercado (todo el catálogo del grupo elegido): barras de suben/igual/bajan en las ventanas, balance del mes y la tabla de 5 s, plegable, con un solo flujo de precios.
-async function rutaTodos(grupo) {
+async function rutaTodos(grupo, activo = null) { // activo: [mercado, código] del detalle bajo /todos/<grupo>/<mercado>/<código>/
   const navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
   document.getElementById('portada-observatorio').hidden=false;document.getElementById('busqueda-global').hidden=true;
   document.querySelector('.tit-link').href=RAIZ;
@@ -2771,17 +2771,23 @@ async function rutaTodos(grupo) {
   contraerNavegacion(navMerc,true,RAIZ,true);
   if(grupo)contraerNavegacion(navCat,grupo,RAIZ+'todos/');
   elBuscar.hidden=true;rot.hidden=true;document.getElementById('reloj-entrada').hidden=true;
-  document.title=(grupo?GRUPOS_MERCADO.find(g=>g[0]===grupo)[1]+' · ':'')+'Todos · Observatorio Bursátil';
+  document.title=(activo?activo[1]+' · ':'')+(grupo?GRUPOS_MERCADO.find(g=>g[0]===grupo)[1]+' · ':'')+'Todos · Observatorio Bursátil';
   app.replaceChildren();
   if(!grupo)return;
   await rotulosListos;
+  if(activo){ // detalle de un activo de la lista general: su ficha, su gráfica y sus datos, sin ranking ni listas de ninguna rama
+    const volver=Object.assign(document.createElement('a'),{className:'volver',href:RAIZ+'todos/'+grupo+'/',textContent:'volver'});
+    const caja=document.createElement('section');caja.className='mercado-bloque';app.append(volver,caja);
+    vistaActivo(activo[0],activo[1],caja,90);
+    return;
+  }
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   const cTitulo=sec('mercado-titulo');cTitulo.append(Object.assign(document.createElement('h1'),{className:'tit-lista tit-pagina',textContent:'Todos'}));
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
   const cMon=sec('mercado-monitor'),cTick=sec('mercado-ticker'); // primero el pulso y el balance, debajo la tabla
   CONJUNTO_FIJO=TODOS.filter(e=>grupoMercadoDe(e.clase+':'+e.codigo)===grupo).map(e=>e.clase+':'+e.codigo); // el balance del mes sigue a los activos del grupo
-  const mod=await import(RAIZ+'app/monitor.mjs?v=11');if(!cMon.isConnected)return;
-  mod.entrar(cMon,{RAIZ,grupo,lista:'todos',todos:true,sinTitulo:true,controlesEn:cReloj,tickerEn:cTick,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)});
+  const mod=await import(RAIZ+'app/monitor.mjs?v=12');if(!cMon.isConnected)return;
+  mod.entrar(cMon,{RAIZ,grupo,fichaGeneral:true,lista:'todos',todos:true,sinTitulo:true,controlesEn:cReloj,tickerEn:cTick,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)});
   posSalir=()=>mod.salir();
 }
 // Cimiento ofrece dos opciones: Historial (la página de Cimiento tal como está) y Posiciones (la página de Posiciones). El botón elegido queda encendido.
@@ -2814,7 +2820,7 @@ async function ruta() {
   limpiarGrafica();limpiarGrafica=()=>{};
   monSalir();monSalir=()=>{};posSalir();posSalir=()=>{};CONJUNTO_FIJO=null;
   {const enl=document.getElementById('cimiento-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'cimiento/';}
-  {const todM=location.pathname.slice(RAIZ.length).match(/^todos(?:\/(empresas|fondos|cripto))?\/?$/);if(todM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaTodos(todM[1]||null);}}
+  {const todM=location.pathname.slice(RAIZ.length).match(/^todos(?:\/(empresas|fondos|cripto)(?:\/(stock|cripto)\/([^\/]+))?)?\/?$/);if(todM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaTodos(todM[1]||null,todM[2]?[todM[2],decodeURIComponent(todM[3])]:null);}}
   {const cimM=location.pathname.slice(RAIZ.length).match(/^cimiento(\/posiciones)?\/?$/);if(cimM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaCimiento(Boolean(cimM[1]));}}
   const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),phCrudo=location.pathname.slice(RAIZ.length),entradaCampana=/^mercado\/campana\/lideres\/?$/.test(phCrudo),ramaEntrada=phCrudo.match(/^mercado\/(campana|potencia|constancia)\/?$/),ph=ramaEntrada?'mercado/':entradaCampana?'mercado/':phCrudo.replace(/^(campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia)(\/|$)/,'mercado/'); // cada lista es la misma vista con otra selección; /mercado/<rama>/ ofrece sus dos listas
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
