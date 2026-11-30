@@ -313,7 +313,7 @@ async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de vel
 const esStock = (a) => a.grupo === 'Empresas' || a.grupo === 'Fondos';
 async function refrescarRefApertura(ahora) {
   const r = referenciaPreApertura(ahora);
-  if (!r) return;
+  if (!r || r.pendiente) return; // sin referencia de hoy no hay nada que pedir
   await enLotes(activosBarras().filter(esStock).filter(a => refsApertura.get(a.codigo)?.ref !== r.ref), 6, async (a) => {
     const k = await klines1s(a.simbolo, 'endTime=' + r.ref + '&limit=1');
     if (cerrado) return;
@@ -370,22 +370,26 @@ function seccionPreApertura(act, ahora) {
   const acc = act.filter(esStock), r = referenciaPreApertura(ahora);
   if (!acc.length || !r) return null;
   const filas = new Map();
-  const pares = acc.map((a) => {
-    const g = refsApertura.get(a.codigo), ref = g && g.ref === r.ref ? g.precio : null;
-    filas.set(a.codigo, ref);
-    return [a.precio, ref];
-  });
-  const c = contar(pares);
-  const periodo = 'desde ' + horaUTC4(r.ref) + ' (UTC-4) → ahora';
-  const notas = [];
-  if (!r.deHoy && r.hoyPendiente) notas.push('referencia de la sesión anterior; la de hoy se fija ' + horaUTC4(r.hoyPendiente.ref) + ' (UTC-4)');
-  else if (!r.deHoy) notas.push('referencia de la última sesión; hoy no hay sesión');
-  if (!c.conDato) notas.push('cargando referencias');
-  const sec = seccionBarra(document, { titulo: 'Antes de la apertura (10 min)', suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: notas.join(' · ') });
+  let sec, columna;
+  if (r.pendiente) { // todavía no hay referencia de la jornada en curso: no se mezcla la anterior
+    const cuando = horaUTC4(r.proxima.ref);
+    acc.forEach((a) => filas.set(a.codigo, null));
+    sec = seccionBarra(document, { titulo: 'Antes de la apertura (10 min)', suben: 0, bajan: 0, iguales: 0, periodo: '', nota: 'pendiente: la referencia se fija ' + cuando + ' (UTC-4), 10 min antes de la apertura' + (r.esHoy ? ' de hoy' : ' de la próxima sesión') });
+    columna = 'Se fija ' + cuando.replace(/^[^,]*, /, '');
+  } else {
+    const pares = acc.map((a) => {
+      const g = refsApertura.get(a.codigo), ref = g && g.ref === r.ref ? g.precio : null;
+      filas.set(a.codigo, ref);
+      return [a.precio, ref];
+    });
+    const c = contar(pares);
+    sec = seccionBarra(document, { titulo: 'Antes de la apertura (10 min)', suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo: 'desde ' + horaUTC4(r.ref) + ' (UTC-4) → ahora', nota: c.conDato ? '' : 'cargando referencias' });
+    columna = 'Desde ' + horaUTC4(r.ref).replace(/^[^,]*, /, '');
+  }
   const clave = 'Antes de la apertura';
   const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(clave);
   const sm = document.createElement('summary'); sm.textContent = 'Ver tabla';
-  det.append(sm, ...tablasDeBarra(acc, filas, 'Desde ' + horaUTC4(r.ref).replace(/^[^,]*, /, '')));
+  det.append(sm, ...tablasDeBarra(acc, filas, columna));
   det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(clave) : tablasAbiertas.delete(clave); });
   sec.append(det);
   return sec;

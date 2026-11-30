@@ -79,21 +79,21 @@ export function textoCorto(e) {
 }
 
 // Referencia previa a la apertura (pedido del usuario, 30-nov-2026): el instante `minutos` antes de la apertura regular (9:30 de Nueva York, así que
-// 9:20 allí; 10:20 en UTC-4 en invierno y 9:20 en verano). Devuelve la más reciente que ya pasó en un día con sesión; antes de la de hoy, la de la sesión anterior.
-// `hoyPendiente` trae la de hoy cuando todavía no llega (día con sesión), para anunciarla. Fuera de 2026 a 2028 no hay calendario: null.
+// 9:20 allí; 10:20 en UTC-4 en invierno y 9:20 en verano). Mide el movimiento de la jornada en curso: solo cuenta la de HOY (día con sesión y referencia ya pasada).
+// Si hoy no hay sesión o la referencia aún no llega, devuelve { pendiente: true, proxima: {ref, abre} } con la próxima sesión; nunca mezcla una jornada previa.
+// Fuera de 2026 a 2028 no hay calendario: null.
 export function referenciaPreApertura(ahora = Date.now(), minutos = 10) {
   const p = partesNY(ahora), y0 = +p.year;
   if (y0 < 2026 || y0 > 2028) return null;
   const dia = Date.UTC(y0, +p.month - 1, +p.day);
-  let hoyPendiente = null;
   for (let k = 0; k < 12; k++) {
-    const f = new Date(dia - k * 86400000), y = f.getUTCFullYear(), m = f.getUTCMonth() + 1, d = f.getUTCDate();
-    if (y < 2026) return null;
+    const f = new Date(dia + k * 86400000), y = f.getUTCFullYear(), m = f.getUTCMonth() + 1, d = f.getUTCDate();
+    if (y > 2028) return null;
     const s = sesionDe(y, m, d);
     if (!s.abre) continue;
     const ref = s.abre - minutos * 60000;
-    if (ref <= ahora) return { ref, abre: s.abre, deHoy: k === 0, hoyPendiente };
-    if (k === 0) hoyPendiente = { ref, abre: s.abre };
+    if (k === 0 && ref <= ahora) return { pendiente: false, ref, abre: s.abre };
+    return { pendiente: true, proxima: { ref, abre: s.abre }, esHoy: k === 0 };
   }
   return null;
 }
