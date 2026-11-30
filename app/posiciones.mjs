@@ -45,7 +45,7 @@ function pintar() {
     const tr = document.createElement('tr');
     const td0 = document.createElement('td');
     const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/stock/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
-    td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '' }));
+    td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '', hidden: window.innerWidth < 520 })); // en móvil solo el código, para que quepan las 5 columnas
     const celda = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     const fv = fmtVar(v), fg = fmtUsdt(g);
     tr.append(td0, celda(fmtPrecio(p.precio_compra), 'precio'), celda(fmtPrecio(precio), 'precio'), celda(fv.texto, 'var ' + fv.clase), celda(fg.texto, 'var ' + fg.clase));
