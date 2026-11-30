@@ -91,7 +91,7 @@ const HTML = `<header class="mv-cab">
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
 `;
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, lista = 'campana-lideres', alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
@@ -151,8 +151,8 @@ function preciosDeLectura(texto) {
 
 async function cargarTodo() {
   const [nucStock, nucCripto, catStock, catCripto] = await Promise.all([
-    traerJSON(archivoActualLista(lista, 'stock')),
-    traerJSON(archivoActualLista(lista, 'cripto')),
+    activosFijos ? { nucleo: activosFijos.stock } : traerJSON(archivoActualLista(lista, 'stock')), // activosFijos: un conjunto dado (Posiciones) en lugar del archivo de una lista
+    activosFijos ? { nucleo: activosFijos.cripto } : traerJSON(archivoActualLista(lista, 'cripto')),
     traerJSON('registros/catalogo/stock'),
     traerJSON('registros/catalogo/cripto'),
   ]);
@@ -669,7 +669,7 @@ function altoBalance() {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; opcionesDia = opciones.dia || null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;

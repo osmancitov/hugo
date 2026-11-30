@@ -2,7 +2,7 @@
 // Las compras están en registros/posiciones/binance-spot (un archivo del repositorio, no depende de ningún equipo local). El precio llega por el
 // WebSocket público de Binance (miniTicker) y se repinta cada 5 s, como el Monitor; si el WebSocket cae, se consulta el precio por REST.
 // Cambio = precio actual / precio de compra - 1; ganancia = (actual - compra) x cantidad, en USDT y sin comisiones. Solo lectura.
-import { estilosMonitor } from './monitor.mjs?v=4';
+import { estilosMonitor } from './monitor.mjs?v=9';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const HOSTS_REST = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -166,9 +166,11 @@ async function cargar() {
   pintarRelieve(); temporizadores.push(setInterval(pintarRelieve, REFRESCO_RELIEVE_MS));
   const t = setInterval(async () => { if (Date.now() - ultimoDato > 15000) await preciosRest(); pintar(); }, REVISION_MS); temporizadores.push(t);
 }
+// Códigos de las posiciones abiertas (todas son stocks): el conjunto con que la página arma sus secciones de lista.
+export async function codigosPosiciones() { const pos = await traer('registros/posiciones/binance-spot'); return pos.posiciones.map((p) => p.codigo); }
 export function entrar(contenedor, opciones = {}) {
   salir(); cont = contenedor; RAIZ = opciones.RAIZ || '/'; cerrado = false; alRelieve = opciones.relieve || null; precios = new Map(); ultimoDato = 0;
-  estilosMonitor(); cont.classList.add('monitor-lista'); cont.innerHTML = HTML; cargar();
+  estilosMonitor(); cont.classList.add('monitor-lista'); cont.innerHTML = HTML; if (opciones.sinTitulo) cont.querySelector('.mv-cab').hidden = true; cargar(); // dentro de la página de lista, el título y el estado en vivo son los de la página
 }
 export function salir() {
   cerrado = true; if (relieve) { try { relieve.desmontar(); } catch (e) {} relieve = null; }

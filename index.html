@@ -431,9 +431,12 @@ const valLista = (a) => (valorLista() === 'constancia' ? a.constancia : valorLis
 const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'Constancia' };
 const NOMBRE_MODO = Object.fromEntries(MODOS);
 const nombreListaDe = (v, m) => NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase(); // «Líderes de potencia»: el nombre de cada una de las seis listas
-const nombreLista = () => nombreListaDe(valorLista(), modoLista());
+const nombreLista = () => (CONJUNTO_FIJO ? 'Posiciones' : nombreListaDe(valorLista(), modoLista()));
 const baseVista = () => LISTAS.find((l) => l.clave === listaActual()).prefijo + '/';
+let CONJUNTO_FIJO = null; // Posiciones: los códigos de sus activos reemplazan el archivo de la lista; null en las demás páginas
+let posSalir = () => {};
 const urlMercado = (grupo, id) => {
+  if (CONJUNTO_FIJO) return RAIZ + 'cimiento/posiciones/'; // la página de Posiciones no cambia de dirección al elegir un activo
   if (!id) return grupo ? RAIZ + baseVista() + grupo + '/' : RAIZ + urlEntradaLista(listaActual());
   const [t, ...c] = id.split(':');
   return RAIZ + baseVista() + t + '/' + encodeURIComponent(c.join(':')) + '/';
@@ -2019,6 +2022,7 @@ async function cargarNucleo(m){
 }
 let NUCLEO=null,NUCLEO_CONST='campana-lideres';
 async function cargarNucleoTodo(){
+  if(CONJUNTO_FIJO){const reg={total:46,desde:15,hasta:60},ids=CONJUNTO_FIJO.map(c=>'stock:'+c);NUCLEO_CONST='posiciones';return NUCLEO={ids:new Set(ids),ap:new Map(ids.map(i=>[i,reg.total])),regStock:reg,regCripto:reg};}
   if(NUCLEO&&NUCLEO_CONST===listaActual())return NUCLEO;
   const [a,b]=await Promise.all([cargarNucleo('stock'),cargarNucleo('cripto')]);
   NUCLEO_CONST=listaActual();
@@ -2673,9 +2677,9 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=8');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=9');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,lista:lk,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  mod.entrar(caja,{RAIZ,grupo,lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO,cripto:[]}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
@@ -2771,12 +2775,17 @@ async function rutaCimiento(posiciones) {
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
   if(!posiciones)return;
-  const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});monSalir=()=>pm.salir();
+  const pm=await import(RAIZ+'app/posiciones.mjs?v=5');if(!caja.isConnected)return;
+  let codigos;try{codigos=await pm.codigosPosiciones();}catch(e){caja.textContent='No se pudo leer el archivo de posiciones: '+e.message;return;}
+  if(!caja.isConnected)return;
+  CONJUNTO_FIJO=codigos;vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas
+  const arriba=document.createElement('section');arriba.className='mercado-bloque';app.querySelector('.mercado-titulo').after(arriba);
+  pm.entrar(arriba,{RAIZ,sinTitulo:true,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});posSalir=()=>pm.salir();
 }
 async function ruta() {
   await rotulosListos;
   limpiarGrafica();limpiarGrafica=()=>{};
-  monSalir();monSalir=()=>{};
+  monSalir();monSalir=()=>{};posSalir();posSalir=()=>{};CONJUNTO_FIJO=null;
   {const enl=document.getElementById('cimiento-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'cimiento/';}
   {const cimM=location.pathname.slice(RAIZ.length).match(/^cimiento(\/posiciones)?\/?$/);if(cimM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaCimiento(Boolean(cimM[1]));}}
   const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),phCrudo=location.pathname.slice(RAIZ.length),entradaCampana=/^mercado\/campana\/lideres\/?$/.test(phCrudo),ramaEntrada=phCrudo.match(/^mercado\/(campana|potencia|constancia)\/?$/),ph=ramaEntrada?'mercado/':entradaCampana?'mercado/':phCrudo.replace(/^(campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia)(\/|$)/,'mercado/'); // cada lista es la misma vista con otra selección; /mercado/<rama>/ ofrece sus dos listas

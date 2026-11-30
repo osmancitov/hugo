@@ -81,3 +81,8 @@ test('Monitor lleva Balance del mes y las cinco barras en vivo, con referencia d
 test('al cambiar de lista dentro de la página, el ranking y lo de abajo se piden de la lista nueva: el núcleo se carga antes de usar la caché', () => {
   assert.match(html, /async function cargarCampana\(n\)\{\s*await cargarNucleoTodo\(\);[^\n]*\n\s*if\(campanaDatos\[n\]\)return campanaDatos\[n\];/);
 });
+test('Posiciones usa la página de lista con sus activos como conjunto fijo, sin duplicar secciones', () => {
+  assert.ok(html.includes('CONJUNTO_FIJO=codigos;vistaMercado(null,30,'));
+  assert.ok(html.includes("activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO,cripto:[]}:null"));
+  assert.ok(mod.includes('activosFijos ? { nucleo: activosFijos.stock }'));
+});
