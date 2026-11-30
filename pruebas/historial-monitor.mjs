@@ -99,3 +99,14 @@ test('resumen coherente con las filas', () => {
   assert.ok(Math.abs(j.resumen.media - s.sum / s.n) < 1e-3);
   assert.equal(isoDia(diaMs('2026-11-20')), '2026-11-20');
 });
+
+test('las otras cinco listas guardan su historial aparte y empiezan el 30-nov-2026', async () => {
+  const { dirHistorial, primeraJornada } = await import('../app/modulos/historial-monitor.mjs');
+  assert.equal(primeraJornada(), PRIMERA_JORNADA);
+  assert.equal(primeraJornada('potencia-lideres'), '2026-11-30');
+  assert.match(dirHistorial('/r', 'stock', 'potencia-lideres'), /historial-monitor\/potencia-lideres\/stock$/);
+  assert.match(dirHistorial('/r', 'stock'), /historial-monitor\/stock$/);
+  const j = calcularJornadas({ raiz: armar(), mercado: 'stock', desde: '2026-10-10', hasta: '2026-10-10', clave: 'potencia-lideres' })['2026-10-10'];
+  assert.equal(j.lista.origen, 'reconstruido');
+  assert.ok(Array.isArray(j.activos));
+});

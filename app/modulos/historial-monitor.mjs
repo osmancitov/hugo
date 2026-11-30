@@ -13,9 +13,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { aparicionesActivo, validarNucleo, nombreNucleo, dirNucleo, reglaDe, DIA } from './nucleo.mjs';
 import { vigentes } from './vigencia.mjs';
+import { aparicionesLista } from './listas-vip.mjs';
 
 export const PRIMERA_JORNADA = '2026-09-30';
-export const dirHistorial = (raiz, mercado) => path.join(raiz, 'historial-monitor', mercado);
+export const LISTA_BASE = 'campana-lideres';
+// Las otras cinco listas guardan su historial aparte (registros/historial-monitor/<lista>/<mercado>) y empiezan el 30-nov-2026 (primer día con las seis listas).
+export const PRIMERA_JORNADA_LISTA = '2026-11-30';
+export const primeraJornada = (clave = LISTA_BASE) => (clave === LISTA_BASE ? PRIMERA_JORNADA : PRIMERA_JORNADA_LISTA);
+export const dirHistorial = (raiz, mercado, clave = LISTA_BASE) => (clave === LISTA_BASE ? path.join(raiz, 'historial-monitor', mercado) : path.join(raiz, 'historial-monitor', clave, mercado));
 export const diaMs = (iso) => Date.parse(`${iso}T00:00:00Z`);
 export const isoDia = (ms) => new Date(ms).toISOString().slice(0, 10);
 export const mesDe = (iso) => iso.slice(2, 4) + iso.slice(5, 7);
@@ -38,7 +43,7 @@ function leerVelas(raiz, mercado, a, tope) {
 const redondo = (x, n = 4) => Math.round(x * 10 ** n) / 10 ** n;
 
 // Calcula las jornadas [desde, hasta] (ISO) de un mercado. `omitir` = días ya guardados (no se recalculan).
-export function calcularJornadas({ raiz, mercado, desde, hasta, omitir = new Set() }) {
+export function calcularJornadas({ raiz, mercado, desde, hasta, omitir = new Set(), clave = LISTA_BASE }) {
   const cat = JSON.parse(fs.readFileSync(path.join(raiz, 'catalogo', mercado), 'utf8'));
   const vig = vigentes(path.join(raiz, 'velas-24h'), mercado);
   const topeLectura = diaMs(hasta);
@@ -55,12 +60,12 @@ export function calcularJornadas({ raiz, mercado, desde, hasta, omitir = new Set
     let lista, origen = 'reconstruido';
     const f = path.join(dirNucleo(raiz, mercado), nombreNucleo(cierre));
     let guardado = null;
-    if (fs.existsSync(f)) guardado = validarNucleo(JSON.parse(fs.readFileSync(f, 'utf8')), mercado);
+    if (clave === LISTA_BASE && fs.existsSync(f)) guardado = validarNucleo(JSON.parse(fs.readFileSync(f, 'utf8')), mercado);
     // Lista recalculada SOLO con velas hasta el cierre D-1 (se descartan las de D en adelante).
     const calc = [];
     for (const x of datos) {
       const rets = new Map([...x.rets].filter(([t]) => t <= cierre));
-      const r = aparicionesActivo(rets, cierre);
+      const r = clave === LISTA_BASE ? aparicionesActivo(rets, cierre) : aparicionesLista(clave, rets, cierre);
       if (r.apariciones >= reglaDe(cierre).MINIMO) calc.push({ codigo: x.codigo, apariciones: r.apariciones });
     }
     calc.sort((p, q) => q.apariciones - p.apariciones || (p.codigo < q.codigo ? -1 : p.codigo > q.codigo ? 1 : 0));
@@ -96,8 +101,8 @@ export function calcularJornadas({ raiz, mercado, desde, hasta, omitir = new Set
   return dias;
 }
 
-export function leerMes(raiz, mercado, iso) {
-  const f = path.join(dirHistorial(raiz, mercado), mesDe(iso));
+export function leerMes(raiz, mercado, iso, clave = LISTA_BASE) {
+  const f = path.join(dirHistorial(raiz, mercado, clave), mesDe(iso));
   if (!fs.existsSync(f)) return { version: 1, mercado, mes: mesDe(iso), dias: {} };
   const j = JSON.parse(fs.readFileSync(f, 'utf8'));
   if (j.version !== 1 || j.mercado !== mercado || typeof j.dias !== 'object') throw Error(`Historial de ${mercado} ${mesDe(iso)} ilegible.`);
@@ -105,35 +110,35 @@ export function leerMes(raiz, mercado, iso) {
 }
 
 // Agrega las jornadas que faltan entre PRIMERA_JORNADA y `hasta` (ISO, último día cerrado). Devuelve los días nuevos.
-export function actualizarHistorial({ raiz, mercado, hasta }) {
-  const existentes = new Set();
-  for (let d = diaMs(PRIMERA_JORNADA); d <= diaMs(hasta); d += DIA) {
+export function actualizarHistorial({ raiz, mercado, hasta, clave = LISTA_BASE }) {
+  const PRIMERA = primeraJornada(clave), existentes = new Set();
+  for (let d = diaMs(PRIMERA); d <= diaMs(hasta); d += DIA) {
     const iso = isoDia(d);
-    const ya = leerMes(raiz, mercado, iso).dias[iso];
+    const ya = leerMes(raiz, mercado, iso, clave).dias[iso];
     if (ya && ya.campos.includes('maximo_pct')) existentes.add(iso);
   }
-  const nuevos = calcularJornadas({ raiz, mercado, desde: PRIMERA_JORNADA, hasta, omitir: existentes });
+  const nuevos = calcularJornadas({ raiz, mercado, desde: PRIMERA, hasta, omitir: existentes, clave });
   // Días guardados antes de añadir máximo/mínimo: se completan SIN cambiar lista, procedencia ni variación (se comprueba).
   for (const [iso, dia] of Object.entries(nuevos)) {
-    const ya = leerMes(raiz, mercado, iso).dias[iso];
+    const ya = leerMes(raiz, mercado, iso, clave).dias[iso];
     if (!ya) continue;
     const a = JSON.stringify(ya.activos.map((x) => x.slice(0, 5))), b = JSON.stringify(dia.activos.map((x) => x.slice(0, 5)));
     if (a !== b || ya.lista.origen !== dia.lista.origen) throw Error(`Completar ${mercado} ${iso} cambiaría lo ya guardado; no escribo.`);
   }
   const porMes = {};
   for (const [iso, dia] of Object.entries(nuevos)) (porMes[mesDe(iso)] ||= {})[iso] = dia;
-  fs.mkdirSync(dirHistorial(raiz, mercado), { recursive: true });
+  fs.mkdirSync(dirHistorial(raiz, mercado, clave), { recursive: true });
   for (const [mes, dias] of Object.entries(porMes)) {
-    const j = leerMes(raiz, mercado, `20${mes.slice(0, 2)}-${mes.slice(2)}-01`);
+    const j = leerMes(raiz, mercado, `20${mes.slice(0, 2)}-${mes.slice(2)}-01`, clave);
     Object.assign(j.dias, dias);
     j.dias = Object.fromEntries(Object.entries(j.dias).sort(([a], [b]) => (a < b ? -1 : 1)));
-    fs.writeFileSync(path.join(dirHistorial(raiz, mercado), mes), JSON.stringify(j) + '\n');
+    fs.writeFileSync(path.join(dirHistorial(raiz, mercado, clave), mes), JSON.stringify(j) + '\n');
   }
   // índice: qué meses y qué rango hay (lo lee el Monitor para el selector de fecha)
   const meses = [];
-  for (let d = diaMs(PRIMERA_JORNADA); d <= diaMs(hasta); d += DIA) { const m = mesDe(isoDia(d)); if (!meses.includes(m)) meses.push(m); }
-  const idx = { version: 1, mercado, desde: PRIMERA_JORNADA, hasta, meses };
-  const fi = path.join(dirHistorial(raiz, mercado), 'indice');
+  for (let d = diaMs(PRIMERA); d <= diaMs(hasta); d += DIA) { const m = mesDe(isoDia(d)); if (!meses.includes(m)) meses.push(m); }
+  const idx = { version: 1, mercado, desde: PRIMERA, hasta, meses };
+  const fi = path.join(dirHistorial(raiz, mercado, clave), 'indice');
   const nuevoIdx = JSON.stringify(idx) + '\n';
   if (!fs.existsSync(fi) || fs.readFileSync(fi, 'utf8') !== nuevoIdx) fs.writeFileSync(fi, nuevoIdx);
   return Object.keys(nuevos);

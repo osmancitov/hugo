@@ -2659,9 +2659,9 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=4');
+  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=5');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreLista(),dia:lk==='campana-lideres'?new URLSearchParams(location.search).get('dia'):null,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreLista(),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
@@ -2764,7 +2764,7 @@ async function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constanc
   if(lk&&grupo){history.replaceState(null,'',RAIZ+LISTAS.find(l=>l.clave===lk).prefijo+'/'+grupo+'/');rutaPrevia=location.pathname;return ruta();} // la lista con su grupo es una sola página: tabla, ficha, monitor, Campaña y relieve
   if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo: ningún contenido (ni título ni aviso) y ninguna fuente abierta hasta elegir Empresas, Fondos o Cripto (usuario, Slack 1795899268.190249 y 1795900945.638709)
   if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});monSalir=()=>pm.salir();return;}
-  const mod=await import(RAIZ+'app/monitor.mjs?v=4');
+  const mod=await import(RAIZ+'app/monitor.mjs?v=5');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
   mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreListaDe(rama,modo),dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});

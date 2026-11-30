@@ -503,13 +503,15 @@ temporizar(() => {
 
 // ---- Historial de días cerrados (registros/historial-monitor) ----
 // Jornada D = lista núcleo calculada al cierre de D-1 + variación de la vela diaria de D (00:00 a 23:59:59 UTC).
+// Cada lista guarda su propio historial: Campaña Líderes en registros/historial-monitor/<mercado>, las otras en registros/historial-monitor/<lista>/<mercado>.
+const dirHist = (mercado) => 'registros/historial-monitor/' + (lista === 'campana-lideres' ? '' : lista + '/') + mercado;
 let diaHistorial = null;
 const cacheHist = new Map();
 let catalogosHist = null;
 
 async function mesHistorial(mercado, iso) {
   const mes = iso.slice(2, 4) + iso.slice(5, 7), k = mercado + mes;
-  if (!cacheHist.has(k)) cacheHist.set(k, traerJSON('registros/historial-monitor/' + mercado + '/' + mes));
+  if (!cacheHist.has(k)) cacheHist.set(k, traerJSON(dirHist(mercado) + '/' + mes));
   try { return await cacheHist.get(k); } catch (e) { cacheHist.delete(k); throw e; }
 }
 
@@ -533,7 +535,7 @@ async function mostrarHistorial(iso) {
   caja.style.display = '';
   caja.textContent = 'Cargando ' + fechaLegibleUTC(iso) + '…';
   try {
-    const idx = await traerJSON('registros/historial-monitor/stock/indice');
+    const idx = await traerJSON(dirHist('stock') + '/indice');
     if (iso < idx.desde || iso > idx.hasta) throw new Error('Sin historial para ' + fechaLegibleUTC(iso) + ' (hay del ' + fechaLegibleUTC(idx.desde) + ' al ' + fechaLegibleUTC(idx.hasta) + ').');
     if (!catalogosHist) {
       const [cs, cc] = await Promise.all([traerJSON('registros/catalogo/stock'), traerJSON('registros/catalogo/cripto')]);
@@ -621,7 +623,7 @@ function volverEnVivo() {
   const diaInicial = opcionesDia;
   const campo = $('fecha');
   try {
-    const idx = await traerJSON('registros/historial-monitor/stock/indice');
+    const idx = await traerJSON(dirHist('stock') + '/indice');
     campo.min = idx.desde; campo.max = idx.hasta;
   } catch (e) { campo.disabled = true; campo.title = 'Historial no disponible'; }
   campo.addEventListener('change', () => { if (campo.value) mostrarHistorial(campo.value); else volverEnVivo(); alCambiarDia(campo.value || null); });
@@ -665,12 +667,11 @@ function altoBalance() {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; opcionesDia = lista === 'campana-lideres' ? opciones.dia || null : null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   estilosMonitor();
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
   if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de campaña · Líderes»
-  if (lista !== 'campana-lideres') cont.querySelector('.barra-fecha').style.display = 'none'; // el historial de jornadas guarda los activos de la lista de Campaña Líderes: las otras listas no tienen días cerrados propios todavía
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();

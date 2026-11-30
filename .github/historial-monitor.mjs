@@ -4,6 +4,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { actualizarHistorial, isoDia } from '../app/modulos/historial-monitor.mjs';
+import { LISTAS } from '../app/modulos/nucleo-regla.mjs';
 import { ultimoCerrado } from '../app/modulos/ciclo-diario.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
@@ -12,9 +13,9 @@ const raiz = path.join(process.cwd(), 'registros');
 git('fetch', '--quiet', 'origin', 'main');
 git('checkout', '--quiet', '--force', '-B', 'main', 'origin/main');
 const hasta = isoDia(ultimoCerrado(Date.now()));
-for (const mercado of ['stock', 'cripto']) {
-  const nuevos = actualizarHistorial({ raiz, mercado, hasta });
-  console.log(`Historial ${mercado} hasta ${hasta}: ${nuevos.length} jornada(s) nueva(s)${nuevos.length ? ` (${nuevos[0]}${nuevos.length > 1 ? ' a ' + nuevos[nuevos.length - 1] : ''})` : ''}.`);
+for (const { clave } of LISTAS) for (const mercado of ['stock', 'cripto']) {
+  const nuevos = actualizarHistorial({ raiz, mercado, hasta, clave });
+  console.log(`Historial ${clave} ${mercado} hasta ${hasta}: ${nuevos.length} jornada(s) nueva(s)${nuevos.length ? ` (${nuevos[0]}${nuevos.length > 1 ? ' a ' + nuevos[nuevos.length - 1] : ''})` : ''}.`);
 }
 git('add', 'registros/historial-monitor');
 if (!git('status', '--porcelain', 'registros/historial-monitor')) { console.log('Historial del Monitor: sin cambios que registrar.'); process.exit(0); }

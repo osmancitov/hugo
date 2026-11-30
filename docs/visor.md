@@ -131,3 +131,7 @@ El Monitor tiene el mismo menú que Mercado: `/monitor/` (Campaña, Potencia, Co
 
 ## Una página por lista (30-nov-2026)
 La página de cada lista (`/mercado/…`, `/potencia/…`, etc.; `/monitor/<rama>/<modo>/<grupo>/` lleva a ella) junta Mercado y Monitor, de arriba abajo: tabla «Líderes de potencia» (o la que sea), ficha del activo elegido (nombre y enlaces), Monitor en vivo (balance y barras, refresco 5 s; `app/monitor.mjs` con la lista elegida), Campaña (campo, horizontes y variación diaria) y, al último, el Relieve del día (se rearma cada minuto). Todos los relieves (Mercado, día cerrado del Monitor y Posiciones) usan `opcionesRelieve` de `index.html`: zoom inicial 1,35 (dos toques de zoom out), nombre de cada curva al inicio y `vista` (giro, inclinación, altura y zoom), que el rearmado no reinicia. Sin predicciones.
+
+## Día cerrado en las seis listas
+
+La barra «Día cerrado» sirve en las seis listas. Campaña Líderes guarda su historial en `registros/historial-monitor/<mercado>/` (desde el 30-sep-2026); las otras cinco, en `registros/historial-monitor/<lista>/<mercado>/`, desde el 30-nov-2026 (las listas se recalculan con las velas guardadas hasta el cierre anterior, procedencia «reconstruido»). El paso diario `.github/historial-monitor.mjs` agrega la jornada cerrada de cada lista y mercado. Hasta que cierre la primera jornada de una lista, su selector de fecha queda desactivado («Historial no disponible»).
