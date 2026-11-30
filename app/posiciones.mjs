@@ -17,7 +17,6 @@ const HTML = `<header class="mv-cab">
   <h2 class="tit-lista">Relieve de posiciones</h2>
   <p class="pie" id="pos-rel-nota"></p>
   <section id="pos-relieve"></section>
-  <p class="pie" id="pos-pie"></p>
 </main>`;
 const dos = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
 const fmtPrecio = (n) => (Number.isFinite(n) ? (n >= 1000 ? dos(n) : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 4 }) : n.toLocaleString('en-US', { maximumFractionDigits: 8 })) : '—');
@@ -159,7 +158,6 @@ async function cargar() {
     const [pos, cat] = await Promise.all([traer('registros/posiciones/binance-spot'), traer('registros/catalogo/stock')]);
     const nombres = new Map(cat.activos.map((a) => [a.codigo, a.nombre]));
     posiciones = pos.posiciones.map((p) => ({ ...p, nombre: nombres.get(p.codigo) || '' }));
-    const pie = $('pos-pie'); if (pie) pie.textContent = pos.plataforma + ' · ' + pos.moneda + ' · cambio contra el precio de compra, sin comisiones. Toca un activo para ver su ficha.';
   } catch (e) { const av = $('aviso'); if (av) { av.style.display = ''; av.textContent = 'No se pudo leer el archivo de posiciones: ' + e.message; } return; }
   if (cerrado) return;
   pintar(); await preciosRest(); pintar(); conectar();
@@ -177,4 +175,4 @@ export function salir() {
   for (const t of temporizadores) { clearInterval(t); clearTimeout(t); } temporizadores = [];
   if (ws) { try { ws.close(); } catch (e) {} ws = null; }
   if (cont) { cont.classList.remove('monitor-lista'); cont.replaceChildren(); cont = null; }
-}
+    }
