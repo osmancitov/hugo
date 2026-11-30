@@ -8,19 +8,27 @@ Aprender el oficio y construir las herramientas.
 
 ## Día: 29 nov → 30 nov
 
-223,54 USD → 222,65 USD. Variación: −0,40%.
+223,54 USD → 222,95 USD. Variación: −0,26%.
 
 ## Semana: 23 nov → 30 nov
 
-240,71 USD → 222,65 USD. Variación: −7,50%.
+240,71 USD → 222,95 USD. Variación: −7,38%.
 
 ## Mes: 30 oct → 30 nov
 
-306,55 USD → 222,65 USD. Variación: −27,37%.
+306,55 USD → 222,95 USD. Variación: −27,27%.
 
 ## Historial de movimientos
 
-## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/empresas/campana/lideres/GME/)
+## 30 de noviembre: [AVGO](https://osmancitov.github.io/hugo/mercado/stock/AVGO/)
+
+−0,02 USD. −0,01 %. Saldo: 222,95 USD. Compra: 321,50 USD. Venta: 321,43 USD.
+
+## 30 de noviembre: [GLW](https://osmancitov.github.io/hugo/mercado/stock/GLW/)
+
++0,32 USD. +0,14 %. Saldo: 222,97 USD. Compra: 108,83 USD. Venta: 109,46 USD.
+
+## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 
 −0,89 USD. −0,40 %. Saldo: 222,65 USD. Compra: 26,37 USD. Venta: 25,94 USD.
 
@@ -32,7 +40,7 @@ Aprender el oficio y construir las herramientas.
 
 −6,40 USD. −2,77 %. Saldo: 224,75 USD. Compra: ,16790 USD. Venta: ,16325 USD.
 
-## 27 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/empresas/campana/lideres/GME/)
+## 27 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 
 −4,44 USD. −1,88 %. Saldo: 231,15 USD. Compra: 26,83 USD. Venta: 26,32 USD.
 
