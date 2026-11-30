@@ -1,8 +1,8 @@
 // VIP núcleo, 46 campañas de 15 a 60 días (decisión del dueño, 30-nov-2026; desde el 27-nov eran 54 de 7 a 60): un activo entra
 // si es VIP (Campaña >= 1) en al menos el 75 % (35) de las 46 campañas de duración 15 a 60 días que terminan en el último día
 // cerrado. El denominador es siempre 46: las duraciones que un activo no pudo disputar (sin las N velas completas) no se descuentan.
-// La regla depende del CIERRE del núcleo (`reglaDe`): los cierres hasta el 2026-11-29 conservan 7 a 60 (54 campañas, mínimo 41) tal
-// como se guardaron; del cierre 2026-11-30 en adelante rige 15 a 60. Nada guardado se recalcula ni se sobrescribe.
+// La regla depende del CIERRE del núcleo (`reglaDe`): los cierres hasta el 2026-11-28 conservan 7 a 60 (54 campañas, mínimo 41) tal
+// como se guardaron; del cierre 2026-11-29 en adelante rige 15 a 60 (el 29-nov se reescribió el 2026-11-30 por decisión del usuario; copia en registros/nucleo/<mercado>/previas). Nada guardado se recalcula ni se sobrescribe.
 // Sin suavizado: P = suma de variaciones diarias positivas / |suma de las negativas|, C = días al alza / días a la baja,
 // Campaña = raíz((P² + C²) / 2), VIP si Campaña >= 1 (la misma regla de campana-carrera.mjs).
 // Ventana sin días a la baja (D = 0): P y C crecen sin límite cuando hay alzas (cualquier numerador positivo sobre una

@@ -46,7 +46,9 @@ Reglas fijadas por Osmancito (dueño del Observatorio). La referencia es el mens
 
 ## VIP núcleo: campañas de 15 a 60 días (30-nov-2026)
 - Decisión del dueño (audios del 30-nov-2026, hilo 1796033774.270749 del canal C0CAF12V656): las campañas cortas de 7 a 14 días pesaban demasiado y dejaban entrar como VIP a los activos con alza reciente. El rango pasa de 7 a 60 a **15 a 60 días**: 46 campañas (60 - 15 + 1), mínimo 35 (75 %), denominador fijo 46. Los demás elementos de la regla no cambian.
-- Rige desde el núcleo con cierre 2026-11-30 (el que se calcula en la puesta al día de las 00:05 UTC del 1-dic). Los núcleos ya guardados (cierres hasta el 29-nov, 54 campañas, mínimo 41) no se recalculan ni se sobrescriben; la regla se elige por el cierre de cada archivo (`reglaDe`).
+- Rige desde el núcleo con cierre 2026-11-29. Ese cierre ya estaba guardado con 7 a 60; el 2026-11-30 (6:3x UTC-4) el dueño pidió ver el listado nuevo ya y autorizó reescribirlo (mensaje de audio 1796034805.694059 del hilo 1796033774.270749, canal C0CAF12V656, recibido por el agente principal). Los cierres 2026-11-26 a 2026-11-28 conservan 7 a 60 (54 campañas, mínimo 41) sin tocar; la regla se elige por el cierre de cada archivo (`reglaDe`).
+- Versión vieja del cierre 29-nov conservada para reproducir: `registros/nucleo/<mercado>/previas/261129_nucleo_regla-7-60` (generada 2026-11-30T00:07Z). El archivo nuevo trae el campo `reemplaza` con el motivo, la regla anterior y el núcleo anterior. No se tocaron las proyecciones 1, 2 y 3 ni lo emitido antes de este cambio: se calcularon con el núcleo viejo.
+- Efecto en el cierre 29-nov: stock 15 a 16 (sale DRAM; entran AVGO y GME); cripto 14 a 14 (sale PARTI; entra KITE).
 - Un solo lugar para el rango: `app/modulos/nucleo-regla.mjs`. Lo leen `nucleo.mjs`, `historial-monitor.mjs`, el Monitor y, por el campo `regla` de `actual_nucleo`, la lista de Mercado (Av.) y el balance. Cambiar el rango se hace ahí, con una fecha de cierre desde la que rige.
 
 ## VIP núcleo 54 campañas, de 7 a 60 días (27-nov-2026)

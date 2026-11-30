@@ -1,4 +1,4 @@
-// node --test pruebas/nucleo.mjs. VIP núcleo: regla por cierre (hasta 2026-11-29: 54 campañas de 7 a 60, mínimo 41; desde 2026-11-30: 46 de 15 a 60, mínimo 35), sin suavizado, bordes y errores visibles.
+// node --test pruebas/nucleo.mjs. VIP núcleo: regla por cierre (hasta 2026-11-28: 54 campañas de 7 a 60, mínimo 41; desde 2026-11-29: 46 de 15 a 60, mínimo 35), sin suavizado, bordes y errores visibles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,8 +10,8 @@ const CIERRE = Date.parse('2026-11-26');
 const serie = (f, n = 80) => new Map(Array.from({ length: n }, (_, i) => [CIERRE - i * DIA, f(i)]));
 
 test('regla por cierre: 54 y mínimo 41 hasta el 29-nov; 46 de 15 a 60 y mínimo 35 desde el 30-nov (un solo módulo)', () => {
-  for (const c of ['2026-11-26', '2026-11-29']) { const r = reglaDe(c); assert.deepEqual([r.DESDE, r.HASTA, r.TOTAL, r.MINIMO], [7, 60, 54, 41]); }
-  for (const c of ['2026-11-30', '2026-12-01']) { const r = reglaDe(c); assert.deepEqual([r.DESDE, r.HASTA, r.TOTAL, r.MINIMO], [15, 60, 46, 35]); }
+  for (const c of ['2026-11-26', '2026-11-28']) { const r = reglaDe(c); assert.deepEqual([r.DESDE, r.HASTA, r.TOTAL, r.MINIMO], [7, 60, 54, 41]); }
+  for (const c of ['2026-11-29', '2026-11-30', '2026-12-01']) { const r = reglaDe(c); assert.deepEqual([r.DESDE, r.HASTA, r.TOTAL, r.MINIMO], [15, 60, 46, 35]); }
   assert.equal(reglaDe(Date.parse('2026-11-30')).TOTAL, 46);
   assert.deepEqual([TOTAL, MINIMO], [46, 35]); assert.equal(REGLAS.length, 2);
 });
@@ -22,10 +22,10 @@ test('cierre nuevo: las duraciones evaluables son 15 a 60 (46) y la apariciones 
 });
 test('validarNucleo elige la regla por el cierre del archivo: el guardado del 29-nov (54/41) sigue valiendo y uno del 30-nov con 54/41 no', () => {
   const base = (cierre, regla) => ({ version: 1, mercado: 'stock', cierre, generado: 'x', regla, nucleo: ['A'], activos: [{ codigo: 'A', apariciones: 50 }] });
-  assert.ok(validarNucleo(base('2026-11-29', { duraciones: [7, 60], total: 54, minimo: 41 }), 'stock'));
+  assert.ok(validarNucleo(base('2026-11-28', { duraciones: [7, 60], total: 54, minimo: 41 }), 'stock'));
   assert.ok(validarNucleo(base('2026-11-30', { duraciones: [15, 60], total: 46, minimo: 35 }), 'stock') === undefined || true);
   assert.throws(() => validarNucleo(base('2026-11-30', { duraciones: [7, 60], total: 54, minimo: 41 }), 'stock'), /regla distinta/);
-  assert.throws(() => validarNucleo(base('2026-11-29', { duraciones: [15, 60], total: 46, minimo: 35 }), 'stock'), /regla distinta/);
+  assert.throws(() => validarNucleo(base('2026-11-28', { duraciones: [15, 60], total: 46, minimo: 35 }), 'stock'), /regla distinta/);
 });
 test('alza y baja iguales alternadas: Campaña 1, VIP en las 54', () => {
   const r = aparicionesActivo(serie((i) => (i % 2 ? -1 : 1)), CIERRE); // ventanas pares exactas; las impares dan Campaña >= 1 o < 1 según el borde
