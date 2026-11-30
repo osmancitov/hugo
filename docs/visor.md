@@ -31,7 +31,7 @@ Referencia técnica de consulta. El porqué de cada pieza está en [construccion
 | `#/stock/...`, `#/cripto/...` con `empresas` o `fondos` (solo stock) y `capitalizacion`, `variacion` o `indicadores` | Listas por mercado. Los enlaces a `persistencia` llevan a `variacion`. |
 | `#/buscar` | Búsqueda por código, nombre o lectura. |
 | `/mercado/`, `/mercado/<empresas\|fondos\|cripto>/`, `/mercado/<stock\|cripto>/<código>/` | Mercado, la página principal (sección siguiente). Direcciones reales sin `#`: se generan al publicar (`app/generar-rutas-mercado.mjs`) a partir de `index.html`. |
-| `/cimiento/`, `/cimiento/posiciones/` | Cimiento ofrece Posiciones e Historial (sección «Menú»). |
+| `/cimiento/`, `/cimiento/posiciones/` | Mercado ofrece también Todos (`/todos/`). Cimiento ofrece Posiciones e Historial (sección «Menú»). |
 
 Menú principal: Mercado y Cimiento (sección «Menú»).
 
@@ -122,6 +122,12 @@ Mercado ofrece tres ramas (Campaña, Potencia, Constancia) y cada rama dos lista
 
 ## Página de cada lista
 De arriba abajo: nombre de la lista (título de la página); reloj, estado en vivo, «Día cerrado» y «En vivo»; tabla en vivo; relieve del día sin título (se rearma cada minuto); «Ranking actual» (código, nombre, Av. y valor: cómo clasificaron y quién va primero); ficha del activo elegido (nombre y enlaces); balance del mes con las barras en vivo; Campaña (campo, horizontes y variación diaria). Todos los relieves (lista, día cerrado y Posiciones) usan `opcionesRelieve` de `index.html`: zoom inicial 1,35 (dos toques de zoom out), nombre de cada curva al inicio y `vista` (giro, inclinación, altura y zoom), que el rearmado no reinicia.
+
+## Todos
+Página `/todos/<empresas|fondos|cripto>/`, cuarta opción de Mercado. Sigue todo el catálogo del grupo (Cripto: 403 activos; no solo los de una lista). Arriba el pulso general: barras de suben, igual y bajan en cada ventana y el balance del mes. Debajo, la tabla en vivo, ordenada por variación del día, plegable por grupo («Cripto · 403»).
+- **Un solo flujo**: una conexión `!miniTicker@arr` trae todos los precios; el precio inicial sale de una sola llamada REST de precios. No toca el registro horario.
+- **Tabla**: se arma una vez y solo cambian las celdas cuyo valor cambió.
+- **Referencias**: las de 24 h y 1 h se piden por activo y se renuevan cada 5 min (solo las vencidas).
 
 ## Menú
 Mercado ofrece Campaña, Potencia y Constancia (cada una con Líderes y Medianos, y estos con Empresas, Fondos y Cripto). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (la página de Cimiento, `/cuenta/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.

@@ -26,3 +26,6 @@ node_modules/
 /potencia/
 /potencia-medianos/
 /constancia-lideres/
+
+# Todos: entradas generadas desde index.html al publicar Pages.
+/todos/

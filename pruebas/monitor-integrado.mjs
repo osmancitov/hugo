@@ -82,7 +82,7 @@ test('al cambiar de lista dentro de la página, el ranking y lo de abajo se pide
   assert.match(html, /async function cargarCampana\(n\)\{\s*await cargarNucleoTodo\(\);[^\n]*\n\s*if\(campanaDatos\[n\]\)return campanaDatos\[n\];/);
 });
 test('Posiciones usa la página de lista con sus activos como conjunto fijo, sin duplicar secciones', () => {
-  assert.ok(html.includes('CONJUNTO_FIJO=codigos;vistaMercado(null,30,'));
-  assert.ok(html.includes("activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO,cripto:[]}:null"));
+  assert.ok(html.includes("CONJUNTO_FIJO=codigos.map(c=>'stock:'+c);vistaMercado(null,30,"));
+  assert.ok(html.includes("activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:[]}:null"));
   assert.ok(mod.includes('activosFijos ? { nucleo: activosFijos.stock }'));
 });

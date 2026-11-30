@@ -68,6 +68,8 @@ export function generar(raiz, { escribir = true } = {}) {
   const descMonitor = 'Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura';
   hacer('cimiento/', 'Cimiento · Observatorio Bursátil', descMonitor);
   hacer('cimiento/posiciones/', 'Posiciones · Cimiento · Observatorio Bursátil', descMonitor);
+  hacer('todos/', 'Todos · Observatorio Bursátil', 'El pulso de todo el mercado: empresas, fondos y cripto');
+  for (const x of GRUPOS) hacer(`todos/${x}/`, `${x[0].toUpperCase() + x.slice(1)} · Todos · Observatorio Bursátil`, 'El pulso de todo el mercado: empresas, fondos y cripto');
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
   // Menú Mercado (30-nov-2026): /mercado/ ofrece las ramas; /mercado/<rama>/ sus dos listas; cada lista (LISTAS, nucleo-regla.mjs) tiene su entrada, sus grupos y sus fichas.

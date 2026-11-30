@@ -91,7 +91,9 @@ const HTML = `<header class="mv-cab">
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
 `;
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, lista = 'campana-lideres', alCambiarDia = () => {};
+const selloRefs = new Map();
+let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
@@ -150,18 +152,21 @@ function preciosDeLectura(texto) {
 }
 
 async function cargarTodo() {
-  const [nucStock, nucCripto, catStock, catCripto] = await Promise.all([
-    activosFijos ? { nucleo: activosFijos.stock } : traerJSON(archivoActualLista(lista, 'stock')), // activosFijos: un conjunto dado (Posiciones) en lugar del archivo de una lista
-    activosFijos ? { nucleo: activosFijos.cripto } : traerJSON(archivoActualLista(lista, 'cripto')),
+  let [nucStock, nucCripto, catStock, catCripto] = await Promise.all([
+    activosFijos ? { nucleo: activosFijos.stock } : flujoGlobal ? null : traerJSON(archivoActualLista(lista, 'stock')), // activosFijos: un conjunto dado (Posiciones) en lugar del archivo de una lista
+    activosFijos ? { nucleo: activosFijos.cripto } : flujoGlobal ? null : traerJSON(archivoActualLista(lista, 'cripto')),
     traerJSON('registros/catalogo/stock'),
     traerJSON('registros/catalogo/cripto'),
   ]);
+  if (flujoGlobal) { nucStock = { nucleo: catStock.activos.map(a => a.codigo) }; nucCripto = { nucleo: catCripto.activos.map(a => a.codigo) }; } // «Todos»: todo el catálogo
   const infoStock = new Map(catStock.activos.map(a => [a.codigo, a]));
   const infoCripto = new Map(catCripto.activos.map(a => [a.codigo, a]));
 
   estado.clear();
+  const sobra = (grupo) => flujoGlobal && grupoFiltro && grupo.toLowerCase() !== grupoFiltro; // «Todos» solo sigue el grupo de la página
   for (const codigo of nucStock.nucleo) {
     const info = infoStock.get(codigo) || {};
+    if (sobra(info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
     estado.set(codigo, {
       codigo,
       nombre: info.nombre || codigo,
@@ -172,6 +177,7 @@ async function cargarTodo() {
   }
   for (const codigo of nucCripto.nucleo) {
     const info = infoCripto.get(codigo) || {};
+    if (sobra('Cripto')) continue;
     estado.set(codigo, {
       codigo,
       nombre: info.nombre || codigo,
@@ -200,6 +206,8 @@ async function cargarTodo() {
       aviso.textContent = 'Aún no está la primera lectura de hoy (' + fechaLegibleUTC(diaUTC) + '); la base aparece en cuanto el Observatorio la guarde o llegue la vela del día por el vivo.';
     }
   }
+  porSimbolo = new Map([...estado.values()].map(a => [a.simbolo, a]));
+  armado = false;
   pintar();
   rellenarBasesPorVela();
 }
@@ -209,7 +217,7 @@ async function cargarTodo() {
 // ubicación), no pasa nada: la misma vela llega por el vivo en cuanto haya una operación.
 async function rellenarBasesPorVela() {
   const HOSTS_REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
-  for (const a of estado.values()) {
+  await enLotes([...estado.values()].filter(a => a.base === null), flujoGlobal ? 20 : 1, async (a) => {
     for (const host of HOSTS_REST) {
       try {
         const r = await fetch(host + '/api/v3/klines?symbol=' + a.simbolo + '&interval=1d&limit=1');
@@ -220,7 +228,7 @@ async function rellenarBasesPorVela() {
         break;
       } catch (e) { /* prueba el siguiente host */ }
     }
-  }
+  });
   pintar();
 }
 
@@ -228,7 +236,8 @@ function conectar() {
   if (cerrado) return;
   if (ws) { try { ws.close(); } catch (e) {} ws = null; }
   const flujos = [];
-  for (const a of estado.values()) {
+  if (flujoGlobal) flujos.push('!miniTicker@arr'); // un solo flujo con todos los símbolos, una vez por segundo
+  else for (const a of estado.values()) {
     const s = a.simbolo.toLowerCase();
     flujos.push(s + '@miniTicker', s + '@kline_1d');
   }
@@ -249,10 +258,13 @@ function conectar() {
     ultimoMensaje = Date.now();
     let m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (Array.isArray(m.data)) { // flujo global: solo los símbolos que seguimos
+      for (const d of m.data) { const a = porSimbolo.get(d.s); if (!a) continue; a.precio = Number(d.c); a.ultimoDato = Date.now(); registrarPunto(a); }
+      return;
+    }
     const d = m.data;
     if (!d || !d.s) return;
-    let a = null;
-    for (const x of estado.values()) if (x.simbolo === d.s) { a = x; break; }
+    const a = porSimbolo.get(d.s);
     if (!a) return;
     if (d.e === '24hrMiniTicker') {
       a.precio = Number(d.c);
@@ -305,7 +317,7 @@ function registrarPunto(a) {
   anadirPunto(b, Date.now(), a.precio);
 }
 async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de velas de 1 s por activo del grupo
-  await enLotes(activosBarras(), 6, async (a) => {
+  await enLotes(activosBarras(), flujoGlobal ? 20 : 6, async (a) => {
     const k = await klines1s(a.simbolo, 'limit=1000');
     if (cerrado || !Array.isArray(k)) return;
     let b = buferes.get(a.codigo);
@@ -320,7 +332,7 @@ const esStock = (a) => a.grupo === 'Empresas' || a.grupo === 'Fondos';
 async function refrescarRefApertura(ahora) {
   const r = referenciaPreApertura(ahora);
   if (!r || r.pendiente) return; // sin referencia de hoy no hay nada que pedir
-  await enLotes(activosBarras().filter(esStock).filter(a => refsApertura.get(a.codigo)?.ref !== r.ref), 6, async (a) => {
+  await enLotes(activosBarras().filter(esStock).filter(a => refsApertura.get(a.codigo)?.ref !== r.ref), flujoGlobal ? 20 : 6, async (a) => {
     const k = await klines1s(a.simbolo, 'endTime=' + r.ref + '&limit=1');
     if (cerrado) return;
     const p = Array.isArray(k) && k.length ? Number(k[0][1]) : NaN;
@@ -330,7 +342,9 @@ async function refrescarRefApertura(ahora) {
 async function refrescarRefsRest() {
   const ahora = Date.now();
   await refrescarRefApertura(ahora);
-  await enLotes(activosBarras(), 6, async (a) => {
+  const vigentes = flujoGlobal ? 5 * 60000 : 0; // «Todos»: con cientos de activos, cada referencia se renueva cada 5 min (solo pide las vencidas), no cada minuto
+  await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.codigo) || 0) >= vigentes), flujoGlobal ? 20 : 6, async (a) => {
+    selloRefs.set(a.codigo, ahora);
     for (const v of VENTANAS.filter(w => w.origen === 'rest')) {
       const k = await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1');
       if (cerrado) return;
@@ -371,6 +385,10 @@ function tablasDeBarra(act, refs, columna) {
   return out;
 }
 const tablasAbiertas = new Set(); // tablas desplegadas por el usuario: se conservan al repintar
+function alAbrirTabla(det, clave) { // abrir arma la tabla (repinta una vez); cerrar la olvida
+  if (det.open && !tablasAbiertas.has(clave)) { tablasAbiertas.add(clave); pintarBarras(); }
+  else if (!det.open) tablasAbiertas.delete(clave);
+}
 // Barra adicional: variación de cada acción desde la apertura exacta (solo Empresas y Fondos; cripto no tiene apertura).
 function seccionPreApertura(act, ahora) {
   const acc = act.filter(esStock), r = referenciaPreApertura(ahora);
@@ -395,8 +413,8 @@ function seccionPreApertura(act, ahora) {
   const clave = 'Desde las 10:30 a.m.';
   const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(clave);
   const sm = document.createElement('summary'); sm.textContent = 'Ver tabla';
-  det.append(sm, ...tablasDeBarra(acc, filas, columna));
-  det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(clave) : tablasAbiertas.delete(clave); });
+  det.append(sm, ...(det.open ? tablasDeBarra(acc, filas, columna) : []));
+  det.addEventListener('toggle', () => alAbrirTabla(det, clave));
   sec.append(det);
   return sec;
 }
@@ -424,8 +442,8 @@ function pintarBarras() {
     const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
     const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
     const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
-    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')));
-    det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(v.titulo) : tablasAbiertas.delete(v.titulo); });
+    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...(det.open ? tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')) : [])); // la tabla se arma solo si está abierta: con cientos de activos no se rehace cada 5 s
+    det.addEventListener('toggle', () => alAbrirTabla(det, v.titulo));
     sec.append(det);
     return sec;
   });
@@ -435,53 +453,47 @@ function pintarBarras() {
   caja.replaceChildren(...nodos, fuente);
 }
 
+function nuevaTabla(grupo, n) {
+  const sec = document.createElement('section'), tabla = document.createElement('table');
+  tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
+  if (flujoGlobal) { // «Todos»: cada grupo se pliega
+    const det = document.createElement('details'), sm = document.createElement('summary');
+    det.open = true; sm.textContent = grupo + ' · ' + n; det.append(sm, tabla); sec.appendChild(det);
+  } else sec.appendChild(tabla);
+  return { sec, tabla, mapa: new Map(), orden: [] };
+}
+function nuevaFila(a) {
+  const tr = document.createElement('tr'), mercado = a.grupo === 'Cripto' ? 'cripto' : 'stock';
+  const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.href = RAIZ + 'mercado/' + mercado + '/' + encodeURIComponent(a.codigo) + '/'; enlace.textContent = a.codigo;
+  const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
+  const tdA = document.createElement('td'); tdA.append(enlace, document.createTextNode(' '), nombre);
+  const tdP = document.createElement('td'); tdP.className = 'precio';
+  const tdV = document.createElement('td');
+  tr.append(tdA, tdP, tdV);
+  return { tr, tdP, tdV, txtP: null, txtV: null, clase: null };
+}
 function pintar() {
   pintarBarras();
   if (diaHistorial) return; // el historial no se pisa con el repintado en vivo
   const cont = $('grupos');
-  cont.innerHTML = '';
+  if (!armado) { cont.innerHTML = ''; tablas = new Map(); armado = true; }
   for (const grupo of ['Empresas', 'Fondos', 'Cripto']) {
     if (grupoFiltro && grupo.toLowerCase() !== grupoFiltro) continue;
     const filas = [...estado.values()].filter(a => a.grupo === grupo);
     if (!filas.length) continue;
-    filas.sort((x, y) => {
-      const vx = Number.isFinite(x.base) && Number.isFinite(x.precio) ? (x.precio / x.base - 1) : -Infinity;
-      const vy = Number.isFinite(y.base) && Number.isFinite(y.precio) ? (y.precio / y.base - 1) : -Infinity;
-      return vy - vx;
-    });
-    const sec = document.createElement('section');
-    const tabla = document.createElement('table');
-    tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
-    for (const a of filas) {
-      const v = Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN;
-      const f = fmtVariacion(v);
-      const tr = document.createElement('tr');
-      const mercado = a.grupo === 'Cripto' ? 'cripto' : 'stock';
-      const destino = mercado === 'cripto'
-        ? RAIZ + 'mercado/cripto/' + encodeURIComponent(a.codigo) + '/'
-        : RAIZ + 'mercado/stock/' + encodeURIComponent(a.codigo) + '/';
-      const enlaceActivo = document.createElement('a');
-      enlaceActivo.className = 'codigo';
-      enlaceActivo.href = destino;
-      enlaceActivo.textContent = a.codigo;
-      const celdaActivo = document.createElement('td');
-      celdaActivo.append(enlaceActivo, document.createTextNode(' '));
-      const nombreActivo = document.createElement('span');
-      nombreActivo.className = 'nombre';
-      nombreActivo.textContent = a.nombre;
-      celdaActivo.appendChild(nombreActivo);
-      tr.appendChild(celdaActivo);
-      const celdaPrecio = document.createElement('td');
-      celdaPrecio.className = 'precio';
-      celdaPrecio.textContent = fmtPrecio(a.precio);
-      const celdaVariacion = document.createElement('td');
-      celdaVariacion.className = 'var ' + f.clase;
-      celdaVariacion.textContent = f.texto;
-      tr.append(celdaPrecio, celdaVariacion);
-      tabla.appendChild(tr);
+    const variacion = (a) => (Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) : -Infinity);
+    filas.sort((x, y) => variacion(y) - variacion(x));
+    let t = tablas.get(grupo);
+    if (!t) { t = nuevaTabla(grupo, filas.length); tablas.set(grupo, t); cont.appendChild(t.sec); }
+    for (const a of filas) { // solo se tocan las celdas que cambiaron
+      let f = t.mapa.get(a.codigo);
+      if (!f) { f = nuevaFila(a); t.mapa.set(a.codigo, f); }
+      const v = Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN, g = fmtVariacion(v), txtP = fmtPrecio(a.precio);
+      if (f.txtP !== txtP) { f.tdP.textContent = txtP; f.txtP = txtP; }
+      if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
     }
-    sec.appendChild(tabla);
-    cont.appendChild(sec);
+    const orden = filas.map(a => a.codigo);
+    if (orden.join('|') !== t.orden.join('|')) { for (const c of orden) t.tabla.appendChild(t.mapa.get(c).tr); t.orden = orden; }
   }
   const ahora = new Date();
   $('reloj').textContent =
@@ -669,8 +681,8 @@ function altoBalance() {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); armado = false; opcionesDia = opciones.dia || null;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear();
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
