@@ -5,7 +5,7 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
 test('el Monitor se abre en el mismo shell: ruta /monitor/<grupo>/, botón encendido y módulo por import dinámico', () => {
   assert.ok(html.includes('id="monitor-enlace"'));
-  assert.ok(html.includes("^monitor(?:\\/(empresas|fondos|cripto))?\\/?$"));
+  assert.ok(html.includes("^monitor(?:\\/(empresas|fondos|cripto|posiciones))?\\/?$"));
   assert.ok(html.includes("import(RAIZ+'app/monitor.mjs"));
   assert.ok(html.includes("monSalir();monSalir=()=>{};")); // al dejar el Monitor se cierra el WebSocket
   assert.ok(html.includes("u.pathname.startsWith(RAIZ + 'monitor')"));
@@ -44,7 +44,7 @@ test('Mercado: un activo del catálogo que no es VIP se dibuja resaltado en Hori
 test('Monitor sin grupo no muestra activos ni abre fuentes: espera la elección de Empresas, Fondos o Cripto', () => {
   assert.ok(html.includes("if(!grupo)return; // Monitor sin grupo"));
   assert.ok(!html.includes('monitor-elegir')); // sin título ni aviso: debajo de los botones no hay contenido
-  assert.ok(html.indexOf('if(!grupo)return;') < html.indexOf("import(RAIZ+'app/monitor.mjs?v=1')")); // antes de cargar el módulo
+  assert.ok(html.indexOf('if(!grupo)return;') < html.indexOf("import(RAIZ+'app/monitor.mjs?v=2')")); // antes de cargar el módulo
 });
 test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persistencia ni conversión de # dentro de Mercado', () => {
   assert.ok(!html.includes("hash==='#/stock/rachas'"));

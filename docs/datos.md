@@ -64,3 +64,7 @@ Proyecciones experimentales 2 y 3 de la jornada D (`app/modulos/proyeccion-conti
 
 ### `historial-monitor/<mercado>/`
 `<AAMM>` (un mes por archivo) e `indice`: historial diario consultable del Monitor, desde la jornada 2026-09-30 (primer cierre con 60 velas desde el piso del 1-ago: el del 29-sep). Cada jornada D guarda la lista VIP núcleo calculada AL CIERRE DE D-1 y el rendimiento de la vela diaria de D (apertura 00:00 UTC, cierre 23:59:59 UTC): nunca se elige la lista con la subida del propio día. Por día: `lista` (`cierre` D-1, `origen` `guardado` si es el archivo `nucleo/<mercado>/<D-1>_nucleo` publicado o `reconstruido` si se recalculó con la regla actual, fijada el 27-nov-2026, y las velas guardadas; `total`), `rendimiento` (siempre de las velas diarias guardadas), `resumen` (suben, bajan, iguales, sin_vela, media simple de variaciones) y `activos` con las columnas de `campos` (código, apariciones sobre el total de la regla de ese cierre (46; 54 hasta el cierre del 29-nov), apertura, cierre, variación %). Universo: activos del catálogo con velas guardadas hasta D-1, no el universo completo de Binance. Antes del 27-nov-2026 no existía núcleo guardado: esas jornadas son reconstruidas. Lo escribe `.github/historial-monitor.mjs` (módulo `app/modulos/historial-monitor.mjs`); no reescribe días guardados.
+
+## registros/posiciones/binance-spot
+
+JSON con las posiciones abiertas del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas). Lo lee `app/posiciones.mjs`.

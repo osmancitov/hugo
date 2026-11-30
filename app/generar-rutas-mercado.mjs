@@ -67,7 +67,7 @@ export function generar(raiz, { escribir = true } = {}) {
   // Monitor (mismo shell): /monitor/ y /monitor/<grupo>/; la lógica en vivo e historial va en app/monitor.mjs.
   const descMonitor = 'Precios en vivo e historial de días cerrados de los activos VIP del Observatorio · solo lectura';
   hacer('monitor/', 'Monitor de VIPs · Observatorio Bursátil', descMonitor);
-  for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
+  for (const g of [...GRUPOS, 'posiciones']) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
   // Constancia (30-nov-2026): la misma vista con otra selección VIP (registros/constancia): /constancia/, /constancia/<grupo>/ y /constancia/<stock|cripto>/<código>/.

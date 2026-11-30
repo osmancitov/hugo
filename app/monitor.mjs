@@ -67,6 +67,8 @@ const CSS = `
   .monitor-vip td.apilado div { text-align: right; }
   .monitor-vip .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
 `;
+// Los estilos del Monitor los comparte la vista Posiciones (posiciones.mjs): una sola hoja.
+export function estilosMonitor() { if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); } }
 const HTML = `<header class="mv-cab">
   <h1>Monitor de VIPs</h1>
   <div class="estado">
@@ -854,7 +856,7 @@ export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
-  if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); }
+  estilosMonitor();
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);

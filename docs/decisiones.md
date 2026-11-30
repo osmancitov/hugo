@@ -60,3 +60,7 @@ Reglas fijadas por Osmancito (dueño del Observatorio). La referencia es el mens
 - Ventana sin días a la baja: cuenta como VIP (límite a infinito) y queda anotada en `sin_bajas`. Ventana toda plana: indefinida, no cuenta.
 - Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista.
 - Hueco de ZM de las 00:00 UTC del 27-nov-2026: se completó una vez con la vela de 15 min de Binance (línea técnica `# Origen tecnico` en esa lectura); no hay regla permanente.
+
+## Botón Posiciones en el Monitor (30-nov-2026)
+
+El dueño quiere seguir en la página las 4 compras de Binance Spot (antes lo hacía un vigilante en una máquina Debian). Decisión: un cuarto botón «Posiciones» en el Monitor, con datos en `registros/posiciones/binance-spot` y precio en vivo desde Binance en el navegador. Solo las 4 compras; sin comisiones. Fuente: Slack, hilo 1796038328.193899.
