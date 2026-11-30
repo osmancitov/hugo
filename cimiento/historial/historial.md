@@ -1,8 +1,6 @@
-# Proyecto Cimiento
+# Aprender el oficio y construir las herramientas.
 
-Aprender el oficio y construir las herramientas.
-
-[![Cuaderno y observatorio nocturno](recorrido.jpg)](recorrido.jpg)
+Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y venta de activos financieros.
 
 ## Rendimiento de la cuenta
 
@@ -22,51 +20,51 @@ Aprender el oficio y construir las herramientas.
 
 ## 30 de noviembre: [AVGO](https://osmancitov.github.io/hugo/mercado/stock/AVGO/)
 
-+1,01 USD. +0,45 %. Saldo: 223,98 USD. Compra: 321,50 USD. Venta: 327,43 USD.
++1,01 USD. +0,45 %. Saldo: 223,98 USD. Compra: 0,171 * 321,50 = 54,98 USD. Venta: 0,171 * 327,43 = 55,99 USD.
 
 ## 30 de noviembre: [GLW](https://osmancitov.github.io/hugo/mercado/stock/GLW/)
 
-+0,32 USD. +0,14 %. Saldo: 222,97 USD. Compra: 108,83 USD. Venta: 109,46 USD.
++0,32 USD. +0,14 %. Saldo: 222,97 USD. Compra: 0,505 * 108,83 = 54,96 USD. Venta: 0,505 * 109,46 = 55,28 USD.
 
 ## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 
-−0,89 USD. −0,40 %. Saldo: 222,65 USD. Compra: 26,37 USD. Venta: 25,94 USD.
+−0,89 USD. −0,40 %. Saldo: 222,65 USD. Compra: 2,08 * 26,37 = 54,85 USD. Venta: 2,08 * 25,94 = 53,96 USD.
 
 ## 29 de noviembre: [PDD](https://osmancitov.github.io/hugo/mercado/stock/PDD/)
 
-−1,21 USD. −0,54 %. Saldo: 223,54 USD. Compra: 88,67 USD. Venta: 88,19 USD.
+−1,21 USD. −0,54 %. Saldo: 223,54 USD. Compra: 2,53468 * 88,67 = 224,75 USD. Venta: 2,53468 * 88,193 = 223,54 USD.
 
 ## 27 de noviembre: [MMT](https://osmancitov.github.io/hugo/mercado/cripto/MMT/)
 
-−6,40 USD. −2,77 %. Saldo: 224,75 USD. Compra: ,16790 USD. Venta: ,16325 USD.
+−6,40 USD. −2,77 %. Saldo: 224,75 USD. Compra: 1.376,71 * 0,16790 = 231,15 USD. Venta: 1.376,71 * 0,16325 = 224,75 USD.
 
 ## 27 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 
-−4,44 USD. −1,88 %. Saldo: 231,15 USD. Compra: 26,83 USD. Venta: 26,32 USD.
+−4,44 USD. −1,88 %. Saldo: 231,15 USD. Compra: 8,78084 * 26,83 = 235,59 USD. Venta: 8,78084 * 26,324 = 231,15 USD.
 
 ## 25 de noviembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 
-−5,12 USD. −2,13 %. Saldo: 235,59 USD. Compra: 73,54 USD. Venta: 71,98 USD.
+−5,12 USD. −2,13 %. Saldo: 235,59 USD. Compra: 3,27318 * 73,54 = 240,71 USD. Venta: 3,27318 * 71,976 = 235,59 USD.
 
 ## 23 de noviembre: [CRWD](https://osmancitov.github.io/hugo/mercado/stock/CRWD/)
 
-Aproximadamente +3,89 USD. +1,64 %. Saldo: 240,71 USD. Compra: 210,00 USD. Venta: 213,45 USD.
+Aproximadamente +3,89 USD. +1,64 %. Saldo: 240,71 USD. Compra: 1,12771 * 210,00 = 236,82 USD. Venta: 1,12771 * 213,45 = 240,71 USD.
 
 ## 23 de noviembre: [SPCX](https://osmancitov.github.io/hugo/mercado/stock/SPCX/)
 
-Aproximadamente −3,96 USD. −1,64 %. Saldo: 236,82 USD. Compra: 133,27 USD. Venta: 131,08 USD.
+Aproximadamente −3,96 USD. −1,64 %. Saldo: 236,82 USD. Compra: 1,80671 * 133,27 = 240,78 USD. Venta: 1,80671 * 131,08 = 236,82 USD.
 
 ## 20 de noviembre: [MSTR](https://osmancitov.github.io/hugo/mercado/stock/MSTR/)
 
-Aproximadamente −4,94 USD. −2,01 %. Saldo: 240,78 USD. Compra: 86,06 USD. Venta: 84,33 USD.
+Aproximadamente −4,94 USD. −2,01 %. Saldo: 240,78 USD. Compra: 2,85522 * 86,06 = 245,72 USD. Venta: 2,85522 * 84,33 = 240,78 USD.
 
 ## 20 de noviembre: [AAOI](https://osmancitov.github.io/hugo/mercado/stock/AAOI/)
 
-Aproximadamente −10,28 USD. −4,02 %. Saldo: 245,72 USD. Compra: 39,33 USD. Venta: 37,75 USD.
+Aproximadamente −10,28 USD. −4,02 %. Saldo: 245,72 USD. Compra: 6,50903 * 39,33 = 256,00 USD. Venta: 6,50903 * 37,75 = 245,72 USD.
 
 ## 18 de noviembre: [AGPU](https://osmancitov.github.io/hugo/mercado/stock/AGPU/)
 
-Aproximadamente +9,90 USD. +4,02 %. Saldo: 256,00 USD. Compra: 6,96 USD. Venta: 7,24 USD.
+Aproximadamente +9,90 USD. +4,02 %. Saldo: 256,00 USD. Compra: 35,3592 * 6,96 = 246,10 USD. Venta: 35,3592 * 7,24 = 256,00 USD.
 
 ## 17 de noviembre: [NVDA](https://osmancitov.github.io/hugo/mercado/stock/NVDA/)
 
@@ -74,15 +72,15 @@ Aproximadamente −11,06 USD. −4,30 %. Saldo: 246,10 USD.
 
 ## 12 de noviembre: [NBIS](https://osmancitov.github.io/hugo/mercado/stock/NBIS/)
 
-Aproximadamente −44,76 USD. −14,83 %. Saldo: 257,16 USD. Compra: 151,98 USD. Venta: 129,45 USD.
+Aproximadamente −44,76 USD. −14,83 %. Saldo: 257,16 USD. Compra: 1,98658 * 151,98 = 301,92 USD. Venta: 1,98658 * 129,45 = 257,16 USD.
 
 ## 5 de noviembre: [ZEC](https://osmancitov.github.io/hugo/mercado/cripto/ZEC/)
 
-Aproximadamente −1,22 USD. −0,40 %. Saldo: 301,92 USD. Compra: 1.257,99 USD. Venta: 1.252,94 USD.
+Aproximadamente −1,22 USD. −0,40 %. Saldo: 301,92 USD. Compra: 0,24097 * 1.257,99 = 303,14 USD. Venta: 0,24097 * 1.252,94 = 301,92 USD.
 
 ## 3 de noviembre: [BMT](https://osmancitov.github.io/hugo/mercado/cripto/BMT/)
 
-Aproximadamente −3,41 USD. −1,11 %. Saldo: 303,14 USD. Compra: 0,03059 USD. Venta: 0,03025 USD.
+Aproximadamente −3,41 USD. −1,11 %. Saldo: 303,14 USD. Compra: 10.021,25 * 0,03059 = 306,55 USD. Venta: 10.021,25 * 0,03025 = 303,14 USD.
 
 ## 23 de octubre: Inicio
 
