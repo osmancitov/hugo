@@ -39,6 +39,8 @@ jobs:
         run: node .github/constancia-diaria.mjs
       - name: Calcular las demás Listas (Líderes y Medianos de Campaña, Potencia y Constancia)
         run: node .github/listas-diaria.mjs
+      - name: Calcular las series diarias de los 21 Todos (7 por grupo)
+        run: node .github/todos-diaria.mjs
       - name: Agregar la jornada cerrada al historial del Monitor
         run: node .github/historial-monitor.mjs
       - name: Registrar la carrera 30d de la Campaña

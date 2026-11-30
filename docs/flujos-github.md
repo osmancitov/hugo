@@ -77,5 +77,6 @@ Ningún flujo tiene `schedule`: solo `workflow_dispatch` (y `pages.yml` además 
 ### Paso del núcleo
 En la puesta al día diaria, «Calcular el núcleo (46 campañas, de 15 a 60 días)» (`.github/nucleo-diario.mjs`) corre antes de la Campaña y del canónico, y sube `registros/nucleo/` (autor y committer Osmancito). El universo de las lecturas horarias (`activosAdmitidos`, `admitidosCripto`) y el balance salen de ese núcleo.
 Tras el núcleo corre «Calcular el lista de constancia» (`.github/constancia-diaria.mjs`), que guarda `registros/constancia/<mercado>/` con el mismo patrón (idempotente, un commit propio).
+Tras las Listas corre «Calcular las series diarias de los 21 Todos (7 por grupo)» (`.github/todos-diaria.mjs`), que guarda `registros/todos/<grupo>/<clave>.json` con el mismo patrón (idempotente por cierre, un commit propio): el promedio diario de cada lista por grupo para el ranking, los horizontes y la comparación de grupos del megareto.
 
 En la puesta al día diaria, «Agregar la jornada cerrada al historial del Monitor» (`.github/historial-monitor.mjs`) corre después del núcleo y sube `registros/historial-monitor/` (autor y committer Osmancito); no reescribe jornadas guardadas.
