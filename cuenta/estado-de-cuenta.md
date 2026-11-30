@@ -6,19 +6,23 @@ Aprender el oficio y construir las herramientas.
 
 ## Rendimiento de la cuenta
 
-## Día: 28 nov → 29 nov
+## Día: 29 nov → 30 nov
 
-224,75 USD → 223,54 USD. Variación: −0,54%.
+223,54 USD → 222,65 USD. Variación: −0,40%.
 
-## Semana: 22 nov → 29 nov
+## Semana: 23 nov → 30 nov
 
-240,78 USD → 223,54 USD. Variación: −7,16%.
+240,71 USD → 222,65 USD. Variación: −7,50%.
 
-## Mes: 29 oct → 29 nov
+## Mes: 30 oct → 30 nov
 
-306,55 USD → 223,54 USD. Variación: −27,08%.
+306,55 USD → 222,65 USD. Variación: −27,37%.
 
 ## Historial de movimientos
+
+## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
+
+−0,89 USD. −0,40 %. Saldo: 222,65 USD. Compra: 26,37 USD. Venta: 25,94 USD.
 
 ## 29 de noviembre: [PDD](https://osmancitov.github.io/hugo/mercado/stock/PDD/)
 
