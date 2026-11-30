@@ -2302,14 +2302,14 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   // El reloj de entrada está entre la portada y los botones; aquí se reserva el reloj UTC compacto de Mercado.
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
-  const cMon=sec('mercado-monitor'); // balance del mes y barras en vivo: son del grupo entero, van al tope, bajo el selector de día; así lo primero tras el relieve es la ficha del activo
   // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026): es un ánimo general y aquí se analiza un candidato de la lista.
-  const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
   const enTodas=Boolean(PAGINA_FIJA?.todos); // «Todas» no tiene criterio de orden: sin «Ranking actual»
-  const cLista=enTodas?document.createElement('section'):sec('mercado-lista'); // en Todas queda desconectada: sigue recibiendo la lista de Campaña (listaEn), fuera de la página
+  const cLista=enTodas?document.createElement('section'):sec('mercado-lista'); // ranking arriba, bajo el selector de día (usuario, 30-nov-2026); en Todas queda desconectada: sigue recibiendo la lista de Campaña (listaEn), fuera de la página
   const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});if(!enTodas)cLista.append(tituloLista); // cómo clasificaron y quién va primero
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
+  const cMon=sec('mercado-monitor'); // balance del mes y barras en vivo: son del grupo entero, van al tope, bajo el selector de día; así lo primero tras el relieve es la ficha del activo
+  const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
   const cFicha=sec('ficha-mercado'),cCamp=sec('mercado-camp'); // una sola página por lista (30-nov-2026, decisión del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
   // medida (o, la primera vez en pantalla angosta, una proporción medida del ancho) y se libera cuando el bloque ya cargó. Solo afecta a Mercado.
