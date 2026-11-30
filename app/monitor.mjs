@@ -82,9 +82,8 @@ const HTML = `<header class="mv-cab">
   <div id="aviso" class="aviso" style="display:none"></div>
   <section id="mv-balance"></section>
   <div class="barra-fecha">
-    <label for="fecha">Día cerrado</label>
-    <input id="fecha" type="date" min="2026-09-30" aria-label="Elegir un día cerrado del historial">
-    <button id="en-vivo" type="button" aria-pressed="true">En vivo</button>
+    <label for="fecha">Día</label>
+    <input id="fecha" type="date" min="2026-09-30" aria-label="Elegir el día">
   </div>
   <div id="historia" style="display:none"></div>
   <section id="grupos"></section>
@@ -545,11 +544,9 @@ function enlaceFicha(mercado, codigo, texto) {
 
 async function mostrarHistorial(iso) {
   const caja = $('historia');
-  const barraVivo = $('en-vivo');
   diaHistorial = iso;
   if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   estadoEl().style.display = 'none'; // el estado de conexión es del modo en vivo
-  barraVivo.setAttribute('aria-pressed', 'false');
   $('grupos').style.display = 'none';
   $('mv-barras').style.display = 'none';
   $('mv-balance').style.display = 'none'; // el balance del mes es de hoy: no se muestra al consultar un día cerrado
@@ -631,8 +628,7 @@ function volverEnVivo() {
   diaHistorial = null;
   if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   estadoEl().style.display = '';
-  $('en-vivo').setAttribute('aria-pressed', 'true');
-  $('fecha').value = '';
+  $('fecha').value = hoyUTC(); // el día de hoy, elegido, es el vivo
   $('historia').style.display = 'none';
   $('mv-balance').style.display = '';
   $('grupos').style.display = '';
@@ -645,11 +641,13 @@ function volverEnVivo() {
   const campo = $('fecha');
   try {
     const idx = await traerJSON(dirHist('stock') + '/indice');
-    campo.min = idx.desde; campo.max = idx.hasta;
+    campo.min = idx.desde;
   } catch (e) { campo.disabled = true; campo.title = 'Historial no disponible'; }
-  campo.addEventListener('change', () => { if (campo.value) mostrarHistorial(campo.value); else volverEnVivo(); alCambiarDia(campo.value || null); });
-  $('en-vivo').addEventListener('click', () => { volverEnVivo(); alCambiarDia(null); });
-  if (diaInicial) { campo.value = diaInicial; mostrarHistorial(diaInicial); }
+  campo.max = hoyUTC(); campo.value = hoyUTC(); // hoy elegido y en vivo; elegir otro día abre ese día guardado, volver a hoy vuelve al vivo
+  campo.addEventListener('change', () => {
+    if (!campo.value || campo.value >= hoyUTC()) { volverEnVivo(); alCambiarDia(null); } else { mostrarHistorial(campo.value); alCambiarDia(campo.value); }
+  });
+  if (diaInicial && diaInicial < hoyUTC()) { campo.value = diaInicial; mostrarHistorial(diaInicial); }
 })();
 
 (async function iniciar() {
@@ -668,7 +666,7 @@ function volverEnVivo() {
   temporizar(pintar, REVISION_MS);
   temporizar(recargar, RECARGA_MS);
   temporizar(() => {
-    if (hoyUTC() !== diaUTC) { diaUTC = hoyUTC(); recargar(); }
+    if (hoyUTC() !== diaUTC) { diaUTC = hoyUTC(); recargar(); const c = $('fecha'); c.max = diaUTC; if (!diaHistorial) c.value = diaUTC; }
   }, 60000);
   pintar();
 })();
@@ -700,7 +698,7 @@ export function entrar(cont, opciones = {}) {
     ticker.append(cont.querySelector('#grupos'));
     opciones.tickerEn.append(ticker);
   }
-  if (opciones.controlesEn) { // estado en vivo, selector de día cerrado y botón En vivo suben junto al reloj de la página
+  if (opciones.controlesEn) { // estado en vivo, selector de día suben junto al reloj de la página
     controles = document.createElement('div'); controles.className = 'monitor-lista mv-controles';
     controles.append(cont.querySelector('.estado'), cont.querySelector('.barra-fecha'));
     opciones.controlesEn.append(controles);

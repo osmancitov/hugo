@@ -819,8 +819,7 @@ async function cargarDiaMixto(diaElegido=null){
   const hora=(ms)=>cubeta(Date.parse(ms)); // intervalo de 15 min: stock y cripto se emparejan por la lectura del mismo intervalo (los días horarios antiguos siguen emparejando por su hora)
   const porHora=new Map((c&&c.dia.dia===s.dia.dia?c.dia.lecturas:[]).map(l=>[hora(l.generada),l]));
   const lecturas=s.dia.lecturas.map(l=>{const k=porHora.get(hora(l.generada));return k?{...l,texto:l.texto+SEP_CRIPTO+k.texto}:l;});
-  const conCripto=lecturas.filter(l=>l.texto.includes(SEP_CRIPTO)).length;
-  return {...s,dia:{...s.dia,lecturas},mixto:{conCripto,total:lecturas.length}};
+  return {...s,dia:{...s.dia,lecturas}};
 }
 function parsearFusion(t,ids=null){
   const [ts,tc]=t.split(SEP_CRIPTO),bs=parsearBarraVisor(ts),bc=tc?parsearBarraVisor(tc):null;
@@ -899,18 +898,6 @@ async function vistaRelieve(en, puente) {
     grafica?.desmontar(); cuerpo.replaceChildren(); registroActual = registro;
     const lecturas = registro.dia.lecturas;
     if (filtro && filtro.nota) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: filtro.nota }));
-    if (registro.mixto) { // cobertura real del día, sin rellenar ni contar los huecos como cero
-      const ids = filtro ? filtro.codigos : null, tiene = lecturas.map((l) => new Set(parsearFusion(l.texto, ids)?.activos.keys() || []));
-      const hh = (j) => new Date(lecturas[j].generada).toISOString().slice(11, 16);
-      const nombres = (l) => l.map((id) => id.split(':')[1]).join(', ');
-      const tarde = new Map(), nunca = [];
-      for (const id of (ids || new Set([...tiene].flatMap((x) => [...x])))) { const j = tiene.findIndex((x) => x.has(id)); if (j < 0) nunca.push(id); else if (j > 0) { const k = hh(j); tarde.set(k, [...(tarde.get(k) || []), id]); } }
-      const partes = [];
-      if (registro.mixto.conCripto < registro.mixto.total) partes.push(registro.mixto.conCripto ? 'Cripto solo tiene lectura en ' + registro.mixto.conCripto + ' de las ' + registro.mixto.total + ' horas de este día.' : 'Este día no tiene lecturas de cripto guardadas (el registro de cripto empieza el 26-nov a las 00:00 UTC).');
-      for (const [k, l] of tarde) partes.push(nombres(l) + ' empiezan a las ' + k + ' UTC (primera lectura guardada); antes no hay dato.');
-      if (nunca.length && registro.mixto.conCripto) partes.push('Sin lectura guardada todavía: ' + nombres(nunca) + '.');
-      if (partes.length) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: partes.join(' ') }));
-    }
     if (lecturas.length === 1) cuerpo.append(Object.assign(document.createElement('p'), { className: 'superficie-nota', textContent: 'Solo hay una lectura guardada para este día. Se muestra su perfil; el terreno temporal necesita al menos dos. No se reconstruyen fotos anteriores.' }));
     const zona = document.createElement('div');
     cuerpo.append(zona);
@@ -2304,7 +2291,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=15');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=16');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
@@ -2315,6 +2302,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   // El reloj de entrada está entre la portada y los botones; aquí se reserva el reloj UTC compacto de Mercado.
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
+  const cMon=sec('mercado-monitor'); // balance del mes y barras en vivo: son del grupo entero, van al tope, bajo el selector de día; así lo primero tras el relieve es la ficha del activo
   // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026): es un ánimo general y aquí se analiza un candidato de la lista.
   const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
@@ -2322,7 +2310,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const cLista=enTodas?document.createElement('section'):sec('mercado-lista'); // en Todas queda desconectada: sigue recibiendo la lista de Campaña (listaEn), fuera de la página
   const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});if(!enTodas)cLista.append(tituloLista); // cómo clasificaron y quién va primero
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
-  const cFicha=sec('ficha-mercado'),cMon=sec('mercado-monitor'),cCamp=sec('mercado-camp'); // una sola página por lista (30-nov-2026, decisión del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
+  const cFicha=sec('ficha-mercado'),cCamp=sec('mercado-camp'); // una sola página por lista (30-nov-2026, decisión del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
   // medida (o, la primera vez en pantalla angosta, una proporción medida del ancho) y se libera cuando el bloque ya cargó. Solo afecta a Mercado.
   {const wv=Math.round(app.clientWidth||innerWidth),clave='mercado-alturas2-'+wv,guard=(()=>{try{return JSON.parse(sessionStorage.getItem(clave)||'null');}catch(e){return null;}})();
