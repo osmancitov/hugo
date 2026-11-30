@@ -94,8 +94,8 @@ const HTML = `<header class="mv-cab">
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
-let controles = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
-const $ = (id) => contenedor.querySelector('#' + id) || (controles && controles.querySelector('#' + id));
+let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
+const $ = (id) => contenedor.querySelector('#' + id) || (controles && controles.querySelector('#' + id)) || (ticker && ticker.querySelector('#' + id));
 const estadoEl = () => (controles && controles.querySelector('.estado')) || contenedor.querySelector('.estado');
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };
 const aplazar = (f, ms) => { if (cerrado) return 0;  const t = setTimeout(f, ms); temporizadores.push(t); return t; };
@@ -675,7 +675,12 @@ export function entrar(cont, opciones = {}) {
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
   else if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de campaña · Líderes»
-  controles = null;
+  controles = null; ticker = null;
+  if (opciones.tickerEn) { // la tabla que se actualiza cada 5 s (Activo, Actual, Hoy) sube al principio de la página
+    ticker = document.createElement('div'); ticker.className = 'monitor-vip mv-ticker';
+    ticker.append(cont.querySelector('#grupos'));
+    opciones.tickerEn.append(ticker);
+  }
   if (opciones.controlesEn) { // estado en vivo, selector de día cerrado y botón En vivo suben junto al reloj de la página
     controles = document.createElement('div'); controles.className = 'monitor-vip mv-controles';
     controles.append(cont.querySelector('.estado'), cont.querySelector('.barra-fecha'));

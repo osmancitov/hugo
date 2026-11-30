@@ -318,6 +318,7 @@ a.tit-link:hover { text-decoration: none; }
 .camp-lista.solo-lectura .camp-fila { cursor: default; }
 .ficha-mercado .ficha h2 { font-size: 1.5rem; display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
 h2.tit-lista { font-size: 1.5rem; margin: 0; }
+.mercado-lista > h2.tit-lista { margin-top: 1.2rem; }
 .ficha.ficha-balance { border-bottom: 0; padding-bottom: 0; }
 .ficha-mercado .ficha { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
 .ficha-mercado .ficha h2 { font-size: 2rem; border-bottom: 1px solid var(--oro); padding-bottom: .5rem; margin-bottom: .2rem; }
@@ -335,6 +336,7 @@ h2.tit-lista { font-size: 1.5rem; margin: 0; }
 .superficie-leyenda, .superficie-nota { color: var(--tenue); font-size: .78rem; line-height: 1.6; margin: .5rem 0; }
 .bolsa-estado { font-size: .82rem; color: var(--tenue); text-decoration: none; order: 2; white-space: nowrap; }
 .mercado-reloj { display: flex; flex-wrap: wrap; align-items: baseline; gap: .2rem 1.2rem; }
+.mercado-ticker .mv-ticker { background: none; padding: 0; border: 0; min-height: 0; }
 .mercado-reloj .mv-controles { order: 2; flex-basis: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin: .3rem 0 0; padding: 0; background: none; border: 0; min-height: 0; }
 .mercado-reloj .mv-controles .estado { margin: 0; padding: 0; } .mercado-reloj .mv-controles .estado #reloj { display: none; } .mercado-reloj .mv-controles .barra-fecha { margin: 0; padding: 0; }
 .monitor-vip .bolsa-estado { display: block; }
@@ -887,6 +889,7 @@ async function vistaRelieve(en, puente) {
   const vistaRelieveFija = {}; // zoom y giro elegidos: el rearmado de cada minuto los conserva
   const ficha = Object.assign(document.createElement('div'), { className: 'ficha ficha-relieve' });
   const titulo = Object.assign(document.createElement('h2'), { textContent: 'Relieve del día', className: 'tit-lista' }); // en Mercado: blanco y grande como «la lista»; encabeza el resto de la página (26-nov-2026, audio)
+  titulo.hidden = Boolean(puente); // en la página de cada lista el relieve va bajo la tabla en vivo sin título: por contexto grafica lo que ella muestra (usuario, 30-nov-2026)
   ficha.append(titulo);
   const reloj = montarRelojObservatorio(ficha);
   if (puente?.relojArriba) { const r = ficha.querySelector('.superficie-reloj'); if (r) { const t0 = r.querySelector('.superficie-reloj-titulo')?.firstChild; if (t0) t0.textContent = 'Hora actual '; puente.relojArriba.append(r); } }
@@ -2667,9 +2670,9 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=7');
+  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=8');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,lista:lk,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  mod.entrar(caja,{RAIZ,grupo,lista:lk,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
@@ -2680,10 +2683,11 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
   // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato de la lista.
+  const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
   const cLista=sec('mercado-lista');
   const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:nombreLista()});cLista.append(tituloLista);
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
-  const cFicha=sec('ficha-mercado'),cMon=sec('mercado-monitor'),cCamp=sec('mercado-camp'),cSup=sec(); // una sola página por lista (30-nov-2026, audio del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
+  const cFicha=sec('ficha-mercado'),cMon=sec('mercado-monitor'),cCamp=sec('mercado-camp'); // una sola página por lista (30-nov-2026, audio del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
   // medida (o, la primera vez en pantalla angosta, una proporción medida del ancho) y se libera cuando el bloque ya cargó. Solo afecta a Mercado.
   {const wv=Math.round(app.clientWidth||innerWidth),clave='mercado-alturas2-'+wv,guard=(()=>{try{return JSON.parse(sessionStorage.getItem(clave)||'null');}catch(e){return null;}})();
@@ -2773,7 +2777,7 @@ async function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constanc
   if(lk&&grupo){history.replaceState(null,'',RAIZ+LISTAS.find(l=>l.clave===lk).prefijo+'/'+grupo+'/');rutaPrevia=location.pathname;return ruta();} // la lista con su grupo es una sola página: tabla, ficha, monitor, Campaña y relieve
   if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo: ningún contenido (ni título ni aviso) y ninguna fuente abierta hasta elegir Empresas, Fondos o Cripto (usuario, Slack 1795899268.190249 y 1795900945.638709)
   if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});monSalir=()=>pm.salir();return;}
-  const mod=await import(RAIZ+'app/monitor.mjs?v=7');
+  const mod=await import(RAIZ+'app/monitor.mjs?v=8');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
   mod.entrar(caja,{RAIZ,grupo,lista:lk,sinTitulo:lk!==null,titulo:nombreListaDe(rama,modo),dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
