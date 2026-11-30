@@ -1,5 +1,5 @@
 // Registro horario de cripto (decisión del usuario, 25-nov-2026): empieza con el cambio de día
-// del Observatorio (00:00 UTC del 26-nov) y desde el 27-nov-2026 solo lee el VIP núcleo 54 campañas (7 a 60 días);
+// del Observatorio (00:00 UTC del 26-nov) y desde el 27-nov-2026 solo lee el VIP núcleo (46 campañas, de 15 a 60 días);
 // antes leía a los admitidos de las campañas 30, 60 y 90.
 // Es independiente del registro de stocks: carpeta, índice, script y commit propios.
 // No toca el cálculo de las cuatro categorías: solo lee lo que el cierre diario ya publicó.
@@ -23,7 +23,7 @@ const validar = (texto) => {
   return b;
 };
 
-// Universo de cripto = VIP núcleo 54 campañas, de 7 a 60 días (nucleo.mjs). Lanza si falta o está atrasado: sin unión antigua.
+// Universo de cripto = VIP núcleo (46 campañas, de 15 a 60 días) (nucleo.mjs). Lanza si falta o está atrasado: sin unión antigua.
 export function admitidosCripto(raizRegistros, ahora = Date.now()) {
   return [...leerNucleo(raizRegistros, 'cripto', { ahora }).nucleo].sort();
 }

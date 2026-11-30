@@ -1,6 +1,7 @@
 // Monitor de VIPs dentro del mismo shell que Mercado (sin recargar): entrar(contenedor, opciones) y salir().
 // Fuentes y reglas son las de siempre (núcleo, catálogo, intradía, historial-monitor y Binance WS); no se duplican en otro lado.
 import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
+import { reglaDe } from './modulos/nucleo-regla.mjs';
 import { referenciaPreApertura, horaUTC4 } from './modulos/bolsa-nyse.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
@@ -549,6 +550,7 @@ async function mostrarHistorial(iso) {
         grupos[g].push({ mercado, codigo, nombre: info.nombre || codigo, ap, cierre, variacion, minimo, maximo });
       }
     }
+    const totalCamp = reglaDe(new Date(Date.parse(iso + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10)).TOTAL;
     for (const g of ['Empresas', 'Fondos', 'Cripto']) {
       if (grupoFiltro && g.toLowerCase() !== grupoFiltro) continue;
       const filas = grupos[g];
@@ -566,7 +568,7 @@ async function mostrarHistorial(iso) {
         const c = enlaceFicha(f.mercado, f.codigo, f.codigo); c.className = 'codigo';
         td1.appendChild(c);
         const nm = document.createElement('span'); nm.className = 'nombre'; nm.textContent = ' ' + f.nombre; td1.appendChild(nm);
-        const td2 = document.createElement('td'); td2.textContent = f.ap === 54 ? '1' : f.ap >= 54 ? '1' : ('.' + String(Math.round(f.ap / 54 * 100)).padStart(2, '0'));
+        const td2 = document.createElement('td'); td2.textContent = f.ap >= totalCamp ? '1' : ('.' + String(Math.round(f.ap / totalCamp * 100)).padStart(2, '0')); // Av. = apariciones / campañas de la regla del cierre de esa lista
         const vMn = fmtVariacion(f.minimo), vMx = fmtVariacion(f.maximo); // mínimo y máximo del día, en % contra la apertura
         const tdMn = document.createElement('td'); tdMn.className = 'var ' + vMn.clase; tdMn.textContent = vMn.texto;
         const tdMx = document.createElement('td'); tdMx.className = 'var ' + vMx.clase; tdMx.textContent = vMx.texto;

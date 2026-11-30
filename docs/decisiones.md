@@ -44,6 +44,11 @@ Reglas fijadas por Osmancito (dueño del Observatorio). La referencia es el mens
 - La primera diaria tras un cambio en el cálculo de las categorías se comprueba al día siguiente, sin lanzar una corrida manual como sustituto.
 - No se relajan guards para esconder duplicación.
 
+## VIP núcleo: campañas de 15 a 60 días (30-nov-2026)
+- Decisión del dueño (audios del 30-nov-2026, hilo 1796033774.270749 del canal C0CAF12V656): las campañas cortas de 7 a 14 días pesaban demasiado y dejaban entrar como VIP a los activos con alza reciente. El rango pasa de 7 a 60 a **15 a 60 días**: 46 campañas (60 - 15 + 1), mínimo 35 (75 %), denominador fijo 46. Los demás elementos de la regla no cambian.
+- Rige desde el núcleo con cierre 2026-11-30 (el que se calcula en la puesta al día de las 00:05 UTC del 1-dic). Los núcleos ya guardados (cierres hasta el 29-nov, 54 campañas, mínimo 41) no se recalculan ni se sobrescriben; la regla se elige por el cierre de cada archivo (`reglaDe`).
+- Un solo lugar para el rango: `app/modulos/nucleo-regla.mjs`. Lo leen `nucleo.mjs`, `historial-monitor.mjs`, el Monitor y, por el campo `regla` de `actual_nucleo`, la lista de Mercado (Av.) y el balance. Cambiar el rango se hace ahí, con una fecha de cierre desde la que rige.
+
 ## VIP núcleo 54 campañas, de 7 a 60 días (27-nov-2026)
 - El VIP de Mercado (acciones, fondos y cripto) es el núcleo: activos con Campaña >= 1 en al menos el 75 % (41) de las 54 campañas de 7 a 60 días que terminan en el último día cerrado. Denominador fijo de 54, sin suavizado y sin conteos 1/1.
 - Ventana sin días a la baja: cuenta como VIP (límite a infinito) y queda anotada en `sin_bajas`. Ventana toda plana: indefinida, no cuenta.

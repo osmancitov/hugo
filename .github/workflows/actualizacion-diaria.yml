@@ -33,7 +33,7 @@ jobs:
           HUGO_GH_KEY: ${{ secrets.GITHUB_TOKEN }}
           HUGO_GITHUB: osmancitov/hugo
         run: node .github/actualizacion-diaria.mjs
-      - name: Calcular el VIP núcleo 54 campañas (7 a 60 días)
+      - name: Calcular el VIP núcleo (46 campañas, de 15 a 60 días)
         run: node .github/nucleo-diario.mjs
       - name: Agregar la jornada cerrada al historial del Monitor
         run: node .github/historial-monitor.mjs

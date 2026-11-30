@@ -75,7 +75,7 @@ Documentos de consulta del mismo repositorio: [datos.md](datos.md) (cada carpeta
 - la **lectura del día** de cada activo: su **racha** (días seguidos en la misma dirección), lo que acumula en esa racha y la razón entre lo que gana y lo que pierde;
 - la **persistencia**: el puesto promedio que ocupa un activo, día tras día, al ordenar todos por variación;
 - la **Campaña**: un número que combina **potencia** (cuánto gana en comparación con lo que pierde) y **constancia** (cuántos días gana en comparación con los que pierde), y que reparte los activos en grupos, calculada sobre las últimas 30 jornadas;
-- el **VIP núcleo**: la lista de activos con Campaña de 1 o más en al menos 41 de las 54 campañas de duración variable (de 7 a 60 días) que terminan en el último día cerrado; de ella salen la lectura de 15 minutos y la vista Mercado;
+- el **VIP núcleo**: la lista de activos con Campaña de 1 o más en al menos 35 de las 46 campañas de duración variable (de 15 a 60 días) que terminan en el último día cerrado; de ella salen la lectura de 15 minutos y la vista Mercado;
 - una **foto cada 15 minutos** de los precios de los VIP (stocks y cripto);
 - dos índices de **miedo y codicia**: números de 0 a 100 que publican otras páginas y que aquí solo se guardan.
 
@@ -108,7 +108,7 @@ Binance (API pública, solo lectura)
 [D] CÁLCULOS que leen velas filtradas por el catálogo
    ├─ iceberg, ranking, lectura del día   (pre-calculado)
    ├─ persistencia                         (motor de la Campaña; sin vista propia)
-   ├─ VIP núcleo, 54 campañas de 7 a 60 días   (paso aparte, tras la pasada)
+   ├─ VIP núcleo, 46 campañas de 15 a 60 días   (paso aparte, tras la pasada)
    ├─ historial del Monitor                (paso aparte)
    └─ Campaña 30d                          (paso aparte, tras la pasada)
    │
@@ -329,7 +329,7 @@ Cómo se llegó a eso. Reproducible con `git show b1cb8f5:registros/categorias/2
 - El commit `32f29c8` corrigió esa aplicación para que coincida con la regla del dueño, que no cambió: `rezagados` solo con Campaña menor que 1 (mensaje de Slack 1795614764.016559). No volvió a calcular los grupos desde los valores sin redondear.
 Resultado: el archivo publicado refleja la regla aplicada a valores redondeados y el generador la aplica a valores sin redondear. No se cambiaron datos ni código. **[PROPUESTA]** decidir una sola forma (con o sin redondeo) y regenerar si hace falta.
 
-**El VIP núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 54 campañas de duración variable, de 7 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 41 de las 54 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de la carrera y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. La carrera de 30 días se genera a diario como capa de consulta: la leen lo que se dibuja en el Relieve del día, el bloque Campaña de Mercado (lista, campo de béisbol, evolución, variación diaria y horizontes) y el Balance del mes del Monitor.
+**El VIP núcleo (la selección vigente)** (`app/modulos/nucleo.mjs`, `.github/nucleo-diario.mjs`). Cada cierre se calculan 46 campañas de duración variable, de 15 a 60 días, que terminan en el último día cerrado, con la misma fórmula (Campaña = raíz((P² + C²) / 2)). Un activo es VIP si su Campaña es 1 o más en al menos 35 de las 46 (75 %, denominador fijo, sin suavizado). Se guarda por mercado en `registros/nucleo/<mercado>/` (`<AAMMDD>_nucleo` y `actual_nucleo`, copia del más reciente). De esa lista salen la lectura de 15 minutos, la vista Mercado, el Balance del mes del Monitor, el balance de la carrera y el registro canónico del día cerrado. Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista: nunca se vuelve a la unión de las campañas de 30, 60 y 90 días. La carrera de 30 días se genera a diario como capa de consulta: la leen lo que se dibuja en el Relieve del día, el bloque Campaña de Mercado (lista, campo de béisbol, evolución, variación diaria y horizontes) y el Balance del mes del Monitor.
 
 ### 7.7 Inventario de días
 **El problema.** Saber cuántos días válidos lleva registrados cada activo (por ejemplo, para exigir antigüedad).
@@ -353,11 +353,11 @@ Resultado: el archivo publicado refleja la regla aplicada a valores redondeados 
 6. **Un solo commit** con todo lo que hay que subir (`git add`, `commit`, `push` sin `--force`; si GitHub avanzó en medio, se reintenta de forma acotada). Autor y committer: la identidad de git configurada en el flujo (nombre Osmancito y el correo del dueño, que no se publica en estas páginas). La norma vigente del Núcleo (7d8d778) exige autor Osmancito y permite otro committer.
 Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas.
 
-**Después de la pasada van cinco pasos aparte (el quinto, `.github/proyeccion-diaria.mjs`, va al final del job, y guarda la proyección experimental de los VIP de la jornada que empieza), cada uno con su commit**: primero el VIP núcleo (`.github/nucleo-diario.mjs`, «VIP núcleo 54 campañas: cierre …»), luego la jornada del historial del Monitor (`.github/historial-monitor.mjs`, «Historial del Monitor: jornadas hasta …»), después la Campaña y al final el día canónico de los VIP (`.github/canonico-diario.mjs`, sección 9). **La Campaña** (`.github/campana-diaria.mjs`) se alinea con `main`, genera los días que faltan de la ventana de 30 días, su serie y su balance, y los sube en un commit. Si la punta de `main` se movió (la lectura de 15 minutos también sube), reintenta con rebase, máximo 3 veces. Sin días nuevos, no hace nada.
+**Después de la pasada van cinco pasos aparte (el quinto, `.github/proyeccion-diaria.mjs`, va al final del job, y guarda la proyección experimental de los VIP de la jornada que empieza), cada uno con su commit**: primero el VIP núcleo (`.github/nucleo-diario.mjs`, «VIP núcleo: cierre …»), luego la jornada del historial del Monitor (`.github/historial-monitor.mjs`, «Historial del Monitor: jornadas hasta …»), después la Campaña y al final el día canónico de los VIP (`.github/canonico-diario.mjs`, sección 9). **La Campaña** (`.github/campana-diaria.mjs`) se alinea con `main`, genera los días que faltan de la ventana de 30 días, su serie y su balance, y los sube en un commit. Si la punta de `main` se movió (la lectura de 15 minutos también sube), reintenta con rebase, máximo 3 veces. Sin días nuevos, no hace nada.
 
 **Por qué así.** Un commit único para velas y cálculos garantiza consistencia. Comparar por contenido hace que repetir la pasada sea inofensivo (idempotente).
 
-**Cómo comprobarlo.** En el historial de `main`, tras la corrida de las 00:05 UTC, debe haber un commit con velas y pre-cálculos del último día cerrado, uno «VIP núcleo 54 campañas: cierre …», uno «Historial del Monitor: jornadas hasta …», otro "Campaña 30d: carrera de ..." y uno «Registro VIP horario canónico del …».
+**Cómo comprobarlo.** En el historial de `main`, tras la corrida de las 00:05 UTC, debe haber un commit con velas y pre-cálculos del último día cerrado, uno «VIP núcleo: cierre …», uno «Historial del Monitor: jornadas hasta …», otro "Campaña 30d: carrera de ..." y uno «Registro VIP horario canónico del …».
 
 ---
 
@@ -365,7 +365,7 @@ Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas
 
 **El problema.** El iceberg y las velas son diarios. Se quiere ver también cómo se mueven los activos que importan **durante** el día.
 
-**Qué se lee.** Solo los VIP: el núcleo del último cierre (54 campañas de duración variable, de 7 a 60 días), en stocks y en cripto. Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
+**Qué se lee.** Solo los VIP: el núcleo del último cierre (46 campañas de duración variable, de 15 a 60 días), en stocks y en cripto. Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
 
 **Cuándo.** Cada 15 minutos. El flujo lo despacha el reloj de Google unos 5 minutos antes de cada cuarto de hora, y cada lectura guarda su instante real de consulta, agrupado por intervalo de 15 minutos (`cubeta`, `app/modulos/ritmo-vip.mjs`). Si el repositorio ya cubre el intervalo, la corrida no toma otra.
 

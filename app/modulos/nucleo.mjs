@@ -1,6 +1,8 @@
-// VIP núcleo 54 campañas, de 7 a 60 días (decisión del dueño, 27-nov-2026): un activo entra si es VIP (Campaña >= 1)
-// en al menos el 75 % de las 54 campañas de duración 7 a 60 días que terminan en el último día cerrado. El denominador
-// es siempre 54: las duraciones que un activo no pudo disputar (sin las N velas completas) no se descuentan.
+// VIP núcleo, 46 campañas de 15 a 60 días (decisión del dueño, 30-nov-2026; desde el 27-nov eran 54 de 7 a 60): un activo entra
+// si es VIP (Campaña >= 1) en al menos el 75 % (35) de las 46 campañas de duración 15 a 60 días que terminan en el último día
+// cerrado. El denominador es siempre 46: las duraciones que un activo no pudo disputar (sin las N velas completas) no se descuentan.
+// La regla depende del CIERRE del núcleo (`reglaDe`): los cierres hasta el 2026-11-29 conservan 7 a 60 (54 campañas, mínimo 41) tal
+// como se guardaron; del cierre 2026-11-30 en adelante rige 15 a 60. Nada guardado se recalcula ni se sobrescribe.
 // Sin suavizado: P = suma de variaciones diarias positivas / |suma de las negativas|, C = días al alza / días a la baja,
 // Campaña = raíz((P² + C²) / 2), VIP si Campaña >= 1 (la misma regla de campana-carrera.mjs).
 // Ventana sin días a la baja (D = 0): P y C crecen sin límite cuando hay alzas (cualquier numerador positivo sobre una
@@ -10,10 +12,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { vigentes } from './vigencia.mjs';
+import { PORCENTAJE, REGLAS, reglaDe } from './nucleo-regla.mjs';
 
 export const DIA = 86400000;
-export const DESDE = 7, HASTA = 60, TOTAL = HASTA - DESDE + 1, PORCENTAJE = 75;
-export const MINIMO = Math.ceil((PORCENTAJE * TOTAL) / 100); // 41 de 54
+export { PORCENTAJE, REGLAS, reglaDe }; // la regla vive en nucleo-regla.mjs (sin fs) para que el navegador también la lea
+export const { DESDE, HASTA, TOTAL, MINIMO } = REGLAS[0]; // la vigente para los cierres nuevos
 export const MAX_ATRASO_DIAS = 2; // el núcleo del cierre D-1 se publica minutos después de las 00:00 UTC del día D
 export const nombreNucleo = (cierreMs) => `${new Date(cierreMs).toISOString().slice(2, 10).replace(/-/g, '')}_nucleo`;
 export const dirNucleo = (raiz, mercado) => path.join(raiz, 'nucleo', mercado);
@@ -25,8 +28,9 @@ export function esVipVentana({ pos, neg, dp, dn }) {
   return { vip: Math.sqrt((P * P + C * C) / 2) >= 1, sinBajas: false };
 }
 
-// rets: Map(inicioDiaMs -> variación %). Cuenta apariciones y duraciones evaluables de 7 a 60 con cierre en `cierre`.
-export function aparicionesActivo(rets, cierre) {
+// rets: Map(inicioDiaMs -> variación %). Cuenta apariciones y duraciones evaluables (las de la regla de ese cierre) con cierre en `cierre`.
+export function aparicionesActivo(rets, cierre, regla = reglaDe(cierre)) { // `regla` explícita solo para vistas previas, nunca para guardar
+  const { DESDE, HASTA } = regla;
   let pos = 0, neg = 0, dp = 0, dn = 0, apariciones = 0, evaluables = 0, sinBajas = 0, indefinidas = 0;
   for (let n = 1; n <= HASTA; n++) {
     const t = cierre - (n - 1) * DIA;
@@ -56,29 +60,31 @@ function retornos(raiz, mercado, a) {
 }
 
 // raiz = carpeta registros/. Devuelve el registro del núcleo (aún sin escribir).
-export function calcularNucleo({ raiz, mercado, cierre, generado = new Date().toISOString() }) {
+export function calcularNucleo({ raiz, mercado, cierre, generado = new Date().toISOString(), regla = reglaDe(cierre) }) {
   const vig = vigentes(path.join(raiz, 'velas-24h'), mercado);
   const cat = JSON.parse(fs.readFileSync(path.join(raiz, 'catalogo', mercado), 'utf8'));
   const activos = [];
   for (const a of cat.activos) {
     if (!vig.has(a.codigo)) continue;
-    const r = aparicionesActivo(retornos(raiz, mercado, a), cierre);
+    const r = aparicionesActivo(retornos(raiz, mercado, a), cierre, regla);
     if (r.apariciones) activos.push({ codigo: a.codigo, ...r });
   }
   activos.sort((x, y) => y.apariciones - x.apariciones || (x.codigo < y.codigo ? -1 : x.codigo > y.codigo ? 1 : 0));
-  const nucleo = activos.filter((a) => a.apariciones >= MINIMO).map((a) => a.codigo);
+  const rg = regla;
+  const nucleo = activos.filter((a) => a.apariciones >= rg.MINIMO).map((a) => a.codigo);
   return {
     version: 1, mercado, cierre: new Date(cierre).toISOString().slice(0, 10), generado,
-    regla: { duraciones: [DESDE, HASTA], total: TOTAL, umbral_pct: PORCENTAJE, minimo: MINIMO, denominador: 'fijo (54)', suavizado: 'ninguno', campana: 'raiz((P^2+C^2)/2) >= 1' },
+    regla: { duraciones: [rg.DESDE, rg.HASTA], total: rg.TOTAL, umbral_pct: PORCENTAJE, minimo: rg.MINIMO, denominador: `fijo (${rg.TOTAL})`, suavizado: 'ninguno', campana: 'raiz((P^2+C^2)/2) >= 1' },
     nucleo, activos,
   };
 }
 
 export function validarNucleo(j, mercado) {
   if (!j || j.version !== 1 || j.mercado !== mercado || !/^\d{4}-\d\d-\d\d$/.test(j.cierre || '') || !Array.isArray(j.nucleo) || !Array.isArray(j.activos)) throw Error(`Núcleo de ${mercado} ilegible o de otro mercado.`);
-  if (j.regla?.minimo !== MINIMO || j.regla?.total !== TOTAL) throw Error(`Núcleo de ${mercado} con regla distinta de la vigente.`);
+  const rg = reglaDe(j.cierre);
+  if (j.regla?.minimo !== rg.MINIMO || j.regla?.total !== rg.TOTAL || (j.regla?.duraciones && (j.regla.duraciones[0] !== rg.DESDE || j.regla.duraciones[1] !== rg.HASTA))) throw Error(`Núcleo de ${mercado} con regla distinta de la que rige para su cierre ${j.cierre}.`);
   const ap = new Map(j.activos.map((a) => [a.codigo, a.apariciones]));
-  for (const c of j.nucleo) if (!(ap.get(c) >= MINIMO)) throw Error(`Núcleo de ${mercado}: ${c} no alcanza ${MINIMO} apariciones.`);
+  for (const c of j.nucleo) if (!(ap.get(c) >= rg.MINIMO)) throw Error(`Núcleo de ${mercado}: ${c} no alcanza ${rg.MINIMO} apariciones.`);
   return j;
 }
 

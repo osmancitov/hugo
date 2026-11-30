@@ -374,6 +374,7 @@ import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
 import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
+import { reglaDe } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del VIP núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas, ventanaDelDia } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=1';
@@ -899,7 +900,7 @@ async function vistaRelieve(en, puente) {
     if (!cuerpo.isConnected) return;
     estado.remove();
     if (!registro) { cuerpo.textContent = 'Todavía no hay registro intradiario publicado. La instantánea anterior no contiene un historial temporal.'; return; }
-    // Lo que se dibuja: los VIP del núcleo (54 campañas de duración variable) clasificados en la carrera
+    // Lo que se dibuja: los VIP del núcleo (campañas de duración variable de nucleo-regla.mjs) clasificados en la carrera
     // de 30 días del último cierre, del grupo elegido en Mercado. No es un control del usuario: es la regla fija.
     const aplicarFiltro = async () => {
       const este = ++turno;
@@ -1968,7 +1969,7 @@ async function cargarCampana(n){
   const s=await leer(`serie_carrera-${n}d`),u=await leer(s.ultimo);
   return campanaDatos[n]={s,u};
 }
-// VIP núcleo 54 campañas, de 7 a 60 días: registros/nucleo/<mercado>/actual_nucleo, calculado en el cierre diario.
+// VIP núcleo (46 campañas, de 15 a 60 días): registros/nucleo/<mercado>/actual_nucleo, calculado en el cierre diario.
 const nucleoCache={};
 async function cargarNucleo(m){
   if(nucleoCache[m])return nucleoCache[m];
@@ -1976,13 +1977,13 @@ async function cargarNucleo(m){
   if(!r.ok)throw Error('No se pudo leer el VIP núcleo de '+m+'.');
   const j=await r.json();
   if(!j||!Array.isArray(j.nucleo)||!Array.isArray(j.activos)||!j.nucleo.length)throw Error('El VIP núcleo de '+m+' no sirve.');
-  return nucleoCache[m]={ids:j.nucleo.map(c=>m+':'+c),ap:j.activos.map(a=>[m+':'+a.codigo,a.apariciones])};
+  return nucleoCache[m]={ids:j.nucleo.map(c=>m+':'+c),ap:j.activos.map(a=>[m+':'+a.codigo,a.apariciones]),reg:{total:(j.regla&&j.regla.total)||54,desde:(j.regla&&j.regla.duraciones&&j.regla.duraciones[0])||7,hasta:(j.regla&&j.regla.duraciones&&j.regla.duraciones[1])||60}};
 }
 let NUCLEO=null;
 async function cargarNucleoTodo(){
   if(NUCLEO)return NUCLEO;
   const [a,b]=await Promise.all([cargarNucleo('stock'),cargarNucleo('cripto')]);
-  return NUCLEO={ids:new Set([...a.ids,...b.ids]),ap:new Map([...a.ap,...b.ap])};
+  return NUCLEO={ids:new Set([...a.ids,...b.ids]),ap:new Map([...a.ap,...b.ap]),regStock:a.reg,regCripto:b.reg};
 }
 const SVGNS='http://www.w3.org/2000/svg';
 function svgEl(nombre,attrs={},hijos=[]){const e=document.createElementNS(SVGNS,nombre);for(const k in attrs)e.setAttribute(k,attrs[k]);for(const h of hijos)e.append(h);return e;}
@@ -2052,11 +2053,11 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
 // Horizontes de campaña (nombre elegido por el usuario, Slack hilo 1795860335.474829, 28-nov-2026): complementa a «Evolución de campaña».
 // Aquí el cierre es siempre el último día cerrado y lo que varía es la duración de la campaña, de 60 a 7 días. Mismo indicador
 // (Campaña = raíz((P²+C²)/2), P y C como en nucleo.mjs, sin suavizado) y misma escala log2 con la referencia 1, solo para los VIP del núcleo.
-const DUR_HOR_MAX=60,DUR_HOR_MIN=7,cacheHorizontes=new Map(),ESC_HOR_LO=-1,ESC_HOR_HI=2; // log2 de 0,5 y de 4
+const cacheHorizontes=new Map(),ESC_HOR_LO=-1,ESC_HOR_HI=2; // log2 de 0,5 y de 4
 function cargarHorizontesCampana(u,g2=null,extra=null){
   const fin=u.carrera.ventana.fin,clave='hor|'+(g2||'todos')+'|'+fin+(extra?'|+'+extra:'');
   if(cacheHorizontes.has(clave))return cacheHorizontes.get(clave);
-  const [a,m,d]=fin.split('-').map(Number),t0=Date.UTC(a,m-1,d);
+  const [a,m,d]=fin.split('-').map(Number),t0=Date.UTC(a,m-1,d),{DESDE:DUR_HOR_MIN,HASTA:DUR_HOR_MAX}=reglaDe(fin); // duraciones de la regla del cierre mostrado
   const fechas=[];for(let k=DUR_HOR_MAX-1;k>=0;k--)fechas.push(new Date(t0-k*86400000).toISOString().slice(0,10)); // 60 días terminando en el último cierre
   const p=cargarVariacionCampana('hor',u,fechas,g2,extra).then(({series})=>{
     const perfiles={},perfP={},perfC={};
@@ -2074,7 +2075,7 @@ function cargarHorizontesCampana(u,g2=null,extra=null){
       }
       perfiles[id]=v;perfP[id]=vp;perfC[id]=vc;
     }
-    return {fin,perfiles,perfP,perfC};
+    return {fin,perfiles,perfP,perfC,desde:DUR_HOR_MIN,hasta:DUR_HOR_MAX};
   });
   cacheHorizontes.set(clave,p);return p;
 }
@@ -2084,7 +2085,7 @@ function clipHor(svg,W,H,L,R,T,B,...capas){ // lo que sale de la escala se recor
   const g=svgEl('g',{'clip-path':`url(#${id})`});g.append(...capas);return g;
 }
 function graficaHorizontesCampana(caja,datos,grupos,seleccion,alElegir){
-  const {fin,perfiles}=datos,W=720,H=420,L=44,R=10,T=10,B=28,D0=DUR_HOR_MIN,D1=DUR_HOR_MAX;
+  const {fin,perfiles}=datos,W=720,H=420,L=44,R=10,T=10,B=28,D0=datos.desde,D1=datos.hasta;
   const COL={premium:'#6fbf8a',potentes:'#e3b341',constantes:'#7fb2e5'};
   const lg=v=>Math.log2(Math.max(v,1e-3));
   const ids=Object.keys(perfiles).filter(id=>grupos[id]);
@@ -2092,10 +2093,10 @@ function graficaHorizontesCampana(caja,datos,grupos,seleccion,alElegir){
   if(seleccion&&perfiles[seleccion])for(const v of perfiles[seleccion])if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B); // 60 a la izquierda, 7 a la derecha; sin bajas (infinito) pegado al borde de arriba
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Indicador Campaña de los VIP según la duración de la campaña, de 60 a 7 días, todas terminando en el último día cerrado'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Indicador Campaña de los VIP según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
   for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
-  for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (60 a 7), como separadoresDia en las otras gráficas
+  for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (las de la regla), como separadoresDia en las otras gráficas
   svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
   for(const n of [60,50,40,30,20,10,7]){const t=svgEl('text',{x:x(n),y:H-8,'text-anchor':n===60?'start':n===7?'end':'middle',class:'camp-eje'});t.textContent=n+' d';svg.append(t);}
   const trazo=id=>{const pts=[];for(let n=D1;n>=D0;n--){const v=perfiles[id][n];pts.push(v==null?null:[x(n),y(v)]);}return trazoConHuecos(pts);};
@@ -2110,22 +2111,22 @@ function graficaHorizontesCampana(caja,datos,grupos,seleccion,alElegir){
   }
   svg.addEventListener('click',ev=>{const id=ev.target.dataset&&ev.target.dataset.id;if(id)alElegir(id);});
   const tit=document.createElement('h3');tit.className='camp-tit';tit.textContent='Horizontes de campaña';
-  const sub=document.createElement('p');sub.className='camp-sub';sub.textContent=`Cierre en ${fechaLegibleUTC(fin)}; duración de la campaña de 60 a 7 días.`;
+  const sub=document.createElement('p');sub.className='camp-sub';sub.textContent=`Cierre en ${fechaLegibleUTC(fin)}; duración de la campaña de ${D1} a ${D0} días.`;
   caja.replaceChildren(tit,sub,svg);
   trazadoAlEntrar(caja,svg,'.camp-lin');
 }
 function graficaHorizontesPCCampana(caja,datos,grupos,seleccion,alElegir){
-  const {fin,perfP,perfC,perfiles}=datos,W=720,H=420,L=44,R=10,T=10,B=28,D0=DUR_HOR_MIN,D1=DUR_HOR_MAX;
+  const {fin,perfP,perfC,perfiles}=datos,W=720,H=420,L=44,R=10,T=10,B=28,D0=datos.desde,D1=datos.hasta;
   const lg=v=>Math.log2(Math.max(v,1e-3));
   const ids=Object.keys(perfP).filter(id=>grupos[id]);
   let lo=ESC_HOR_LO,hi=ESC_HOR_HI; // escala predeterminada de 0,5 a 4; al elegir un activo se amplía lo justo para mostrar sus dos curvas completas
   if(seleccion&&perfP[seleccion])for(const A of [perfP[seleccion],perfC[seleccion]])for(const v of A)if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de los VIP según la duración de la campaña, de 60 a 7 días, todas terminando en el último día cerrado'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de los VIP según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
   for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
-  for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (60 a 7), como separadoresDia en las otras gráficas
+  for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (las de la regla), como separadoresDia en las otras gráficas
   svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
   for(const n of [60,50,40,30,20,10,7]){const t=svgEl('text',{x:x(n),y:H-8,'text-anchor':n===60?'start':n===7?'end':'middle',class:'camp-eje'});t.textContent=n+' d';svg.append(t);}
   const trazo=A=>{const pts=[];for(let n=D1;n>=D0;n--){const v=A[n];pts.push(v==null||!isFinite(v)?null:[x(n),y(v)]);}return trazoConHuecos(pts);};
@@ -2144,7 +2145,7 @@ function graficaHorizontesPCCampana(caja,datos,grupos,seleccion,alElegir){
   }
   svg.addEventListener('click',ev=>{const id=ev.target.dataset&&ev.target.dataset.id;if(id)alElegir(id);});
   const tit=document.createElement('h3');tit.className='camp-tit';tit.textContent='Horizontes de potencia y constancia';
-  const sub=document.createElement('p');sub.className='camp-sub';sub.textContent=`Cierre en ${fechaLegibleUTC(fin)}; duración de la campaña de 60 a 7 días.`;
+  const sub=document.createElement('p');sub.className='camp-sub';sub.textContent=`Cierre en ${fechaLegibleUTC(fin)}; duración de la campaña de ${D1} a ${D0} días.`;
   const ley=document.createElement('div');ley.className='camp-ley';ley.innerHTML='<span class="camp-k camp-pot"></span> Potencia <span class="camp-k camp-con"></span> Constancia <span class="camp-k-tri">▲</span> Duración sin bajas (valor no finito)';
   caja.replaceChildren(tit,sub,svg,ley);
   trazadoAlEntrar(caja,svg,'.camp-lin');
@@ -2517,10 +2518,10 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     f.querySelector('.nom').textContent=e?e.nombre+parentesisLectura(e):'';
     const cp=f.querySelector('.cap');cp.textContent=fmtCoef(campana(a));cp.classList.add('camp-n-'+a.grupo);
     cp.title=(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]+' · Campaña = raíz((P² + C²) / 2)';
-    if(puente){ // Av. (average, por unidad): apariciones / 54; 1 si es perfecto, si no dos decimales sin el cero de la izquierda
-      const ap=NUCLEO.ap.get(a.id),av=f.querySelector('.av');
-      av.textContent=ap>=54?'1':(ap/54).toFixed(2).replace(/^0/,'');
-      av.title=`${ap} de 54 campañas, de 7 a 60 días`;
+    if(puente){ // Av. (average, por unidad): apariciones / campañas de la regla del núcleo (46: 15 a 60 días; 54 en los cierres hasta el 29-nov); 1 si es perfecto, si no dos decimales sin el cero de la izquierda
+      const ap=NUCLEO.ap.get(a.id),av=f.querySelector('.av'),rg=a.id.startsWith('cripto:')?NUCLEO.regCripto:NUCLEO.regStock;
+      av.textContent=ap>=rg.total?'1':(ap/rg.total).toFixed(2).replace(/^0/,'');
+      av.title=`${ap} de ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días`;
     }
     filas.set(a.id,f);lista.append(f);
   }

@@ -42,10 +42,10 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 
 ## Flujo de punta a punta
 1. **Disparo.** Los flujos diario y horario se lanzan con `workflow_dispatch`: una llamada a GitHub, a mano desde su página o por programa mediante la API. No hay `cron` en los flujos (comprobado en los tres archivos de `.github/workflows/`). Quién hace hoy esas llamadas no está comprobado: el repositorio menciona un script de Google Apps Script que no está aquí. Ver `flujos-github.md`.
-2. **Lectura horaria** (`lectura-horaria.yml`): toma una foto intradiaria cada 15 minutos y la guarda en `registros/intradia/<mercado>/`. Lee **solo los VIP** (el núcleo del último cierre: 54 campañas de duración variable, de 7 a 60 días): stocks por este flujo, cripto por su propio trabajo. El día cerrado se reconstruye en el cierre diario (`registros/intradia/<mercado>/canonico/`).
+2. **Lectura horaria** (`lectura-horaria.yml`): toma una foto intradiaria cada 15 minutos y la guarda en `registros/intradia/<mercado>/`. Lee **solo los VIP** (el núcleo del último cierre: 46 campañas de duración variable, de 15 a 60 días): stocks por este flujo, cripto por su propio trabajo. El día cerrado se reconstruye en el cierre diario (`registros/intradia/<mercado>/canonico/`).
 3. **Puesta al día diaria** (`actualizacion-diaria.yml`), pensada para las 00:05 a 00:14 UTC, con la vela diaria cerrada:
    - `actualizacion-diaria.mjs`: ingesta de velas diarias de Binance (solo lo que falta) y «pasada de publicación»: indicadores (miedo y codicia), catálogo, pre-cálculos (iceberg, lectura del día, ranking), inventario de días. Un commit.
-   - `nucleo-diario.mjs`: calcula el VIP núcleo del último cierre (54 campañas de 7 a 60 días) y lo guarda en `registros/nucleo/<mercado>/`. Otro commit.
+   - `nucleo-diario.mjs`: calcula el VIP núcleo del último cierre (46 campañas de 15 a 60 días) y lo guarda en `registros/nucleo/<mercado>/`. Otro commit.
    - `historial-monitor.mjs`: agrega la jornada cerrada al historial del Monitor (`registros/historial-monitor/`). Otro commit.
    - `proyeccion-diaria.mjs`: guarda la proyección experimental de los VIP de la jornada que empieza (`registros/proyecciones/stock/`) y, con ella, las proyecciones 2 y 3 (`registros/proyecciones/stock-continua/`, `app/modulos/proyeccion-continua.mjs`). Otro commit.
    - `campana-diaria.mjs`: genera los días que faltan de la carrera de Campaña (ventana de 30 días), su serie y su balance. Otro commit.
@@ -91,4 +91,4 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 - **Hora del cierre:** `ultimoCerrado(ahora)` resta un margen y retrocede un día; la ingesta falla (y no publica) si el registro llega solo hasta un día anterior al objetivo.
 
 ### VIP núcleo
-`app/modulos/nucleo.mjs` calcula y lee el VIP núcleo 54 campañas, de 7 a 60 días (`registros/nucleo/`); `completar-vip.mjs`, `registro-cripto.mjs` y `campana-balance.mjs` lo usan.
+`app/modulos/nucleo.mjs` calcula y lee el VIP núcleo (46 campañas, de 15 a 60 días) (`registros/nucleo/`); `completar-vip.mjs`, `registro-cripto.mjs` y `campana-balance.mjs` lo usan.

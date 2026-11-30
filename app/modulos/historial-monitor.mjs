@@ -11,7 +11,7 @@
 // consta). Un activo sin vela en D queda contado en `sin_vela`. No se reescribe ningún día ya guardado.
 import fs from 'node:fs';
 import path from 'node:path';
-import { aparicionesActivo, validarNucleo, nombreNucleo, dirNucleo, MINIMO, DIA } from './nucleo.mjs';
+import { aparicionesActivo, validarNucleo, nombreNucleo, dirNucleo, reglaDe, DIA } from './nucleo.mjs';
 import { vigentes } from './vigencia.mjs';
 
 export const PRIMERA_JORNADA = '2026-09-30';
@@ -61,7 +61,7 @@ export function calcularJornadas({ raiz, mercado, desde, hasta, omitir = new Set
     for (const x of datos) {
       const rets = new Map([...x.rets].filter(([t]) => t <= cierre));
       const r = aparicionesActivo(rets, cierre);
-      if (r.apariciones >= MINIMO) calc.push({ codigo: x.codigo, apariciones: r.apariciones });
+      if (r.apariciones >= reglaDe(cierre).MINIMO) calc.push({ codigo: x.codigo, apariciones: r.apariciones });
     }
     calc.sort((p, q) => q.apariciones - p.apariciones || (p.codigo < q.codigo ? -1 : p.codigo > q.codigo ? 1 : 0));
     if (guardado) {

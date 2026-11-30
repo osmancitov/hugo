@@ -6,7 +6,7 @@ test('Horizontes de potencia y constancia: un panel bajo Horizontes de campaña 
  assert.ok(html.includes('function graficaHorizontesPCCampana('));
  assert.ok(html.includes('graficaHorizontesPCCampana(cHorPC,datosHor,gruposHor,sel,elegir)'));
  assert.ok(html.includes('raiz.append(cCuad,cHor,cHorPC,'));
- assert.ok(html.includes('return {fin,perfiles,perfP,perfC};'));
+ assert.ok(html.includes('return {fin,perfiles,perfP,perfC,desde:DUR_HOR_MIN,hasta:DUR_HOR_MAX};'));
 });
 test('P y C se guardan como en nucleo.mjs y la duración sin bajas no se dibuja',()=>{
  assert.ok(html.includes('if(dn){vp[n]=pos/Math.abs(neg);vc[n]=dp/dn;}'));
