@@ -375,7 +375,7 @@ function seccionPreApertura(act, ahora) {
     const cuando = horaUTC4(r.proxima.ref);
     acc.forEach((a) => filas.set(a.codigo, null));
     sec = seccionBarra(document, { titulo: 'Desde la apertura', suben: 0, bajan: 0, iguales: 0, periodo: '' });
-    columna = 'Se fija ' + cuando.replace(/^[^,]*, /, '');
+    columna = cuando.replace(/^[^,]*, /, '');
   } else {
     const pares = acc.map((a) => {
       const g = refsApertura.get(a.codigo), ref = g && g.ref === r.ref ? g.precio : null;
