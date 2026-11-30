@@ -44,7 +44,7 @@ test('Mercado: un activo del catálogo que no es VIP se dibuja resaltado en Hori
 test('Monitor sin grupo no muestra activos ni abre fuentes: espera la elección de Empresas, Fondos o Cripto', () => {
   assert.ok(html.includes("if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo"));
   assert.ok(!html.includes('monitor-elegir')); // sin título ni aviso: debajo de los botones no hay contenido
-  assert.ok(html.indexOf("if(rama!=='posiciones'&&!grupo)return;") < html.indexOf("const mod=await import(RAIZ+'app/monitor.mjs?v=6')")); // antes de cargar el módulo
+  assert.ok(html.indexOf("if(rama!=='posiciones'&&!grupo)return;") < html.indexOf("const mod=await import(RAIZ+'app/monitor.mjs?v=7')")); // antes de cargar el módulo
 });
 test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persistencia ni conversión de # dentro de Mercado', () => {
   assert.ok(!html.includes("hash==='#/stock/rachas'"));

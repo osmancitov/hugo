@@ -94,7 +94,9 @@ const HTML = `<header class="mv-cab">
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
-const $ = (id) => contenedor.querySelector('#' + id);
+let controles = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
+const $ = (id) => contenedor.querySelector('#' + id) || (controles && controles.querySelector('#' + id));
+const estadoEl = () => (controles && controles.querySelector('.estado')) || contenedor.querySelector('.estado');
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };
 const aplazar = (f, ms) => { if (cerrado) return 0;  const t = setTimeout(f, ms); temporizadores.push(t); return t; };
 
@@ -527,7 +529,7 @@ async function mostrarHistorial(iso) {
   const barraVivo = $('en-vivo');
   diaHistorial = iso;
   if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
-  contenedor.querySelector('.estado').style.display = 'none'; // el estado de conexión es del modo en vivo
+  estadoEl().style.display = 'none'; // el estado de conexión es del modo en vivo
   barraVivo.setAttribute('aria-pressed', 'false');
   $('grupos').style.display = 'none';
   $('mv-barras').style.display = 'none';
@@ -609,7 +611,7 @@ async function mostrarHistorial(iso) {
 function volverEnVivo() {
   diaHistorial = null;
   if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
-  contenedor.querySelector('.estado').style.display = '';
+  estadoEl().style.display = '';
   $('en-vivo').setAttribute('aria-pressed', 'true');
   $('fecha').value = '';
   $('historia').style.display = 'none';
@@ -673,6 +675,12 @@ export function entrar(cont, opciones = {}) {
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
   else if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de campaña · Líderes»
+  controles = null;
+  if (opciones.controlesEn) { // estado en vivo, selector de día cerrado y botón En vivo suben junto al reloj de la página
+    controles = document.createElement('div'); controles.className = 'monitor-vip mv-controles';
+    controles.append(cont.querySelector('.estado'), cont.querySelector('.barra-fecha'));
+    opciones.controlesEn.append(controles);
+  }
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
