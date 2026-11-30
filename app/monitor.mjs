@@ -374,7 +374,7 @@ function seccionPreApertura(act, ahora) {
   if (r.pendiente) { // todavía no hay referencia de la jornada en curso: no se mezcla la anterior
     const cuando = horaUTC4(r.proxima.ref);
     acc.forEach((a) => filas.set(a.codigo, null));
-    sec = seccionBarra(document, { titulo: 'Desde la apertura', suben: 0, bajan: 0, iguales: 0, periodo: '', nota: 'pendiente: la referencia se fija en la apertura, ' + cuando + ' (UTC-4)' + (r.esHoy ? ', hoy' : ', próxima sesión') });
+    sec = seccionBarra(document, { titulo: 'Desde la apertura', suben: 0, bajan: 0, iguales: 0, periodo: '' });
     columna = 'Se fija ' + cuando.replace(/^[^,]*, /, '');
   } else {
     const pares = acc.map((a) => {
