@@ -318,6 +318,7 @@ a.tit-link:hover { text-decoration: none; }
 .camp-lista.solo-lectura .camp-fila { cursor: default; }
 .ficha-mercado .ficha h2 { font-size: 1.5rem; display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
 h2.tit-lista { font-size: 1.5rem; margin: 0; }
+h1.tit-pagina { font-size: 2rem; margin: 0 0 .4rem; }
 .mercado-lista > h2.tit-lista { margin-top: 1.2rem; }
 .ficha.ficha-balance { border-bottom: 0; padding-bottom: 0; }
 .ficha-mercado .ficha { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
@@ -2680,12 +2681,13 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   app.replaceChildren();
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   // El reloj de entrada está entre la portada y los botones; aquí se reserva el reloj UTC compacto de Mercado.
+  const cTitulo=sec('mercado-titulo'),tituloPagina=Object.assign(document.createElement('h1'),{className:'tit-lista tit-pagina',textContent:nombreLista()});cTitulo.append(tituloPagina); // el nombre de la lista, grande, arriba de toda la página y antes del reloj (usuario, 30-nov-2026)
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
   // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato de la lista.
   const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
   const cLista=sec('mercado-lista');
-  const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:nombreLista()});cLista.append(tituloLista);
+  const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});cLista.append(tituloLista); // cómo clasificaron y quién va primero
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
   const cFicha=sec('ficha-mercado'),cMon=sec('mercado-monitor'),cCamp=sec('mercado-camp'); // una sola página por lista (30-nov-2026, audio del dueño): tabla, ficha del activo (nombre y enlaces), balance y monitor en vivo, Campaña y, al último, el relieve
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
