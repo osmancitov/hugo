@@ -35,6 +35,8 @@ jobs:
         run: node .github/actualizacion-diaria.mjs
       - name: Calcular el VIP núcleo (46 campañas, de 15 a 60 días)
         run: node .github/nucleo-diario.mjs
+      - name: Calcular el VIP de constancia (cercanía de la constancia a 1)
+        run: node .github/constancia-diaria.mjs
       - name: Agregar la jornada cerrada al historial del Monitor
         run: node .github/historial-monitor.mjs
       - name: Registrar la carrera 30d de la Campaña

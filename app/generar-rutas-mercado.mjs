@@ -70,6 +70,9 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
+  // Constancia (30-nov-2026): la misma vista con otra selección VIP (registros/constancia): /constancia/, /constancia/<grupo>/ y /constancia/<stock|cripto>/<código>/.
+  hacer('constancia/', 'Constancia · Observatorio Bursátil', 'VIP de constancia: empresas, fondos y cripto');
+  for (const g of GRUPOS) hacer(`constancia/${g}/`, `${nombres[g]} · Constancia · Observatorio Bursátil`, 'VIP de constancia: empresas, fondos y cripto');
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
   const indicadores = new Set();
@@ -79,6 +82,7 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const [m, cod] of activos(raiz)) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
     hacer(`mercado/${m}/${cod}/`, `${cod} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
+    hacer(`constancia/${m}/${cod}/`, `${cod} · Constancia · Observatorio Bursátil`, 'VIP de constancia: empresas, fondos y cripto');
   }
   if (escribir) {
     fs.mkdirSync(path.join(raiz, 'app'), { recursive: true });

@@ -34,7 +34,7 @@ Referencia técnica de consulta. El porqué de cada pieza está en [construccion
 | `/mercado/`, `/mercado/<empresas\|fondos\|cripto>/`, `/mercado/<stock\|cripto>/<código>/` | Mercado, la página principal (sección siguiente). Direcciones reales sin `#`: se generan al publicar (`app/generar-rutas-mercado.mjs`) a partir de `index.html`. |
 | `/monitor/`, `/monitor/<empresas\|fondos\|cripto>/`, con `?dia=AAAA-MM-DD` para un día cerrado | Monitor en vivo (sección «Monitor»). Mismo shell que Mercado, sin recarga. |
 
-Menú principal: Mercado y Cimiento.
+Menú principal (30-nov-2026): Campaña (antes «Mercado»; la dirección sigue siendo `/mercado/`), Monitor, Cimiento y Constancia (`/constancia/`, ver «Constancia»). La lista de Campaña se titula «VIP de campaña» (antes «Activos VIP»).
 
 Variación (stocks empresas, fondos y cripto): el selector tiene cinco órdenes, G/P, Día, Oscilación, Rango diario y Variación acumulada, sin selector de dirección y sin cuadro de filtro propio (queda la búsqueda global). La racha se ve como columna de datos. Debajo del selector solo se lee «27 de agosto → 24 de noviembre • N de M activos» (sin año; N = activos comparables, M = todos los de la lista). Un aviso de fuente aparece únicamente si el archivo del día falta o está atrasado.
 
@@ -87,6 +87,15 @@ Los títulos «Activos VIP» y «Relieve del día» van en blanco y grandes; «C
 - **Estabilidad al cargar**: los bloques superiores reservan su alto (el último medido, o una proporción del ancho) para que el Relieve no salte mientras llegan los datos (`index.html`, `vistaMercado`).
 - **Reloj**: el reloj de la página es la hora local de quien mira y solo aparece en la página del grupo, no en la portada ni en la elección de grupo.
 - **Calendario NYSE**: cada vista de Mercado muestra junto al reloj un texto corto con el estado de la bolsa (abierta, cerrada, sesión corta); el texto largo y el enlace al calendario están en su título (tooltip). La hora se muestra en UTC-4 fijo (`app/modulos/bolsa-nyse.mjs`). El 26-nov-2026 no hay sesión y el 27-nov cierra a las 13:00 ET; la ausencia de vela del 26 es legítima, sin imputar ceros. Fuente: https://www.nyse.com/trade/hours-calendars
+
+## Constancia
+Pestaña de exploración (decisión del dueño, audios del 30-nov-2026, canal C0CAF12V656; δ = 0,15 confirmado en el mensaje 1796036558.661009). Es un clon de la vista Campaña en `/constancia/`, `/constancia/<empresas|fondos|cripto>/` y `/constancia/<stock|cripto>/<código>/` (misma página y mismo código, con `enConstancia()`; las entradas las genera `app/generar-rutas-mercado.mjs`). Cambia solo la selección y lo que depende de ella:
+- **VIP de constancia**: mismas 46 campañas (15 a 60 días) y mismo 75 % (35 de 46) que el núcleo, pero un activo «aparece» en una campaña si su constancia (días al alza / días a la baja) está cerca de 1, por arriba o por abajo: |constancia - 1| <= δ, con δ = 0,15 (`CONSTANCIA_DELTA` en `nucleo-regla.mjs`, el único sitio). Se buscan los constantes y callados, no los extremos. Sin días a la baja no hay constancia finita y no cuenta.
+- **Datos**: `registros/constancia/<mercado>/<AAMMDD>_constancia` y `actual_constancia`, con la misma forma que el núcleo (`nucleo`, `activos[{codigo, apariciones, evaluables, desvio}]`, `regla`); módulo `app/modulos/constancia.mjs`, paso diario `.github/constancia-diaria.mjs` tras el núcleo. No toca `registros/nucleo` ni nada emitido.
+- **Lista «VIP de constancia»**: Av. de mayor a menor y, a igual Av., el más cerca de 1; la columna es la Constancia de la ventana de 30 días.
+- **Campo de béisbol**: la distancia del batazo es la constancia (la cerca es la constancia 1), la dirección sigue siendo el balance entre P y C, y no se corta a los de arriba de 1 (la leyenda cuenta también a los Rezagados). Queda pendiente, dicho por el dueño, «el temita de potencia y constancia»: el campo también grafica potencia y los cercanos a 1 la incluyen.
+- Horizontes de campaña, Horizontes de potencia y constancia y Variación diaria quedan como en Campaña: siguen la selección de arriba.
+- **Relieve**: el registro horario solo lee los VIP del núcleo de campaña, así que en Constancia el relieve dibuja solo los VIP de constancia que también tienen lecturas; el aviso lista los que no.
 
 ## Pruebas
 `node --test pruebas/*.mjs` (unos 75 s, sin red). Cualquier prueba roja debe investigarse.

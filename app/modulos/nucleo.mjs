@@ -46,7 +46,7 @@ export function aparicionesActivo(rets, cierre, regla = reglaDe(cierre)) { // `r
   return { apariciones, evaluables, sinBajas, indefinidas };
 }
 
-function retornos(raiz, mercado, a) {
+export function retornos(raiz, mercado, a) {
   const rets = new Map();
   for (const mes of a.meses) {
     const p = path.join(raiz, 'velas-24h', mercado, a.codigo, `${mes}_${a.codigo}`);

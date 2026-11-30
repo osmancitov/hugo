@@ -44,6 +44,9 @@ Reglas fijadas por Osmancito (dueño del Observatorio). La referencia es el mens
 - La primera diaria tras un cambio en el cálculo de las categorías se comprueba al día siguiente, sin lanzar una corrida manual como sustituto.
 - No se relajan guards para esconder duplicación.
 
+## Constancia y renombres (30-nov-2026)
+- Audios del dueño del 30-nov-2026 (hilo 1796035779.353439, canal C0CAF12V656; δ confirmado en 1796036558.661009): nueva pestaña **Constancia**, clon de Campaña con otra selección: VIP de constancia = en al menos el 75 % (35) de las 46 campañas de 15 a 60 días, la constancia queda a |C - 1| <= 0,15 de 1, por arriba o por abajo (los constantes y callados, no los que están en el foco). El botón **Mercado** pasa a **Campaña** y el título «Activos VIP» a «VIP de campaña». Las demás gráficas siguen la selección; el campo de béisbol de Constancia se mide en constancia y no corta. Queda abierto «el temita de potencia y constancia». Detalle en [visor.md](visor.md).
+
 ## VIP núcleo: campañas de 15 a 60 días (30-nov-2026)
 - Decisión del dueño (audios del 30-nov-2026, hilo 1796033774.270749 del canal C0CAF12V656): las campañas cortas de 7 a 14 días pesaban demasiado y dejaban entrar como VIP a los activos con alza reciente. El rango pasa de 7 a 60 a **15 a 60 días**: 46 campañas (60 - 15 + 1), mínimo 35 (75 %), denominador fijo 46. Los demás elementos de la regla no cambian.
 - Rige desde el núcleo con cierre 2026-11-29. Ese cierre ya estaba guardado con 7 a 60; el 2026-11-30 (6:3x UTC-4) el dueño pidió ver el listado nuevo ya y autorizó reescribirlo (mensaje de audio 1796034805.694059 del hilo 1796033774.270749, canal C0CAF12V656, recibido por el agente principal). Los cierres 2026-11-26 a 2026-11-28 conservan 7 a 60 (54 campañas, mínimo 41) sin tocar; la regla se elige por el cierre de cada archivo (`reglaDe`).

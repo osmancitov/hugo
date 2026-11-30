@@ -84,7 +84,7 @@ test('leerNucleo lanza si falta, está vacío o atrasado', () => {
 
 test('Mercado: lista con Código, Nombre, Av. y Campaña; Av. = apariciones/campañas de la regla del núcleo por unidad, ordenada de mayor a menor', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /\['cod','Código'\],\['nom','Nombre'\],\.\.\.\(puente\?\[\['av','Av\.'\]\]:\[\['tipo','Tipo'\]\]\),\['cap','Campaña'\]/);
+  assert.match(html, /\['cod','Código'\],\['nom','Nombre'\],\.\.\.\(puente\?\[\['av','Av\.'\]\]:\[\['tipo','Tipo'\]\]\),\['cap',puente&&enConstancia\(\)\?'Constancia':'Campaña'\]/);
   assert.match(html, /av\.textContent=ap>=rg\.total\?'1':\(ap\/rg\.total\)\.toFixed\(2\)\.replace\(\/\^0\/,''\)/);
   assert.match(html, /NUCLEO\.ap\.get\(y\.id\)-NUCLEO\.ap\.get\(x\.id\)/);
   assert.doesNotMatch(html, /sel-barra/);

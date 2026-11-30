@@ -8,7 +8,7 @@ test('selecciones contraen los niveles y se puede volver al nivel anterior',()=>
   assert.match(html,/relojEntrada\.hidden=true;/); // la hora solo aparece en la página del grupo
  assert.match(html,/contraerNavegacion\(navCat,/);
  assert.doesNotMatch(html,/contraerNavegacion\(navV,/); // los botones #/stock heredados se retiraron
- assert.match(html,/a.hidden=!a.classList.contains\('actual'\)&&!\(conservarMercado&&a.id==='mercado-enlace'\)/);
+ assert.match(html,/a.hidden=!a.classList.contains\('actual'\)&&!\(conservarMercado&&a.id==='mercado-enlace'&&!enConstancia\(\)\)/);
  assert.match(html,/a.href=volver/);
  assert.match(html,/rot.hidden=true/);
 });
@@ -33,13 +33,13 @@ test('Variación sin párrafo introductorio eliminado',()=>{
  assert.match(src,/contenedor.append\(controles,estado,fuente,reglas,cuerpo\)/);
 });
 
-test('menú de entrada: Mercado, Monitor y Cimiento; sin botones de Stocks, Cripto, Buscar ni Campaña',()=>{
+test('menú de entrada: Campaña (antes Mercado), Monitor, Cimiento y Constancia; sin botones de Stocks, Cripto ni Buscar',()=>{
  const m=html.match(/<nav class="mercados" aria-label="Mercados">(.*?)<\/nav>/)?.[1];
  assert.ok(m, 'menú principal presente');
- assert.deepEqual([...m.matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map(x=>x[1]), ['Mercado','Monitor','Cimiento']);
+ assert.deepEqual([...m.matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map(x=>x[1]), ['Campaña','Monitor','Cimiento','Constancia']);
  for(const id of ['mercado-stock','mercado-cripto','mercado-buscar','mercado-campana'])assert.doesNotMatch(m,new RegExp(id));
 });
-assert.match(html,/getElementById\('mercado-enlace'\)\.classList\.toggle\('actual',Boolean\(mu\)\)/);
+assert.match(html,/getElementById\('mercado-enlace'\)\.classList\.toggle\('actual',Boolean\(mu\)&&!enConstancia\(\)\)/);
 
 test('el logo (también desde /mercado/…) apunta a la raíz del sitio',()=>{
  assert.ok(html.includes("document.querySelector('.tit-link').href=RAIZ;"));

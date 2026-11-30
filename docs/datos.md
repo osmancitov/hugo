@@ -53,6 +53,9 @@ Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión
 ### `nucleo/<mercado>/`
 `<AAMMDD>_nucleo` y `actual_nucleo` (copia del más reciente): VIP núcleo (46 campañas, de 15 a 60 días), por mercado (`stock`, `cripto`). Campos: `cierre`, `regla`, `nucleo` (códigos) y `activos` (código, apariciones, evaluables, sin_bajas, indefinidas). Lo escribe `.github/nucleo-diario.mjs`; lo lee `app/modulos/nucleo.mjs` (`leerNucleo` lanza si falta o está atrasado).
 
+### `constancia/<mercado>/`
+`<AAMMDD>_constancia` y `actual_constancia`: VIP de constancia (pestaña Constancia, 30-nov-2026), por mercado. Misma forma que `nucleo/`, con las mismas 46 campañas de 15 a 60 días y el 75 %, pero cada aparición es una campaña con |constancia - 1| <= 0,15 (`regla.delta`); cada activo lleva su `desvio` medio |C - 1|. Lo escribe `.github/constancia-diaria.mjs` y lo lee el visor en `/constancia/`. Un cierre guardado no se reescribe.
+
 ### `proyecciones/stock/<AAAA-MM-DD>`
 Proyección experimental de los VIP de la jornada D (`app/modulos/proyeccion-vip.mjs`): por activo, variación de cierre, mínimo y máximo de la vela diaria UTC de D en % contra su apertura, la posición del cierre en el rango (solo en el archivo) y la media simple de referencia. Usa solo velas con inicio anterior a D y la lista del núcleo con cierre D-1. Con sesión: oscilación sobre las últimas 14 sesiones para cierre, máximo y mínimo (periodo 5 sesiones, factor 0,5; `version` 2; la 1, solo en el archivo retrospectivo del 27-nov, usaba 30 sesiones para el máximo); sin sesión: media de los últimos 14 días sin sesión. Guarda la hora de emisión (UTC y UTC-4), `emitida_tras_inicio_de_vela`, el corte de datos, el método y el origen (`diaria` o `retrospectiva`). Nunca se sobrescribe. El Monitor la muestra bajo las barras y en el día cerrado elegido, junto a lo ocurrido.
 
