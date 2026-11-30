@@ -80,7 +80,7 @@ test('la escala de altura de las crestas es simétrica y relativa al mayor valor
   assert.notEqual(colorAltura(2, 4), colorAltura(2, 15));
 });
 
-test('Mercado: grupo VIP y período fijo de 30 días', () => {
+test('Mercado: grupo de la lista y período fijo de 30 días', () => {
   assert.ok(html.includes("const muG=muA?null:ph.match(/^mercado(?:\\/(empresas|fondos|cripto))?\\/?$/)"));
   assert.ok(html.includes("urlMercado(g[0])"));
   assert.ok(html.includes("vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta)"));

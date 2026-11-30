@@ -122,7 +122,7 @@ Menú principal: Mercado, Monitor y Cimiento. Mercado ofrece tres ramas (Campañ
 - **Valor de la ventana**: Campaña = raíz((P² + C²) / 2); Potencia = P (suma de variaciones positivas entre el valor absoluto de la suma de las negativas); Constancia = C (días al alza entre días a la baja).
 - **Líderes**: el valor es 1 o más (mientras más arriba, mejor). Sin bajas y con alzas cuenta como sin límite.
 - **Medianos**: el valor está cerca de 1, a no más de 0,15 por arriba o por abajo (`CONSTANCIA_DELTA`, banda confirmada en 1796036558.661009). El más mediano es el más cercano a 1. Sin bajas no cuenta; ventana toda plana no cuenta.
-- **Datos**: Campaña Líderes = `registros/nucleo/` (el núcleo de siempre); Constancia Medianos = `registros/constancia/` (la antigua Constancia); las otras cuatro en `registros/listas/<clave>/<mercado>/` (`.github/listas-diaria.mjs`, módulo `listas-vip.mjs`).
+- **Datos**: Campaña Líderes = `registros/nucleo/` (el núcleo de siempre); Constancia Medianos = `registros/constancia/` (la antigua Constancia); las otras cuatro en `registros/listas/<clave>/<mercado>/` (`.github/listas-diaria.mjs`, módulo `listas.mjs`).
 - **Direcciones**: `/mercado/` (ramas), `/mercado/<rama>/` (listas); `/mercado/<grupo>/` sigue siendo Campaña Líderes y `/constancia/<grupo>/` Constancia Medianos; las otras: `/campana-medianos/`, `/potencia/`, `/potencia-medianos/`, `/constancia-lideres/`.
 - Pendiente: el audio dice «promedio simple de los porcentajes de ganancia» para Potencia; hoy Potencia es la P de siempre (suma de alzas / suma de bajas). Por confirmar.
 

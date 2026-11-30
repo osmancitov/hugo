@@ -79,7 +79,7 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 | `persistencia`, `visor-rachas-datos` | Persistencia (promedio de puestos) y cálculos de velas diarias para rachas. |
 | `campana-carrera`, `campana-serie`, `campana-orden` | Campaña: carrera diaria, series y orden. Ver `visor.md`. |
 | `inventario-dias` | Días registrados por activo (`registros/inventario/`). |
-| `completar-vip`, `canonico-lectura`, `registro-intradia`, `intradia-datos`, `intradia-fuente`, `intradia-cierre`, `intradia-reintentos`, `barra-movil` | Lectura intradiaria y la «barra móvil» de 24 h. |
+| `completar-canonico`, `canonico-lectura`, `registro-intradia`, `intradia-datos`, `intradia-fuente`, `intradia-cierre`, `intradia-reintentos`, `barra-movil` | Lectura intradiaria y la «barra móvil» de 24 h. |
 | `navegacion-observatorio`, `fechas-visor` | Utilidades del visor. |
 | `reporte`, `fechas-aviso` | Restos del bot de Slack. Siguen solo porque `pruebas/caja.mjs` los importa. No intervienen en la nube. |
 
@@ -90,4 +90,4 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 - **Hora del cierre:** `ultimoCerrado(ahora)` resta un margen y retrocede un día; la ingesta falla (y no publica) si el registro llega solo hasta un día anterior al objetivo.
 
 ### núcleo
-`app/modulos/nucleo.mjs` calcula y lee el núcleo (46 campañas, de 15 a 60 días) (`registros/nucleo/`); `completar-vip.mjs`, `registro-cripto.mjs` y `campana-balance.mjs` lo usan.
+`app/modulos/nucleo.mjs` calcula y lee el núcleo (46 campañas, de 15 a 60 días) (`registros/nucleo/`); `completar-canonico.mjs`, `registro-cripto.mjs` y `campana-balance.mjs` lo usan.

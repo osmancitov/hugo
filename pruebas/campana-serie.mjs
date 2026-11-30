@@ -100,7 +100,7 @@ test('Campañas: campo con radio logarítmico solo en r desde 0,1, un color por 
   assert.ok(!h.includes('Home es solo la salida de la pelota'));
 });
 
-test('el Relieve del día dibuja la curva 3D de los VIP; la Superficie 3D con sus selectores de grupo y ventana se retiró (29-nov-2026)', () => {
+test('el Relieve del día dibuja la curva 3D de los activos de la lista; la Superficie 3D con sus selectores de grupo y ventana se retiró (29-nov-2026)', () => {
   const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(h, /montarSuperficie\(zona, lecturas, parsearVista/);
   assert.ok(!h.includes('elegirVentana'));

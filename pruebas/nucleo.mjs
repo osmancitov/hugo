@@ -1,10 +1,10 @@
-// node --test pruebas/nucleo.mjs. VIP núcleo: regla por cierre (hasta 2026-11-28: 54 campañas de 7 a 60, mínimo 41; desde 2026-11-29: 46 de 15 a 60, mínimo 35), sin suavizado, bordes y errores visibles.
+// node --test pruebas/nucleo.mjs. núcleo: regla por cierre (hasta 2026-11-28: 54 campañas de 7 a 60, mínimo 41; desde 2026-11-29: 46 de 15 a 60, mínimo 35), sin suavizado, bordes y errores visibles.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { aparicionesActivo, esVipVentana, calcularNucleo, escribirNucleo, leerNucleo, validarNucleo, reglaDe, REGLAS, MINIMO, TOTAL, DIA } from '../app/modulos/nucleo.mjs';
+import { aparicionesActivo, entraEnVentana, calcularNucleo, escribirNucleo, leerNucleo, validarNucleo, reglaDe, REGLAS, MINIMO, TOTAL, DIA } from '../app/modulos/nucleo.mjs';
 
 const CIERRE = Date.parse('2026-11-26');
 const serie = (f, n = 80) => new Map(Array.from({ length: n }, (_, i) => [CIERRE - i * DIA, f(i)]));
@@ -27,18 +27,18 @@ test('validarNucleo elige la regla por el cierre del archivo: el guardado del 29
   assert.throws(() => validarNucleo(base('2026-11-30', { duraciones: [7, 60], total: 54, minimo: 41 }), 'stock'), /regla distinta/);
   assert.throws(() => validarNucleo(base('2026-11-28', { duraciones: [15, 60], total: 46, minimo: 35 }), 'stock'), /regla distinta/);
 });
-test('alza y baja iguales alternadas: Campaña 1, VIP en las 54', () => {
+test('alza y baja iguales alternadas: Campaña 1, entra en las 54', () => {
   const r = aparicionesActivo(serie((i) => (i % 2 ? -1 : 1)), CIERRE); // ventanas pares exactas; las impares dan Campaña >= 1 o < 1 según el borde
   assert.ok(r.apariciones >= 27 && r.evaluables === 54);
 });
 test('siempre a la baja: 0 apariciones', () => assert.equal(aparicionesActivo(serie(() => -1), CIERRE).apariciones, 0));
 test('mayoría de alzas con bajas: 54 apariciones', () => assert.equal(aparicionesActivo(serie((i) => (i % 5 === 0 ? -1 : 1)), CIERRE).apariciones, 54));
-test('sin días a la baja: cuenta como VIP y se anota', () => {
+test('sin días a la baja: entra y se anota', () => {
   const r = aparicionesActivo(serie(() => 1), CIERRE); assert.equal(r.apariciones, 54); assert.equal(r.sinBajas, 54);
 });
 test('todo plano: indefinido, no cuenta', () => {
   const r = aparicionesActivo(serie(() => 0), CIERRE); assert.equal(r.apariciones, 0); assert.equal(r.indefinidas, 54);
-  assert.equal(esVipVentana({ pos: 0, neg: 0, dp: 0, dn: 0 }), null);
+  assert.equal(entraEnVentana({ pos: 0, neg: 0, dp: 0, dn: 0 }), null);
 });
 test('historia corta: el denominador sigue en 54 (duraciones no disputadas no se descuentan)', () => {
   const r = aparicionesActivo(serie(() => 1, 30), CIERRE); assert.equal(r.apariciones, 24); assert.equal(r.evaluables, 24);

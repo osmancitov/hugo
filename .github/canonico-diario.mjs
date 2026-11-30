@@ -6,7 +6,7 @@
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { vipAdmitidos, construirCanonico, MARGEN_TOMA_MS } from '../app/modulos/completar-vip.mjs';
+import { activosAdmitidos, construirCanonico, MARGEN_TOMA_MS } from '../app/modulos/completar-canonico.mjs';
 import { diaUTC } from '../app/modulos/intradia-datos.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
@@ -25,10 +25,10 @@ if (espera > 0) {
 }
 git('fetch', '--quiet', 'origin', 'main');
 git('checkout', '--quiet', '--force', '-B', 'main', 'origin/main');
-const vip = vipAdmitidos(RAIZ);
+const admitidos = activosAdmitidos(RAIZ);
 const tocados = [];
 for (const mercado of ['stock', 'cripto']) {
-  const r = await construirCanonico({ raiz: RAIZ, mercado, dia, vip: vip[mercado] });
+  const r = await construirCanonico({ raiz: RAIZ, mercado, dia, codigos: admitidos[mercado] });
   console.log(`Canónico ${mercado} ${dia}: ${r.estado}, ${r.activos} activos${r.puntos ? `, ${r.puntos} puntos` : ''}${r.sinVela.length ? `, sin vela: ${r.sinVela.join(' ')}` : ''}`);
   if (r.estado !== 'existe') tocados.push(`registros/intradia/${mercado}/canonico/${dia}.json`);
 }

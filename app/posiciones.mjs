@@ -168,11 +168,11 @@ async function cargar() {
 }
 export function entrar(contenedor, opciones = {}) {
   salir(); cont = contenedor; RAIZ = opciones.RAIZ || '/'; cerrado = false; alRelieve = opciones.relieve || null; precios = new Map(); ultimoDato = 0;
-  estilosMonitor(); cont.classList.add('monitor-vip'); cont.innerHTML = HTML; cargar();
+  estilosMonitor(); cont.classList.add('monitor-lista'); cont.innerHTML = HTML; cargar();
 }
 export function salir() {
   cerrado = true; if (relieve) { try { relieve.desmontar(); } catch (e) {} relieve = null; }
   for (const t of temporizadores) { clearInterval(t); clearTimeout(t); } temporizadores = [];
   if (ws) { try { ws.close(); } catch (e) {} ws = null; }
-  if (cont) { cont.classList.remove('monitor-vip'); cont.replaceChildren(); cont = null; }
+  if (cont) { cont.classList.remove('monitor-lista'); cont.replaceChildren(); cont = null; }
 }

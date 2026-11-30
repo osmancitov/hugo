@@ -5,7 +5,7 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const ini = html.indexOf("if(window.atajoLista)window.removeEventListener('keydown',window.atajoLista);");
 const fin = html.indexOf("window.atajoLista=atajo;window.addEventListener('keydown',atajo);");
-assert.ok(ini > 0 && fin > ini, 'falta el atajo de los VIP');
+assert.ok(ini > 0 && fin > ini, 'falta el atajo de los activos de la lista');
 const cuerpo = html.slice(ini, fin);
 
 function montar(ids, sel0) {
@@ -27,7 +27,7 @@ function montar(ids, sel0) {
   return { llamadas, tecla, lista };
 }
 
-test('flecha derecha recorre los VIP en orden y vuelve al primero', () => {
+test('flecha derecha recorre los activos de la lista en orden y vuelve al primero', () => {
   const m = montar(['a', 'b', 'c'], null);
   m.tecla('ArrowRight'); m.tecla('ArrowRight'); m.tecla('ArrowRight'); m.tecla('ArrowRight');
   assert.deepEqual(m.llamadas, ['a', 'b', 'c', 'a']);
@@ -47,7 +47,7 @@ test('no actúa con modificadores, en campos de texto ni con otras teclas', () =
   assert.deepEqual(m.llamadas, []);
 });
 
-test('con un solo VIP elegido no lo deselecciona', () => {
+test('con un solo activo elegido no lo deselecciona', () => {
   const m = montar(['a'], 'a');
   m.tecla('ArrowRight');
   assert.deepEqual(m.llamadas, []);

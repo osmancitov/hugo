@@ -22,10 +22,10 @@ export const nombreNucleo = (cierreMs) => `${new Date(cierreMs).toISOString().sl
 export const dirNucleo = (raiz, mercado) => path.join(raiz, 'nucleo', mercado);
 
 // Campaña >= 1 con los acumulados de una ventana completa; null si es indefinida (todo plano).
-export function esVipVentana({ pos, neg, dp, dn }) {
-  if (!dn) return dp ? { vip: true, sinBajas: true } : null;
+export function entraEnVentana({ pos, neg, dp, dn }) {
+  if (!dn) return dp ? { entra: true, sinBajas: true } : null;
   const P = pos / Math.abs(neg), C = dp / dn;
-  return { vip: Math.sqrt((P * P + C * C) / 2) >= 1, sinBajas: false };
+  return { entra: Math.sqrt((P * P + C * C) / 2) >= 1, sinBajas: false };
 }
 
 // rets: Map(inicioDiaMs -> variación %). Cuenta apariciones y duraciones evaluables (las de la regla de ese cierre) con cierre en `cierre`.
@@ -39,9 +39,9 @@ export function aparicionesActivo(rets, cierre, regla = reglaDe(cierre)) { // `r
     if (x > 0) { pos += x; dp++; } else if (x < 0) { neg += x; dn++; }
     if (n < DESDE) continue;
     evaluables++;
-    const r = esVipVentana({ pos, neg, dp, dn });
+    const r = entraEnVentana({ pos, neg, dp, dn });
     if (!r) { indefinidas++; continue; }
-    if (r.vip) { apariciones++; if (r.sinBajas) sinBajas++; }
+    if (r.entra) { apariciones++; if (r.sinBajas) sinBajas++; }
   }
   return { apariciones, evaluables, sinBajas, indefinidas };
 }

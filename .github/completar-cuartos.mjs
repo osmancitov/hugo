@@ -8,7 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { leerBarra } from '../app/modulos/barra-movil.mjs';
 import { leerDia } from '../app/modulos/intradia-datos.mjs';
-import { crearTexto, simbolo } from '../app/modulos/completar-vip.mjs';
+import { crearTexto, simbolo } from '../app/modulos/completar-canonico.mjs';
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = 'https://data-api.binance.vision', Q = 900000, D = 86400000;
 const dia = process.argv[2];

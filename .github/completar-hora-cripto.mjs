@@ -1,6 +1,6 @@
 // Completa UNA hora de cripto que no quedo guardada, con el precio historico de la vela de 1 h de Binance
 // (primer precio negociado de H:00:00 UTC; apertura de 24 h = vela de 24 h antes). Mismo metodo que
-// .github/reconstruir-cripto.mjs. Activos = los de la primera lectura del dia. No toca lecturas existentes:
+// la reconstrucción de la lectura de las 00:00 UTC del 26-nov-2026. Activos = los de la primera lectura del dia. No toca lecturas existentes:
 // si ya hay una de esa hora, se detiene. Uso: node .github/completar-hora-cripto.mjs 2026-11-26T01:00:00Z [--escribir]
 import fs from 'node:fs';
 import path from 'node:path';

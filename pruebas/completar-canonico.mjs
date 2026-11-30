@@ -1,4 +1,4 @@
-// node --test pruebas/canonico-vip.mjs. Registro VIP horario (relanzado el 25-nov-2026; desde el 27-nov-2026 el universo es el VIP núcleo, antes la unión VIP 30/60/90),
+// node --test pruebas/completar-canonico.mjs. Registro horario (relanzado el 25-nov-2026; desde el 27-nov-2026 el universo es el núcleo, antes la unión 30/60/90),
 // sin Rezagados, canónico del día cerrado de 25 puntos (00:00 a 24:00 UTC) desde cero, que no toca nunca los archivos vivos,
 // es idempotente, no rellena lo que no tiene vela, y no choca con la lectura horaria (carrera diaria/horaria).
 import { test } from 'node:test';
@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { vipAdmitidos, construirCanonico, rutaCanonico } from '../app/modulos/completar-vip.mjs';
+import { activosAdmitidos, construirCanonico, rutaCanonico } from '../app/modulos/completar-canonico.mjs';
 import { leerCanonico } from '../app/modulos/canonico-lectura.mjs';
 import { generarBarra, leerBarra } from '../app/modulos/barra-movil.mjs';
 
@@ -15,7 +15,7 @@ const H = 3600000, D = 24 * H, DIA = '2026-11-25', T0 = Date.parse(DIA);
 const AHORA = T0 + D + 30 * 60000; // 00:30 UTC del 26: el día 25 ya cerró
 const escribir = (r, c) => { fs.mkdirSync(path.dirname(r), { recursive: true }); fs.writeFileSync(r, typeof c === 'string' ? c : JSON.stringify(c)); };
 function fixture({ rezagadoStock = 'SLOW', noVigente = 'GONE' } = {}) {
-  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'vip-'));
+  const raiz = fs.mkdtempSync(path.join(os.tmpdir(), 'canonico-'));
   escribir(path.join(raiz, 'catalogo/stock'), { mercado: 'stock', activos: ['AAA', 'BBB', rezagadoStock].map((codigo) => ({ codigo })) });
   escribir(path.join(raiz, 'catalogo/cripto'), { mercado: 'cripto', activos: ['XXX', 'YYY'].map((codigo) => ({ codigo })) });
   const clas = (ids, rez = []) => ({ clasificados: [...ids.map((id) => ({ id, grupo: 'premium' })), ...rez.map((id) => ({ id, grupo: 'rezagados' }))] });
@@ -36,24 +36,24 @@ const klines = ({ sin = {}, antes = () => {} } = {}) => async (url) => {
   return { ok: true, json: async () => filas };
 };
 
-test('vipAdmitidos: unión de las seis listas VIP por mercado; si falta una lanza, sin unión antigua', () => {
+test('activosAdmitidos: unión de las seis listas por mercado; si falta una lanza, sin unión antigua', () => {
   const raiz = fixture();
-  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay núcleo/);
+  assert.throws(() => activosAdmitidos(raiz, AHORA), /No hay núcleo/);
   const reg = (ruta, mercado, nucleo, extra = {}) => escribir(path.join(raiz, ruta), { version: 1, mercado, cierre: DIA, generado: 'x', regla: { minimo: 41, total: 54 }, nucleo, activos: nucleo.map((codigo) => ({ codigo, apariciones: 54 })), ...extra });
   reg('nucleo/stock/actual_nucleo', 'stock', ['AAA', 'SLOW']); reg('nucleo/cripto/actual_nucleo', 'cripto', ['YYY']);
-  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay lista de constancia/);
+  assert.throws(() => activosAdmitidos(raiz, AHORA), /No hay lista de constancia/);
   reg('constancia/stock/actual_constancia', 'stock', ['BBB']); reg('constancia/cripto/actual_constancia', 'cripto', ['YYY']);
-  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay lista campana-medianos/);
+  assert.throws(() => activosAdmitidos(raiz, AHORA), /No hay lista campana-medianos/);
   const otras = { 'campana-medianos': ['CCC'], 'potencia-lideres': ['DDD'], 'potencia-medianos': [], 'constancia-lideres': ['AAA'] };
   for (const [clave, n] of Object.entries(otras)) { reg(`listas/${clave}/stock/actual`, 'stock', n, { lista: clave }); reg(`listas/${clave}/cripto/actual`, 'cripto', [], { lista: clave }); }
-  const v = vipAdmitidos(raiz, AHORA);
+  const v = activosAdmitidos(raiz, AHORA);
   assert.deepEqual(v.stock, ['AAA', 'BBB', 'CCC', 'DDD', 'SLOW']); // sin repetidos; una lista vacía no estorba
   assert.deepEqual(v.cripto, ['YYY']);
 });
 
-test('construirCanonico: 97 puntos (15 min) 00:00 a 24:00 UTC, todos los VIP, validable', async () => {
+test('construirCanonico: 97 puntos (15 min) 00:00 a 24:00 UTC, todos los activos, validable', async () => {
   const raiz = fixture();
-  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA', 'BBB'], ahora: AHORA, fetchImpl: klines() });
+  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: ['AAA', 'BBB'], ahora: AHORA, fetchImpl: klines() });
   assert.equal(r.estado, 'creado'); assert.equal(r.puntos, 97); assert.deepEqual(r.sinVela, []);
   const j = leerCanonico(fs.readFileSync(rutaCanonico(raiz, 'stock', DIA), 'utf8'), DIA);
   assert.equal(j.lecturas.length, 97); assert.equal(j.ritmo_min, 15);
@@ -68,7 +68,7 @@ test('construirCanonico: 97 puntos (15 min) 00:00 a 24:00 UTC, todos los VIP, va
 test('un activo sin vela queda sin dato en esa hora: no se rellena ni se inventa', async () => {
   const raiz = fixture();
   const sym = 'AAABUSDT';
-  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA', 'BBB'], ahora: AHORA, fetchImpl: klines({ sin: { [sym]: [T0 + 5 * H] } }) });
+  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: ['AAA', 'BBB'], ahora: AHORA, fetchImpl: klines({ sin: { [sym]: [T0 + 5 * H] } }) });
   assert.deepEqual(r.sinVela, ['AAA@05:00']);
   const j = JSON.parse(fs.readFileSync(rutaCanonico(raiz, 'stock', DIA), 'utf8'));
   assert.equal(leerBarra(j.lecturas[20].texto).activos.has('AAA'), false);
@@ -76,14 +76,14 @@ test('un activo sin vela queda sin dato en esa hora: no se rellena ni se inventa
   assert.equal(leerBarra(j.lecturas[21].texto).activos.has('AAA'), true);
 });
 
-test('no se construye un día que no ha cerrado, ni con VIP vacío; un canónico existente no se reescribe', async () => {
+test('no se construye un día que no ha cerrado, ni con lista vacía; un canónico existente no se reescribe', async () => {
   const raiz = fixture();
-  await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA'], ahora: T0 + D + 60000, fetchImpl: klines() }), /no está cerrado/);
-  await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: [], ahora: AHORA, fetchImpl: klines() }), /No hay activos/);
-  await construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA'], ahora: AHORA, fetchImpl: klines() });
+  await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: ['AAA'], ahora: T0 + D + 60000, fetchImpl: klines() }), /no está cerrado/);
+  await assert.rejects(() => construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: [], ahora: AHORA, fetchImpl: klines() }), /No hay activos/);
+  await construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: ['AAA'], ahora: AHORA, fetchImpl: klines() });
   const antes = fs.readFileSync(rutaCanonico(raiz, 'stock', DIA), 'utf8');
   let consultas = 0;
-  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA', 'BBB'], ahora: AHORA + H, fetchImpl: klines({ antes: () => consultas++ }) });
+  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: ['AAA', 'BBB'], ahora: AHORA + H, fetchImpl: klines({ antes: () => consultas++ }) });
   assert.equal(r.estado, 'existe'); assert.equal(consultas, 0);
   assert.equal(fs.readFileSync(rutaCanonico(raiz, 'stock', DIA), 'utf8'), antes);
 });
@@ -98,13 +98,13 @@ test('CARRERA diaria/horaria: la reconstrucción no toca los vivos aunque la lec
   // A mitad de la construcción la lectura horaria publica una lectura nueva de su día (otro archivo y otro índice).
   const nueva = '{"version":1,"dia":"2026-11-26","lecturas":[{"generada":"2026-11-26T00:00:16.000Z","texto":"# lectura real tomada"},{"generada":"2026-11-26T01:00:03.000Z","texto":"# lectura real 01"}]}\n';
   const f = klines({ antes: () => { if (++n === 2) escribir(vivoDia, nueva); } });
-  const r = await construirCanonico({ raiz, mercado: 'cripto', dia: DIA, vip: ['XXX', 'YYY'], ahora: AHORA, fetchImpl: f });
+  const r = await construirCanonico({ raiz, mercado: 'cripto', dia: DIA, codigos: ['XXX', 'YYY'], ahora: AHORA, fetchImpl: f });
   assert.equal(r.estado, 'creado');
   assert.equal(fs.readFileSync(vivoDia, 'utf8'), nueva); // la lectura tomada se conserva, intacta
   assert.equal(fs.readFileSync(vivoIdx, 'utf8'), idx);
   // Dos corridas seguidas (reintento del cierre) no cambian nada.
   const c1 = fs.readFileSync(rutaCanonico(raiz, 'cripto', DIA), 'utf8');
-  await construirCanonico({ raiz, mercado: 'cripto', dia: DIA, vip: ['XXX', 'YYY'], ahora: AHORA + 5 * H, fetchImpl: f });
+  await construirCanonico({ raiz, mercado: 'cripto', dia: DIA, codigos: ['XXX', 'YYY'], ahora: AHORA + 5 * H, fetchImpl: f });
   assert.equal(fs.readFileSync(rutaCanonico(raiz, 'cripto', DIA), 'utf8'), c1);
 });
 
@@ -129,7 +129,7 @@ test('CARRERA en git: cierre diario y lectura horaria publican a la vez sin choc
   assert.ok(fs.existsSync(path.join(B, 'registros/intradia/cripto/canonico/2026-11-25.json')));
 });
 
-test('lectura horaria de stocks: con universo VIP solo lee los VIP, y compara con una lectura previa más ancha sin perder valores', async () => {
+test('lectura horaria de stocks: con universo de la lista solo lee sus activos, y compara con una lectura previa más ancha sin perder valores', async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hor-'));
   const velas = path.join(dir, 'velas-24h');
   for (const c of ['AAA', 'BBB', 'CCC']) escribir(path.join(velas, 'stock', c, `2611_${c}`), [[T0 - D, '1', '2', '0.5', '1.5', '0']]);
@@ -142,15 +142,15 @@ test('lectura horaria de stocks: con universo VIP solo lee los VIP, y compara co
   };
   const ancha = await generarBarra({ dirVelas: velas, fetchImpl: tk, ahora: AHORA });
   pedidos.length = 0;
-  const vip = await generarBarra({ dirVelas: velas, fetchImpl: tk, ahora: AHORA + H, anteriorTexto: ancha.texto, inicialTexto: ancha.texto, universo: ['AAA'] });
+  const codigos = await generarBarra({ dirVelas: velas, fetchImpl: tk, ahora: AHORA + H, anteriorTexto: ancha.texto, inicialTexto: ancha.texto, universo: ['AAA'] });
   assert.deepEqual(pedidos.map((s) => s.replace('BUSDT', '')).sort(), ['AAA']);
-  assert.equal(leerBarra(vip.texto).activos.size, 1);
+  assert.equal(leerBarra(codigos.texto).activos.size, 1);
   assert.equal(leerBarra(ancha.texto).activos.size, 3);
 });
 
 test('canónico heredado de 25 puntos (ritmo ausente = 60) sigue siendo válido y ritmo 60 reconstruye 25', async () => {
   const raiz = fixture();
-  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, vip: ['AAA', 'BBB'], ahora: AHORA, fetchImpl: klines(), ritmo: 60 });
+  const r = await construirCanonico({ raiz, mercado: 'stock', dia: DIA, codigos: ['AAA', 'BBB'], ahora: AHORA, fetchImpl: klines(), ritmo: 60 });
   assert.equal(r.puntos, 25);
   const j = leerCanonico(fs.readFileSync(rutaCanonico(raiz, 'stock', DIA), 'utf8'), DIA);
   assert.equal(j.lecturas.length, 25);

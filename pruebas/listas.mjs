@@ -1,8 +1,8 @@
-// Listas VIP del menú Mercado: criterio de cada lista (Líderes: valor >= 1; Medianos: cerca de 1) y rutas.
+// Listas del menú Mercado: criterio de cada lista (Líderes: valor >= 1; Medianos: cerca de 1) y rutas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { entraEnLista, valorVentana, LISTAS, listaDeRuta, urlEntradaLista, RAMAS, MODOS } from '../app/modulos/nucleo-regla.mjs';
-import { aparicionesLista } from '../app/modulos/listas-vip.mjs';
+import { aparicionesLista } from '../app/modulos/listas.mjs';
 const DIA = 86400000;
 test('valor de la ventana: potencia, constancia y campaña', () => {
   const v = { pos: 6, neg: -3, dp: 3, dn: 2 }; // P = 2, C = 1,5

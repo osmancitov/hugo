@@ -42,7 +42,7 @@ Ningún flujo tiene `schedule`: solo `workflow_dispatch` (y `pages.yml` además 
 - Restaura de la caché de Actions la cola y la pausa (`.estado-intradia`), corre `.github/lectura-horaria.mjs`, publica y guarda de nuevo la caché (siempre).
 - Toma la lectura en el cuarto de hora UTC y guarda su instante real, nunca uno forzado. Si el repositorio ya tiene lectura de ese intervalo, no toma otra. Entrada manual `intrahora` (verdadero): toma la lectura ya; es una prueba manual, solo con permiso del dueño.
 - Publicación (solo si hubo cambios): hasta 5 intentos de `fetch`, `reset --hard origin/main`, `recombinar-horaria.mjs`, commit y `push`. Mensaje: "Guardar lectura horaria de las HH:MM UTC desde Actions". Autor y committer: la identidad de git configurada en el flujo (nombre Osmancito y el correo del dueño, que no se publica en estas páginas). Si el push no cabe, la cola queda en la caché y se reintenta en la siguiente corrida; `confirmar-horaria.mjs` marca como enviada solo la versión exacta que se publicó.
-- Universo: la unión de las seis listas del último cierre (Campaña, Potencia y Constancia, Líderes y Medianos; 46 campañas de duración variable, de 15 a 60 días) (`vipAdmitidos` en `completar-vip.mjs`, que usa `universoVip` de `listas-vip.mjs` y lanza si alguna lista falta o está atrasada; pasado como `universo` a `generarBarra`).
+- Universo: la unión de las seis listas del último cierre (Campaña, Potencia y Constancia, Líderes y Medianos; 46 campañas de duración variable, de 15 a 60 días) (`activosAdmitidos` en `completar-canonico.mjs`, que usa `universoListas` de `listas.mjs` y lanza si alguna lista falta o está atrasada; pasado como `universo` a `generarBarra`).
 - Salida: `registros/intradia/stock/`. Una pausa por límite de la fuente (429) viaja en la caché y se respeta.
 
 ## 2. Puesta al día diaria (`actualizacion-diaria.yml`)
@@ -75,7 +75,7 @@ Ningún flujo tiene `schedule`: solo `workflow_dispatch` (y `pages.yml` además 
 - Identidad de commits: la configuración actual de los flujos usa la identidad de git configurada en el flujo (nombre Osmancito y el correo del dueño, que no se publica en estas páginas). La norma vigente del Núcleo (7d8d778) exige autor Osmancito y permite otro committer; no hay que cambiar la configuración por eso.
 
 ### Paso del núcleo
-En la puesta al día diaria, «Calcular el núcleo (46 campañas, de 15 a 60 días)» (`.github/nucleo-diario.mjs`) corre antes de la Campaña y del canónico, y sube `registros/nucleo/` (autor y committer Osmancito). El universo de las lecturas horarias (`vipAdmitidos`, `admitidosCripto`) y el balance salen de ese núcleo.
+En la puesta al día diaria, «Calcular el núcleo (46 campañas, de 15 a 60 días)» (`.github/nucleo-diario.mjs`) corre antes de la Campaña y del canónico, y sube `registros/nucleo/` (autor y committer Osmancito). El universo de las lecturas horarias (`activosAdmitidos`, `admitidosCripto`) y el balance salen de ese núcleo.
 Tras el núcleo corre «Calcular el lista de constancia» (`.github/constancia-diaria.mjs`), que guarda `registros/constancia/<mercado>/` con el mismo patrón (idempotente, un commit propio).
 
 En la puesta al día diaria, «Agregar la jornada cerrada al historial del Monitor» (`.github/historial-monitor.mjs`) corre después del núcleo y sube `registros/historial-monitor/` (autor y committer Osmancito); no reescribe jornadas guardadas.

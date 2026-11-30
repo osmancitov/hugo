@@ -27,7 +27,7 @@ test('el filtro de grupo vale también para el día cerrado y se conserva con el
 test('el día cerrado muestra solo la tabla (sin notas, resumen ni rótulo de estado) y el título es Monitor', () => {
   assert.ok(!mod.includes('resultadoGrupo') && !mod.includes('hist-nota') && !mod.includes('estado-historial'));
   assert.ok(mod.includes('<h1>Monitor</h1>'));
-  assert.ok(!mod.includes('Monitor VIPs'));
+  assert.ok(!mod.includes('Monitor activos'));
 });
 test('lectura en vivo: la variación usa la base del día UTC y no hay columnas de mínimo y máximo', () => {
   assert.ok(!mod.includes('Mín / Máx') && !mod.includes('guardarExtremos') && !mod.includes('function extremo'));
@@ -35,11 +35,11 @@ test('lectura en vivo: la variación usa la base del día UTC y no hay columnas 
   assert.ok(mod.includes('/ a.base - 1) * 100')); // la tabla principal usa la base del día
   assert.ok(!mod.includes('a.altoSesion')); // no se acumula solo desde que se abre la página
 });
-test('Mercado: un activo del catálogo que no es VIP se dibuja resaltado en Horizontes y Variación diaria con su propia serie', () => {
+test('Mercado: un activo del catálogo que no está en la lista se dibuja resaltado en Horizontes y Variación diaria con su propia serie', () => {
   assert.ok(html.includes("cargarHorizontesCampana(u,g2,id)"));
   assert.ok(html.includes("if (extra && !ids.includes(extra)) ids.push(extra);"));
   assert.ok(html.includes("gruposVar[id]='fuera';gruposHor[id]='fuera'"));
-  assert.ok(html.includes("if(sel===id){aplicarExtra();pintarVar();pintarHor();}")); // al cambiar de selección vuelve a los datos de solo VIP
+  assert.ok(html.includes("if(sel===id){aplicarExtra();pintarVar();pintarHor();}")); // al cambiar de selección vuelve a los datos de solo la lista
 });
 test('Monitor sin grupo no muestra activos ni abre fuentes: espera la elección de Empresas, Fondos o Cripto', () => {
   assert.ok(html.includes("if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo"));

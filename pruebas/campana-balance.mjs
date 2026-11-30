@@ -28,7 +28,7 @@ function fixture() {
   return { raiz, cat };
 }
 
-test('balance: cohorte = VIP núcleo (no los clasificados), sin vela no cuenta, iguales aparte', () => {
+test('balance: cohorte = núcleo (no los clasificados), sin vela no cuenta, iguales aparte', () => {
   const { raiz, cat } = fixture();
   const b = construirBalance({ raiz, n: 3, salida: cat });
   assert.equal(b.balance.cohorte.total, 2);
@@ -66,7 +66,7 @@ test('Mercado: sin el resumen bajo el Relieve del día (Triple play); el filtro 
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /filtro = \{ codigos, nota: null \}/);
   assert.match(html, /if \(filtro && filtro\.nota\)/);
-  assert.doesNotMatch(html, /activos VIP · \$\{conteoG\}/);
+  assert.doesNotMatch(html, /activos de la lista · \$\{conteoG\}/);
 });
 
 test('Mercado: cabecera única del activo (sin títulos repetidos ni descarga)', () => {
@@ -93,5 +93,5 @@ test('Mercado: Evolución de campaña y Potencia y constancia se retiraron (sust
   assert.ok(!html.includes('graficaEspaguetis'));
   assert.ok(!html.includes('graficaEvolucionCampana(cEsp,'));
   assert.match(html, /!limpio\|\|NUCLEO\.ids\.has\(a\.id\)/);
-  assert.match(html, /if\(limpio&&g==='rezagados'&&listaVip\(\)==='campana-lideres'\)continue/);
+  assert.match(html, /if\(limpio&&g==='rezagados'&&listaActual\(\)==='campana-lideres'\)continue/);
 });

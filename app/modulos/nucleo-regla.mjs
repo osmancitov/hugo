@@ -9,7 +9,7 @@ export const reglaDe = (cierre) => { const iso = typeof cierre === 'number' ? ne
 export const CONSTANCIA_DELTA = 0.15; // confirmado por el dueño el 30-nov-2026 (Slack, mensaje 1796036558.661009)
 export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) && Math.abs(c - 1) <= delta + 1e-12;
 
-// Menú Mercado (30-nov-2026, audio del dueño): tres ramas (Campaña, Potencia, Constancia) y, en cada una, dos listas: Líderes (los más altos, valor >= 1) y Medianos
+// Menú Mercado (30-nov-2026, decisión del dueño): tres ramas (Campaña, Potencia, Constancia) y, en cada una, dos listas: Líderes (los más altos, valor >= 1) y Medianos
 // (los cercanos a 1, |valor - 1| <= CONSTANCIA_DELTA). Valor: Campaña = raíz((P² + C²) / 2), Potencia = P, Constancia = C. Prefijos: Campaña Líderes sigue en /mercado/… y Constancia Medianos en /constancia/…; el resto, en el suyo.
 export const RAMAS = [['campana', 'Campaña'], ['potencia', 'Potencia'], ['constancia', 'Constancia']];
 export const MODOS = [['lideres', 'Líderes'], ['medianos', 'Medianos']];

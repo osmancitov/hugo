@@ -3,11 +3,11 @@
 // antes leía a los admitidos de las campañas 30, 60 y 90.
 // Es independiente del registro de stocks: carpeta, índice, script y commit propios.
 // No toca el cálculo de las cuatro categorías: solo lee lo que el cierre diario ya publicó.
-import { cubeta } from './ritmo-vip.mjs';
+import { cubeta } from './ritmo-lectura.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { leerBarra } from './barra-movil.mjs';
-import { universoVip } from './listas-vip.mjs';
+import { universoListas } from './listas.mjs';
 import { leerDia, leerIndice, unirDias, unirIndices, diaUTC } from './intradia-datos.mjs';
 
 // El registro empieza con el cambio de día del Observatorio (reloj UTC): nada se toma antes.
@@ -23,9 +23,9 @@ const validar = (texto) => {
   return b;
 };
 
-// Universo de cripto = unión de las seis listas (46 campañas, de 15 a 60 días) (listas-vip.mjs). Lanza si falta o está atrasado: sin unión antigua.
+// Universo de cripto = unión de las seis listas (46 campañas, de 15 a 60 días) (listas.mjs). Lanza si falta o está atrasado: sin unión antigua.
 export function admitidosCripto(raizRegistros, ahora = Date.now()) {
-  return universoVip(raizRegistros, 'cripto', { ahora });
+  return universoListas(raizRegistros, 'cripto', { ahora });
 }
 
 const leerOpc = (r) => { try { return fs.readFileSync(r, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };

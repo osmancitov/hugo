@@ -52,7 +52,7 @@ Guía para levantar uno nuevo, o recuperar este, sin depender de ninguna convers
 - Catálogo: se regenera en la pasada desde las velas, usando `activos-info.mjs` y `activos-curados.json` (nombre, tipo, capitalización, lectura latina). Sin entradas curadas, un activo aparece con su código y el nombre que dé el cotejo con Binance.
 
 ## Qué NO tocar sin pensar
-- Los módulos que importan los flujos: `barra-movil`, `ciclo-diario`, `intradia-*`, `registro-*`, `sincronizar-registros`, `velas`, `indicadores`, `pre-calculado`, `catalogo`, `campana-*`, `nucleo`, `historial-monitor`, `ritmo-vip`. Antes de renombrar o borrar uno, buscar sus imports en `.github/*.mjs` y en `index.html`.
+- Los módulos que importan los flujos: `barra-movil`, `ciclo-diario`, `intradia-*`, `registro-*`, `sincronizar-registros`, `velas`, `indicadores`, `pre-calculado`, `catalogo`, `campana-*`, `nucleo`, `historial-monitor`, `ritmo-lectura`. Antes de renombrar o borrar uno, buscar sus imports en `.github/*.mjs` y en `index.html`.
 - `grupoDe` (`campana-carrera.mjs`): es la única regla de categorías. Cambiarla exige regrupar los archivos diarios existentes y actualizar su encabezado.
 - Los registros históricos: no se reescriben; los derivados salen de ellos. Excepción registrada: el 25-nov-2026 se regrupó el campo `grupo` de 171 archivos de la Campaña (commit `cc539d9`).
 - La identidad de commits: los flujos usan la identidad de git del dueño. Al reconstruir, configura la tuya con `git config user.name` y `git config user.email` en el repositorio y en el valor que usen los flujos. La norma del Núcleo exige que el autor sea Osmancito.

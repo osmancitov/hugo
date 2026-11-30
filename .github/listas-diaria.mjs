@@ -4,7 +4,7 @@
 // Idempotente: si el cierre ya tiene Listas no cambia nada. Sin Listas válido el paso falla a la vista.
 import { execFileSync } from 'node:child_process';
 import path from 'node:path';
-import { escribirLista, CLAVES_NUEVAS } from '../app/modulos/listas-vip.mjs';
+import { escribirLista, CLAVES_NUEVAS } from '../app/modulos/listas.mjs';
 import { ultimoCerrado } from '../app/modulos/ciclo-diario.mjs';
 
 const git = (...a) => execFileSync('git', a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();

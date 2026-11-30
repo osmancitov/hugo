@@ -5,7 +5,7 @@ import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
 import { referenciaPreApertura, horaUTC4 } from './modulos/bolsa-nyse.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
-  .monitor-vip {
+  .monitor-lista {
     --fondo: #10141a;
     --panel: #181e27;
     --borde: #262f3b;
@@ -14,63 +14,63 @@ const CSS = `
     --verde: #2ecc71;
     --rojo: #e74c3c;
   }
-  .monitor-vip, .monitor-vip * { box-sizing: border-box; }
-  .monitor-vip {
+  .monitor-lista, .monitor-lista * { box-sizing: border-box; }
+  .monitor-lista {
     margin: 0;
     background: var(--fondo);
     color: var(--texto);
     font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     font-size: 15px;
   }
-  .monitor-vip .mv-cab {
+  .monitor-lista .mv-cab {
     padding: 14px 16px 10px;
     border-bottom: 1px solid var(--borde);
   }
-  .monitor-vip h1 { font-size: 18px; margin: 0 0 4px; }
-  .monitor-vip .estado { text-align: left; font-style: normal; color: var(--tenue); font-size: 13px; line-height: 1.5; }
-  .monitor-vip .estado #reloj { display: block; min-height: 1.5em; }
-  .monitor-vip .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--tenue); }
-  .monitor-vip .punto.vivo { background: var(--verde); }
-  .monitor-vip .punto.caido { background: var(--rojo); }
-  .monitor-vip main { max-width: 720px; margin: 0 auto; padding: 8px 12px 40px; }
-  .monitor-vip h2 {
+  .monitor-lista h1 { font-size: 18px; margin: 0 0 4px; }
+  .monitor-lista .estado { text-align: left; font-style: normal; color: var(--tenue); font-size: 13px; line-height: 1.5; }
+  .monitor-lista .estado #reloj { display: block; min-height: 1.5em; }
+  .monitor-lista .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--tenue); }
+  .monitor-lista .punto.vivo { background: var(--verde); }
+  .monitor-lista .punto.caido { background: var(--rojo); }
+  .monitor-lista main { max-width: 720px; margin: 0 auto; padding: 8px 12px 40px; }
+  .monitor-lista h2 {
     font-size: 13px; text-transform: uppercase; letter-spacing: .08em;
     color: var(--tenue); margin: 22px 4px 6px;
   }
-  .monitor-vip table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
-  .monitor-vip #historia section { overflow-x: auto; } /* la tabla del día cerrado se desplaza horizontal en pantallas angostas: con Mín y Máx no caben las 6 columnas a 390 px */
-  .monitor-vip td,.monitor-vip th { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--borde); }
-  .monitor-vip th { font-size: 12px; color: var(--tenue); font-weight: 600; }
-  .monitor-vip td:first-child,.monitor-vip th:first-child { text-align: left; }
-  .monitor-vip tr:last-child td { border-bottom: none; }
-  .monitor-vip .codigo { font-weight: 700; }
-  .monitor-vip .nombre { color: var(--tenue); font-size: 12px; }
-  .monitor-vip .sube { color: var(--verde); }
-  .monitor-vip .baja { color: var(--rojo); }
-  .monitor-vip .igual { color: var(--tenue); }
-  .monitor-vip .var { font-variant-numeric: tabular-nums; font-weight: 600; }
-  .monitor-vip .precio { font-variant-numeric: tabular-nums; }
-  .monitor-vip #grupos { display: flow-root; }
-  .monitor-vip .barra-movil-tabla td, .monitor-vip .barra-movil-tabla th { text-align: right; padding: 8px 10px; }
-  .monitor-vip .barra-movil-tabla td:first-child, .monitor-vip .barra-movil-tabla th:first-child { text-align: left; }
-  .monitor-vip .barra-movil-tabla table { width: 100%; }
-  .monitor-vip #mv-balance { display: flow-root; }
-  .monitor-vip .pie { color: var(--tenue); font-size: 12px; margin-top: 24px; line-height: 1.6; padding: 0 4px; }
-  .monitor-vip a { color: #6ab0f3; text-decoration: none; }
-  .monitor-vip .aviso { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin-top: 16px; color: var(--tenue); font-size: 13px; }
-  .monitor-vip .barra-fecha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 4px 8px; font-size: 13px; color: var(--tenue); }
-  .monitor-vip .barra-fecha input { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 8px; font: inherit; color-scheme: dark; }
-  .monitor-vip .barra-fecha button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
-  .monitor-vip .barra-fecha button[aria-pressed="true"] { border-color: #6ab0f3; color: #6ab0f3; }
-  .monitor-vip .var { white-space: nowrap; }
-  .monitor-vip td.apilado { line-height: 1.35; }
-  .monitor-vip td.apilado div { text-align: right; }
-  .monitor-vip td.fraccion { text-align: right; line-height: 1.3; }
-  .monitor-vip td.fraccion .fr-compra { border-top: 1px solid var(--borde); color: var(--tenue); }
-  .monitor-vip .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
+  .monitor-lista table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
+  .monitor-lista #historia section { overflow-x: auto; } /* la tabla del día cerrado se desplaza horizontal en pantallas angostas: con Mín y Máx no caben las 6 columnas a 390 px */
+  .monitor-lista td,.monitor-lista th { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--borde); }
+  .monitor-lista th { font-size: 12px; color: var(--tenue); font-weight: 600; }
+  .monitor-lista td:first-child,.monitor-lista th:first-child { text-align: left; }
+  .monitor-lista tr:last-child td { border-bottom: none; }
+  .monitor-lista .codigo { font-weight: 700; }
+  .monitor-lista .nombre { color: var(--tenue); font-size: 12px; }
+  .monitor-lista .sube { color: var(--verde); }
+  .monitor-lista .baja { color: var(--rojo); }
+  .monitor-lista .igual { color: var(--tenue); }
+  .monitor-lista .var { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .monitor-lista .precio { font-variant-numeric: tabular-nums; }
+  .monitor-lista #grupos { display: flow-root; }
+  .monitor-lista .barra-movil-tabla td, .monitor-lista .barra-movil-tabla th { text-align: right; padding: 8px 10px; }
+  .monitor-lista .barra-movil-tabla td:first-child, .monitor-lista .barra-movil-tabla th:first-child { text-align: left; }
+  .monitor-lista .barra-movil-tabla table { width: 100%; }
+  .monitor-lista #mv-balance { display: flow-root; }
+  .monitor-lista .pie { color: var(--tenue); font-size: 12px; margin-top: 24px; line-height: 1.6; padding: 0 4px; }
+  .monitor-lista a { color: #6ab0f3; text-decoration: none; }
+  .monitor-lista .aviso { background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; padding: 10px 12px; margin-top: 16px; color: var(--tenue); font-size: 13px; }
+  .monitor-lista .barra-fecha { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 4px 8px; font-size: 13px; color: var(--tenue); }
+  .monitor-lista .barra-fecha input { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 8px; font: inherit; color-scheme: dark; }
+  .monitor-lista .barra-fecha button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); border-radius: 6px; padding: 6px 10px; font: inherit; cursor: pointer; }
+  .monitor-lista .barra-fecha button[aria-pressed="true"] { border-color: #6ab0f3; color: #6ab0f3; }
+  .monitor-lista .var { white-space: nowrap; }
+  .monitor-lista td.apilado { line-height: 1.35; }
+  .monitor-lista td.apilado div { text-align: right; }
+  .monitor-lista td.fraccion { text-align: right; line-height: 1.3; }
+  .monitor-lista td.fraccion .fr-compra { border-top: 1px solid var(--borde); color: var(--tenue); }
+  .monitor-lista .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
 `;
 // Los estilos del Monitor los comparte la vista Posiciones (posiciones.mjs): una sola hoja.
-export function estilosMonitor() { if (!document.getElementById('monitor-vip-css')) { const st = document.createElement('style'); st.id = 'monitor-vip-css'; st.textContent = CSS; document.head.append(st); } }
+export function estilosMonitor() { if (!document.getElementById('monitor-lista-css')) { const st = document.createElement('style'); st.id = 'monitor-lista-css'; st.textContent = CSS; document.head.append(st); } }
 const HTML = `<header class="mv-cab">
   <h1>Monitor</h1>
   <div class="estado">
@@ -672,17 +672,17 @@ export function entrar(cont, opciones = {}) {
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   estilosMonitor();
-  cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
+  cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
   else if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de campaña · Líderes»
   controles = null; ticker = null;
   if (opciones.tickerEn) { // la tabla que se actualiza cada 5 s (Activo, Actual, Hoy) sube al principio de la página
-    ticker = document.createElement('div'); ticker.className = 'monitor-vip mv-ticker';
+    ticker = document.createElement('div'); ticker.className = 'monitor-lista mv-ticker';
     ticker.append(cont.querySelector('#grupos'));
     opciones.tickerEn.append(ticker);
   }
   if (opciones.controlesEn) { // estado en vivo, selector de día cerrado y botón En vivo suben junto al reloj de la página
-    controles = document.createElement('div'); controles.className = 'monitor-vip mv-controles';
+    controles = document.createElement('div'); controles.className = 'monitor-lista mv-controles';
     controles.append(cont.querySelector('.estado'), cont.querySelector('.barra-fecha'));
     opciones.controlesEn.append(controles);
   }
@@ -695,5 +695,5 @@ export function salir() {
   if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   for (const t of temporizadores) { clearInterval(t); clearTimeout(t); }
   temporizadores = [];
-  if (contenedor) { contenedor.classList.remove('monitor-vip'); contenedor.replaceChildren(); contenedor = null; }
+  if (contenedor) { contenedor.classList.remove('monitor-lista'); contenedor.replaceChildren(); contenedor = null; }
 }

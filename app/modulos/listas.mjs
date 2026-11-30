@@ -80,7 +80,7 @@ export function leerLista(raiz, clave, mercado, { ahora = Date.now(), maxAtraso 
 }
 
 // Universo de la lectura horaria: la unión de las seis listas (Campaña, Potencia y Constancia, Líderes y Medianos) de un mercado, ordenada. Lanza si alguna falta o está atrasada.
-export function universoVip(raiz, mercado, { ahora = Date.now() } = {}) {
+export function universoListas(raiz, mercado, { ahora = Date.now() } = {}) {
   const u = new Set([...leerNucleo(raiz, mercado, { ahora }).nucleo, ...leerConstancia(raiz, mercado, { ahora }).nucleo]);
   for (const clave of CLAVES_NUEVAS) for (const c of leerLista(raiz, clave, mercado, { ahora }).nucleo) u.add(c);
   return [...u].sort();

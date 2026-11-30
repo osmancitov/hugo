@@ -12,8 +12,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { generarBarra, leerBarra } from '../app/modulos/barra-movil.mjs';
-import { vipAdmitidos } from '../app/modulos/completar-vip.mjs';
-import { RITMO_MIN, ESPERA_MAX_MS as ESPERA_RITMO_MS, cubeta } from '../app/modulos/ritmo-vip.mjs';
+import { activosAdmitidos } from '../app/modulos/completar-canonico.mjs';
+import { RITMO_MIN, ESPERA_MAX_MS as ESPERA_RITMO_MS, cubeta } from '../app/modulos/ritmo-lectura.mjs';
 import { fetchConPausa } from '../app/modulos/intradia-fuente.mjs';
 import { guardarLectura, siguienteHitoUTC, intervaloIntradia, ultimaLecturaLocal, primeraLecturaDelDia } from '../app/modulos/registro-intradia.mjs';
 import { RUTA_INDICE, diaUTC } from '../app/modulos/intradia-datos.mjs';
@@ -83,7 +83,7 @@ const instante = ahora();
 const inicialTexto = primeraLecturaDelDia(RAIZ, instante);
 const previaLocal = ultimaLecturaLocal(RAIZ);
 const anteriorTexto = previaLocal !== null && diaUTC(leerBarra(previaLocal).generada) === diaUTC(instante) ? previaLocal : null;
-const r = await generarBarra({ dirVelas: DIR_VELAS, host, fetchImpl: fetchPausa, anteriorTexto, inicialTexto, ahora: instante, universo: vipAdmitidos(RAIZ).stock });
+const r = await generarBarra({ dirVelas: DIR_VELAS, host, fetchImpl: fetchPausa, anteriorTexto, inicialTexto, ahora: instante, universo: activosAdmitidos(RAIZ).stock });
 // Desde el relanzamiento (25-nov-2026) la lectura horaria de stocks cubre solo los activos de la lista del núcleo (46 campañas de 15 a 60 días) del último cierre; entre el 25 y el 27-nov-2026 era la unión 30/60/90.
 const reg = guardarLectura(RAIZ, r.texto);
 console.log(`Lectura ${new Date(r.generada).toISOString()} guardada localmente: ${reg.lecturas} lectura(s) del día.`);

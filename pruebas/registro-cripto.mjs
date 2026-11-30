@@ -1,7 +1,7 @@
 // Registro horario de cripto: universo de admitidos, símbolos, lecturas válidas y aislamiento de stocks.
 import { copiarListas } from './auxiliar-listas.mjs';
 import { reglaDe } from '../app/modulos/nucleo-regla.mjs';
-import { cubeta, RITMO_MIN } from '../app/modulos/ritmo-vip.mjs';
+import { cubeta, RITMO_MIN } from '../app/modulos/ritmo-lectura.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -33,7 +33,7 @@ const falso = (visto) => async (url) => {
   return { ok: true, status: 200, text: async () => JSON.stringify(sims.map((s, i) => t(s, 10, i % 2 ? 9 : 11, 1000, 2000))) };
 };
 
-test('admitidos: el VIP núcleo de cripto, sin la unión antigua', () => {
+test('admitidos: el núcleo de cripto, sin la unión antigua', () => {
   assert.deepEqual(admitidosCripto(arbol()), ['BNB', 'ETH', 'SOL', '牛来']);
 });
 
@@ -78,7 +78,7 @@ test('las tablas de las barras se retiraron con la Superficie 3D (29-nov-2026); 
   assert.ok(html.includes('cargarDiaMixto(null)'));
 });
 
-test('ritmo VIP: 15 min, cubeta por intervalo (00:00 y 00:14 comparten, 00:15 no)', () => {
+test('ritmo: 15 min, cubeta por intervalo (00:00 y 00:14 comparten, 00:15 no)', () => {
   assert.equal(RITMO_MIN, 15);
   const t = Date.parse('2026-11-26T00:00:00Z');
   assert.equal(cubeta(t), cubeta(t + 14 * 60000));

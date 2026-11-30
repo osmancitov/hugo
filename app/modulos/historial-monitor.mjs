@@ -13,7 +13,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { aparicionesActivo, validarNucleo, nombreNucleo, dirNucleo, reglaDe, DIA } from './nucleo.mjs';
 import { vigentes } from './vigencia.mjs';
-import { aparicionesLista } from './listas-vip.mjs';
+import { aparicionesLista } from './listas.mjs';
 
 export const PRIMERA_JORNADA = '2026-09-30';
 export const LISTA_BASE = 'campana-lideres';

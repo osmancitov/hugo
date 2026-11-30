@@ -367,7 +367,7 @@ Cada paso intermedio que falla se anota y no detiene a los demás ni a las velas
 
 **Qué se lee.** Solo los activos de la lista: la unión de las seis listas del último cierre (46 campañas de duración variable, de 15 a 60 días), en stocks y en cripto. Las velas diarias de todos los activos siguen completas; esta lectura es aparte.
 
-**Cuándo.** Cada 15 minutos. El flujo lo despacha el reloj de Google unos 5 minutos antes de cada cuarto de hora, y cada lectura guarda su instante real de consulta, agrupado por intervalo de 15 minutos (`cubeta`, `app/modulos/ritmo-vip.mjs`). Si el repositorio ya cubre el intervalo, la corrida no toma otra.
+**Cuándo.** Cada 15 minutos. El flujo lo despacha el reloj de Google unos 5 minutos antes de cada cuarto de hora, y cada lectura guarda su instante real de consulta, agrupado por intervalo de 15 minutos (`cubeta`, `app/modulos/ritmo-lectura.mjs`). Si el repositorio ya cubre el intervalo, la corrida no toma otra.
 
 **Cómo funciona** (`.github/workflows/lectura-horaria.yml`, `.github/lectura-horaria.mjs`, `.github/lectura-horaria-cripto.mjs`, `app/modulos/barra-movil.mjs`, `registro-intradia.mjs`, `intradia-*.mjs`).
 - Cada lectura es una "barra móvil de 24 h": para cada activo, la variación entre el precio de apertura de las últimas 24 horas y el último precio. Se pide a Binance `/api/v3/ticker?windowSize=1d`, con un máximo de 100 símbolos por petición, y el universo se parte en tandas estables. Esa ventana móvil **no es** el día cerrado del iceberg.

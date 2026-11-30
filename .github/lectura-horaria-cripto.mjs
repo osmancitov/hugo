@@ -1,12 +1,12 @@
 // Lectura horaria de cripto desde Actions (25-nov-2026). Paso aparte del de stocks: si falla,
 // la lectura de stocks no se entera. Mismo reloj: se toma en el minuto 00 UTC y se guarda el
 // instante real. Universo: admitidos de las tres campañas con las categorías ya publicadas.
-// Una lectura por intervalo de 15 minutos (ritmo-vip.mjs): si el árbol ya trae una de este intervalo, no se duplica.
+// Una lectura por intervalo de 15 minutos (ritmo-lectura.mjs): si el árbol ya trae una de este intervalo, no se duplica.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { generarBarra } from '../app/modulos/barra-movil.mjs';
 import { siguienteHitoUTC, intervaloIntradia } from '../app/modulos/registro-intradia.mjs';
-import { RITMO_MIN, ESPERA_MAX_MS as ESPERA_RITMO_MS, cubeta } from '../app/modulos/ritmo-vip.mjs';
+import { RITMO_MIN, ESPERA_MAX_MS as ESPERA_RITMO_MS, cubeta } from '../app/modulos/ritmo-lectura.mjs';
 import { admitidosCripto, estadoDiaCripto, guardarLecturaCripto, simboloCripto, INICIO_CRIPTO } from '../app/modulos/registro-cripto.mjs';
 
 const RAIZ = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'registros');
