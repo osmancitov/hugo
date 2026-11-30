@@ -14,6 +14,9 @@ const HTML = `<header class="mv-cab">
 <main>
   <div id="aviso" class="aviso" style="display:none"></div>
   <section id="pos-tabla"></section>
+  <h2 class="tit-vip">Relieve de posiciones</h2>
+  <p class="pie" id="pos-rel-nota"></p>
+  <section id="pos-relieve"></section>
   <p class="pie" id="pos-pie"></p>
 </main>`;
 const dos = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -29,6 +32,61 @@ function fmtUsdt(v) {
   if (!Number.isFinite(v)) return { texto: '—', clase: 'igual' };
   if (Math.abs(v) < 0.005) return { texto: '0.00', clase: 'igual' };
   return { texto: (v > 0 ? '+' : '-') + dos(Math.abs(v)), clase: v > 0 ? 'sube' : 'baja' };
+}
+// Relieve: el mismo de Mercado (montarSuperficie lo pone el shell), con lecturas armadas aquí. La primera lectura es la compra (precio de compra de
+// cada activo), así que la altura de cada cresta es el cambio contra su precio de compra. Las siguientes salen de velas de 1 min de Binance y la última
+// es el precio vivo; se rearma cada minuto. Texto en el formato de las lecturas guardadas (parsearBarraVisor), sin tocar el registro horario.
+const MAX_BARRAS = 150, REFRESCO_RELIEVE_MS = 60000;
+export function textoLectura(ms, precios, base) {
+  const iso = (m) => new Date(m).toISOString(), n = Object.keys(precios).length;
+  let suben = 0, bajan = 0;
+  const lineas = [];
+  for (const [cod, v] of Object.entries(precios)) { if (v >= base[cod]) suben++; else bajan++; lineas.push(cod + ' apertura: ' + base[cod], cod + ' ultimo: ' + v); }
+  return ['generada: ' + iso(ms), 'inicio: ' + iso(ms), 'cierre_min: ' + iso(ms), 'fin: ' + iso(ms), 'consultados: ' + n, 'con_dato: ' + n, 'sin_dato: 0', 'suben: ' + suben, 'bajan: ' + bajan, ...lineas].join('\n');
+}
+export function armarLecturas(posiciones, velas, ahora, vivos) { // velas: {SIMBOLO: [[cierreMs, precio], ...]} ordenadas
+  const t0 = Math.min(...posiciones.map((p) => Date.parse(p.comprada)));
+  const base = Object.fromEntries(posiciones.map((p) => [p.codigo, p.precio_compra]));
+  const marcas = [...new Set([...posiciones.flatMap((p) => (velas[p.simbolo] || []).map((v) => v[0])).filter((m) => m > t0 && m <= ahora)])].sort((a, b) => a - b);
+  const paso = Math.max(1, Math.ceil(marcas.length / MAX_BARRAS));
+  const elegidas = marcas.filter((_, i) => i % paso === 0);
+  const ultimo = { ...base }, lecturas = [{ generada: new Date(t0).toISOString(), texto: textoLectura(t0, base, base) }];
+  const todos = [...elegidas, ahora];
+  for (const m of todos) {
+    const precios = {};
+    for (const p of posiciones) {
+      const esVivo = m === ahora && Number.isFinite(vivos[p.simbolo]);
+      const v = esVivo ? vivos[p.simbolo] : (velas[p.simbolo] || []).filter((x) => x[0] <= m).at(-1)?.[1];
+      if (Number.isFinite(v)) ultimo[p.codigo] = v;
+      precios[p.codigo] = ultimo[p.codigo];
+    }
+    if (m > t0) lecturas.push({ generada: new Date(m).toISOString(), texto: textoLectura(m, precios, base) });
+  }
+  return lecturas;
+}
+async function velasRest(p, desde) {
+  for (const host of HOSTS_REST) {
+    try {
+      const r = await fetch(host + '/api/v3/klines?symbol=' + p.simbolo + '&interval=1m&limit=1000&startTime=' + desde);
+      if (!r.ok) continue;
+      return (await r.json()).map((k) => [Number(k[6]) + 1, Number(k[4])]).filter((x) => Number.isFinite(x[1]));
+    } catch (e) { /* siguiente host */ }
+  }
+  return [];
+}
+let relieve = null, alRelieve = null;
+async function pintarRelieve() {
+  const zona = $('pos-relieve'); if (!zona || !alRelieve || !posiciones.length) return;
+  const t0 = Math.min(...posiciones.map((p) => Date.parse(p.comprada)));
+  const velas = {};
+  await Promise.all(posiciones.map(async (p) => { velas[p.simbolo] = await velasRest(p, t0); }));
+  if (cerrado || !zona.isConnected) return;
+  const ahora = Date.now(), vivos = Object.fromEntries(posiciones.map((p) => [p.simbolo, precios.get(p.simbolo)]));
+  const lecturas = armarLecturas(posiciones, velas, ahora, vivos);
+  const nota = $('pos-rel-nota'); if (nota) nota.textContent = 'Altura = cambio contra tu precio de compra. Parte de la compra (' + new Date(t0).toISOString().slice(11, 16) + ' UTC) y se rearma cada minuto; la última franja es el precio vivo.';
+  if (relieve) { try { relieve.desmontar(); } catch (e) {} relieve = null; }
+  zona.replaceChildren();
+  relieve = alRelieve(zona, lecturas);
 }
 let cont = null, ws = null, cerrado = true, temporizadores = [], posiciones = [], precios = new Map(), ultimoDato = 0, hostWs = 0, espera = 2000, RAIZ = '/';
 const $ = (id) => cont && cont.querySelector('#' + id);
@@ -99,14 +157,16 @@ async function cargar() {
   } catch (e) { const av = $('aviso'); if (av) { av.style.display = ''; av.textContent = 'No se pudo leer el archivo de posiciones: ' + e.message; } return; }
   if (cerrado) return;
   pintar(); await preciosRest(); pintar(); conectar();
+  pintarRelieve(); temporizadores.push(setInterval(pintarRelieve, REFRESCO_RELIEVE_MS));
   const t = setInterval(async () => { if (Date.now() - ultimoDato > 15000) await preciosRest(); pintar(); }, REVISION_MS); temporizadores.push(t);
 }
 export function entrar(contenedor, opciones = {}) {
-  salir(); cont = contenedor; RAIZ = opciones.RAIZ || '/'; cerrado = false; precios = new Map(); ultimoDato = 0;
+  salir(); cont = contenedor; RAIZ = opciones.RAIZ || '/'; cerrado = false; alRelieve = opciones.relieve || null; precios = new Map(); ultimoDato = 0;
   estilosMonitor(); cont.classList.add('monitor-vip'); cont.innerHTML = HTML; cargar();
 }
 export function salir() {
-  cerrado = true; for (const t of temporizadores) { clearInterval(t); clearTimeout(t); } temporizadores = [];
+  cerrado = true; if (relieve) { try { relieve.desmontar(); } catch (e) {} relieve = null; }
+  for (const t of temporizadores) { clearInterval(t); clearTimeout(t); } temporizadores = [];
   if (ws) { try { ws.close(); } catch (e) {} ws = null; }
   if (cont) { cont.classList.remove('monitor-vip'); cont.replaceChildren(); cont = null; }
 }
