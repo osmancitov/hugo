@@ -7,7 +7,7 @@ import { cubeta } from './ritmo-vip.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { leerBarra } from './barra-movil.mjs';
-import { leerNucleo } from './nucleo.mjs';
+import { universoVip } from './listas-vip.mjs';
 import { leerDia, leerIndice, unirDias, unirIndices, diaUTC } from './intradia-datos.mjs';
 
 // El registro empieza con el cambio de día del Observatorio (reloj UTC): nada se toma antes.
@@ -23,9 +23,9 @@ const validar = (texto) => {
   return b;
 };
 
-// Universo de cripto = VIP núcleo (46 campañas, de 15 a 60 días) (nucleo.mjs). Lanza si falta o está atrasado: sin unión antigua.
+// Universo de cripto = unión de las seis listas VIP (46 campañas, de 15 a 60 días) (listas-vip.mjs). Lanza si falta o está atrasado: sin unión antigua.
 export function admitidosCripto(raizRegistros, ahora = Date.now()) {
-  return [...leerNucleo(raizRegistros, 'cripto', { ahora }).nucleo].sort();
+  return universoVip(raizRegistros, 'cripto', { ahora });
 }
 
 const leerOpc = (r) => { try { return fs.readFileSync(r, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return null; throw e; } };

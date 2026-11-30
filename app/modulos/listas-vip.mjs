@@ -1,11 +1,12 @@
-// Listas VIP del menú Mercado (30-nov-2026; SIN PUBLICAR hasta que el dueño confirme el criterio). Cuatro de las seis listas (Campaña Líderes es el núcleo y Constancia Medianos
+// Listas VIP del menú Mercado (30-nov-2026). Cuatro de las seis listas (Campaña Líderes es el núcleo y Constancia Medianos
 // es constancia.mjs): Campaña Medianos, Potencia Líderes, Potencia Medianos y Constancia Líderes. Mismas campañas que el núcleo (nucleo-regla.mjs: duraciones, total y 75 %);
 // cambia solo el criterio de cada campaña (entraEnLista). Archivo propio: registros/listas/<clave>/<mercado>/<cierre> y actual, con la forma del núcleo. No toca registros/nucleo.
 import fs from 'node:fs';
 import path from 'node:path';
 import { vigentes } from './vigencia.mjs';
 import { PORCENTAJE, CONSTANCIA_DELTA, entraEnLista, reglaDe } from './nucleo-regla.mjs';
-import { retornos, nombreNucleo, DIA } from './nucleo.mjs';
+import { retornos, nombreNucleo, leerNucleo, DIA, MAX_ATRASO_DIAS } from './nucleo.mjs';
+import { leerConstancia } from './constancia.mjs';
 
 export const CLAVES_NUEVAS = ['campana-medianos', 'potencia-lideres', 'potencia-medianos', 'constancia-lideres'];
 export const nombreLista = (cierreMs) => nombreNucleo(cierreMs).replace(/_nucleo$/, '');
@@ -65,4 +66,22 @@ export function escribirLista({ raiz, clave, mercado, cierre, generado }) {
   try { previo = JSON.parse(fs.readFileSync(act, 'utf8')); } catch { /* sin actual */ }
   if (!previo || previo.cierre <= j.cierre) fs.writeFileSync(act, JSON.stringify(j) + '\n');
   return j;
+}
+
+// Lee la lista vigente de una de las cuatro claves nuevas. Lanza si falta, no sirve o está atrasada (sin atajos, como el núcleo); vacía es válido (p. ej. Potencia Medianos).
+export function leerLista(raiz, clave, mercado, { ahora = Date.now(), maxAtraso = MAX_ATRASO_DIAS } = {}) {
+  const f = path.join(dirLista(raiz, clave, mercado), 'actual');
+  let j;
+  try { j = JSON.parse(fs.readFileSync(f, 'utf8')); } catch (e) { throw Error(`No hay lista ${clave} de ${mercado} (${e.code === 'ENOENT' ? 'ausente' : 'ilegible'}).`); }
+  validarLista(j, clave, mercado);
+  const atraso = Math.round((Math.floor(ahora / DIA) * DIA - DIA - Date.parse(j.cierre)) / DIA);
+  if (atraso > maxAtraso - 1) throw Error(`La lista ${clave} de ${mercado} es del cierre ${j.cierre}, atrasada ${atraso} día(s); no la uso en silencio.`);
+  return j;
+}
+
+// Universo de la lectura horaria: la unión de las seis listas VIP (Campaña, Potencia y Constancia, Líderes y Medianos) de un mercado, ordenada. Lanza si alguna falta o está atrasada.
+export function universoVip(raiz, mercado, { ahora = Date.now() } = {}) {
+  const u = new Set([...leerNucleo(raiz, mercado, { ahora }).nucleo, ...leerConstancia(raiz, mercado, { ahora }).nucleo]);
+  for (const clave of CLAVES_NUEVAS) for (const c of leerLista(raiz, clave, mercado, { ahora }).nucleo) u.add(c);
+  return [...u].sort();
 }

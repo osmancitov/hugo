@@ -36,13 +36,18 @@ const klines = ({ sin = {}, antes = () => {} } = {}) => async (url) => {
   return { ok: true, json: async () => filas };
 };
 
-test('vipAdmitidos: el VIP núcleo 54 campañas por mercado; sin núcleo lanza, sin unión antigua', () => {
+test('vipAdmitidos: unión de las seis listas VIP por mercado; si falta una lanza, sin unión antigua', () => {
   const raiz = fixture();
   assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay núcleo/);
-  const reg = (mercado, nucleo) => escribir(path.join(raiz, `nucleo/${mercado}/actual_nucleo`), { version: 1, mercado, cierre: DIA, generado: 'x', regla: { minimo: 41, total: 54 }, nucleo, activos: nucleo.map((codigo) => ({ codigo, apariciones: 54 })) });
-  reg('stock', ['AAA', 'SLOW']); reg('cripto', ['YYY']);
+  const reg = (ruta, mercado, nucleo, extra = {}) => escribir(path.join(raiz, ruta), { version: 1, mercado, cierre: DIA, generado: 'x', regla: { minimo: 41, total: 54 }, nucleo, activos: nucleo.map((codigo) => ({ codigo, apariciones: 54 })), ...extra });
+  reg('nucleo/stock/actual_nucleo', 'stock', ['AAA', 'SLOW']); reg('nucleo/cripto/actual_nucleo', 'cripto', ['YYY']);
+  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay VIP de constancia/);
+  reg('constancia/stock/actual_constancia', 'stock', ['BBB']); reg('constancia/cripto/actual_constancia', 'cripto', ['YYY']);
+  assert.throws(() => vipAdmitidos(raiz, AHORA), /No hay lista campana-medianos/);
+  const otras = { 'campana-medianos': ['CCC'], 'potencia-lideres': ['DDD'], 'potencia-medianos': [], 'constancia-lideres': ['AAA'] };
+  for (const [clave, n] of Object.entries(otras)) { reg(`listas/${clave}/stock/actual`, 'stock', n, { lista: clave }); reg(`listas/${clave}/cripto/actual`, 'cripto', [], { lista: clave }); }
   const v = vipAdmitidos(raiz, AHORA);
-  assert.deepEqual(v.stock, ['AAA', 'SLOW']); // SLOW es Rezagado a 30 días pero está en el núcleo
+  assert.deepEqual(v.stock, ['AAA', 'BBB', 'CCC', 'DDD', 'SLOW']); // sin repetidos; una lista vacía no estorba
   assert.deepEqual(v.cripto, ['YYY']);
 });
 

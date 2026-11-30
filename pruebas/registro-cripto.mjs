@@ -1,4 +1,5 @@
 // Registro horario de cripto: universo de admitidos, símbolos, lecturas válidas y aislamiento de stocks.
+import { copiarListas } from './auxiliar-listas.mjs';
 import { reglaDe } from '../app/modulos/nucleo-regla.mjs';
 import { cubeta, RITMO_MIN } from '../app/modulos/ritmo-vip.mjs';
 import test from 'node:test';
@@ -23,6 +24,7 @@ function arbol() {
   w('categorias/261026-261124_carrera-90d', cl([['cripto:SOL', 'constantes'], ['cripto:牛来', 'premium'], ['cripto:BTC', 'rezagados']]));
   const ayer = new Date(Date.now() - 86400000).toISOString().slice(0, 10), nu = ['BNB', 'ETH', 'SOL', '牛来'];
   w('nucleo/cripto/actual_nucleo', JSON.stringify({ version: 1, mercado: 'cripto', cierre: ayer, generado: 'x', regla: { duraciones: [reglaDe(ayer).DESDE, reglaDe(ayer).HASTA], minimo: reglaDe(ayer).MINIMO, total: reglaDe(ayer).TOTAL }, nucleo: nu, activos: nu.map((codigo) => ({ codigo, apariciones: reglaDe(ayer).TOTAL })) }));
+  copiarListas(raiz, 'cripto');
   return raiz;
 }
 const t = (symbol, o, l, ot, ct) => ({ symbol, openPrice: String(o), lastPrice: String(l), openTime: ot, closeTime: ct });

@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { leerBarra, formatearBarra } from './barra-movil.mjs';
-import { leerNucleo } from './nucleo.mjs';
+import { universoVip } from './listas-vip.mjs';
 import { diaUTC } from './intradia-datos.mjs';
 import { leerCanonico } from './canonico-lectura.mjs';
 import { RITMO_MIN } from './ritmo-vip.mjs';
@@ -17,10 +17,10 @@ export const simbolo = (mercado, c) => `${c}${mercado === 'cripto' ? 'USDT' : 'B
 const iso = (ms) => new Date(ms).toISOString();
 const baseMercado = (mercado) => `intradia/${mercado}`;
 
-// `raiz` es la carpeta registros/. Universo de lectura = VIP núcleo (46 campañas, de 15 a 60 días) (nucleo.mjs, decisión del
-// dueño del 27-nov-2026), por mercado. Si el núcleo falta, no sirve o está atrasado, LANZA: no hay vuelta a la unión 30/60/90.
+// `raiz` es la carpeta registros/. Universo de lectura = unión de las seis listas VIP (46 campañas, de 15 a 60 días; listas-vip.mjs, decisión del
+// dueño del 30-nov-2026; antes solo el núcleo), por mercado. Si el núcleo falta, no sirve o está atrasado, LANZA: no hay vuelta a la unión 30/60/90.
 export function vipAdmitidos(raiz, ahora = Date.now()) {
-  return { stock: [...leerNucleo(raiz, 'stock', { ahora }).nucleo].sort(), cripto: [...leerNucleo(raiz, 'cripto', { ahora }).nucleo].sort() };
+  return { stock: universoVip(raiz, 'stock', { ahora }), cripto: universoVip(raiz, 'cripto', { ahora }) };
 }
 
 async function velasK(mercado, c, desde, hasta, fetchImpl, host, ritmo) {
