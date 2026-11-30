@@ -823,7 +823,9 @@ async function cargarDiaMixto(diaElegido=null){
   const lecturas=s.dia.lecturas.map(l=>{const k=porHora.get(hora(l.generada));return k?{...l,texto:l.texto+SEP_CRIPTO+k.texto}:l;});
   return {...s,dia:{...s.dia,lecturas}};
 }
-function parsearFusion(t,ids=null){
+const baseTodos=new Map(); // texto de la primera lectura -> precios base (evita volver a leerla en cada lectura del día)
+function preciosBase(texto){let m=baseTodos.get(texto);if(!m){m=new Map();const [ts,tc]=texto.split(SEP_CRIPTO);for(const [pre,tx] of [['stock',ts],['cripto',tc]]){const b=tx?parsearBarraVisor(tx):null;for(const [c,a] of b?.activos||[])if(a.ultimoN>0)m.set(pre+':'+c,a.ultimoN);}if(baseTodos.size>20)baseTodos.clear();baseTodos.set(texto,m);}return m;}
+function parsearFusion(t,ids=null,base=null){
   const [ts,tc]=t.split(SEP_CRIPTO),bs=parsearBarraVisor(ts),bc=tc?parsearBarraVisor(tc):null;
   if(!bs)return bs;
   const activos=new Map();
@@ -831,7 +833,14 @@ function parsearFusion(t,ids=null){
   for(const [c,a] of bc?.activos||[])if(!ids||ids.has('cripto:'+c))activos.set('cripto:'+c,a);
   let suben=0,bajan=0;
   for(const a of activos.values()){if(a.aperturaN===null||a.aperturaN===undefined)continue;if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}
-  return {...bs,activos,suben,bajan,conDato:suben+bajan,consultados:activos.size};
+  const consultados=activos.size;
+  if(ids&&base){ // Todos en el relieve: curva sintética = promedio de las alturas de los activos de la lista contra la primera lectura del día (como cada cresta); base 100
+    const ref=preciosBase(base);
+    for(const m of ['stock','cripto']){const idT=idTodos(m);if(!ids.has(idT))continue;let suma=0,n=0;
+      for(const [id,a] of activos){if(!id.startsWith(m+':')||!(ref.get(id)>0))continue;suma+=a.ultimoN/ref.get(id)-1;n++;}
+      if(n){const v=100*(1+suma/n);activos.set(idT,{ultimo:String(v),ultimoN:v,aperturaN:100,sintetico:true});}}
+  }
+  return {...bs,activos,suben,bajan,conDato:suben+bajan,consultados};
 }
 function parsearBarraVisor(texto) {
   const campos = {};
@@ -893,7 +902,7 @@ async function vistaRelieve(en, puente) {
   const cuerpo = document.createElement('section');
   en.append(ficha, estado, cuerpo);
   let grafica = null, turno = 0, automatico = null, refrescando = false, filtro = null, registroActual = null;
-  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null);
+  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null, registroActual ? registroActual.dia.lecturas[0].texto : null);
   const limpiezaPrevia = limpiarGrafica;
   limpiarGrafica = () => { limpiezaPrevia(); turno++; clearTimeout(automatico); grafica?.desmontar(); reloj.desmontar(); };
   async function mostrar(registro) {
@@ -921,6 +930,7 @@ async function vistaRelieve(en, puente) {
         const { u } = await cargarCampana(Number(puente?.ventana?.()) || 30);
         for (const a of u.clasificados) { if (NUCLEO.ids.has(a.id)) codigos.add(a.id); }
         const g2 = puente?.grupo2?.(); if (g2) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
+        if (g2) codigos.add(idTodos(g2 === 'cripto' ? 'cripto' : 'stock')); // Todos: el activo promedio, también en el relieve
         filtro = { codigos, nota: null }; // sin el resumen bajo el relieve (es redundante)
         if (este === turno && cuerpo.isConnected && registroActual) await mostrar(registroActual);
       } catch (e) { if (este === turno && cuerpo.isConnected) { grafica?.desmontar(); cuerpo.textContent = e.message; } }
