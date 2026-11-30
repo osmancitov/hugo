@@ -2,7 +2,7 @@
 // Las compras están en registros/posiciones/binance-spot (un archivo del repositorio, no depende de ningún equipo local). El precio llega por el
 // WebSocket público de Binance (miniTicker) y se repinta cada 5 s, como el Monitor; si el WebSocket cae, se consulta el precio por REST.
 // Cambio = precio actual / precio de compra - 1; ganancia = (actual - compra) x cantidad, en USDT y sin comisiones. Solo lectura.
-import { estilosMonitor } from './monitor.mjs?v=14';
+import { estilosMonitor } from './monitor.mjs?v=15';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const HOSTS_REST = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -108,7 +108,7 @@ function pintar() {
     invertido += p.precio_compra * p.cantidad; if (Number.isFinite(precio)) valor += precio * p.cantidad; else completo = false;
     const tr = document.createElement('tr');
     const td0 = document.createElement('td');
-    const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/stock/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
+    const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/empresas/todas/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
     td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '', hidden: window.innerWidth < 520 })); // en móvil solo el código, para que quepan las 4 columnas
     const celda = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     const fv = fmtVar(v), fg = fmtUsdt(g);

@@ -9,24 +9,33 @@ export const reglaDe = (cierre) => { const iso = typeof cierre === 'number' ? ne
 export const CONSTANCIA_DELTA = 0.15; // confirmado por el dueño el 30-nov-2026
 export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) && Math.abs(c - 1) <= delta + 1e-12;
 
-// Menú Mercado (30-nov-2026, decisión del dueño): tres ramas (Campaña, Potencia, Constancia) y, en cada una, dos listas: Líderes (los más altos, valor >= 1) y Medianos
-// (los cercanos a 1, |valor - 1| <= CONSTANCIA_DELTA). Valor: Campaña = raíz((P² + C²) / 2), Potencia = P, Constancia = C. Prefijos: Campaña Líderes sigue en /mercado/… y Constancia Medianos en /constancia/…; el resto, en el suyo.
+// Menú Mercado (30-nov-2026, decisión del dueño): una cadena de botones encendidos — Mercado → grupo (Empresas, Fondos, Cripto) → análisis
+// (Campaña, Potencia, Constancia o Todas) → modo (Líderes: los más altos, valor >= 1; Medianos: los cercanos a 1, |valor - 1| <= CONSTANCIA_DELTA).
+// «Todas» es el último eslabón: todo el catálogo del grupo, sin ranking. Valor: Campaña = raíz((P² + C²) / 2), Potencia = P, Constancia = C.
 export const RAMAS = [['campana', 'Campaña'], ['potencia', 'Potencia'], ['constancia', 'Constancia']];
 export const MODOS = [['lideres', 'Líderes'], ['medianos', 'Medianos']];
-export const LISTAS = [
-  { clave: 'campana-lideres', prefijo: 'mercado' }, { clave: 'campana-medianos', prefijo: 'campana-medianos' },
-  { clave: 'potencia-lideres', prefijo: 'potencia' }, { clave: 'potencia-medianos', prefijo: 'potencia-medianos' },
-  { clave: 'constancia-lideres', prefijo: 'constancia-lideres' }, { clave: 'constancia-medianos', prefijo: 'constancia' },
-];
-export const listaDeRuta = (ruta) => {
-  const mon = String(ruta).match(/^monitor\/(campana|potencia|constancia)\/(lideres|medianos)(?:\/|$)/); // el Monitor de una lista: monitor/<rama>/<modo>/<grupo>/
-  if (mon) return mon[1] + '-' + mon[2];
-  const m = String(ruta).match(/^([a-z-]+)(?:\/|$)/); return (m && LISTAS.find((l) => l.prefijo === m[1])?.clave) || 'campana-lideres';
+export const LISTAS = [{ clave: 'campana-lideres' }, { clave: 'campana-medianos' }, { clave: 'potencia-lideres' }, { clave: 'potencia-medianos' }, { clave: 'constancia-lideres' }, { clave: 'constancia-medianos' }];
+// La dirección de cada página de Mercado, un solo esquema: mercado/<grupo>/<rama>/<modo>/[<código>/] y mercado/<grupo>/todas/[<código>/].
+// rutaMercado la lee (null si no es de Mercado); urlLista y urlTodas la escriben. Nadie más arma ni desarma estas direcciones.
+export const rutaMercado = (ruta) => {
+  const s = String(ruta);
+  if (/^mercado\/?$/.test(s)) return { nivel: 'mercado' };
+  let m = s.match(/^mercado\/(empresas|fondos|cripto)\/?$/);
+  if (m) return { nivel: 'grupo', grupo: m[1] };
+  m = s.match(/^mercado\/(empresas|fondos|cripto)\/todas(?:\/([^\/]+))?\/?$/);
+  if (m) return { nivel: 'todas', grupo: m[1], codigo: m[2] ? decodeURIComponent(m[2]) : null };
+  m = s.match(/^mercado\/(empresas|fondos|cripto)\/(campana|potencia|constancia)\/?$/);
+  if (m) return { nivel: 'rama', grupo: m[1], rama: m[2] };
+  m = s.match(/^mercado\/(empresas|fondos|cripto)\/(campana|potencia|constancia)\/(lideres|medianos)(?:\/([^\/]+))?\/?$/);
+  if (m) return { nivel: 'lista', grupo: m[1], rama: m[2], modo: m[3], clave: m[2] + '-' + m[3], codigo: m[4] ? decodeURIComponent(m[4]) : null };
+  return null;
 };
+export const urlLista = (grupo, clave, codigo = null) => `mercado/${grupo}/${clave.replace('-', '/')}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
+export const urlTodas = (grupo, codigo = null) => `mercado/${grupo}/todas/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
+// La lista de la dirección actual; en páginas sin lista (elección, Cimiento, portada) queda la de siempre.
+export const listaDeRuta = (ruta) => rutaMercado(ruta)?.clave || 'campana-lideres';
 // Archivo con la lista vigente de un mercado: Campaña Líderes es el núcleo, Constancia Medianos su archivo de siempre y las otras cuatro viven en registros/listas/.
 export const archivoActualLista = (clave, mercado) => (clave === 'campana-lideres' ? `registros/nucleo/${mercado}/actual_nucleo` : clave === 'constancia-medianos' ? `registros/constancia/${mercado}/actual_constancia` : `registros/listas/${clave}/${mercado}/actual`);
-// Entrada de una lista (sus tres grupos): Campaña Líderes no puede usar /mercado/, que ofrece las ramas.
-export const urlEntradaLista = (clave) => (clave === 'campana-lideres' ? 'mercado/campana/lideres/' : LISTAS.find((l) => l.clave === clave).prefijo + '/');
 // Valor de una ventana según la lista (clave de LISTAS) y si entra: Líderes, valor >= 1 (sin bajas y con alzas no tiene límite y cuenta, como en el núcleo); Medianos, cerca de 1.
 // null si la ventana es indefinida (todo plano, 0/0). pos/neg: sumas de variaciones positivas y negativas; dp/dn: días al alza y a la baja.
 export const valorVentana = (valor, { pos, neg, dp, dn }) => {

@@ -92,7 +92,7 @@ const HTML = `<header class="mv-cab">
 </main>
 `;
 const selloRefs = new Map();
-let fichaGeneral = false; // «Todos» y Posiciones: el detalle de cada activo vive en /todos/…
+let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
@@ -530,11 +530,11 @@ async function mesHistorial(mercado, iso) {
   try { return await cacheHist.get(k); } catch (e) { cacheHist.delete(k); throw e; }
 }
 
-// Dónde se abre el detalle de un activo. En las listas, su página bajo /mercado/. En «Todos» y Posiciones (listas generales, sin ranking propio),
-// su página de detalle bajo /todos/<grupo>/<código>/ (el grupo ya dice si es stock o cripto), que no mezcla el ranking de ninguna lista.
+// Dónde se abre el detalle de un activo: su página en la lista actual (mercado/<grupo>/<rama>/<modo>/<código>/), o la de «Todas»
+// (mercado/<grupo>/todas/<código>/) en «Todas» y Posiciones, las listas generales sin ranking propio. El grupo ya dice si es stock o cripto.
 function hrefFicha(mercado, codigo, grupo) {
-  const g = grupo || estado.get(codigo)?.grupo || (mercado === 'cripto' ? 'Cripto' : 'Empresas');
-  return RAIZ + (fichaGeneral ? 'todos/' + g.toLowerCase() + '/' + encodeURIComponent(codigo) + '/' : 'mercado/' + mercado + '/' + encodeURIComponent(codigo) + '/');
+  const g = (grupo || estado.get(codigo)?.grupo || (mercado === 'cripto' ? 'Cripto' : 'Empresas')).toLowerCase();
+  return RAIZ + (fichaGeneral ? `mercado/${g}/todas/` : `mercado/${g}/${lista.replace('-', '/')}/`) + encodeURIComponent(codigo) + '/';
 }
 function enlaceFicha(mercado, codigo, texto) {
   const a = document.createElement('a');

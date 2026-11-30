@@ -1,13 +1,13 @@
 // Direcciones limpias de Mercado para GitHub Pages (que no reescribe rutas): al publicar se generan, a partir de
-// index.html (la única fuente), una entrada mínima por dirección: mercado/, mercado/<grupo>/ y
-// mercado/<stock|cripto>/<CÓDIGO>/. Todas dan 200 real y cargan los mismos app/observatorio.css y
+// index.html (la única fuente), una entrada mínima por dirección: mercado/<grupo>/<rama>/<modo>/[<CÓDIGO>/] y
+// mercado/<grupo>/todas/[<CÓDIGO>/]. Todas dan 200 real y cargan los mismos app/observatorio.css y
 // app/observatorio.mjs, que también se derivan de index.html (estilos y script de la página). No se versiona nada de esto:
 // .gitignore lo excluye y el flujo de Pages lo regenera en cada publicación.
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LISTAS, RAMAS, MODOS, listaDeRuta, urlEntradaLista } from './modulos/nucleo-regla.mjs';
+import { LISTAS, RAMAS, MODOS, urlLista, urlTodas } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -70,16 +70,19 @@ export function generar(raiz, { escribir = true } = {}) {
   const descMonitor = 'Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura';
   hacer('cimiento/', 'Cimiento · Observatorio Bursátil', descMonitor);
   hacer('cimiento/posiciones/', 'Posiciones · Cimiento · Observatorio Bursátil', descMonitor);
-  hacer('todos/', 'Todos · Observatorio Bursátil', 'El pulso de todo el mercado: empresas, fondos y cripto');
-  for (const x of GRUPOS) hacer(`todos/${x}/`, `${x[0].toUpperCase() + x.slice(1)} · Todos · Observatorio Bursátil`, 'El pulso de todo el mercado: empresas, fondos y cripto');
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
-  for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-  // Menú Mercado (30-nov-2026): /mercado/ ofrece las ramas; /mercado/<rama>/ sus dos listas; cada lista (LISTAS, nucleo-regla.mjs) tiene su entrada, sus grupos y sus fichas.
-  for (const r of ['campana', 'potencia', 'constancia']) hacer(`mercado/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Observatorio Bursátil`, 'Listas: Líderes y Medianos');
-  for (const l of LISTAS) {
-    const [vl, md] = l.clave.split('-'), nom = `${MODOS.find((x) => x[0] === md)[1]} de ${RAMAS.find((x) => x[0] === vl)[1].toLowerCase()}`; // «Líderes de potencia»
-    hacer(urlEntradaLista(l.clave), `${nom} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
-    if (l.prefijo !== 'mercado') for (const g of GRUPOS) hacer(`${l.prefijo}/${g}/`, `${nombres[g]} · ${nom} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
+  // Menú Mercado (30-nov-2026): /mercado/ ofrece los grupos; /mercado/<grupo>/ los análisis (Campaña, Potencia, Constancia, Todas);
+  // /mercado/<grupo>/<rama>/ los modos (Líderes y Medianos); cada lista y «Todas» tienen su página y la ficha de cada activo del catálogo.
+  for (const g of GRUPOS) {
+    hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
+    hacer(urlTodas(g), `Todas · ${nombres[g]} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
+    for (const r of RAMAS) {
+      hacer(`mercado/${g}/${r[0]}/`, `${r[1]} · ${nombres[g]} · Observatorio Bursátil`, 'Listas: Líderes y Medianos');
+      for (const md of MODOS) {
+        const nom = `${md[1]} de ${r[1].toLowerCase()}`; // «Líderes de potencia»
+        hacer(urlLista(g, `${r[0]}-${md[0]}`), `${nom} · ${nombres[g]} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
+      }
+    }
   }
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
@@ -89,9 +92,9 @@ export function generar(raiz, { escribir = true } = {}) {
   const omitidos = [];
   for (const [m, cod] of activos(raiz)) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
-    hacer(`mercado/${m}/${cod}/`, `${cod} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-    hacer(`todos/${grupoDe(m, cod)}/${cod}/`, `${cod} · Todos · Observatorio Bursátil`, 'El pulso de todo el mercado: empresas, fondos y cripto'); // detalle del activo en la lista general
-    for (const l of LISTAS) if (l.prefijo !== 'mercado') hacer(`${l.prefijo}/${m}/${cod}/`, `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
+    const g = grupoDe(m, cod);
+    for (const l of LISTAS) hacer(urlLista(g, l.clave, cod), `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
+    hacer(urlTodas(g, cod), `${cod} · Todas · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
   }
   if (escribir) {
     fs.mkdirSync(path.join(raiz, 'app'), { recursive: true });

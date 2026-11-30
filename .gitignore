@@ -17,15 +17,3 @@ node_modules/
 
 # Monitor: entradas generadas desde index.html al publicar Pages (la lógica vive en app/monitor.mjs).
 /monitor/
-
-# Constancia: igual que Mercado, entradas generadas desde index.html al publicar Pages.
-/constancia/
-
-# Listas de Mercado (ramas Campaña, Potencia y Constancia): también generadas al publicar Pages.
-/campana-medianos/
-/potencia/
-/potencia-medianos/
-/constancia-lideres/
-
-# Todos: entradas generadas desde index.html al publicar Pages.
-/todos/

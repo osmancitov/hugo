@@ -6,7 +6,7 @@ const sup = fs.readFileSync(new URL('../visor-relieve.mjs', import.meta.url), 'u
 const unif = () => html.slice(html.indexOf('function vistaMercado'), html.indexOf('async function ruta()'));
 test('la vista Mercado mantiene el orden de componentes, con la tabla en vivo y el Relieve primero, luego la lista, la ficha, el balance con las barras y la Campaña (30-nov-2026)', () => {
   const f = unif();
-  const orden = ["cReloj=sec('mercado-reloj')", "cTick=sec('mercado-ticker'),cSup=sec()", "cLista=sec('mercado-lista')", "tituloLista=Object.assign", "cFicha=sec('ficha-mercado')", "cMon=sec('mercado-monitor')", "cCamp=sec('mercado-camp')"].map((t) => f.indexOf(t));
+  const orden = ["cReloj=sec('mercado-reloj')", "cTick=sec('mercado-ticker'),cSup=sec()", "sec('mercado-lista')", "tituloLista=Object.assign", "cFicha=sec('ficha-mercado')", "cMon=sec('mercado-monitor')", "cCamp=sec('mercado-camp')"].map((t) => f.indexOf(t));
   assert.ok(orden.every((i) => i >= 0), String(orden));
   assert.deepEqual([...orden].sort((a, b) => a - b), orden);
   assert.ok(!f.includes('app.append(cSup,aviso2)'));
@@ -77,9 +77,8 @@ test('la escala de altura de las crestas es simétrica y relativa al mayor valor
 });
 
 test('Mercado: grupo de la lista y período fijo de 30 días', () => {
-  assert.ok(html.includes("const muG=muA?null:ph.match(/^mercado(?:\\/(empresas|fondos|cripto))?\\/?$/)"));
-  assert.ok(html.includes("urlMercado(g[0])"));
-  assert.ok(html.includes("vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta)"));
+  assert.ok(html.includes('const mu=rutaMercado(phCrudo)'));
+  assert.ok(html.includes("vistaMercado(mu.codigo?claseRuta+':'+mu.codigo:null,30,g2Ruta)"));
   assert.ok(!html.includes('unificada/30d'));
 });
 test('Balance del día traza al entrar en pantalla y todos los relieves abren con el mismo zoom y conservan la vista al rearmarse (30-nov-2026)', () => {

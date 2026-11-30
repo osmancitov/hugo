@@ -25,10 +25,12 @@ test('cada dirección tiene entrada mínima con base, og propio y los mismos arc
   assert.equal(base, '/hugo/');
   assert.ok(paginas.has('mercado/'));
   for (const g of GRUPOS) assert.ok(paginas.has(`mercado/${g}/`));
-  const gme = paginas.get('mercado/stock/GME/');
+  const gme = paginas.get('mercado/empresas/campana/lideres/GME/');
   assert.ok(gme.includes('<base href="/hugo/">'));
-  assert.ok(gme.includes('<title>GME · Mercado · Observatorio Bursátil</title>'));
-  assert.ok(gme.includes('content="https://osmancitov.github.io/hugo/mercado/stock/GME/"'));
+  assert.ok(gme.includes('<title>GME · campana-lideres · Observatorio Bursátil</title>'));
+  assert.ok(gme.includes('content="https://osmancitov.github.io/hugo/mercado/empresas/campana/lideres/GME/"'));
+  assert.ok(paginas.has('mercado/empresas/todas/') && paginas.has('mercado/empresas/todas/GME/'));
+  assert.ok(!paginas.has('mercado/stock/GME/'), 'el esquema anterior no se genera');
   assert.ok(/<script type="module" src="app\/observatorio\.mjs\?v=[0-9a-f]{10}"><\/script>/.test(gme));
   assert.ok(gme.length < 20000);
   assert.ok(!gme.includes('async function ruta()'));

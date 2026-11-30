@@ -1,7 +1,7 @@
 // Listas del menú Mercado: criterio de cada lista (Líderes: valor >= 1; Medianos: cerca de 1) y rutas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entraEnLista, valorVentana, LISTAS, listaDeRuta, urlEntradaLista, RAMAS, MODOS } from '../app/modulos/nucleo-regla.mjs';
+import { entraEnLista, valorVentana, LISTAS, listaDeRuta, rutaMercado, urlLista, urlTodas, RAMAS, MODOS } from '../app/modulos/nucleo-regla.mjs';
 import { aparicionesLista } from '../app/modulos/listas.mjs';
 const DIA = 86400000;
 test('valor de la ventana: potencia, constancia y campaña', () => {
@@ -31,14 +31,21 @@ test('las apariciones cuentan campañas de 15 a 60 días que terminan en el cier
   assert.equal(r.apariciones, 46);
   assert.equal(aparicionesLista('potencia-medianos', rets, cierre).apariciones, 0);
 });
-test('rutas: seis listas, tres ramas y dos modos; Campaña Líderes y Constancia Medianos conservan su dirección', () => {
+test('rutas: seis listas, tres ramas y dos modos; un solo esquema de dirección, leído y escrito en nucleo-regla.mjs', () => {
   assert.equal(LISTAS.length, 6);
   assert.deepEqual(RAMAS.map((r) => r[0]), ['campana', 'potencia', 'constancia']);
   assert.deepEqual(MODOS.map((m) => m[1]), ['Líderes', 'Medianos']);
   assert.equal(listaDeRuta('mercado/empresas/'), 'campana-lideres');
-  assert.equal(listaDeRuta('constancia/cripto/'), 'constancia-medianos');
-  assert.equal(listaDeRuta('potencia-medianos/fondos/'), 'potencia-medianos');
-  assert.equal(listaDeRuta('potencia/stock/AAPL/'), 'potencia-lideres');
-  assert.equal(urlEntradaLista('campana-lideres'), 'mercado/campana/lideres/');
-  assert.equal(urlEntradaLista('constancia-medianos'), 'constancia/');
+  assert.equal(listaDeRuta('mercado/cripto/constancia/medianos/'), 'constancia-medianos');
+  assert.equal(listaDeRuta('mercado/fondos/potencia/medianos/'), 'potencia-medianos');
+  assert.equal(listaDeRuta('mercado/empresas/potencia/lideres/AAPL/'), 'potencia-lideres');
+  assert.equal(urlLista('empresas', 'campana-lideres'), 'mercado/empresas/campana/lideres/');
+  assert.equal(urlLista('cripto', 'constancia-medianos', 'BTC-USD'), 'mercado/cripto/constancia/medianos/BTC-USD/');
+  assert.equal(urlTodas('empresas'), 'mercado/empresas/todas/');
+  assert.equal(urlTodas('empresas', 'SHAZ'), 'mercado/empresas/todas/SHAZ/');
+  assert.equal(rutaMercado('mercado/empresas/todas/').nivel, 'todas');
+  assert.deepEqual(rutaMercado('mercado/cripto/todas/BTC-USD/').codigo, 'BTC-USD');
+  assert.equal(rutaMercado('mercado/empresas/campana/').nivel, 'rama');
+  assert.equal(rutaMercado('mercado/').nivel, 'mercado');
+  assert.equal(rutaMercado('mercado/stock/AAPL/'), null); // el esquema anterior no abre
 });
