@@ -2,7 +2,7 @@
 // Las compras están en registros/posiciones/binance-spot (un archivo del repositorio, no depende de ningún equipo local). El precio llega por el
 // WebSocket público de Binance (miniTicker) y se repinta cada 5 s, como el Monitor de VIPs; si el WebSocket cae, se consulta el precio por REST.
 // Cambio = precio actual / precio de compra - 1; ganancia = (actual - compra) x cantidad, en USDT y sin comisiones. Solo lectura.
-import { estilosMonitor } from './monitor.mjs?v=3';
+import { estilosMonitor } from './monitor.mjs?v=4';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const HOSTS_REST = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -92,10 +92,16 @@ let cont = null, ws = null, cerrado = true, temporizadores = [], posiciones = []
 const $ = (id) => cont && cont.querySelector('#' + id);
 const aplazar = (f, ms) => { if (cerrado) return 0; const t = setTimeout(f, ms); temporizadores.push(t); return t; };
 
+// Actual encima y Compra debajo, como una fracción: una sola columna que cabe en el teléfono.
+function fraccion(arriba, abajo) {
+  const td = Object.assign(document.createElement('td'), { className: 'precio fraccion' });
+  const a = Object.assign(document.createElement('div'), { className: 'fr-actual', textContent: arriba }), b = Object.assign(document.createElement('div'), { className: 'fr-compra', textContent: abajo });
+  td.append(a, b); return td;
+}
 function pintar() {
   const caja = $('pos-tabla'); if (!caja) return;
   const tabla = document.createElement('table');
-  tabla.innerHTML = '<tr><th>Activo</th><th>Compra</th><th>Actual</th><th>Cambio</th><th>USDT</th></tr>';
+  tabla.innerHTML = '<tr><th>Activo</th><th>Actual / Compra</th><th>Cambio</th><th>USDT</th></tr>';
   let invertido = 0, valor = 0, completo = true;
   for (const p of posiciones) {
     const precio = precios.get(p.simbolo), v = cambio(precio, p.precio_compra), g = ganancia(precio, p.precio_compra, p.cantidad);
@@ -103,17 +109,17 @@ function pintar() {
     const tr = document.createElement('tr');
     const td0 = document.createElement('td');
     const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/stock/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
-    td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '', hidden: window.innerWidth < 520 })); // en móvil solo el código, para que quepan las 5 columnas
+    td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '', hidden: window.innerWidth < 520 })); // en móvil solo el código, para que quepan las 4 columnas
     const celda = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     const fv = fmtVar(v), fg = fmtUsdt(g);
-    tr.append(td0, celda(fmtPrecio(p.precio_compra), 'precio'), celda(fmtPrecio(precio), 'precio'), celda(fv.texto, 'var ' + fv.clase), celda(fg.texto, 'var ' + fg.clase));
+    tr.append(td0, fraccion(fmtPrecio(precio), fmtPrecio(p.precio_compra)), celda(fv.texto, 'var ' + fv.clase), celda(fg.texto, 'var ' + fg.clase));
     tr.title = p.cantidad + ' ' + p.simbolo + ' compradas a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada;
     tabla.append(tr);
   }
   if (completo && invertido > 0) {
     const tot = document.createElement('tr'), fv = fmtVar((valor / invertido - 1) * 100), fg = fmtUsdt(valor - invertido);
     const c = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
-    tot.append(c('Total'), c(dos(invertido), 'precio'), c(dos(valor), 'precio'), c(fv.texto, 'var ' + fv.clase), c(fg.texto, 'var ' + fg.clase));
+    tot.append(c('Total'), fraccion(dos(valor), dos(invertido)), c(fv.texto, 'var ' + fv.clase), c(fg.texto, 'var ' + fg.clase));
     tot.style.fontWeight = '700'; tabla.append(tot);
   }
   caja.replaceChildren(tabla);

@@ -2750,8 +2750,8 @@ async function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constanc
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
   if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo: ningún contenido (ni título ni aviso) y ninguna fuente abierta hasta elegir Empresas, Fondos o Cripto (usuario, Slack 1795899268.190249 y 1795900945.638709)
-  if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=3');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),{tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true})});monSalir=()=>pm.salir();return;}
-  const mod=await import(RAIZ+'app/monitor.mjs?v=3');
+  if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),{tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true})});monSalir=()=>pm.salir();return;}
+  const mod=await import(RAIZ+'app/monitor.mjs?v=4');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
   mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:'Monitor de VIP de '+NOMBRE_VALOR[rama].toLowerCase()+' · '+NOMBRE_MODO[modo],dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});

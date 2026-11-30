@@ -65,6 +65,8 @@ const CSS = `
   .monitor-vip .var { white-space: nowrap; }
   .monitor-vip td.apilado { line-height: 1.35; }
   .monitor-vip td.apilado div { text-align: right; }
+  .monitor-vip td.fraccion { text-align: right; line-height: 1.3; }
+  .monitor-vip td.fraccion .fr-compra { border-top: 1px solid var(--borde); color: var(--tenue); }
   .monitor-vip .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
 `;
 // Los estilos del Monitor los comparte la vista Posiciones (posiciones.mjs): una sola hoja.
