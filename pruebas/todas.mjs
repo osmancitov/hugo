@@ -22,12 +22,21 @@ test('la tabla se actualiza por celdas y las referencias REST se renuevan por ve
   assert.ok(mon.includes('selloRefs'));
   assert.ok(idx.includes('<details open>') || mon.includes('<details open>') || mon.includes("'details'"));
 });
-test('Todas es la página de lista de siempre con todo el catálogo del grupo, sin «Ranking actual»', () => {
+test('Todas es la página de lista de siempre con todo el catálogo del grupo, con «Ranking actual» (30-nov-2026, pedido del dueño)', () => {
   assert.ok(idx.includes("CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:nombreTodas(mu.grupo),todos:true,"), 'el nombre visible sigue al grupo («Todas» las empresas, «Todos» los fondos y los cripto)');
   assert.ok(leer('app/modulos/nucleo-regla.mjs').includes("export const nombreTodas = (grupo) => (grupo === 'empresas' ? 'Todas' : 'Todos')"), 'nombreTodas vive en nucleo-regla.mjs');
   assert.ok(idx.includes('const enTodas=Boolean(PAGINA_FIJA?.todos)'), 'la vista sabe cuándo está en Todas');
-  assert.ok(idx.includes('if(!enTodas)cLista.append(tituloLista)'), 'sin «Ranking actual» en Todas');
+  assert.ok(idx.includes("const cLista=sec('mercado-lista')") && idx.includes('cLista.append(tituloLista)'), 'el Ranking actual también corona «Todas»');
+  assert.ok(/PAGINA_FIJA\?\.todos\)\{[^}]*cargarNucleo\('stock'\)/.test(idx.replace(/\n/g,'')), 'el Av. del ranking en «Todas» son las apariciones reales en el núcleo, no una marca plana');
   assert.ok(idx.includes('vistaMercado(mu.codigo?claseRuta+\':\'+mu.codigo:null,30,g2Ruta)'), 'el mismo módulo de las demás listas');
+});
+test('la tabla en vivo de «Todas» elige en el sitio, sin saltar a la ficha (30-nov-2026, pedido del dueño)', () => {
+  assert.ok(idx.includes("montarMonitorLista(cMon,grupo2,enTodas?(id)=>elegido(id,'mon'):null)"), 'la página pasa al monitor la elección en el sitio solo en «Todas»');
+  assert.ok(mon.includes('seleccionar = opciones.alElegirActivo || null'), 'el monitor recibe la elección');
+  assert.ok(mon.includes("tr.classList.add('elegible')") && mon.includes('alPulsar'), 'la fila entera es elegible');
+  assert.ok(mon.includes('function marcarActivo(id)') && mon.includes('return { marcar: marcarActivo }'), 'la página refleja en la tabla el activo elegido');
+  assert.ok(idx.includes('marcarMonitor?.(id||null)'), 'elegir en la página marca la fila de la tabla');
+  assert.ok(mon.includes("det.className = 'grupo-tabla'") && mon.includes('.grupo-tabla > summary'), 'el encabezado «grupo · n» lleva aire y formato');
 });
 test('el detalle de un activo vive en mercado/<grupo>/todas/<código>/, generado por el mismo generador', () => {
   assert.ok(mon.includes('function hrefFicha') && mon.includes('fichaGeneral ? `mercado/${g}/todas/`'));

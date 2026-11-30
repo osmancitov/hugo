@@ -38,6 +38,10 @@ const CSS = `
     font-size: 13px; text-transform: uppercase; letter-spacing: .08em;
     color: var(--tenue); margin: 22px 4px 6px;
   }
+  .monitor-lista .grupo-tabla > summary { cursor: pointer; margin: 16px 4px 0; padding: 4px 2px 10px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); } /* aire y formato de título para «grupo · n» sobre cada tabla (30-nov-2026, pedido del dueño) */
+  .monitor-lista tr.elegible { cursor: pointer; }
+  .monitor-lista tr.elegida td { background: rgba(194, 161, 90, .14); } /* el dorado suave de .activo-fila.resaltado del Observatorio */
+  .monitor-lista tr.elegida td:first-child { box-shadow: inset 2px 0 0 rgba(194, 161, 90, .8); }
   .monitor-lista table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
   .monitor-lista #historia section { overflow-x: auto; } /* la tabla del día cerrado se desplaza horizontal en pantallas angostas: con Mín y Máx no caben las 6 columnas a 390 px */
   .monitor-lista td,.monitor-lista th { padding: 8px 10px; text-align: right; border-bottom: 1px solid var(--borde); }
@@ -99,6 +103,7 @@ let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura =
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
+let seleccionar = null, elegidoMon = null; // «Todas»: la fila pulsada elige el activo en la página, sin saltar (30-nov-2026, pedido del dueño)
 const $ = (id) => contenedor.querySelector('#' + id) || (controles && controles.querySelector('#' + id)) || (ticker && ticker.querySelector('#' + id));
 const estadoEl = () => (controles && controles.querySelector('.estado')) || contenedor.querySelector('.estado');
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };
@@ -460,25 +465,41 @@ function nuevaTabla(grupo, n) {
   tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
   if (flujoGlobal) { // «Todos»: cada grupo se pliega
     const det = document.createElement('details'), sm = document.createElement('summary');
-    det.open = true; sm.textContent = grupo + ' · ' + n; det.append(sm, tabla); sec.appendChild(det);
+    det.open = true; det.className = 'grupo-tabla'; sm.textContent = grupo + ' · ' + n; det.append(sm, tabla); sec.appendChild(det);
   } else sec.appendChild(tabla);
   return { sec, tabla, mapa: new Map(), orden: [] };
 }
 function nuevaFila(a) {
   const tr = document.createElement('tr'), mercado = a.grupo === 'Cripto' ? 'cripto' : 'stock';
+  const id = mercado + ':' + a.codigo;
   const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.href = hrefFicha(mercado, a.codigo, a.grupo); enlace.textContent = a.codigo;
   const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
   const tdA = document.createElement('td'); tdA.append(enlace, document.createTextNode(' '), nombre);
   const tdP = document.createElement('td'); tdP.className = 'precio';
   const tdV = document.createElement('td');
   tr.append(tdA, tdP, tdV);
-  return { tr, tdP, tdV, txtP: null, txtV: null, clase: null };
+  if (seleccionar) { // la fila entera elige el activo en la página; el nombre con Ctrl/⌘ (o botón medio) sigue abriendo su ficha
+    tr.classList.add('elegible'); tr.tabIndex = 0; tr.setAttribute('role', 'button');
+    const alPulsar = (ev) => { if (ev.target.closest('a') && (ev.ctrlKey || ev.metaKey || ev.shiftKey || ev.button === 1)) return; ev.preventDefault(); seleccionar(id); };
+    tr.addEventListener('click', alPulsar);
+    tr.addEventListener('keydown', (ev) => { if (ev.key !== 'Enter' && ev.key !== ' ') return; ev.preventDefault(); seleccionar(id); });
+    if (id === elegidoMon) tr.classList.add('elegida');
+  }
+  return { tr, tdP, tdV, id, txtP: null, txtV: null, clase: null };
+}
+// Marca en la tabla el activo elegido en la página (y guarda la elección para las filas que se armen después).
+function marcarActivo(id) {
+  elegidoMon = id || null;
+  for (const t of tablas.values()) {
+    for (const f of t.mapa.values()) f.tr.classList.toggle('elegida', Boolean(elegidoMon) && f.id === elegidoMon);
+    if (t.todos) t.todos.tr.classList.toggle('elegida', Boolean(elegidoMon) && t.todos.id === elegidoMon);
+  }
 }
 // «Todos»: fila que corona la tabla de cada grupo, el activo promedio de la lista. «Hoy» es el promedio de las variaciones de los activos con dato; «Actual» queda en raya (un promedio de porcentajes no tiene precio).
 function filaTodos(t, grupo, filas) {
   if (!t.todos) {
-    const mercado = grupo === 'Cripto' ? 'cripto' : 'stock', f = nuevaFila({ grupo, codigo: CODIGO_TODOS, nombre: '' });
-    f.tr.className = 'fila-todos'; f.tdP.textContent = '—'; f.nombre = f.tr.querySelector('.nombre');
+    const f = nuevaFila({ grupo, codigo: CODIGO_TODOS, nombre: '' });
+    f.tr.classList.add('fila-todos'); f.tdP.textContent = '—'; f.nombre = f.tr.querySelector('.nombre');
     t.todos = f; t.tabla.querySelector('tr').after(f.tr);
   }
   const vs = filas.map(a => (Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN)).filter(Number.isFinite);
@@ -702,7 +723,7 @@ function altoBalance() {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral);
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
@@ -721,6 +742,7 @@ export function entrar(cont, opciones = {}) {
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
+  return { marcar: marcarActivo };
 }
 export function salir() {
   cerrado = true; liberar();

@@ -1660,7 +1660,13 @@ async function cargarNucleo(m){
 }
 let NUCLEO=null,NUCLEO_CONST='campana-lideres';
 async function cargarNucleoTodo(){
-  if(CONJUNTO_FIJO){const reg={total:46,desde:15,hasta:60},ids=CONJUNTO_FIJO;NUCLEO_CONST='posiciones';return NUCLEO={ids:new Set(ids),ap:new Map(ids.map(i=>[i,reg.total])),regStock:reg,regCripto:reg};}
+  if(CONJUNTO_FIJO){const reg={total:46,desde:15,hasta:60},ids=CONJUNTO_FIJO;NUCLEO_CONST='posiciones';
+    if(PAGINA_FIJA?.todos){ // «Todas»: el Ranking actual muestra el Av. real de cada activo (sus apariciones en el núcleo de su mercado), no una marca plana (30-nov-2026, pedido del dueño)
+      const [a,b]=await Promise.all([cargarNucleo('stock'),cargarNucleo('cripto')]);
+      const ap=new Map(ids.map(i=>[i,0]));for(const [id,n] of [...a.ap,...b.ap])if(ap.has(id))ap.set(id,n);
+      return NUCLEO={ids:new Set(ids),ap,regStock:a.reg,regCripto:b.reg};
+    }
+    return NUCLEO={ids:new Set(ids),ap:new Map(ids.map(i=>[i,reg.total])),regStock:reg,regCripto:reg};}
   if(NUCLEO&&NUCLEO_CONST===listaActual())return NUCLEO;
   const [a,b]=await Promise.all([cargarNucleo('stock'),cargarNucleo('cripto')]);
   NUCLEO_CONST=listaActual();
@@ -2341,11 +2347,13 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
   }).catch((err) => { estado.textContent = 'No pude traer los registros de este indicador (' + err.message + ').'; });
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
-async function montarMonitorLista(caja,grupo){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=16');
+let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
+async function montarMonitorLista(caja,grupo,alElegirActivo=null){
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=17');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
-  monSalir=()=>mod.salir();
+  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
+  marcarMonitor=mon&&mon.marcar||null;
+  monSalir=()=>{marcarMonitor=null;mod.salir();};
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   limpiarGrafica?.();limpiarGrafica=()=>{};
@@ -2355,9 +2363,9 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
   // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026): es un ánimo general y aquí se analiza un candidato de la lista.
-  const enTodas=Boolean(PAGINA_FIJA?.todos); // «Todas» no tiene criterio de orden: sin «Ranking actual»
-  const cLista=enTodas?document.createElement('section'):sec('mercado-lista'); // ranking arriba, bajo el selector de día (usuario, 30-nov-2026); en Todas queda desconectada: sigue recibiendo la lista de Campaña (listaEn), fuera de la página
-  const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});if(!enTodas)cLista.append(tituloLista); // cómo clasificaron y quién va primero
+  const enTodas=Boolean(PAGINA_FIJA?.todos);
+  const cLista=sec('mercado-lista'); // ranking arriba, bajo el selector de día (usuario, 30-nov-2026); también en «Todas», con el Av. real de cada activo (30-nov-2026, pedido del dueño: echa de menos el Ranking actual)
+  const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});cLista.append(tituloLista); // cómo clasificaron y quién va primero
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
   const cMon=sec('mercado-monitor'); // balance del mes y barras en vivo: son del grupo entero, van al tope, bajo el selector de día; así lo primero tras el relieve es la ficha del activo
   const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
@@ -2365,7 +2373,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
   // medida (o, la primera vez en pantalla angosta, una proporción medida del ancho) y se libera cuando el bloque ya cargó. Solo afecta a Mercado.
   {const wv=Math.round(app.clientWidth||innerWidth),clave='mercado-alturas2-'+wv,guard=(()=>{try{return JSON.parse(sessionStorage.getItem(clave)||'null');}catch(e){return null;}})();
-   const bloques=enTodas?[cSup]:[cLista,cSup],prop=enTodas?[0.8]:[0.9,0.8];
+   const bloques=[cLista,cSup],prop=[0.9,0.8];
    bloques.forEach((b,i)=>{const h=guard?guard[i]:(wv<700?Math.round(prop[i]*wv):0);if(h)b.style.minHeight=h+'px';});
    setTimeout(()=>{try{sessionStorage.setItem(clave,JSON.stringify(bloques.map(b=>{b.style.minHeight='';return b.offsetHeight;})));}catch(e){bloques.forEach(b=>{b.style.minHeight='';});}},4500);}
   let sel=inicial,ventana=dias,grupo='todos';
@@ -2388,7 +2396,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
     avisarNoLista();}};
   const elegido=(id,origen)=>{
     sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;document.title=(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+nombreLista()+' · Observatorio Bursátil';
-    pintarFicha();
+    pintarFicha();marcarMonitor?.(id||null);
     // La ficha (con su gráfica de variación) se carga después y cambia de alto; si el usuario eligió desde la lista de Campaña (debajo de la ficha),
     // se mantiene fija en pantalla la zona de Campaña mientras eso ocurre y hasta que el usuario vuelva a mover la página.
     if(origen==='camp')anclarCamp();
@@ -2405,7 +2413,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const puenteCamp={cVar,listaEn:cLista,grupo:()=>grupo,grupo2:()=>grupo2,alElegir:(id)=>elegido(id,'camp'),set elegirCamp(f){puente.elegirCamp=f;}};
   puente.repintarFicha=pintarFicha;
   vistaRelieve(cSup,puenteSup);
-  montarMonitorLista(cMon,grupo2);
+  montarMonitorLista(cMon,grupo2,enTodas?(id)=>elegido(id,'mon'):null); // en «Todas» la tabla en vivo también elige en el sitio, sin saltar (30-nov-2026, pedido del dueño)
   puente.alCampana(dias);
   pintarFicha();
   // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
