@@ -2704,7 +2704,7 @@ const GRUPOS_MONITOR = [['empresas', 'Empresas'], ['fondos', 'Fondos'], ['cripto
 // Monitor en la misma página que Mercado: mismo shell y router, sin recargar. La lógica (en vivo e historial) vive en app/monitor.mjs, que sale de monitor/ sin duplicar reglas ni fuentes.
 async function rutaMonitor(grupo) {
   const navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
-  document.getElementById('portada-observatorio').hidden=true;document.getElementById('busqueda-global').hidden=true;
+  document.getElementById('portada-observatorio').hidden=false;document.getElementById('busqueda-global').hidden=true; // la portada y los botones quedan fijos entre Mercado, Monitor y Cimiento (usuario, 29-nov-2026)
   document.querySelector('.tit-link').href=RAIZ;
   navMerc.hidden=false;for(const a of navMerc.children)a.hidden=false;
   navCat.replaceChildren();navV.replaceChildren();navV.hidden=true;navCat.hidden=false;

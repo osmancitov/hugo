@@ -9,3 +9,14 @@
 .ilustracion{margin:0 0 30px}.ilustracion img{display:block;width:100%;height:auto}
 
 .titulo-bloque{font-size:1.1rem;color:#e8eaed;margin:56px 0 25px}.historial-titulo{margin:56px 0 0}
+
+/* Portada y navegación del Observatorio, iguales que en Mercado y Monitor (29-nov-2026) */
+#portada-observatorio{position:relative;margin:14px 0 22px}
+#portada-observatorio img{display:block;width:100%;height:auto;aspect-ratio:1440/810}
+.portada-titulo{position:absolute;top:33%;left:3.5%;font-family:Lora,Georgia,serif;font-size:clamp(1rem,2.8vw,2rem);line-height:1.45;text-transform:uppercase}
+.portada-titulo span{color:#c2a15a}
+.mercados{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+.mercados a{border:1px solid #c2a15a;border-radius:3px;font-family:Cinzel,Georgia,serif;font-size:1.05rem;padding:8px 15px;color:#c2a15a}
+.mercados a.actual{background:#c2a15a;color:#080604}
+.mercados a:hover{text-decoration:none}
+@media(max-width:560px){.portada-titulo{font-size:clamp(.8rem,3.6vw,1.25rem)}}
