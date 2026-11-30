@@ -49,6 +49,3 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: node .github/publicar-visor.mjs
-      - name: Proyectar la jornada de los VIP (experimental)
-        if: always() # va al final para no frenar los demás pasos; sin continue-on-error, así que si falla la corrida queda en rojo
-        run: node .github/proyeccion-diaria.mjs
