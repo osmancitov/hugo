@@ -531,10 +531,10 @@ async function mesHistorial(mercado, iso) {
 }
 
 // Dónde se abre el detalle de un activo. En las listas, su página bajo /mercado/. En «Todos» y Posiciones (listas generales, sin ranking propio),
-// su página de detalle bajo /todos/<grupo>/<mercado>/<código>/, que no mezcla el ranking de ninguna lista.
+// su página de detalle bajo /todos/<grupo>/<código>/ (el grupo ya dice si es stock o cripto), que no mezcla el ranking de ninguna lista.
 function hrefFicha(mercado, codigo, grupo) {
   const g = grupo || estado.get(codigo)?.grupo || (mercado === 'cripto' ? 'Cripto' : 'Empresas');
-  return RAIZ + (fichaGeneral ? 'todos/' + g.toLowerCase() + '/' : 'mercado/') + mercado + '/' + encodeURIComponent(codigo) + '/';
+  return RAIZ + (fichaGeneral ? 'todos/' + g.toLowerCase() + '/' + encodeURIComponent(codigo) + '/' : 'mercado/' + mercado + '/' + encodeURIComponent(codigo) + '/');
 }
 function enlaceFicha(mercado, codigo, texto) {
   const a = document.createElement('a');

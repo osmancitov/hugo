@@ -320,7 +320,6 @@ a.tit-link:hover { text-decoration: none; }
 .categorias { display: flex; flex-wrap: wrap; }
 .categorias a[data-fija] { margin-right: 100%; } /* cada nivel elegido ocupa su fila: las opciones nuevas salen una línea más abajo */
 h2.tit-lista { font-size: 1.5rem; margin: 0; }
-h1.tit-pagina { font-size: 2rem; margin: 0 0 .4rem; }
 .mercado-lista > h2.tit-lista { margin-top: 1.2rem; }
 .ficha.ficha-balance { border-bottom: 0; padding-bottom: 0; }
 .ficha-mercado .ficha { border-bottom: 0; padding-bottom: 0; margin-bottom: 0; }
@@ -384,7 +383,7 @@ import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { reglaDe, LISTAS, RAMAS, MODOS, listaDeRuta, urlEntradaLista, archivoActualLista } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
-import { montarRachas, ventanaDelDia } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
+import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
 import { leerDia, leerIndice, rutaDia, diaUTC, lecturasConFrontera, diaVisible } from './app/modulos/intradia-datos.mjs';
 import { leerCanonico } from './app/modulos/canonico-lectura.mjs';
@@ -431,12 +430,13 @@ const valLista = (a) => (valorLista() === 'constancia' ? a.constancia : valorLis
 const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'Constancia' };
 const NOMBRE_MODO = Object.fromEntries(MODOS);
 const nombreListaDe = (v, m) => NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase(); // «Líderes de potencia»: el nombre de cada una de las seis listas
-const nombreLista = () => (CONJUNTO_FIJO ? 'Posiciones' : nombreListaDe(valorLista(), modoLista()));
+const nombreLista = () => (PAGINA_FIJA ? PAGINA_FIJA.nombre : nombreListaDe(valorLista(), modoLista()));
 const baseVista = () => LISTAS.find((l) => l.clave === listaActual()).prefijo + '/';
+let PAGINA_FIJA = null; // {nombre, url(id), todos?} de la página de conjunto fijo (Posiciones, Todos); null en las listas
 let CONJUNTO_FIJO = null; // Posiciones: los activos (stock:CODIGO) reemplazan el archivo de la lista; null en las demás páginas
 let posSalir = () => {};
 const urlMercado = (grupo, id) => {
-  if (CONJUNTO_FIJO) return RAIZ + 'cimiento/posiciones/'; // la página de Posiciones no cambia de dirección al elegir un activo
+  if (PAGINA_FIJA) return PAGINA_FIJA.url(id); // una página de conjunto fijo pone su propia dirección (Posiciones no la cambia al elegir un activo)
   if (!id) return grupo ? RAIZ + baseVista() + grupo + '/' : RAIZ + urlEntradaLista(listaActual());
   const [t, ...c] = id.split(':');
   return RAIZ + baseVista() + t + '/' + encodeURIComponent(c.join(':')) + '/';
@@ -702,21 +702,6 @@ filasGlobal.addEventListener('click', ev => {
 });
 
 /* ---------- datos ---------- */
-const cacheRegistros = new Map();
-async function cargarRegistros(e) {
-  const clave = e.clase + '/' + e.codigo;
-  if (cacheRegistros.has(clave)) return cacheRegistros.get(clave);
-  const cod = encodeURIComponent(e.codigo);
-  const meses = e.meses.filter((m) => m >= PISO_VISOR);
-  const respuestas = await Promise.all(meses.map((m) =>
-    fetch(`${RAW}/${e.clase}/${cod}/${m}_${cod}`).then((r) => {
-      if (!r.ok) throw new Error('HTTP ' + r.status + ' en ' + m);
-      return r.json();
-    })));
-  const filas = respuestas.flat().sort((a, b) => a[0] - b[0]);
-  cacheRegistros.set(clave, filas);
-  return filas;
-}
 
 /* ---------- indicadores ---------- */
 // Meses a pedir: desde el piso del registro hasta el mes UTC en curso. Un mes aún sin publicar
@@ -1426,33 +1411,6 @@ function vistaIndicador(codigo, en = null, rotulo = null, limpio = false, ndias 
   });
 }
 
-/* ---------- radiografía (port fiel del productor) ---------- */
-function mediana(xs) {
-  const s = [...xs].sort((a, b) => a - b);
-  const m = s.length >> 1;
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-const miles = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-
-function preparar(filas) {
-  const ohlc4 = filas.map((r) => (+r[1] + +r[2] + +r[3] + +r[4]) / 4);
-  const vol = filas.map((r) => +r[5]);
-  const fechas = filas.map((r) => new Date(r[0]));
-  // Variación de cada vela entre su apertura y su cierre, como la app.
-  const rets = filas.map((r) => (+r[4] / +r[1] - 1) * 100);
-  const rs = rets;
-  const vp = vol.map((v, i) => v / ohlc4[i]);
-  const vmin = Math.min(...vp), vmax = Math.max(...vp);
-  const vmed = mediana(vp);
-  const pos = rets.filter((r) => r > 0), neg = rets.filter((r) => r < 0);
-  return {
-    fechas, rs, vp, vmin, vmax, vmed,
-    asum: pos.reduce((a, b) => a + b, 0), ansum: neg.reduce((a, b) => a + b, 0),
-    dpos: pos.length, dneg: neg.length,
-    ultima: filas[filas.length - 1][6],
-  };
-}
-
 function lienzo(caja, geometria) {
   const dpr = window.devicePixelRatio || 1;
   const ancho = caja.clientWidth - 16;
@@ -1533,27 +1491,25 @@ function trazadoAnimado(caja, total, dibujar) {
 // Graficador común: el ensamblado que toda gráfica del visor necesita, escrito una vez.
 // Cada caso (activo, indicador, lo que venga) entrega solo su configuración:
 //   total()   cuántos puntos tiene la serie (de ahí salen geometría y progreso del trazado)
-//   dibujar(ctx, geometria, hasta, escala)   su dibujo; hasta = puntos ya trazados
-//   escalas   {valores} si la gráfica usa escala; se dibuja con el primer valor (sin botón para cambiarla)
+//   dibujar(ctx, geometria, hasta)   su dibujo; hasta = puntos ya trazados
 //   codigo, fecha()   nombre y fecha del PNG descargable
 // Y solo si el caso se desvía de lo común (todo lo demás hereda el valor por defecto):
 //   geometria   (vertical, total) -> {ancho, alto}, si su lienzo no es el común
-//   archivo     (vertical, escala) -> nombre del PNG, si no sigue el patrón común
+//   archivo     (vertical) -> nombre del PNG, si no sigue el patrón común
 // El graficador pone geometría vertical/horizontal, orientación y reajuste, trazado
 // (duración única) y Descargar imagen.
 const GRAFICADOR_COMUN = {
   geometria: (vertical, total) => vertical
     ? { ancho: 700, alto: Math.max(1400, total * 18 + 320) }
     : { ancho: LW, alto: LH + 32 },
-  archivo(vertical, escala) {
-    return `${this.codigo}_${this.fecha().toISOString().slice(0, 10)}_${vertical ? 'vertical' : 'horizontal'}${escala === undefined ? '' : '_escala-' + escala}.png`;
+  archivo(vertical) {
+    return `${this.codigo}_${this.fecha().toISOString().slice(0, 10)}_${vertical ? 'vertical' : 'horizontal'}.png`;
   },
 };
 function graficador(caja, pie, deCaso) {
   const cfg = { ...GRAFICADOR_COMUN, ...deCaso };
   const geometriaPara = (vertical) => cfg.geometria(vertical, cfg.total());
-  const escala = () => (cfg.escalas ? cfg.escalas.valores[0] : undefined);
-  const dibujarEn = (ctx, hasta) => cfg.dibujar(ctx, graf.geometria, hasta, escala());
+  const dibujarEn = (ctx, hasta) => cfg.dibujar(ctx, graf.geometria, hasta);
   const traza = trazadoAnimado(caja, cfg.total, (hasta) => dibujarEn(graf.ctx, hasta));
   const graf = graficaAdaptable(caja, geometriaPara, () => traza.terminar(), () => traza.cancelar());
   const boton = (texto, titulo, alClic) => {
@@ -1578,7 +1534,7 @@ function graficador(caja, pie, deCaso) {
     salida.toBlob((blob) => {
       if (!blob) return;
       const url = URL.createObjectURL(blob), a = document.createElement('a');
-      a.href = url; a.download = cfg.archivo(vertical, escala());
+      a.href = url; a.download = cfg.archivo(vertical);
       a.click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
     }, 'image/png');
   }));
@@ -1592,281 +1548,15 @@ function graficador(caja, pie, deCaso) {
   return { configurar: graf.configurar, trazar: traza.trazar, terminar: traza.terminar };
 }
 
-function radiografia(ctx, d, codigo, subtitulo, hasta, limite = 5) {
-  const YLO = -limite, YHI = limite, TLO = -limite + (limite === 5 ? 1 : 2), THI = limite - 1;
-  const npts = d.rs.length;
-  const X = (i) => ML + (i / (npts - 1)) * PW;
-  const Y = (v) => MT + ((YHI - v) / (YHI - YLO)) * PH;
-
-  ctx.fillStyle = BG;
-  ctx.fillRect(0, 0, LW, LH);
-
-  // rejilla
-  ctx.lineWidth = 0.72;
-  for (let i = 0; i < npts; i++) {
-    const dia = d.fechas[i].getUTCDate();
-    ctx.strokeStyle = dia === 1 ? GRID_1 : dia === 15 ? GRID_15 : GRID_D;
-    ctx.lineWidth = dia === 1 || dia === 15 ? 1.44 : 0.72;
-    ctx.beginPath(); ctx.moveTo(X(i), MT); ctx.lineTo(X(i), MT + PH); ctx.stroke();
-  }
-  ctx.strokeStyle = GRID_D; ctx.lineWidth = 0.72;
-  for (let v = TLO; v <= THI; v += limite === 5 ? 1 : 2) {
-    ctx.beginPath(); ctx.moveTo(ML, Y(v)); ctx.lineTo(ML + PW, Y(v)); ctx.stroke();
-  }
-  ctx.strokeStyle = MARCO; ctx.lineWidth = 1.44;
-  for (const v of [YLO, YHI]) {
-    ctx.beginPath(); ctx.moveTo(ML, Y(v)); ctx.lineTo(ML + PW, Y(v)); ctx.stroke();
-  }
-
-  // ejes
-  ctx.fillStyle = TICK;
-  ctx.font = '10.5px ' + FUENTE;
-  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  const marcas = [YLO]; for (let v = TLO; v <= THI; v += limite === 5 ? 1 : 2) marcas.push(v); marcas.push(YHI);
-  for (const v of marcas) ctx.fillText(v + '%', ML - 8, Y(v));
-  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  for (let i = 0; i < npts; i++) {
-    const f = d.fechas[i], dia = f.getUTCDate();
-    if (dia === 1 || dia === 15)
-      ctx.fillText(`${String(dia).padStart(2, '0')} ${MESES_EN[f.getUTCMonth()]}`, X(i), MT + PH + 8);
-  }
-  ctx.save();
-  ctx.translate(20, MT + PH / 2); ctx.rotate(-Math.PI / 2);
-  ctx.font = '12px ' + FUENTE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('Variación diaria', 0, 0);
-  ctx.restore();
-
-  // títulos
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (codigo) { ctx.fillStyle = '#e8eaed'; ctx.font = '14px ' + FUENTE;
-  ctx.fillText(`${codigo} variación diaria`, LW / 2, 15); } // Mercado (codigo nulo): el nombre va en la cabecera única
-  ctx.fillStyle = '#9aa0ac'; ctx.font = '11px ' + FUENTE;
-  ctx.fillText(subtitulo, LW / 2, codigo ? 40 : 28);
-
-  const fin = hasta === undefined ? npts : hasta;
-
-  // áreas, cero y línea van recortadas al marco (matplotlib recorta las colecciones al axes)
-  ctx.save();
-  ctx.beginPath(); ctx.rect(ML, MT, PW, PH); ctx.clip();
-
-  // áreas
-  for (let i = 1; i < fin; i++) {
-    const r = d.rs[i];
-    if (r === 0) continue;
-    ctx.fillStyle = r > 0 ? GREEN : RED;
-    ctx.beginPath();
-    ctx.moveTo(X(i - 1), Y(0)); ctx.lineTo(X(i - 1), Y(r));
-    ctx.lineTo(X(i), Y(r)); ctx.lineTo(X(i), Y(0));
-    ctx.closePath(); ctx.fill();
-  }
-
-  // línea cero
-  ctx.strokeStyle = ZERO; ctx.lineWidth = 2.2;
-  ctx.beginPath(); ctx.moveTo(ML, Y(0)); ctx.lineTo(ML + PW, Y(0)); ctx.stroke();
-
-  // línea v/p con grosor
-  const wpix = (v) => d.vmax > d.vmin
-    ? Math.max(0.7, Math.min(12, 0.7 + ((v - d.vmin) / (d.vmax - d.vmin)) * 11.3)) : 0.7;
-  ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.9;
-  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (let i = 1; i < fin; i++) {
-    ctx.lineWidth = wpix(d.vp[i]) * 0.72;
-    ctx.beginPath(); ctx.moveTo(X(i - 1), Y(d.rs[i - 1])); ctx.lineTo(X(i), Y(d.rs[i])); ctx.stroke();
-  }
-  ctx.globalAlpha = 1;
-  ctx.restore();
-
-  if (fin < npts) return null; // animación en curso: sin marcas ni leyenda todavía
-
-  // leyenda (primero medimos para que las marcas la esquiven)
-  const lineas = [
-    { tipo: 'lin', w: 0.7 * 0.72, txt: `mín ${Math.round(d.vmin)} v/p` },
-    { tipo: 'lin', w: 12 * 0.72, txt: `máx ${miles(d.vmax)} v/p` },
-    { tipo: 'parche', c: GREEN, txt: `+${Math.round(d.asum)} %d / ${d.dpos} d` },
-    { tipo: 'parche', c: RED, txt: `−${Math.round(Math.abs(d.ansum))} %d / ${d.dneg} d` },
-  ];
-  if (d.ansum !== 0 && d.dneg > 0)
-    lineas.push({ tipo: 'flag', txt: `${(d.asum / Math.abs(d.ansum)).toFixed(2)} / ${(d.dpos / d.dneg).toFixed(2)}` });
-  ctx.font = '10px ' + FUENTE;
-  let anchoTxt = 0;
-  for (const l of lineas) anchoTxt = Math.max(anchoTxt, ctx.measureText(l.txt).width);
-  const legW = anchoTxt + 46, legH = lineas.length * 15 + 8;
-  const legX = ML + PW - legW - 4, legY = MT + 4;
-
-  // marcas fuera del marco
-  const filasTxt = [];
-  const ultimoX = () => (filasTxt.length ? filasTxt[filasTxt.length - 1][0] : null);
-  for (let i = 1; i < npts; i++) {
-    const r = d.rs[i];
-    if (Math.abs(r) <= YHI) continue;
-    const arriba = r > 0, ym = arriba ? YHI : YLO;
-    ctx.fillStyle = arriba ? GREEN_S : RED_S; ctx.globalAlpha = 0.9;
-    ctx.beginPath();
-    if (arriba) { ctx.moveTo(X(i), Y(ym) - 6); ctx.lineTo(X(i) - 5.5, Y(ym) + 6); ctx.lineTo(X(i) + 5.5, Y(ym) + 6); }
-    else { ctx.moveTo(X(i), Y(ym) + 6); ctx.lineTo(X(i) - 5.5, Y(ym) - 6); ctx.lineTo(X(i) + 5.5, Y(ym) - 6); }
-    ctx.closePath(); ctx.fill(); ctx.globalAlpha = 1;
-
-    const pi = d.rs[i - 1] ?? 0, si = d.rs[i + 1] ?? 0;
-    const pref = Math.abs(si - r) > Math.abs(pi - r) ? -1.8 : 1.8;
-    let iTxt = i + pref;
-    const ult = ultimoX();
-    for (const cand of [pref, 0, -pref]) {
-      if (ult === null || i + cand > ult + 0.8) { iTxt = i + cand; break; }
-    }
-    let fila = 0;
-    for (const [xp, fp] of filasTxt) if (Math.abs(xp - iTxt) < 6 && fp === fila) fila++;
-    // esquivar la leyenda, medido en coordenadas de datos como el productor
-    const invX = (px) => ((px - ML) / PW) * (npts - 1);
-    const invY = (px) => YHI - ((px - MT) / PH) * (YHI - YLO);
-    const bb = { x0: invX(legX), x1: invX(legX + legW), y0: invY(legY + legH) };
-    const medio = 23.0 * npts / 1409.0; // semiancho estimado de una etiqueta, en días
-    if (arriba) {
-      while (iTxt + medio > bb.x0 && iTxt - medio < bb.x1 &&
-             ym - (1.6 + fila * 2.1) > bb.y0) fila++;
-    }
-    filasTxt.push([iTxt, fila]);
-    const paso = 2.1;
-    const yt = arriba ? ym - (1.6 + fila * paso) : ym + (1.2 + fila * paso);
-    const yc0 = arriba ? ym - 0.6 : ym + 0.6;
-    const yc1 = arriba ? yt + 0.15 : yt - 0.15;
-    ctx.strokeStyle = TICK; ctx.globalAlpha = 0.45; ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.moveTo(X(i), Y(yc0)); ctx.lineTo(X(iTxt), Y(yc1)); ctx.stroke();
-    ctx.globalAlpha = 1;
-    ctx.font = '8px ' + FUENTE;
-    ctx.textAlign = 'center'; ctx.textBaseline = arriba ? 'top' : 'bottom';
-    ctx.lineWidth = 2.5; ctx.strokeStyle = BG;
-    const txt = (arriba ? '+' : '−') + Math.abs(r).toFixed(1) + ' %';
-    ctx.strokeText(txt, X(iTxt), Y(yt));
-    ctx.fillStyle = TICK;
-    ctx.fillText(txt, X(iTxt), Y(yt));
-  }
-
-  // leyenda encima de todo
-  ctx.fillStyle = '#161a25'; ctx.strokeStyle = '#1a1e2a';
-  ctx.beginPath(); ctx.rect(legX, legY, legW, legH); ctx.fill(); ctx.stroke();
-  ctx.font = '10px ' + FUENTE;
-  lineas.forEach((l, k) => {
-    const y = legY + 11 + k * 15;
-    if (l.tipo === 'lin') {
-      ctx.strokeStyle = BLUE; ctx.globalAlpha = 0.9; ctx.lineWidth = Math.max(0.5, l.w);
-      ctx.beginPath(); ctx.moveTo(legX + 8, y - 3); ctx.lineTo(legX + 26, y - 3); ctx.stroke();
-      ctx.globalAlpha = 1;
-    } else if (l.tipo === 'parche') {
-      ctx.fillStyle = l.c; ctx.fillRect(legX + 8, y - 8, 18, 10);
-    } else {
-      ctx.fillStyle = GREEN;
-      ctx.beginPath(); ctx.moveTo(legX + 8, y - 8); ctx.lineTo(legX + 8, y + 2); ctx.lineTo(legX + 17, y - 8); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = RED;
-      ctx.beginPath(); ctx.moveTo(legX + 17, y + 2); ctx.lineTo(legX + 26, y + 2); ctx.lineTo(legX + 26, y - 8); ctx.closePath(); ctx.fill();
-    }
-    ctx.fillStyle = TICK; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(l.txt, legX + 32, y - 3);
-  });
-}
-
-function radiografiaVertical(ctx, d, codigo, subtitulo, hasta, limite, alto) {
-  // El marco va centrado en el lienzo; las fechas quedan fuera, a la izquierda.
-  const w = 700, left = 88, right = 612, top = 134, bottom = alto - 260;
-  const n = d.rs.length;
-  const X = (v) => left + ((v + limite) / (2 * limite)) * (right - left);
-  const Y = (i) => top + (i / (n - 1)) * (bottom - top);
-  const fin = hasta === undefined ? n : hasta;
-  ctx.fillStyle = BG; ctx.fillRect(0, 0, w, alto);
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  if (codigo) { ctx.fillStyle = '#e8eaed'; ctx.font = '26px ' + FUENTE;
-  ctx.fillText(codigo + ' variación diaria', w / 2, 26); }
-  ctx.fillStyle = '#9aa0ac'; ctx.font = '18px ' + FUENTE;
-  // Dos líneas como máximo, sin comprimir las letras del subtítulo.
-  const palabras = subtitulo.split(' '); let linea = '', filas = [];
-  for (const palabra of palabras) {
-    if (ctx.measureText(linea + ' ' + palabra).width > 650 && linea) { filas.push(linea); linea = palabra; }
-    else linea += (linea ? ' ' : '') + palabra;
-  }
-  filas.push(linea); filas.slice(0, 2).forEach((l, i) => ctx.fillText(l, w / 2, (codigo ? 58 : 40) + i * 24));
-  const paso = limite === 5 ? 1 : limite === 10 ? 2 : 5;
-  const marcas = [-limite];
-  for (let v = -limite + paso; v < limite; v += paso) marcas.push(v);
-  if (!marcas.includes(0)) marcas.push(0);
-  marcas.push(limite); marcas.sort((a,b) => a-b);
-  ctx.font = '20px ' + FUENTE;
-  for (const v of marcas) {
-    ctx.strokeStyle = v === 0 ? ZERO : GRID_D; ctx.lineWidth = v === 0 ? 2 : 1;
-    ctx.beginPath(); ctx.moveTo(X(v), top); ctx.lineTo(X(v), bottom); ctx.stroke();
-    ctx.fillStyle = TICK; ctx.fillText((v > 0 ? '+' : '') + v + '%', X(v), top - 23);
-    ctx.fillText((v > 0 ? '+' : '') + v + '%', X(v), bottom + 26);
-  }
-  ctx.font = '20px ' + FUENTE; ctx.textAlign = 'right';
-  for (let i = 0; i < n; i++) {
-    const f = d.fechas[i], dia = f.getUTCDate();
-    ctx.strokeStyle = dia === 1 ? GRID_1 : dia === 15 ? GRID_15 : GRID_D;
-    ctx.lineWidth = dia === 1 || dia === 15 ? 1.5 : 0.7;
-    ctx.beginPath(); ctx.moveTo(left, Y(i)); ctx.lineTo(right, Y(i)); ctx.stroke();
-    if (dia === 1 || dia === 15 || i === 0 || i === n - 1) {
-      // El extremo no duplica una fecha del día anterior.
-      const cerca = i === n - 1 && i > 0 && [1,15].includes(d.fechas[i-1].getUTCDate());
-      if (!cerca) {ctx.fillStyle = TICK;ctx.fillText(String(dia).padStart(2,'0') + ' ' + MESES_ES[f.getUTCMonth()], left - 14, Y(i));}
-    }
-  }
-  ctx.strokeStyle = MARCO; ctx.lineWidth = 1.5; ctx.strokeRect(left, top, right-left, bottom-top);
-  ctx.save(); ctx.beginPath(); ctx.rect(left, top, right-left, bottom-top); ctx.clip();
-  for (let i = 1; i < fin; i++) {
-    const v = d.rs[i]; if (v === 0) continue;
-    ctx.fillStyle = v > 0 ? GREEN : RED;
-    ctx.fillRect(Math.min(X(0),X(v)),Y(i-1),Math.abs(X(v)-X(0)),Y(i)-Y(i-1));
-  }
-  const grosor = (v) => d.vmax > d.vmin ? Math.max(1,Math.min(12,1+((v-d.vmin)/(d.vmax-d.vmin))*11)) : 1;
-  ctx.strokeStyle = BLUE; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-  for (let i=1;i<fin;i++) {
-    ctx.lineWidth = grosor(d.vp[i]);ctx.beginPath();ctx.moveTo(X(d.rs[i-1]),Y(i-1));ctx.lineTo(X(d.rs[i]),Y(i));ctx.stroke();
-  }
-  ctx.restore();
-  if (fin < n) return;
-  // Valores fuera de escala: triángulo en el borde y rótulo con su valor real.
-  let ultPos = -100, ultNeg = -100, carrilPos = 0, carrilNeg = 0;
-  ctx.font = '20px ' + FUENTE;
-  for (let i=1;i<n;i++) {
-    const v=d.rs[i];if(Math.abs(v)<=limite)continue;
-    const pos=v>0, x=pos?right:left, y=Y(i);
-    let carril;
-    if(pos){carrilPos=y-ultPos<26?(carrilPos+1)%3:0;ultPos=y;carril=carrilPos;}
-    else{carrilNeg=y-ultNeg<26?(carrilNeg+1)%3:0;ultNeg=y;carril=carrilNeg;}
-    const tx=pos?right-18-carril*85:left+18+carril*85;
-    ctx.fillStyle=pos?GREEN_S:RED_S;ctx.beginPath();ctx.moveTo(x+(pos?12:-12),y);ctx.lineTo(x,y-6);ctx.lineTo(x,y+6);ctx.closePath();ctx.fill();
-    ctx.textAlign=pos?'right':'left';ctx.lineWidth=4;ctx.strokeStyle=BG;
-    const texto=(pos?'+':'−')+Math.abs(v).toFixed(1)+'%';ctx.strokeText(texto,tx,y);ctx.fillText(texto,tx,y);
-  }
-  ctx.textAlign='left';ctx.font='20px '+FUENTE;
-  const y0=bottom+100;
-  // Las mismas entradas que la leyenda horizontal, cada una con su muestra.
-  const muestraLin=(x,y,w)=>{ctx.strokeStyle=BLUE;ctx.globalAlpha=0.9;ctx.lineCap='round';ctx.lineWidth=Math.max(1,w);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+30,y);ctx.stroke();ctx.globalAlpha=1;};
-  const muestraParche=(x,y,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y-8,30,16);};
-  const muestraFlag=(x,y)=>{
-    ctx.fillStyle=GREEN;ctx.beginPath();ctx.moveTo(x,y-8);ctx.lineTo(x,y+8);ctx.lineTo(x+15,y-8);ctx.closePath();ctx.fill();
-    ctx.fillStyle=RED;ctx.beginPath();ctx.moveTo(x+15,y+8);ctx.lineTo(x+30,y+8);ctx.lineTo(x+30,y-8);ctx.closePath();ctx.fill();
-  };
-  const rotulo=(x,y,txt)=>{ctx.fillStyle=TICK;ctx.fillText(txt,x+38,y);};
-  rotulo(30,y0,`mín ${Math.round(d.vmin)} v/p`);muestraLin(30,y0,grosor(d.vmin));
-  rotulo(30,y0+36,`máx ${miles(d.vmax)} v/p`);muestraLin(30,y0+36,12);
-  const x2=380;
-  rotulo(x2,y0,`+${Math.round(d.asum)} %d / ${d.dpos} d`);muestraParche(x2,y0,GREEN);
-  rotulo(x2,y0+36,`−${Math.round(Math.abs(d.ansum))} %d / ${d.dneg} d`);muestraParche(x2,y0+36,RED);
-  if(d.ansum!==0&&d.dneg>0){rotulo(x2,y0+72,`${(d.asum/Math.abs(d.ansum)).toFixed(2)} / ${(d.dpos/d.dneg).toFixed(2)}`);muestraFlag(x2,y0+72);}
-}
-
 let limpiarGrafica = () => {};
 
 /* ---------- vista de activo ---------- */
-function vistaActivo(clase, codigo, en = null, dias = 90, extra = {}) {
+function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectura y enlaces. Sus gráficas son las de la página de Mercado
   const e = TODOS.find((x) => x.clase === clase && x.codigo === codigo);
-  if (!e) { if (!en) irInicio(); return; }
-  if (!en) app.innerHTML = '';
-  const volver = document.createElement('a');
-  volver.className = 'volver'; volver.href = origenLista; volver.textContent = 'volver';
-  // «Volver» no toca la búsqueda: ruta() recupera el lugar guardado de la lista.
-
+  if (!e) return;
   const ficha = document.createElement('div');
   ficha.className = 'ficha';
-  const h1 = document.createElement(en ? 'h2' : 'h1');
+  const h1 = document.createElement('h2');
   h1.innerHTML = '<span class="cod"></span> <span class="nom"></span>';
   h1.querySelector('.cod').textContent = e.codigo;
   h1.querySelector('.nom').textContent = e.nombre;
@@ -1874,7 +1564,7 @@ function vistaActivo(clase, codigo, en = null, dias = 90, extra = {}) {
   ficha.appendChild(h1);
   if (e.lectura) {
     const p = document.createElement('p');
-    p.className = 'lectura'; p.textContent = en ? e.lectura + (e.traduccion ? ' · ' + e.traduccion : '') : 'se lee: ' + e.lectura + (e.traduccion ? ' · significa: ' + e.traduccion : '');
+    p.className = 'lectura'; p.textContent = e.lectura + (e.traduccion ? ' · ' + e.traduccion : '');
     ficha.appendChild(p);
   }
   const meta = document.createElement('div');
@@ -1897,68 +1587,7 @@ function vistaActivo(clase, codigo, en = null, dias = 90, extra = {}) {
     }
   }
   ficha.appendChild(meta);
-  if (en && extra.sinGrafica) { en.append(ficha); return; } // Mercado: la variación diaria es el espagueti de todos los activos de la lista; la ficha no la repite
-
-  const caja = document.createElement('div');
-  caja.className = 'lienzo-caja';
-  const estado = document.createElement('p');
-  estado.className = 'estado'; estado.textContent = 'Trayendo los registros…';
-  const pie = document.createElement('div');
-  pie.className = 'pie-grafica';
-
-  if (en) en.append(ficha, caja, pie); else app.append(volver, ficha, caja, pie);
-  caja.appendChild(estado);
-
-  cargarRegistros(e).then((filas) => {
-    estado.remove();
-    if (filas.length < 2) {
-      caja.innerHTML = '<p class="estado">Todavía no hay suficientes días registrados para dibujar.</p>';
-      return;
-    }
-    if (!caja.isConnected) return;
-    // Vista: la ventana común de 90 días de visor-rachas.mjs, la misma regla para todos los activos.
-    // Los registros no se tocan: solo cambia qué tramo se dibuja. Un activo con menos historia
-    // muestra la que tiene, sin marcas ni excepciones.
-    const { inicio, fin } = ventanaDelDia(dias);
-    const filasVentana = filas.filter((r) => r[0] >= inicio && r[0] <= fin);
-    const hayMas = filasVentana.length >= 2 && filasVentana.length < filas.length;
-    const info = [e.nombre, e.tipo].filter(Boolean).join(' · ');
-    let d, subtitulo, uf, fecha, pieDatos, notaBase;
-    const usar = (elegidas, completo) => {
-      d = preparar(elegidas);
-      subtitulo = en ? `Variación diaria · ${d.rs.length} días` : `${info ? info + ' · ' : ''}Grosor = volumen/precio · ${d.rs.length} días`;
-      uf = new Date(d.ultima);
-      fecha = `${uf.getUTCDate()} ${MESES_ES[uf.getUTCMonth()]} ${uf.getUTCFullYear()}`;
-      pieDatos = `Datos al ${fecha} (UTC) · escala ±`;
-      notaBase = `Trazada en vivo desde los registros publicados · datos al ${fecha} (UTC)`;
-    };
-    usar(hayMas ? filasVentana : filas, !hayMas);
-    graficador(caja, pie, {
-      total: () => d.rs.length,
-      escalas: { valores: [5] },
-      dibujar: (destino, geometria, hasta, limite) => {
-        if (geometria.vertical) radiografiaVertical(destino, d, en ? null : e.codigo, subtitulo, hasta, limite, geometria.alto);
-        else radiografia(destino, d, en ? null : e.codigo, subtitulo, hasta, limite);
-        if (hasta === undefined || hasta >= d.rs.length) {
-          destino.fillStyle = BG;
-          destino.fillRect(0, geometria.alto - 28, geometria.ancho, 28);
-          destino.fillStyle = TICK; destino.textAlign = 'center'; destino.textBaseline = 'middle';
-          destino.font = (geometria.vertical ? '18px ' : '13px ') + FUENTE;
-          destino.fillText(pieDatos + limite + '%', geometria.ancho / 2, geometria.alto - 13);
-        }
-      },
-      codigo: e.codigo,
-      fecha: () => uf,
-      sinDescarga: Boolean(en),
-    });
-    const nota = document.createElement('span');
-    nota.className = 'nota';
-    nota.textContent = notaBase;
-    if (!en) pie.append(nota); // Mercado: la fecha ya está en el eje de la gráfica
-
-  }).catch((err) => {
-    estado.textContent = 'No pude traer los registros de este activo (' + err.message + ').';
-  });
+  en.append(ficha);
 }
 
 /* ---------- arranque ---------- */
@@ -2677,9 +2306,9 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=12');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=14');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:[]}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
@@ -2687,7 +2316,6 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   app.replaceChildren();
   const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
   // El reloj de entrada está entre la portada y los botones; aquí se reserva el reloj UTC compacto de Mercado.
-  const cTitulo=sec('mercado-titulo'),tituloPagina=Object.assign(document.createElement('h1'),{className:'tit-lista tit-pagina',textContent:nombreLista()});cTitulo.append(tituloPagina); // el nombre de la lista, grande, arriba de toda la página y antes del reloj (usuario, 30-nov-2026)
   const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
   // Triple play: cada vista muestra la lista de los activos de la lista del grupo («la lista»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026): es un ánimo general y aquí se analiza un candidato de la lista.
@@ -2713,7 +2341,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
     const sostener=()=>{if(!activo||performance.now()-t0>3000)return;const d=cCamp.getBoundingClientRect().top-y0;if(Math.abs(d)>1)window.scrollBy({top:d,behavior:'instant'});setTimeout(sostener,16);};
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,fin,{once:true,passive:true});setTimeout(sostener,16);},0);};
   const pintarFicha=()=>{clearTimeout(cFicha._lib);cFicha.replaceChildren();if(sel){const id=sel;
-    const [clase,...r]=sel.split(':');vistaActivo(clase,r.join(':'),cFicha,ventana||30,{sinGrafica:true});
+    const [clase,...r]=sel.split(':');vistaActivo(clase,r.join(':'),cFicha);
     // Activo del catálogo que no está en la lista actual: su ficha se abre igual (la lista decide quién aparece, no qué se puede estudiar) y se avisa sin incluirlo en la selección.
     const avisarNoLista=(intentos=0)=>{if(sel!==id||!cFicha.isConnected)return;const filas=cLista.querySelectorAll('.activo-fila[data-id]');
       if(!filas.length){if(intentos<40)setTimeout(()=>avisarNoLista(intentos+1),250);return;}
@@ -2758,7 +2386,7 @@ const pintarBolsa=()=>{if(!bolsaEl||typeof estadoBolsa!=='function')return;const
 const ponerBolsa=(donde)=>{if(bolsaEl&&donde)donde.append(bolsaEl);}; // junto al reloj de Mercado y de Monitor; sin vista cargada no hay indicador
 pintarBolsa();if(typeof setInterval==='function')setInterval(pintarBolsa,30000);
 // «Todos»: el pulso de todo el mercado (todo el catálogo del grupo elegido): barras de suben/igual/bajan en las ventanas, balance del mes y la tabla de 5 s, plegable, con un solo flujo de precios.
-async function rutaTodos(grupo, activo = null) { // activo: [mercado, código] del detalle bajo /todos/<grupo>/<mercado>/<código>/
+async function rutaTodos(grupo, activo = null) { // activo: código, para el detalle bajo /todos/<grupo>/<código>/
   const navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
   document.getElementById('portada-observatorio').hidden=false;document.getElementById('busqueda-global').hidden=true;
   document.querySelector('.tit-link').href=RAIZ;
@@ -2775,20 +2403,11 @@ async function rutaTodos(grupo, activo = null) { // activo: [mercado, código] d
   app.replaceChildren();
   if(!grupo)return;
   await rotulosListos;
-  if(activo){ // detalle de un activo de la lista general: su ficha, su gráfica y sus datos, sin ranking ni listas de ninguna rama
-    const volver=Object.assign(document.createElement('a'),{className:'volver',href:RAIZ+'todos/'+grupo+'/',textContent:'volver'});
-    const caja=document.createElement('section');caja.className='mercado-bloque';app.append(volver,caja);
-    vistaActivo(activo[0],activo[1],caja,90);
-    return;
-  }
-  const sec=(clase='')=>{const x=document.createElement('section');x.className=(clase+' mercado-bloque').trim();app.appendChild(x);return x;};
-  const cTitulo=sec('mercado-titulo');cTitulo.append(Object.assign(document.createElement('h1'),{className:'tit-lista tit-pagina',textContent:'Todos'}));
-  const cReloj=sec('mercado-reloj');ponerBolsa(cReloj);
-  const cMon=sec('mercado-monitor'),cTick=sec('mercado-ticker'); // primero el pulso y el balance, debajo la tabla
-  CONJUNTO_FIJO=TODOS.filter(e=>grupoMercadoDe(e.clase+':'+e.codigo)===grupo).map(e=>e.clase+':'+e.codigo); // el balance del mes sigue a los activos del grupo
-  const mod=await import(RAIZ+'app/monitor.mjs?v=12');if(!cMon.isConnected)return;
-  mod.entrar(cMon,{RAIZ,grupo,fichaGeneral:true,lista:'todos',todos:true,sinTitulo:true,controlesEn:cReloj,tickerEn:cTick,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)});
-  posSalir=()=>mod.salir();
+  // «Todos» es una página de lista como las demás (mismas secciones, mismo orden): sus activos son todo el catálogo del grupo y cualquiera se puede elegir.
+  const mercado=grupo==='cripto'?'cripto':'stock',ids=TODOS.filter(e=>grupoMercadoDe(e.clase+':'+e.codigo)===grupo).map(e=>e.clase+':'+e.codigo);
+  if(activo&&!ids.includes(mercado+':'+activo)){irInicio();return;}
+  CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:'Todos',todos:true,url:(id)=>RAIZ+'todos/'+grupo+'/'+(id?encodeURIComponent(id.split(':').slice(1).join(':'))+'/':'')};
+  vistaMercado(activo?mercado+':'+activo:null,30,grupo);
 }
 // Cimiento ofrece dos opciones: Historial (la página de Cimiento tal como está) y Posiciones (la página de Posiciones). El botón elegido queda encendido.
 async function rutaCimiento(posiciones) {
@@ -2811,16 +2430,16 @@ async function rutaCimiento(posiciones) {
   const pm=await import(RAIZ+'app/posiciones.mjs?v=5');if(!caja.isConnected)return;
   let codigos;try{codigos=await pm.codigosPosiciones();}catch(e){caja.textContent='No se pudo leer el archivo de posiciones: '+e.message;return;}
   if(!caja.isConnected)return;
-  CONJUNTO_FIJO=codigos.map(c=>'stock:'+c);vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas
-  const arriba=document.createElement('section');arriba.className='mercado-bloque';app.querySelector('.mercado-titulo').after(arriba);
+  CONJUNTO_FIJO=codigos.map(c=>'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas
+  const arriba=document.createElement('section');arriba.className='mercado-bloque';app.querySelector('.mercado-reloj').before(arriba);
   pm.entrar(arriba,{RAIZ,sinTitulo:true,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});posSalir=()=>pm.salir();
 }
 async function ruta() {
   await rotulosListos;
   limpiarGrafica();limpiarGrafica=()=>{};
-  monSalir();monSalir=()=>{};posSalir();posSalir=()=>{};CONJUNTO_FIJO=null;
+  monSalir();monSalir=()=>{};posSalir();posSalir=()=>{};CONJUNTO_FIJO=null;PAGINA_FIJA=null;
   {const enl=document.getElementById('cimiento-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'cimiento/';}
-  {const todM=location.pathname.slice(RAIZ.length).match(/^todos(?:\/(empresas|fondos|cripto)(?:\/(stock|cripto)\/([^\/]+))?)?\/?$/);if(todM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaTodos(todM[1]||null,todM[2]?[todM[2],decodeURIComponent(todM[3])]:null);}}
+  {const todM=location.pathname.slice(RAIZ.length).match(/^todos(?:\/(empresas|fondos|cripto)(?:\/([^\/]+))?)?\/?$/);if(todM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaTodos(todM[1]||null,todM[2]?decodeURIComponent(todM[2]):null);}}
   {const cimM=location.pathname.slice(RAIZ.length).match(/^cimiento(\/posiciones)?\/?$/);if(cimM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaCimiento(Boolean(cimM[1]));}}
   const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),phCrudo=location.pathname.slice(RAIZ.length),entradaCampana=/^mercado\/campana\/lideres\/?$/.test(phCrudo),ramaEntrada=phCrudo.match(/^mercado\/(campana|potencia|constancia)\/?$/),ph=ramaEntrada?'mercado/':entradaCampana?'mercado/':phCrudo.replace(/^(campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia)(\/|$)/,'mercado/'); // cada lista es la misma vista con otra selección; /mercado/<rama>/ ofrece sus dos listas
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);

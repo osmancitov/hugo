@@ -6,7 +6,7 @@ const sup = fs.readFileSync(new URL('../visor-relieve.mjs', import.meta.url), 'u
 const unif = () => html.slice(html.indexOf('function vistaMercado'), html.indexOf('async function ruta()'));
 test('la vista Mercado mantiene el orden de componentes, con la tabla en vivo y el Relieve primero, luego la lista, la ficha, el balance con las barras y la Campaña (30-nov-2026)', () => {
   const f = unif();
-  const orden = ["cTitulo=sec('mercado-titulo')", "cReloj=sec('mercado-reloj')", "cTick=sec('mercado-ticker'),cSup=sec()", "cLista=sec('mercado-lista')", "tituloLista=Object.assign", "cFicha=sec('ficha-mercado')", "cMon=sec('mercado-monitor')", "cCamp=sec('mercado-camp')"].map((t) => f.indexOf(t));
+  const orden = ["cReloj=sec('mercado-reloj')", "cTick=sec('mercado-ticker'),cSup=sec()", "cLista=sec('mercado-lista')", "tituloLista=Object.assign", "cFicha=sec('ficha-mercado')", "cMon=sec('mercado-monitor')", "cCamp=sec('mercado-camp')"].map((t) => f.indexOf(t));
   assert.ok(orden.every((i) => i >= 0), String(orden));
   assert.deepEqual([...orden].sort((a, b) => a - b), orden);
   assert.ok(!f.includes('app.append(cSup,aviso2)'));

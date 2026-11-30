@@ -46,7 +46,7 @@ test('los dibujos de indicador aceptan trazado parcial (hasta) y no pintan el ú
 test('activos e indicadores pasan por el graficador común y heredan sus valores por defecto', () => {
   assert.match(visor, /function graficador\(caja, pie, deCaso\)/);
   assert.match(visor, /const GRAFICADOR_COMUN = \{/);
-  assert.equal(visor.match(/= graficador\(caja, pie, \{|^\s+graficador\(caja, pie, \{/gm)?.length, 4); // activo, indicador, Fear & Greed junto y balance del grupo (Triple play)
+  assert.equal(visor.match(/= graficador\(caja, pie, \{|^\s+graficador\(caja, pie, \{/gm)?.length, 3); // indicador, Fear & Greed junto y balance del grupo
   // Ningún caso repite la geometría común ni la descarga; los botones Repetir trazado, Escala y Ver todo ya no existen.
   assert.equal(visor.match(/'Repetir trazado'|Escala: ±|'Ver todo'/g)?.length ?? 0, 0);
   assert.equal(visor.match(/'Descargar imagen'/g)?.length, 1);
@@ -54,8 +54,7 @@ test('activos e indicadores pasan por el graficador común y heredan sus valores
   assert.equal(visor.match(/ancho: 700, alto: Math\.max\(1400/g)?.length, 1);
 });
 
-test('la escala vive en el graficador: los activos la configuran fija en ±5, los indicadores no la tienen', () => {
-  assert.equal(visor.match(/escalas: \{/g)?.length, 1);
-  assert.match(visor, /valores: \[5\]/);
-  assert.equal(visor.match(/limite = limite === 15/g)?.length ?? 0, 0);
+test('el graficador no tiene escala: ninguna gráfica la configura (la gráfica antigua de activo se retiró)', () => {
+  assert.equal(visor.match(/escalas/g)?.length ?? 0, 0);
+  assert.equal(visor.match(/_escala-/g)?.length ?? 0, 0);
 });

@@ -90,7 +90,7 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const [m, cod] of activos(raiz)) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
     hacer(`mercado/${m}/${cod}/`, `${cod} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-    hacer(`todos/${grupoDe(m, cod)}/${m}/${cod}/`, `${cod} · Todos · Observatorio Bursátil`, 'El pulso de todo el mercado: empresas, fondos y cripto'); // detalle del activo en la lista general
+    hacer(`todos/${grupoDe(m, cod)}/${cod}/`, `${cod} · Todos · Observatorio Bursátil`, 'El pulso de todo el mercado: empresas, fondos y cripto'); // detalle del activo en la lista general
     for (const l of LISTAS) if (l.prefijo !== 'mercado') hacer(`${l.prefijo}/${m}/${cod}/`, `${cod} · ${l.clave} · Observatorio Bursátil`, 'Lista: empresas, fondos y cripto');
   }
   if (escribir) {
