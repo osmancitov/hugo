@@ -742,22 +742,31 @@ async function cargarRegistroIntradia(diaElegido = null, mercado = 'stock') {
   const BASE = BASE_INTRADIA_WEB.replace(/\/stock$/, '/' + mercado);
   if (cacheIntradia.has(clave)) return cacheIntradia.get(clave);
   const promesa = (async () => {
-    const marca = `?t=${Math.floor(Date.now() / 60000)}`;
-    const r = await fetch(`${BASE}/indice.json${marca}`);
-    if (r.status === 404) return null;
-    if (!r.ok) throw Error('No pude leer el índice intradiario.');
-    const indice = leerIndice(await r.text());
-    const elegido = diaElegido || diaUTC(Date.parse(indice.ultima));
-    if (!indice.dias.includes(elegido)) throw Error('No hay registro publicado para ese día.');
-    const nombre = rutaDia(elegido).split('/').at(-1);
-    const d = await fetch(`${BASE}/${nombre}${marca}`);
-    if (!d.ok) throw Error('El índice existe, pero no pude traer sus lecturas.');
-    const dia = leerDia(await d.text(), (texto) => {
-      const b = parsearBarraVisor(texto);
-      if (!b?.dia || !b.activos?.size) throw Error('Lectura intradiaria sin referencia o activos.');
-    });
-    if (dia.dia !== elegido || !dia.lecturas.length) throw Error('Registro intradiario vacío o de otro día.');
-    if (!diaElegido && dia.lecturas.at(-1).generada !== indice.ultima) throw Error('Índice y última lectura no coinciden; vuelve a cargar.');
+    // raw.githubusercontent guarda cada URL unos minutos y el índice y el día pueden quedar de momentos distintos justo después de
+    // guardar una lectura: si no coinciden se vuelve a pedir ambos con una marca nueva (hasta 3 veces) antes de dar error.
+    let indice, dia, elegido;
+    for (let intento = 0; ; intento++) {
+      const marca = intento ? `?t=${Date.now()}-${intento}` : `?t=${Math.floor(Date.now() / 60000)}`;
+      const r = await fetch(`${BASE}/indice.json${marca}`);
+      if (r.status === 404) return null;
+      if (!r.ok) throw Error('No pude leer el índice intradiario.');
+      indice = leerIndice(await r.text());
+      elegido = diaElegido || diaUTC(Date.parse(indice.ultima));
+      if (!indice.dias.includes(elegido)) throw Error('No hay registro publicado para ese día.');
+      const nombre = rutaDia(elegido).split('/').at(-1);
+      const d = await fetch(`${BASE}/${nombre}${marca}`);
+      if (!d.ok) throw Error('El índice existe, pero no pude traer sus lecturas.');
+      dia = leerDia(await d.text(), (texto) => {
+        const b = parsearBarraVisor(texto);
+        if (!b?.dia || !b.activos?.size) throw Error('Lectura intradiaria sin referencia o activos.');
+      });
+      if (dia.dia !== elegido || !dia.lecturas.length) throw Error('Registro intradiario vacío o de otro día.');
+      if (!diaElegido && dia.lecturas.at(-1).generada !== indice.ultima) {
+        if (intento < 3) { await new Promise((f) => setTimeout(f, 1500)); continue; }
+        throw Error('Índice y última lectura no coinciden; vuelve a cargar.');
+      }
+      break;
+    }
     return { indice, dia };
   })();
   cacheIntradia.set(clave, promesa);
