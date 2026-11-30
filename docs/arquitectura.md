@@ -47,7 +47,7 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
    - `actualizacion-diaria.mjs`: ingesta de velas diarias de Binance (solo lo que falta) y «pasada de publicación»: indicadores (miedo y codicia), catálogo, pre-cálculos (iceberg, lectura del día, ranking), inventario de días. Un commit.
    - `nucleo-diario.mjs`: calcula el VIP núcleo del último cierre (54 campañas de 7 a 60 días) y lo guarda en `registros/nucleo/<mercado>/`. Otro commit.
    - `historial-monitor.mjs`: agrega la jornada cerrada al historial del Monitor (`registros/historial-monitor/`). Otro commit.
-   - `proyeccion-diaria.mjs`: guarda la proyección experimental de los VIP de la jornada que empieza (`registros/proyecciones/stock/`). Otro commit.
+   - `proyeccion-diaria.mjs`: guarda la proyección experimental de los VIP de la jornada que empieza (`registros/proyecciones/stock/`) y, con ella, las proyecciones 2 y 3 (`registros/proyecciones/stock-continua/`, `app/modulos/proyeccion-continua.mjs`). Otro commit.
    - `campana-diaria.mjs`: genera los días que faltan de la carrera de Campaña (ventana de 30 días), su serie y su balance. Otro commit.
    - `canonico-diario.mjs`: reconstruye el día cerrado de los VIP del núcleo (registro canónico) en `registros/intradia/<mercado>/canonico/`. Otro commit.
    - `publicar-visor.mjs`: pide la publicación de Pages y comprueba que terminó bien.

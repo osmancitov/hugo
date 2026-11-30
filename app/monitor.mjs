@@ -558,6 +558,10 @@ async function mostrarHistorial(iso) {
 // ---- Proyección experimental de los VIP (registros/proyecciones, proyeccion-vip.mjs) ----
 // Del día en vivo (hoy UTC) o del día cerrado elegido. Si el día ya cerró, se pone al lado lo que pasó (historial-monitor).
 let tokenProy = 0;
+const PRIMER_DIA_CONTINUAS = '2026-11-30'; // primera jornada con proyecciones 2 y 3 guardadas
+// Retroprueba de las proyecciones 1, 2 y 3 en las jornadas del 14 al 29-nov (todas, con y sin sesión), con la lista VIP de cada día; error medio absoluto en puntos (cierre / máx / mín) y dirección acertada.
+const PRECISION_CONTINUA = { desde: '2026-11-14', hasta: '2026-11-29', n: 152,
+  p1: '3,30 / 2,12 / 2,10 (48 %)', p2: '3,50 / 3,11 / 2,73 (49 %)', p3: '3,49 / 3,14 / 2,94 (30 %)', cero: '3,22 / 3,25 / 3,20' };
 const pct = (x) => (x > 0 ? '+' : '') + x.toFixed(2) + ' %';
 async function pintarProyeccion() {
   const caja = $('mv-proy');
@@ -620,6 +624,123 @@ async function pintarProyeccion() {
     ? 'Retroprueba ' + pr.desde.slice(5) + ' a ' + pr.hasta.slice(5) + ' (n=' + pr.n + ' VIP-día, ' + pr.jornadas + ' jornadas con sesión), error medio absoluto en puntos: cierre ' + pr.cierre.oscilacion.toFixed(1) + ' (media simple ' + pr.cierre.media.toFixed(1) + ', cero ' + pr.cierre.cero.toFixed(1) + '), máx ' + pr.maximo.oscilacion.toFixed(1) + ' (' + pr.maximo.media.toFixed(1) + ', ' + pr.maximo.cero.toFixed(1) + '), mín ' + pr.minimo.oscilacion.toFixed(1) + ' (' + pr.minimo.media.toFixed(1) + ', ' + pr.minimo.cero.toFixed(1) + '). El cierre no mejora a cero ni a la media.'
     : 'Día sin sesión: media de los últimos 14 días sin sesión.';
   caja.appendChild(pie);
+  await pintarContinuas(caja, { iso, p1: p, real, tipos, token });
+}
+
+// ---- Proyecciones 2 (continua, cada VIP) y 3 (promedio de los VIP), proyeccion-continua.mjs, y su comparación con lo real ----
+const claseDir = (d) => (d === 'sube' ? 'var sube' : d === 'baja' ? 'var baja' : 'var');
+const textoDir = (d) => (d === 'sube' ? 'Sube' : d === 'baja' ? 'Baja' : 'Igual');
+const mediaN = (v) => v.reduce((a, b) => a + b, 0) / v.length;
+const claveProm = () => (grupoFiltro === 'empresas' ? 'empresas' : grupoFiltro === 'fondos' ? 'fondos' : 'todos');
+const enGrupo = (tipos, cod) => !grupoFiltro || !tipos || ((tipos.get(cod) === 'empresa') === (grupoFiltro === 'empresas'));
+async function traerOpcional(ruta) { try { return await traerJSON(ruta); } catch (e) { return null; } }
+async function realDelDia(iso) {
+  try { const d = (await mesHistorial('stock', iso)).dias[iso]; return d ? new Map(d.activos.map(a => [a[0], { cierre: a[4], minimo: a[5], maximo: a[6] }])) : null; } catch (e) { return null; }
+}
+const celda = (tr, texto, clase) => { const td = document.createElement('td'); if (clase) td.className = clase; td.textContent = texto; tr.appendChild(td); return td; };
+function apilar(tr, vals) {
+  const td = document.createElement('td'); td.className = 'apilado';
+  for (const v of vals) { const f = fmtVariacion(v); const d = document.createElement('div'); d.className = 'var ' + f.clase; d.textContent = f.texto; td.appendChild(d); }
+  tr.appendChild(td);
+}
+function armarTabla(titulo, cabeceras) {
+  const t = document.createElement('div'); t.className = 'aviso'; t.textContent = titulo;
+  const tabla = document.createElement('table'); const cab = document.createElement('tr');
+  for (const x of cabeceras) { const th = document.createElement('th'); th.textContent = x; cab.appendChild(th); }
+  tabla.appendChild(cab);
+  return { t, tabla };
+}
+// Error absoluto medio (puntos) y aciertos de dirección de las tres proyecciones en un día, sobre los VIP del grupo que tienen las tres y lo real.
+// La 3 se aplica a cada VIP (la misma cifra del promedio del grupo contra lo que hizo cada uno), para que las tres midan lo mismo.
+function medirDia(p1, p2, real, tipos) {
+  const out = { p1: nuevaMed(), p2: nuevaMed(), p3: nuevaMed() };
+  const prom = p2.promedio[claveProm()];
+  if (!prom) return null;
+  for (const [cod, a1] of Object.entries(p1.activos)) {
+    if (!enGrupo(tipos, cod)) continue;
+    const a2 = p2.continua[cod], r = real.get(cod);
+    if (!a2 || !r || ![r.cierre, r.minimo, r.maximo].every(Number.isFinite)) continue;
+    sumarMed(out.p1, a1, r); sumarMed(out.p2, a2, r); sumarMed(out.p3, prom, r);
+  }
+  return out.p1.n ? out : null;
+}
+const nuevaMed = () => ({ n: 0, c: 0, h: 0, l: 0, dir: 0 });
+function sumarMed(m, p, r) { m.n++; m.c += Math.abs(p.cierre - r.cierre); m.h += Math.abs(p.maximo - r.maximo); m.l += Math.abs(p.minimo - r.minimo); if ((p.cierre > 0) === (r.cierre > 0) && (p.cierre < 0) === (r.cierre < 0)) m.dir++; }
+function tablaComparacion(titulo, med) {
+  const { t, tabla } = armarTabla(titulo, ['', 'Error cierre', 'Error máx', 'Error mín', 'Dirección acertada']);
+  for (const [nombre, m] of [['Proyección', med.p1], ['Proyección 2', med.p2], ['Proyección 3', med.p3]]) {
+    const tr = document.createElement('tr');
+    celda(tr, nombre); celda(tr, (m.c / m.n).toFixed(2), 'precio'); celda(tr, (m.h / m.n).toFixed(2), 'precio'); celda(tr, (m.l / m.n).toFixed(2), 'precio');
+    celda(tr, m.dir + ' de ' + m.n, 'precio'); tabla.appendChild(tr);
+  }
+  return [t, tabla];
+}
+async function pintarContinuas(caja, { iso, p1, real, tipos, token }) {
+  const p2 = await traerOpcional('registros/proyecciones/stock-continua/' + iso);
+  if (token !== tokenProy) return;
+  if (!p2) return; // días anteriores a las proyecciones 2 y 3: no existen y no se reconstruyen
+  const hayReal = !!real;
+  // Proyección 2: cada VIP con su serie de días corridos.
+  {
+    const { t, tabla } = armarTabla('Proyección 2', ['Activo', 'Dirección', 'Máx / Cierre / Mín', 'Franja'].concat(hayReal ? ['Real máx / cierre / mín'] : []));
+    const filas = Object.entries(p2.continua).filter(([cod]) => enGrupo(tipos, cod)).sort((a, b) => b[1].cierre - a[1].cierre);
+    for (const [cod, a] of filas) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td'); const c = enlaceFicha('stock', cod, cod); c.className = 'codigo'; td1.appendChild(c); tr.appendChild(td1);
+      celda(tr, textoDir(a.direccion), claseDir(a.direccion)); apilar(tr, [a.maximo, a.cierre, a.minimo]); celda(tr, a.franja.toFixed(2), 'precio');
+      if (hayReal) { const r = real.get(cod); if (r && [r.maximo, r.cierre, r.minimo].every(Number.isFinite)) apilar(tr, [r.maximo, r.cierre, r.minimo]); else celda(tr, '—'); }
+      tabla.appendChild(tr);
+    }
+    caja.appendChild(t); caja.appendChild(tabla);
+  }
+  // Proyección 3: una proyección con el promedio de los VIP (el grupo visto y, si es distinto, todos).
+  {
+    const { t, tabla } = armarTabla('Proyección 3', ['Promedio de los VIP', 'Dirección', 'Máx / Cierre / Mín', 'Franja'].concat(hayReal ? ['Real máx / cierre / mín'] : []));
+    const claves = [claveProm()].concat(claveProm() === 'todos' ? [] : ['todos']);
+    for (const k of claves) {
+      const a = p2.promedio[k]; if (!a) continue;
+      const tr = document.createElement('tr');
+      celda(tr, (k === 'empresas' ? 'Empresas' : k === 'fondos' ? 'Fondos' : 'Todos los VIP') + ' (' + a.n + ')');
+      celda(tr, textoDir(a.direccion), claseDir(a.direccion)); apilar(tr, [a.maximo, a.cierre, a.minimo]); celda(tr, a.franja.toFixed(2), 'precio');
+      if (hayReal) {
+        const rs = a.miembros.map(c => real.get(c)).filter(r => r && [r.maximo, r.cierre, r.minimo].every(Number.isFinite));
+        if (rs.length === a.miembros.length) apilar(tr, [mediaN(rs.map(r => r.maximo)), mediaN(rs.map(r => r.cierre)), mediaN(rs.map(r => r.minimo))]); else celda(tr, '—');
+      }
+      tabla.appendChild(tr);
+    }
+    caja.appendChild(t); caja.appendChild(tabla);
+  }
+  const pie = document.createElement('div'); pie.className = 'aviso';
+  const pr = PRECISION_CONTINUA;
+  pie.textContent = 'Mismo ajuste que la proyección (14 valores, periodo 5, factor 0,5) sobre días corridos, con y sin sesión. Retroprueba ' + pr.desde.slice(5) + ' a ' + pr.hasta.slice(5) + ' (n=' + pr.n + ' VIP-día), error medio absoluto en puntos (cierre, máx, mín; entre paréntesis, dirección acertada): proyección ' + pr.p1 + '; proyección 2 ' + pr.p2 + '; proyección 3 ' + pr.p3 + '; «cero» ' + pr.cero + '. Ninguna mejora a «cero» en el cierre.';
+  caja.appendChild(pie);
+  // Comparación con lo real: del día (si ya cerró) y acumulada de los días cerrados que tienen las tres.
+  if (hayReal) {
+    const med = medirDia(p1, p2, real, tipos);
+    if (med) { const [t, tabla] = tablaComparacion('¿Cuál se acercó más? ' + fechaLegibleUTC(iso), med); caja.appendChild(t); caja.appendChild(tabla); }
+  }
+  const acum = await acumularComparacion(tipos);
+  if (token !== tokenProy) return;
+  if (acum && acum.dias > (hayReal ? 1 : 0)) { const [t, tabla] = tablaComparacion('Acumulado de ' + acum.dias + ' días cerrados', acum.med); caja.appendChild(t); caja.appendChild(tabla); }
+}
+const cacheAcum = new Map();
+async function acumularComparacion(tipos) {
+  const idx = await traerOpcional('registros/historial-monitor/stock/indice');
+  if (!idx) return null;
+  const total = { p1: nuevaMed(), p2: nuevaMed(), p3: nuevaMed() };
+  let dias = 0;
+  for (let t = Date.parse(PRIMER_DIA_CONTINUAS + 'T00:00:00Z'); new Date(t).toISOString().slice(0, 10) <= idx.hasta; t += 86400000) {
+    const d = new Date(t).toISOString().slice(0, 10), k = d + '|' + claveProm();
+    if (!cacheAcum.has(k)) {
+      const p2 = await traerOpcional('registros/proyecciones/stock-continua/' + d), p1 = p2 && await traerOpcional('registros/proyecciones/stock/' + d), real = p1 && await realDelDia(d);
+      cacheAcum.set(k, p2 && p1 && real ? medirDia(p1, p2, real, tipos) : null);
+    }
+    const m = cacheAcum.get(k);
+    if (!m) continue;
+    dias++;
+    for (const q of ['p1', 'p2', 'p3']) for (const f of ['n', 'c', 'h', 'l', 'dir']) total[q][f] += m[q][f];
+  }
+  return dias ? { dias, med: total } : null;
 }
 
 function volverEnVivo() {
