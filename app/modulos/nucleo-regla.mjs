@@ -8,3 +8,29 @@ export const reglaDe = (cierre) => { const iso = typeof cierre === 'number' ? ne
 // si su constancia (días al alza / días a la baja) está cerca de 1, por arriba o por abajo: |constancia - 1| <= DELTA. Es el único sitio de la banda.
 export const CONSTANCIA_DELTA = 0.15; // confirmado por el dueño el 30-nov-2026 (Slack, mensaje 1796036558.661009)
 export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) && Math.abs(c - 1) <= delta + 1e-12;
+
+// Menú Mercado (30-nov-2026, audio del dueño): tres ramas (Campaña, Potencia, Constancia) y, en cada una, dos listas: Líderes (los más altos, valor >= 1) y Medianos
+// (los cercanos a 1, |valor - 1| <= CONSTANCIA_DELTA). Valor: Campaña = raíz((P² + C²) / 2), Potencia = P, Constancia = C. SIN PUBLICAR hasta que el dueño confirme el criterio
+// (nombres Líderes y Medianos provisionales). Prefijos: Campaña Líderes sigue en /mercado/… y Constancia Medianos en /constancia/…; el resto, en el suyo.
+export const RAMAS = [['campana', 'Campaña'], ['potencia', 'Potencia'], ['constancia', 'Constancia']];
+export const MODOS = [['lideres', 'Líderes'], ['medianos', 'Medianos']];
+export const LISTAS = [
+  { clave: 'campana-lideres', prefijo: 'mercado' }, { clave: 'campana-medianos', prefijo: 'campana-medianos' },
+  { clave: 'potencia-lideres', prefijo: 'potencia' }, { clave: 'potencia-medianos', prefijo: 'potencia-medianos' },
+  { clave: 'constancia-lideres', prefijo: 'constancia-lideres' }, { clave: 'constancia-medianos', prefijo: 'constancia' },
+];
+export const listaDeRuta = (ruta) => { const m = String(ruta).match(/^([a-z-]+)(?:\/|$)/); return (m && LISTAS.find((l) => l.prefijo === m[1])?.clave) || 'campana-lideres'; };
+// Entrada de una lista (sus tres grupos): Campaña Líderes no puede usar /mercado/, que ofrece las ramas.
+export const urlEntradaLista = (clave) => (clave === 'campana-lideres' ? 'mercado/campana/lideres/' : LISTAS.find((l) => l.clave === clave).prefijo + '/');
+// Valor de una ventana según la lista (clave de LISTAS) y si entra: Líderes, valor >= 1 (sin bajas y con alzas no tiene límite y cuenta, como en el núcleo); Medianos, cerca de 1.
+// null si la ventana es indefinida (todo plano, 0/0). pos/neg: sumas de variaciones positivas y negativas; dp/dn: días al alza y a la baja.
+export const valorVentana = (valor, { pos, neg, dp, dn }) => {
+  if (!dn) return dp ? Infinity : null;
+  const P = pos / Math.abs(neg), C = dp / dn;
+  return valor === 'potencia' ? P : valor === 'constancia' ? C : Math.sqrt((P * P + C * C) / 2);
+};
+export const entraEnLista = (clave, ventana, delta = CONSTANCIA_DELTA) => {
+  const [valor, modo] = clave.split('-'), v = valorVentana(valor, ventana);
+  if (v === null) return null;
+  return modo === 'lideres' ? v >= 1 : cercaDeUno(v, delta);
+};

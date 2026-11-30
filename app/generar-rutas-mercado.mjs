@@ -7,6 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { LISTAS, listaDeRuta, urlEntradaLista } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -70,9 +71,13 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const g of [...GRUPOS, 'posiciones']) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor de VIPs · Observatorio Bursátil`, descMonitor);
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   for (const g of GRUPOS) hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-  // Constancia (30-nov-2026): la misma vista con otra selección VIP (registros/constancia): /constancia/, /constancia/<grupo>/ y /constancia/<stock|cripto>/<código>/.
-  hacer('constancia/', 'Constancia · Observatorio Bursátil', 'VIP de constancia: empresas, fondos y cripto');
-  for (const g of GRUPOS) hacer(`constancia/${g}/`, `${nombres[g]} · Constancia · Observatorio Bursátil`, 'VIP de constancia: empresas, fondos y cripto');
+  // Menú Mercado (30-nov-2026): /mercado/ ofrece las ramas; /mercado/<rama>/ sus dos listas; cada lista (LISTAS, nucleo-regla.mjs) tiene su entrada, sus grupos y sus fichas.
+  for (const r of ['campana', 'potencia', 'constancia']) hacer(`mercado/${r}/`, `${r[0].toUpperCase() + r.slice(1)} · Observatorio Bursátil`, 'Listas VIP: Líderes y Medianos');
+  for (const l of LISTAS) {
+    const nom = l.clave.split('-').map((x) => x[0].toUpperCase() + x.slice(1)).join(' · ');
+    hacer(urlEntradaLista(l.clave), `${nom} · Observatorio Bursátil`, `VIP de ${nom}: empresas, fondos y cripto`);
+    if (l.prefijo !== 'mercado') for (const g of GRUPOS) hacer(`${l.prefijo}/${g}/`, `${nombres[g]} · ${nom} · Observatorio Bursátil`, `VIP de ${nom}: empresas, fondos y cripto`);
+  }
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
   const indicadores = new Set();
@@ -82,7 +87,7 @@ export function generar(raiz, { escribir = true } = {}) {
   for (const [m, cod] of activos(raiz)) {
     if (!CODIGO_VALIDO.test(cod)) { omitidos.push(`${m}:${cod}`); continue; }
     hacer(`mercado/${m}/${cod}/`, `${cod} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-    hacer(`constancia/${m}/${cod}/`, `${cod} · Constancia · Observatorio Bursátil`, 'VIP de constancia: empresas, fondos y cripto');
+    for (const l of LISTAS) if (l.prefijo !== 'mercado') hacer(`${l.prefijo}/${m}/${cod}/`, `${cod} · ${l.clave} · Observatorio Bursátil`, 'VIP: empresas, fondos y cripto');
   }
   if (escribir) {
     fs.mkdirSync(path.join(raiz, 'app'), { recursive: true });

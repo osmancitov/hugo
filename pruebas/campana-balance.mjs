@@ -93,5 +93,5 @@ test('Mercado: Evolución de campaña y Potencia y constancia se retiraron (sust
   assert.ok(!html.includes('graficaEspaguetis'));
   assert.ok(!html.includes('graficaEvolucionCampana(cEsp,'));
   assert.match(html, /!limpio\|\|NUCLEO\.ids\.has\(a\.id\)/);
-  assert.match(html, /if\(limpio&&g==='rezagados'&&!enConstancia\(\)\)continue/);
+  assert.match(html, /if\(limpio&&g==='rezagados'&&listaVip\(\)==='campana-lideres'\)continue/);
 });

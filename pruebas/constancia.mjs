@@ -32,12 +32,13 @@ test('archivo propio, con la forma del núcleo y su misma regla por cierre', () 
   assert.throws(() => validarConstancia({ ...base, regla: { duraciones: [7, 60], total: 54, minimo: 41 } }, 'stock'), /regla distinta/);
   assert.throws(() => validarConstancia({ ...base, activos: [{ codigo: 'A', apariciones: 10 }] }, 'stock'), /no alcanza/);
 });
-test('el visor y las rutas: botón Constancia, títulos nuevos y archivo propio, sin tocar actual_nucleo', () => {
+test('el visor y las rutas: menú Mercado con ramas y listas, títulos y archivo propio, sin tocar actual_nucleo', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.match(html, /id="mercado-enlace">Campaña<\/a>/);
-  assert.match(html, /<a href="constancia\/" id="constancia-enlace">Constancia<\/a>/);
-  assert.ok(html.includes("enConstancia()?'VIP de constancia':'VIP de campaña'"));
+  assert.match(html, /id="mercado-enlace">Mercado<\/a>/);
+  assert.ok(!html.includes('id="constancia-enlace"')); // Constancia ya no es botón del menú: es una rama de Mercado
+  assert.ok(html.includes("'VIP de '+NOMBRE_VALOR[valorLista()].toLowerCase()+' · '+NOMBRE_MODO[modoLista()]"));
   assert.ok(html.includes('registros/constancia/${m}/actual_constancia'));
+  assert.ok(html.includes('registros/listas/${lk}/${m}/actual'));
   assert.ok(html.includes('registros/nucleo/${m}/actual_nucleo'));
-  assert.ok(html.includes("rr=enConstancia()&&limpio?(a=>a.constancia)"));
+  assert.ok(html.includes("rr=limpio&&valorLista()==='constancia'?(a=>a.constancia)"));
 });

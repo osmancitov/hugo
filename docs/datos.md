@@ -68,3 +68,6 @@ Proyecciones experimentales 2 y 3 de la jornada D (`app/modulos/proyeccion-conti
 ## registros/posiciones/binance-spot
 
 JSON con las posiciones abiertas del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas). Lo lee `app/posiciones.mjs`.
+
+### `listas/<clave>/<mercado>/`
+`<AAMMDD>` y `actual`: las listas VIP nuevas (30-nov-2026), con la forma del núcleo. Claves: `campana-medianos`, `potencia-lideres`, `potencia-medianos`, `constancia-lideres`. Ver «Mercado: ramas y listas» en `visor.md`.

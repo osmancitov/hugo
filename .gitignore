@@ -20,3 +20,9 @@ node_modules/
 
 # Constancia: igual que Mercado, entradas generadas desde index.html al publicar Pages.
 /constancia/
+
+# Listas VIP de Mercado (ramas Campaña, Potencia y Constancia): también generadas al publicar Pages.
+/campana-medianos/
+/potencia/
+/potencia-medianos/
+/constancia-lideres/

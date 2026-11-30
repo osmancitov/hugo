@@ -64,3 +64,4 @@ Reglas fijadas por Osmancito (dueño del Observatorio). La referencia es el mens
 ## Botón Posiciones en el Monitor (30-nov-2026)
 
 El dueño quiere seguir en la página las 4 compras de Binance Spot (antes lo hacía un vigilante en una máquina Debian). Decisión: un cuarto botón «Posiciones» en el Monitor, con datos en `registros/posiciones/binance-spot` y precio en vivo desde Binance en el navegador. Solo las 4 compras; sin comisiones. Fuente: Slack, hilo 1796038328.193899.
+- Mercado con tres ramas y seis listas (audios del dueño, 30-nov-2026, hilo 1796035779.353439): Líderes (valor de 1 o más) y Medianos (cerca de 1, banda 0,15) para Campaña, Potencia y Constancia. Criterio y nombres fijados por el dueño; ver `visor.md`.

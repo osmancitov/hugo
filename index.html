@@ -352,7 +352,7 @@ h2.tit-vip { font-size: 1.5rem; margin: 0; }
 document.getElementById('portada-observatorio').hidden = /^#\/(a|i)\//.test(location.hash) || /\/mercado\/indicador\//.test(location.pathname);
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
-<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Campaña</a><a href="monitor/" id="monitor-enlace">Monitor</a><a href="cuenta/">Cimiento</a><a href="constancia/" id="constancia-enlace">Constancia</a></nav>
+<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="monitor/" id="monitor-enlace">Monitor</a><a href="cuenta/">Cimiento</a></nav>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
 <section id="busqueda-global" hidden aria-label="Búsqueda global de activos">
@@ -375,7 +375,7 @@ import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
 import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
-import { reglaDe } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del VIP núcleo (un solo lugar)
+import { reglaDe, LISTAS, RAMAS, MODOS, listaDeRuta, urlEntradaLista } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del VIP núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas, ventanaDelDia } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=2';
@@ -413,19 +413,27 @@ const elBuscar = $('#buscar'); // pieza única: se reubica en cada vista, nunca 
 // Lugar de la lista guardado al entrar en un activo, para que «volver» regrese ahí.
 // Direcciones limpias de Mercado: /mercado/, /mercado/<grupo>/ y /mercado/<stock|cripto>/<código>/ (sin #).
 // RAIZ es la carpeta del sitio (con o sin /mercado/ delante). Las demás vistas siguen en #/...
-const RAIZ = location.pathname.replace(/(mercado|constancia|monitor)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+const RAIZ = location.pathname.replace(/(mercado|campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia|monitor)(\/.*)?$/, '').replace(/[^\/]*$/, '');
 // Constancia (30-nov-2026): la misma vista con otra selección VIP, bajo /constancia/; en ella los enlaces se quedan en /constancia/.
-const enConstancia = () => location.pathname.startsWith(RAIZ + 'constancia');
-const baseVista = () => (enConstancia() ? 'constancia/' : 'mercado/');
+// Menú Mercado (30-nov-2026, audio): Mercado ofrece tres ramas (Campaña, Potencia, Constancia); cada rama, dos listas (Líderes: los más altos, de 1 hacia arriba; Medianos: los cercanos a 1);
+// cada lista, Empresas, Fondos y Cripto. LISTAS (nucleo-regla.mjs) da el prefijo de dirección de cada una; la de Campaña Líderes sigue en /mercado/… y la de Constancia Medianos en /constancia/….
+const listaVip = () => listaDeRuta(location.pathname.slice(RAIZ.length));
+const valorLista = () => listaVip().split('-')[0]; // campana | potencia | constancia
+const modoLista = () => listaVip().split('-')[1]; // lideres | medianos
+const valLista = (a) => (valorLista() === 'constancia' ? a.constancia : valorLista() === 'potencia' ? a.potencia : Math.sqrt((a.potencia ** 2 + a.constancia ** 2) / 2)); // el número con que cada lista elige y ordena
+const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'Constancia' };
+const NOMBRE_MODO = Object.fromEntries(MODOS);
+const nombreLista = () => NOMBRE_VALOR[valorLista()] + ' · ' + NOMBRE_MODO[modoLista()];
+const baseVista = () => LISTAS.find((l) => l.clave === listaVip()).prefijo + '/';
 const urlMercado = (grupo, id) => {
-  if (!id) return RAIZ + baseVista() + (grupo ? grupo + '/' : '');
+  if (!id) return grupo ? RAIZ + baseVista() + grupo + '/' : RAIZ + urlEntradaLista(listaVip());
   const [t, ...c] = id.split(':');
   return RAIZ + baseVista() + t + '/' + encodeURIComponent(c.join(':')) + '/';
 };
 const urlIndicador = (codigo, consulta = '') => RAIZ + 'mercado/indicador/' + codigo.split('/').map(encodeURIComponent).join('/') + '/' + consulta;
 const indicadorDeRuta = () => { const m = location.pathname.slice(RAIZ.length).match(/^mercado\/indicador\/(.+?)\/?$/); return m ? m[1].split('/').map(decodeURIComponent).join('/') : null; };
 const irInicio = () => { history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; ruta(); };
-const enMercado = () => location.pathname.startsWith(RAIZ + 'mercado') || enConstancia();
+const enMercado = () => location.pathname.startsWith(RAIZ + 'mercado') || LISTAS.some((l) => location.pathname.startsWith(RAIZ + l.prefijo + '/') || location.pathname === RAIZ + l.prefijo);
 const enMonitor = () => location.pathname.startsWith(RAIZ + 'monitor');
 let monSalir = () => {}; // cierra el Monitor (WebSocket y temporizadores) al dejar su ruta
 const lugarActual = () => (enMercado() ? location.pathname + location.search : location.hash);
@@ -1949,7 +1957,7 @@ function botonNav(nav, titulo, href, actual=false) {
 function contraerNavegacion(nav, seleccion, volver, conservarMercado=false) {
   if(!seleccion)return;
   for(const a of [...nav.children]) {
-    a.hidden=!a.classList.contains('actual')&&!(conservarMercado&&a.id==='mercado-enlace'&&!enConstancia());
+    a.hidden=!a.classList.contains('actual')&&!(conservarMercado&&a.id==='mercado-enlace');
     if(a.classList.contains('actual')){a.href=volver;a.title='Cambiar selección';}
   }
 }
@@ -1985,19 +1993,19 @@ async function cargarCampana(n){
 // VIP núcleo (46 campañas, de 15 a 60 días): registros/nucleo/<mercado>/actual_nucleo, calculado en el cierre diario.
 const nucleoCache={};
 async function cargarNucleo(m){
-  const clave=m+(enConstancia()?'-constancia':''); // Constancia lee su propio archivo (registros/constancia/<mercado>/actual_constancia), con la misma forma
+  const clave=m+'-'+listaVip(); // Constancia lee su propio archivo (registros/constancia/<mercado>/actual_constancia), con la misma forma
   if(nucleoCache[clave])return nucleoCache[clave];
-  const cons=enConstancia(),r=await fetch(cons?`registros/constancia/${m}/actual_constancia`:`registros/nucleo/${m}/actual_nucleo`,{cache:'no-cache'});
-  if(!r.ok)throw Error(cons?'No se pudo leer el VIP de constancia de '+m+'.':'No se pudo leer el VIP núcleo de '+m+'.');
+  const lk=listaVip(),cons=lk!=='campana-lideres',ruta=lk==='constancia-medianos'?`registros/constancia/${m}/actual_constancia`:`registros/listas/${lk}/${m}/actual`,r=await fetch(cons?ruta:`registros/nucleo/${m}/actual_nucleo`,{cache:'no-cache'});
+  if(!r.ok)throw Error(cons?'No se pudo leer el VIP de '+nombreLista()+' de '+m+'.':'No se pudo leer el VIP núcleo de '+m+'.');
   const j=await r.json();
-  if(!j||!Array.isArray(j.nucleo)||!Array.isArray(j.activos)||!j.nucleo.length)throw Error((cons?'El VIP de constancia de ':'El VIP núcleo de ')+m+' no sirve.');
+  if(!j||!Array.isArray(j.nucleo)||!Array.isArray(j.activos)||!j.nucleo.length)throw Error((cons?'El VIP de '+nombreLista()+' de ':'El VIP núcleo de ')+m+' no sirve.');
   return nucleoCache[clave]={ids:j.nucleo.map(c=>m+':'+c),ap:j.activos.map(a=>[m+':'+a.codigo,a.apariciones]),reg:{total:(j.regla&&j.regla.total)||54,desde:(j.regla&&j.regla.duraciones&&j.regla.duraciones[0])||7,hasta:(j.regla&&j.regla.duraciones&&j.regla.duraciones[1])||60}};
 }
-let NUCLEO=null,NUCLEO_CONST=false;
+let NUCLEO=null,NUCLEO_CONST='campana-lideres';
 async function cargarNucleoTodo(){
-  if(NUCLEO&&NUCLEO_CONST===enConstancia())return NUCLEO;
+  if(NUCLEO&&NUCLEO_CONST===listaVip())return NUCLEO;
   const [a,b]=await Promise.all([cargarNucleo('stock'),cargarNucleo('cripto')]);
-  NUCLEO_CONST=enConstancia();
+  NUCLEO_CONST=listaVip();
   return NUCLEO={ids:new Set([...a.ids,...b.ids]),ap:new Map([...a.ap,...b.ap]),regStock:a.reg,regCripto:b.reg};
 }
 const SVGNS='http://www.w3.org/2000/svg';
@@ -2186,7 +2194,7 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
 // normalizada, dirección = balance entre P y C. La cerca es r = 1. No cambia clasificación ni cortes.
 let campoUltimaBola=null;
 function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
-  const W=560,cl=u.clasificados.filter(a=>(!limpio||NUCLEO.ids.has(a.id))&&(!g2||grupoMercadoDe(a.id)===g2)),rr=enConstancia()&&limpio?(a=>a.constancia):(a=>Math.sqrt((a.potencia**2+a.constancia**2)/2)); // Constancia: la distancia del batazo es la constancia (la cerca, 1), no la Campaña; sin cortar a los de arriba de 1
+  const W=560,cl=u.clasificados.filter(a=>(!limpio||NUCLEO.ids.has(a.id))&&(!g2||grupoMercadoDe(a.id)===g2)),rr=limpio&&valorLista()==='constancia'?(a=>a.constancia):limpio&&valorLista()==='potencia'?(a=>a.potencia):(a=>Math.sqrt((a.potencia**2+a.constancia**2)/2)); // Constancia: la distancia del batazo es la constancia (la cerca, 1), no la Campaña; sin cortar a los de arriba de 1
   // Escala fiel: el radio visible abarca al activo más lejano (nunca se recorta ni se acerca un punto).
   // Radio híbrido y continuo: lineal de 0 a 0,5 (home sigue siendo el 0) y logarítmico desde 0,5, con la misma
   // pendiente en el empalme. Así 0,5, 1 y 2 quedan a igual distancia unos de otros (no es logaritmo puro).
@@ -2216,7 +2224,7 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
   for(const a of orden){
     const sel=a.id===seleccion,[px,py]=pos(a);
     const c=svgEl('circle',{cx:px.toFixed(1),cy:py.toFixed(1),r:sel?8:a.grupo==='premium'?5.5:3.8,class:'camp-cuad-pto camp-g-'+a.grupo+(sel?' camp-sel':''),'data-id':a.id});
-    const ti=svgEl('title');ti.textContent=etiquetaActivo(a.id)+(enConstancia()&&limpio?' · Constancia ':' · Campaña ')+fmtCoef(rr(a))+' · P '+fmtCoef(a.potencia)+' · C '+fmtCoef(a.constancia);c.append(ti);svg.append(c);
+    const ti=svgEl('title');ti.textContent=etiquetaActivo(a.id)+(limpio?' · '+NOMBRE_VALOR[valorLista()]+' ':' · Campaña ')+fmtCoef(rr(a))+' · P '+fmtCoef(a.potencia)+' · C '+fmtCoef(a.constancia);c.append(ti);svg.append(c);
   }
   if(seleccion){const a=cl.find(q=>q.id===seleccion);if(a){
     const [px,py]=pos(a),an=px>W*0.7?'end':'start';tx((entradaCampana(a.id)?.codigo)||a.id.split(':')[1],px+(an==='end'?-12:12),py+4,'camp-cuad-cod',an);
@@ -2246,7 +2254,7 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
     if(cerca.length===1){alElegir(cerca[0].a.id);return;}
     sel2.replaceChildren();const p=document.createElement('p');p.textContent=`${cerca.length} activos juntos aquí. Elige uno:`;sel2.append(p);
     for(const {a} of cerca){const b=document.createElement('button');b.type='button';b.className='camp-cuad-op camp-g-'+a.grupo;b.dataset.id=a.id;
-      b.textContent=etiquetaActivo(a.id)+(enConstancia()&&limpio?' · Constancia ':' · Campaña ')+fmtCoef(rr(a));b.addEventListener('click',()=>alElegir(a.id));sel2.append(b);}
+      b.textContent=etiquetaActivo(a.id)+(limpio?' · '+NOMBRE_VALOR[valorLista()]+' ':' · Campaña ')+fmtCoef(rr(a));b.addEventListener('click',()=>alElegir(a.id));sel2.append(b);}
     sel2.hidden=false;const cr=envol.getBoundingClientRect(),w=sel2.offsetWidth,h=sel2.offsetHeight;
     const lx=Math.max(0,Math.min(ev.clientX-cr.left-w/2,cr.width-w));let ty=ev.clientY-cr.top+14;if(ev.clientY+14+h>innerHeight)ty=ev.clientY-cr.top-h-14;
     sel2.style.left=lx+'px';sel2.style.top=Math.max(0,ty)+'px';
@@ -2258,13 +2266,13 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
     const l=document.createElement('a');l.className='camp-tit-enlace';l.href=urlMercado(null,seleccion);l.title='Ver la página de '+cod;l.textContent=etiquetaActivo(seleccion)+(e&&e.nombre&&e.nombre!==cod?' · '+e.nombre:'');h.append(l);
     const d=document.createElement('p');d.className='camp-sub camp-cuad-dato';
     const tipo=seleccion.startsWith('cripto:')?'Cripto':(e&&e.tipo)||'Stock';
-    d.textContent=[limpio?null:(/^fondo ETF/i.test(tipo)?'Fondo ETF':tipo.charAt(0).toUpperCase()+tipo.slice(1)),a?(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]:null,a?`${enConstancia()&&limpio?'Constancia':'Campaña'} ${fmtCoef(rr(a))} · P ${fmtCoef(a.potencia)} · C ${fmtCoef(a.constancia)}`:null].filter(Boolean).join(' · ');
+    d.textContent=[limpio?null:(/^fondo ETF/i.test(tipo)?'Fondo ETF':tipo.charAt(0).toUpperCase()+tipo.slice(1)),a?(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]:null,a?`${limpio?NOMBRE_VALOR[valorLista()]:'Campaña'} ${fmtCoef(rr(a))} · P ${fmtCoef(a.potencia)} · C ${fmtCoef(a.constancia)}`:null].filter(Boolean).join(' · ');
     cab.append(...(limpio?[d]:[h,d])); // Mercado: el nombre y el tipo ya están en la cabecera única de la ficha (audio 1795642694.105409)
   }else{const d=document.createElement('p');d.className='camp-sub camp-cuad-dato';d.textContent='Toca un punto para ver qué activo es.';cab.append(d);}
   const ley=document.createElement('div');ley.className='camp-ley camp-cuad-ley';
-  for(const [g,nombre] of GRUPOS_CAMPANA){if(limpio&&g==='rezagados'&&!enConstancia())continue; /* Constancia no corta: los de campaña menor que 1 también se cuentan */const n=cl.filter(a=>a.grupo===g).length;const sp=document.createElement('span');sp.innerHTML='<i class="camp-cuad-k camp-g-'+g+'"></i>'+nombre+' '+n;ley.append(sp);}
+  for(const [g,nombre] of GRUPOS_CAMPANA){if(limpio&&g==='rezagados'&&listaVip()==='campana-lideres')continue; /* las demás listas no cortan: los de campaña menor que 1 también se cuentan */const n=cl.filter(a=>a.grupo===g).length;const sp=document.createElement('span');sp.innerHTML='<i class="camp-cuad-k camp-g-'+g+'"></i>'+nombre+' '+n;ley.append(sp);}
   envol.append(svg,sel2);
-  if (limpio) { const titC = document.createElement('h3'); titC.className = 'camp-tit'; titC.textContent = enConstancia() ? 'Constancia' : 'Campaña'; caja.replaceChildren(titC, cab, envol, ley); } else caja.replaceChildren(cab,envol,ley); // título breve por gráfica (26-nov-2026, audio)
+  if (limpio) { const titC = document.createElement('h3'); titC.className = 'camp-tit'; titC.textContent = NOMBRE_VALOR[valorLista()]; caja.replaceChildren(titC, cab, envol, ley); } else caja.replaceChildren(cab,envol,ley); // título breve por gráfica (26-nov-2026, audio)
 }
 // Espagueti de la variación diaria (audio del usuario, Slack 1795664817.359699): la gráfica de variación
 // de Mercado pasa de un solo activo a una curva por activo VIP de la campaña elegida, para verlas juntas.
@@ -2521,10 +2529,10 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     pintarSel(); // la vista no se mueve al elegir, ni desde la lista ni desde las gráficas
   }
   lista.className='camp-lista';
-  {const c=document.createElement('div');c.className='activo-fila camp-fila camp-cab';for(const [k,t] of [['cod','Código'],['nom','Nombre'],...(puente?[['av','Av.']]:[['tipo','Tipo']]),['cap',puente&&enConstancia()?'Constancia':'Campaña']]){const e=document.createElement('span');e.className=k;e.textContent=t;if(k==='av'){const rg=NUCLEO.regStock,tx=`Av.: apariciones en las ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días, por unidad`;e.title=tx+` (1 = en las ${rg.total})`;e.setAttribute('aria-label',tx+`; 1 es estar en las ${rg.total}`);}c.append(e);}lista.append(c);}
+  {const c=document.createElement('div');c.className='activo-fila camp-fila camp-cab';for(const [k,t] of [['cod','Código'],['nom','Nombre'],...(puente?[['av','Av.']]:[['tipo','Tipo']]),['cap',puente?NOMBRE_VALOR[valorLista()]:'Campaña']]){const e=document.createElement('span');e.className=k;e.textContent=t;if(k==='av'){const rg=NUCLEO.regStock,tx=`Av.: apariciones en las ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días, por unidad`;e.title=tx+` (1 = en las ${rg.total})`;e.setAttribute('aria-label',tx+`; 1 es estar en las ${rg.total}`);}c.append(e);}lista.append(c);}
   const filasLista=ordenarCampana(u.clasificados).filter(a=>(!puente||(NUCLEO.ids.has(a.id)&&(!puente.grupo||puente.grupo()==='todos'||a.grupo===puente.grupo())))&&(!g2||grupoMercadoDe(a.id)===g2));
-  if(puente)filasLista.sort((x,y)=>NUCLEO.ap.get(y.id)-NUCLEO.ap.get(x.id)||(enConstancia()?Math.abs(x.constancia-1)-Math.abs(y.constancia-1):0)); // Mercado: de mayor a menor Av.; a igual Av. queda el orden por Campaña. Constancia: a igual Av., el más cerca de 1
-  const lisCons=Boolean(puente)&&enConstancia(); // Constancia: la columna y su número son la constancia, no la Campaña
+  if(puente)filasLista.sort((x,y)=>NUCLEO.ap.get(y.id)-NUCLEO.ap.get(x.id)||(listaVip()==='campana-lideres'?0:modoLista()==='medianos'?Math.abs(valLista(x)-1)-Math.abs(valLista(y)-1):valLista(y)-valLista(x))); // Mercado: de mayor a menor Av.; a igual Av. queda el orden por Campaña. Constancia: a igual Av., el más cerca de 1
+  const lisCons=Boolean(puente)&&valorLista()!=='campana', lisPot=valorLista()==='potencia'; // Constancia: la columna y su número son la constancia, no la Campaña
   for(const a of filasLista){
     const e=entradaCampana(a.id),f=document.createElement('div');f.className='activo-fila camp-fila';
     f.dataset.id=a.id;f.tabIndex=0;f.setAttribute('role','button');
@@ -2532,8 +2540,8 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     if(!puente){const t=a.id.startsWith('cripto:')?'Cripto':(e&&e.tipo)||'Stock';f.querySelector('.tipo').textContent=/^fondo ETF/i.test(t)?'Fondo ETF':t.charAt(0).toUpperCase()+t.slice(1);}
     f.querySelector('.cod').textContent=e?e.codigo:a.id.split(':')[1];
     f.querySelector('.nom').textContent=e?e.nombre+parentesisLectura(e):'';
-    const cp=f.querySelector('.cap');cp.textContent=fmtCoef(lisCons?a.constancia:campana(a));cp.classList.add('camp-n-'+a.grupo);
-    cp.title=lisCons?'Constancia = días al alza / días a la baja (1 es el ideal)':(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]+' · Campaña = raíz((P² + C²) / 2)';
+    const cp=f.querySelector('.cap');cp.textContent=fmtCoef(lisCons?(lisPot?a.potencia:a.constancia):campana(a));cp.classList.add('camp-n-'+a.grupo);
+    cp.title=lisCons?(lisPot?'Potencia = suma de variaciones positivas / valor absoluto de la suma de las negativas (1 o más es el piso)':'Constancia = días al alza / días a la baja (1 es el ideal)'):(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]+' · Campaña = raíz((P² + C²) / 2)';
     if(puente){ // Av. (average, por unidad): apariciones / campañas de la regla del núcleo (46: 15 a 60 días; 54 en los cierres hasta el 29-nov); 1 si es perfecto, si no dos decimales sin el cero de la izquierda
       const ap=NUCLEO.ap.get(a.id),av=f.querySelector('.av'),rg=a.id.startsWith('cripto:')?NUCLEO.regCripto:NUCLEO.regStock;
       av.textContent=ap>=rg.total?'1':(ap/rg.total).toFixed(2).replace(/^0/,'');
@@ -2654,7 +2662,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   // Triple play: cada vista muestra la lista de los VIP del grupo («Activos VIP»), el Relieve del día,
   // la Campaña con la variación diaria y, al final, la ficha del activo elegido. Miedo y codicia no va en Mercado (26-nov-2026, audio): es un ánimo general y aquí se analiza un candidato VIP.
   const cLista=sec('mercado-lista');
-  const tituloVIP=Object.assign(document.createElement('h2'),{className:'tit-vip',textContent:enConstancia()?'VIP de constancia':'VIP de campaña'});cLista.append(tituloVIP);
+  const tituloVIP=Object.assign(document.createElement('h2'),{className:'tit-vip',textContent:'VIP de '+NOMBRE_VALOR[valorLista()].toLowerCase()+' · '+NOMBRE_MODO[modoLista()]});cLista.append(tituloVIP);
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
   const cSup=sec(),cCamp=sec('mercado-camp'),cFicha=sec('ficha-mercado'); // la ficha del activo va al final de la página (26-nov-2026, audio): aparece y desaparece sin empujar nada, y el relieve y Campaña quedan juntos
   // Reserva de altura: los bloques de arriba se rellenan después de pintar y empujaban el Relieve (737 px en móvil, medido 25-nov-2026). Se reserva la última altura
@@ -2682,7 +2690,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
       const n=Object.assign(document.createElement('p'),{className:'camp-sub aviso-no-vip',textContent:r.join(':')+' no está entre los VIP actuales: se muestra su ficha sin incluirlo en la selección.'});cFicha.prepend(n);};
     avisarNoVIP();}};
   const elegido=(id,origen)=>{
-    sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;document.title=(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+(enConstancia()?'Constancia':'Mercado')+' · Observatorio Bursátil';
+    sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;document.title=(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+(listaVip()==='campana-lideres'?'Mercado':nombreLista())+' · Observatorio Bursátil';
     pintarFicha();
     // La ficha (con su gráfica de variación) se carga después y cambia de alto; si el usuario eligió desde la lista de Campaña (debajo de la ficha),
     // se mantiene fija en pantalla la zona de Campaña mientras eso ocurre y hasta que el usuario vuelva a mover la página.
@@ -2726,7 +2734,7 @@ async function rutaMonitor(grupo) {
   navMerc.hidden=false;for(const a of navMerc.children)a.hidden=false;
   navCat.replaceChildren();navV.replaceChildren();navV.hidden=true;navCat.hidden=false;
   for(const g of GRUPOS_MONITOR)botonNav(navCat,g[1],RAIZ+'monitor/'+g[0]+'/'+location.search,g[0]===grupo).dataset.g=g[0]; // el día cerrado elegido se conserva al cambiar de grupo
-  document.getElementById('mercado-enlace').classList.remove('actual');document.getElementById('mercado-enlace').href=RAIZ+'mercado/';document.getElementById('constancia-enlace').classList.remove('actual');document.getElementById('constancia-enlace').href=RAIZ+'constancia/';
+  document.getElementById('mercado-enlace').classList.remove('actual');document.getElementById('mercado-enlace').href=RAIZ+'mercado/';
   const enl=document.getElementById('monitor-enlace');enl.href=RAIZ+'monitor/';enl.classList.add('actual'); // Monitor elegido queda encendido; soltarlo vuelve a la portada
   contraerNavegacion(navMerc,true,RAIZ);
   contraerNavegacion(navCat,grupo,RAIZ+'monitor/'+location.search);
@@ -2749,14 +2757,14 @@ async function ruta() {
   monSalir();monSalir=()=>{};
   {const enl=document.getElementById('monitor-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'monitor/';}
   {const monM=location.pathname.slice(RAIZ.length).match(/^monitor(?:\/(empresas|fondos|cripto|posiciones))?\/?$/);if(monM){document.querySelector('.mercados').after(document.getElementById('reloj-entrada'));return rutaMonitor(monM[1]||null);}}
-  const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),ph=location.pathname.slice(RAIZ.length).replace(/^constancia\//,'mercado/'); // /constancia/… es la misma vista con otra selección
+  const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),phCrudo=location.pathname.slice(RAIZ.length),entradaCampana=/^mercado\/campana\/lideres\/?$/.test(phCrudo),ramaEntrada=phCrudo.match(/^mercado\/(campana|potencia|constancia)\/?$/),ph=ramaEntrada?'mercado/':entradaCampana?'mercado/':phCrudo.replace(/^(campana-medianos|potencia-medianos|potencia|constancia-lideres|constancia)(\/|$)/,'mercado/'); // cada lista es la misma vista con otra selección; /mercado/<rama>/ ofrece sus dos listas
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
   const r=hash.match(/^#\/(stock|cripto)(?:\/(empresas|fondos))?(?:\/(capitalizacion|variacion|indicadores))?$/);
   const muA=ph.match(/^mercado\/(cripto|stock)\/([^\/]+)\/?$/);
   const muG=muA?null:ph.match(/^mercado(?:\/(empresas|fondos|cripto))?\/?$/);
   const mu=muA||muG, elegirGrupo=Boolean(muG&&!muG[1]); // Mercado sin grupo muestra elección directa; ventana fija a 30 días
   const g2Ruta=mu?(muA?grupoMercadoDe(muA[1]+':'+decodeURIComponent(muA[2])):muG[1]):null;
-  if(mu)document.title=(muA?decodeURIComponent(muA[2])+' · ':muG[1]?{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[muG[1]]+' · ':'')+(enConstancia()?'Constancia':'Mercado')+' · Observatorio Bursátil';else if(document.title.includes('Mercado ·')||document.title.includes('Constancia ·'))document.title='Observatorio Bursátil';
+  if(mu)document.title=(muA?decodeURIComponent(muA[2])+' · ':muG[1]?{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[muG[1]]+' · ':'')+(listaVip()==='campana-lideres'?'Mercado':nombreLista())+' · Observatorio Bursátil';else if(document.title.includes('Mercado ·')||document.title.includes('Constancia ·'))document.title='Observatorio Bursátil';
   const esBusqueda=hash==='#/buscar';
   if(!m&&!mi&&!r&&!esBusqueda&&!mu&&hash!=='#/') {
     history.replaceState(null,'',RAIZ);rutaPrevia=location.pathname;return ruta(); // hash desconocido: portada con dirección limpia
@@ -2771,15 +2779,16 @@ async function ruta() {
   document.getElementById('portada-observatorio').hidden=Boolean(m||mi);
   document.getElementById('busqueda-global').hidden=!esBusqueda;
   const fuera=Boolean(m||mi),navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
-  document.getElementById('mercado-enlace').href=RAIZ+'mercado/';document.getElementById('constancia-enlace').href=RAIZ+'constancia/';
+  document.getElementById('mercado-enlace').href=RAIZ+'mercado/';
   document.querySelector('.tit-link').href=RAIZ; // el logo siempre lleva a la portada, también desde /mercado/…
   navMerc.hidden=fuera;for(const a of navMerc.children)a.hidden=false;navCat.replaceChildren();navV.replaceChildren();navCat.hidden=true;navV.hidden=true;
   document.querySelector('.mercados').after(relojEntrada);
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
-  if(mu){navCat.hidden=false;for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],urlMercado(g[0]),!elegirGrupo&&g[0]===g2Ruta);}
-  document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)&&!enConstancia());document.getElementById('constancia-enlace').classList.toggle('actual',Boolean(mu)&&enConstancia()); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
+  const selRama=Boolean(muG)&&!muG[1]&&!ramaEntrada&&!entradaCampana&&/^mercado\/?$/.test(phCrudo), selLista=Boolean(ramaEntrada); // /mercado/ solo ofrece las ramas; /mercado/<rama>/ ofrece sus dos listas
+  if(mu){navCat.hidden=false;if(selRama)for(const r of RAMAS)botonNav(navCat,r[1],RAIZ+'mercado/'+r[0]+'/',false);else if(selLista)for(const m of MODOS)botonNav(navCat,m[1],RAIZ+urlEntradaLista(ramaEntrada[1]+'-'+m[0]),false);else for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],urlMercado(g[0]),!elegirGrupo&&g[0]===g2Ruta);}
+  document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
-  contraerNavegacion(navCat,mu?g2Ruta:(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
+  contraerNavegacion(navCat,mu?(selRama||selLista?null:g2Ruta):(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
   elBuscar.hidden=fuera||!ranking||ranking==='indicadores'||ranking==='variacion';rot.hidden=true;
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
@@ -2831,7 +2840,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   const a = ev.target.closest && ev.target.closest('a[href]');
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || u.pathname.startsWith(RAIZ + 'constancia') || u.pathname.startsWith(RAIZ + 'monitor') || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
+  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || LISTAS.some((l) => u.pathname.startsWith(RAIZ + l.prefijo)) || u.pathname.startsWith(RAIZ + 'monitor') || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
