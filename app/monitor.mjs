@@ -1,6 +1,7 @@
 // Monitor de VIPs dentro del mismo shell que Mercado (sin recargar): entrar(contenedor, opciones) y salir().
 // Fuentes y reglas son las de siempre (núcleo, catálogo, intradía, historial-monitor y Binance WS); no se duplican en otro lado.
 import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
+import { referenciaPreApertura, horaUTC4 } from './modulos/bolsa-nyse.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
   .monitor-vip {
@@ -86,7 +87,7 @@ const HTML = `<header class="mv-cab">
   <section id="mv-proy" class="mv-proy" style="display:none"></section>
 </main>
 `;
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 const $ = (id) => contenedor.querySelector('#' + id);
@@ -308,8 +309,21 @@ async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de vel
   sembrado = true;
   pintarBarras();
 }
+// Barra previa a la apertura: precio de cada acción 10 min antes de las 9:30 de Nueva York (una vela de 1 s en ese instante; es fijo, se pide una vez por instante).
+const esStock = (a) => a.grupo === 'Empresas' || a.grupo === 'Fondos';
+async function refrescarRefApertura(ahora) {
+  const r = referenciaPreApertura(ahora);
+  if (!r) return;
+  await enLotes(activosBarras().filter(esStock).filter(a => refsApertura.get(a.codigo)?.ref !== r.ref), 6, async (a) => {
+    const k = await klines1s(a.simbolo, 'endTime=' + r.ref + '&limit=1');
+    if (cerrado) return;
+    const p = Array.isArray(k) && k.length ? Number(k[0][1]) : NaN;
+    if (Number.isFinite(p) && p > 0) refsApertura.set(a.codigo, { ref: r.ref, precio: p });
+  });
+}
 async function refrescarRefsRest() {
   const ahora = Date.now();
+  await refrescarRefApertura(ahora);
   await enLotes(activosBarras(), 6, async (a) => {
     for (const v of VENTANAS.filter(w => w.origen === 'rest')) {
       const k = await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1');
@@ -351,6 +365,31 @@ function tablasDeBarra(act, refs, columna) {
   return out;
 }
 const tablasAbiertas = new Set(); // tablas desplegadas por el usuario: se conservan al repintar
+// Barra adicional: variación de cada acción desde 10 min antes de la apertura (solo Empresas y Fondos; cripto no tiene apertura).
+function seccionPreApertura(act, ahora) {
+  const acc = act.filter(esStock), r = referenciaPreApertura(ahora);
+  if (!acc.length || !r) return null;
+  const filas = new Map();
+  const pares = acc.map((a) => {
+    const g = refsApertura.get(a.codigo), ref = g && g.ref === r.ref ? g.precio : null;
+    filas.set(a.codigo, ref);
+    return [a.precio, ref];
+  });
+  const c = contar(pares);
+  const periodo = 'desde ' + horaUTC4(r.ref) + ' (UTC-4) → ahora';
+  const notas = [];
+  if (!r.deHoy && r.hoyPendiente) notas.push('referencia de la sesión anterior; la de hoy se fija ' + horaUTC4(r.hoyPendiente.ref) + ' (UTC-4)');
+  else if (!r.deHoy) notas.push('referencia de la última sesión; hoy no hay sesión');
+  if (!c.conDato) notas.push('cargando referencias');
+  const sec = seccionBarra(document, { titulo: 'Antes de la apertura (10 min)', suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: notas.join(' · ') });
+  const clave = 'Antes de la apertura';
+  const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(clave);
+  const sm = document.createElement('summary'); sm.textContent = 'Ver tabla';
+  det.append(sm, ...tablasDeBarra(acc, filas, 'Desde ' + horaUTC4(r.ref).replace(/^[^,]*, /, '')));
+  det.addEventListener('toggle', () => { det.open ? tablasAbiertas.add(clave) : tablasAbiertas.delete(clave); });
+  sec.append(det);
+  return sec;
+}
 function pintarBarras() {
   if (!contenedor) return;
   const sec = $('mv-barras'), caja = $('mv-barras-caja');
@@ -380,6 +419,8 @@ function pintarBarras() {
     sec.append(det);
     return sec;
   });
+  const apertura = seccionPreApertura(act, ahora);
+  if (apertura) nodos.push(apertura);
   const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Actualizado ' + hora + ' UTC';
   caja.replaceChildren(...nodos, fuente);
 }
