@@ -90,7 +90,7 @@ test('Balance del día traza al entrar en pantalla y el Relieve de Mercado abre 
   assert.match(html, /alEntrar: Boolean\(limpio && e\.iceberg\)/);
   assert.match(html, /alEntrar: true,\n/);
   assert.match(html, /cfg\.alEntrar && !movimientoReducido\(\)/);
-  assert.match(sup, /zoom = crestas \? 2 : 1/);
+  assert.match(sup, /zoom = zoomInicial \?\? \(crestas \? 2 : 1\)/); // Mercado sigue en 2; solo Posiciones pasa zoomInicial
   assert.match(sup, /acercar\.value = crestas \? '2' : '1'/);
 });
 test('Toda gráfica con trazado lo muestra al entrar en pantalla: graficador común y las tres de líneas SVG (audio 26-nov-2026 12:52)', () => {

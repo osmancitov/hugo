@@ -378,7 +378,7 @@ import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { reglaDe } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del VIP núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas, ventanaDelDia } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
-import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=1';
+import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=2';
 import { leerDia, leerIndice, rutaDia, diaUTC, lecturasConFrontera, diaVisible } from './app/modulos/intradia-datos.mjs';
 import { leerCanonico } from './app/modulos/canonico-lectura.mjs';
 import { cubeta } from './app/modulos/ritmo-vip.mjs';
@@ -2736,7 +2736,7 @@ async function rutaMonitor(grupo) {
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
   if(!grupo)return; // Monitor sin grupo: ningún contenido (ni título ni aviso) y ninguna fuente abierta hasta elegir Empresas, Fondos o Cripto (usuario, Slack 1795899268.190249 y 1795900945.638709)
-  if(grupo==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=2');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),{tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado})});monSalir=()=>pm.salir();return;}
+  if(grupo==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=3');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),{tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true})});monSalir=()=>pm.salir();return;}
   const mod=await import(RAIZ+'app/monitor.mjs?v=2');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');

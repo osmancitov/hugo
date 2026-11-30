@@ -107,11 +107,11 @@ export function montarPasos(selector, nombre, mover, { repetir = false, ciclar =
   } };
 }
 
-export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar = () => {}, alElegirActivo = null, tituloArriba = false, crestas = false, ids = false, nombreId = null } = {}) {
+export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar = () => {}, alElegirActivo = null, tituloArriba = false, crestas = false, ids = false, nombreId = null, zoomInicial = null, rotulosCurvas = false } = {}) {
   const etq = (c) => (ids ? String(c).split(':')[1] : c), nom = (c) => (ids && nombreId ? nombreId(c) : etq(c)); // ids (solo Mercado): los códigos son 'stock:XXX' o 'cripto:XXX' para no mezclar mercados
   const horaVista=(ms)=>ms>=Date.parse(new Date(parsear(lecturas[0].texto).generada).toISOString().slice(0,10))+86400000&&hora(ms)==='00:00'?'24:00':hora(ms);
   const datos = terrenoDia(lecturas, parsear, { refPropia: ids }), { codigos, barras, puntos } = datos;
-  let giro = -0.7854, inclinacion = 0.5774, amplitud = 1, zoom = crestas ? 2 : 1, ultima = barras.length - 1, todas = true, activo = -1, arrastre = null, proyecciones = [], viva = true;
+  let giro = -0.7854, inclinacion = 0.5774, amplitud = 1, zoom = zoomInicial ?? (crestas ? 2 : 1), ultima = barras.length - 1, todas = true, activo = -1, arrastre = null, proyecciones = [], viva = true;
   const valores = puntos.flat().filter(Boolean).map((p) => Math.abs(p.altura));
   const maximo = Math.max(0.1, ...valores);
   // Mercado (crestas): el eje vertical va desde el mínimo hasta el máximo de los datos (con el cero incluido y un margen), sin simetría forzada ni el cero al centro.
@@ -235,6 +235,12 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
           c.fillStyle = resaltado ? 'rgba(180,190,215,.2)' : `rgba(124,138,165,${alfaTela})`; c.fill();
           const hueco = barras[j].generada - barras[j - 1].generada > 5400000;
           linea(a, b, resaltado ? (hueco ? GRIS : (colorMovimiento(b.p.movimiento) ?? GRIS)) : colorAltura(b.p.altura, topeColor), resaltado ? 3.2 : 1.7);
+        }
+      }
+      if (rotulosCurvas) { // Posiciones (30-nov-2026, pedido del dueño): el nombre de cada curva al inicio de ella
+        for (const i of orden) {
+          const j0 = malla.findIndex((f) => f[i]), p0 = j0 >= 0 ? malla[j0][i] : null;
+          if (p0) texto({ x: p0.x - 7, y: p0.y - 7 }, etq(codigos[i]), i === activo ? '#fff1cb' : '#d9cfae', 'right');
         }
       }
     } else {
