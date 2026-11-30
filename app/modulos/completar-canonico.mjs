@@ -1,4 +1,4 @@
-// Registro horario canónico del día cerrado (relanzamiento aprobado el 25-nov-2026, audios 21:03, 21:08, 21:11 y 21:15).
+// Registro horario canónico del día cerrado (relanzamiento aprobado el 25-nov-2026).
 // Desde el 27-nov-2026 el universo es el núcleo (46 campañas, de 15 a 60 días); antes era la unión de las campañas 30, 60 y 90. Al cierre se reconstruye DESDE CERO el
 // día cerrado de esos activos con velas de 1 h de Binance: 97 puntos (cada 15 min, de 00:00 a 24:00 UTC; 25 si ritmo = 60) (el 24:00 es propio de esta versión
 // y no toca el 00:00 del día en curso). Precio = primer precio negociado de H:00:00 UTC; apertura de 24 h = vela de 24 h antes.

@@ -6,7 +6,7 @@ El retorno «← Mercado · COD» abre la vista integrada `/mercado/<mercado>/<C
 
 ## Qué se muestra: campaña de 30 días
 
-El dueño pidió (26-nov-2026, hilo 1795722192.426879 del canal del Observatorio) «los últimos 30 días, igual que con todo: campaña de 30 días», y luego concretó: hoy se recogen las de los últimos 30 días y las nuevas que aparezcan hoy.
+El dueño pidió (26-nov-2026 del canal del Observatorio) «los últimos 30 días, igual que con todo: campaña de 30 días», y luego concretó: hoy se recogen las de los últimos 30 días y las nuevas que aparezcan hoy.
 
 La página muestra solo las noticias desde las 00:00 UTC-4 de (hoy − 30 días): ventana móvil que se recalcula en cada generación (`inicioVentana` en `app/generar-noticias.mjs`). El archivo JSON guarda también las anteriores; no se borran, solo no se muestran.
 
@@ -14,9 +14,9 @@ Diferencia con la Campaña del visor: allá la ventana de N días es `[fin−(N�
 
 ## De dónde salen
 
-- Los titulares que Inter publicó en el hilo GME de Slack (canal del dueño, hilo 1795668606.797819), recuperados el 26-nov-2026: 83 titulares válidos. Sus enlaces pasan por Google News (no son la URL final del medio).
+- Los titulares que Inter publicó en el hilo GME de Slack, recuperados el 26-nov-2026: 83 titulares válidos. Sus enlaces pasan por Google News (no son la URL final del medio).
 - Los enlaces de la página pública de GuruFocus para GME (`https://www.gurufocus.com/stock/GME/article`), recogidos el 26-nov-2026 sin sesión ni API: 5 noticias nuevas y 1 enlace directo sumado a una noticia que ya estaba (`enlaces_extra`). Ver la sección GuruFocus abajo.
-- LLY y WDC: índice de vínculos (titular, fecha y enlace; sin cuerpos) recuperado del archivo de la respuesta del Data API de GuruFocus del 26-nov-2026 ~00:38 UTC-4 (página 1 de 192 declaradas para LLY, de 73 para WDC). Del archivo sobrevivieron 4 enlaces completos por símbolo en el registro de la conversación; el resto del lote quedó sin enlace recuperable y no se carga (no se reconstruyen slugs). Decisión expresa del dueño (26-nov-2026, hilo «Candidatos» 1795665962.658339, mensaje 1795726350.699059): hacer las páginas solo con ese material, como índice de vínculos. Sin nuevas consultas a GuruFocus. Cada fila guarda en `origen` y `fecha_fuente_original` la procedencia exacta, y el año va `verificado` contra el `publish_time` declarado por la propia fuente en esa respuesta.
+- LLY y WDC: índice de vínculos (titular, fecha y enlace; sin cuerpos) recuperado del archivo de la respuesta del Data API de GuruFocus del 26-nov-2026 ~00:38 UTC-4 (página 1 de 192 declaradas para LLY, de 73 para WDC). Del archivo sobrevivieron 4 enlaces completos por símbolo en el registro de la conversación; el resto del lote quedó sin enlace recuperable y no se carga (no se reconstruyen slugs). Decisión expresa del dueño (26-nov-2026, hilo «Candidatos»): hacer las páginas solo con ese material, como índice de vínculos. Sin nuevas consultas a GuruFocus. Cada fila guarda en `origen` y `fecha_fuente_original` la procedencia exacta, y el año va `verificado` contra el `publish_time` declarado por la propia fuente en esa respuesta.
 
 ## Qué guarda cada noticia (`registros/noticias/GME.json`)
 
@@ -26,7 +26,7 @@ Diferencia con la Campaña del visor: allá la ventana de N días es `[fin−(N�
 - `nota_fecha`: aclaración visible cuando la fecha mostrada no es la de publicación (p. ej. Google mostró una fecha de actualización).
 - `enlaces_extra`: enlaces directos adicionales al mismo artículo (hoy: el enlace de GuruFocus para el titular que ya llegó por Inter vía Google News).
 - `fecha_fuente_original`, `origen`: procedencia cruda cuando aplica (las filas de GuruFocus guardan lo que mostraba su página, con su rótulo ET sin verificar por artículo).
-- `medio`, `titular`, `enlace`, `lote` (id del mensaje de Slack, si vino de Inter).
+- `medio`, `titular`, `enlace`, `lote` (id del mensaje de origen, si vino de Inter).
 
 La página muestra el año solo cuando está verificado. Las horas son UTC-4; las filas sin hora solo tienen el día comprobado.
 
@@ -66,7 +66,7 @@ Dos orígenes distintos, tratados distinto:
 - **Enlaces de su página pública** (`/stock/GME/article`): el dueño pidió sumarlos como vínculos normales (26-nov-2026). Se incorporaron 6 ese día (5 altas + 1 enlace directo en una ya existente), recogidos sin sesión y sin tocar la API. Sus horas se omiten: la página las muestra con rótulo ET, pero la zona no está verificada por artículo; se guarda el texto original en `fecha_fuente_original`. Para futuras altas por esta vía, `--agregar` las retiene por defecto y se suman con `--permitir-gurufocus`, decisión ya tomada por el dueño para estos enlaces.
 - **Salida de su Data API**: su acuerdo (cuadro «I agree to the Data API Agreement» en https://www.gurufocus.com/data-api/pricing, leído el 26-nov-2026) licencia uso «internal» y restringe publicar la salida bruta; este repositorio es público. No se publican cuerpos ni datos de la API. Excepción anotada: los índices de vínculos de LLY y WDC (26-nov-2026, arriba), titulares+fecha+enlace sin cuerpos, por decisión expresa del dueño sobre el material ya obtenido.
 
-Regla expresa del dueño (26-nov-2026, hilo 1795722192.426879): **no volver a consultar GuruFocus; las consultas se usan solo al elegir un nuevo candidato.** Para GME se usa solo lo ya recogido; no hay sondeos ni seguimiento de su página.
+Regla expresa del dueño (26-nov-2026): **no volver a consultar GuruFocus; las consultas se usan solo al elegir un nuevo candidato.** Para GME se usa solo lo ya recogido; no hay sondeos ni seguimiento de su página.
 
 Esto registra las decisiones del dueño para estos enlaces concretos; no es una conclusión legal general sobre redistribuir titulares.
 

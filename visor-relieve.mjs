@@ -8,7 +8,7 @@ const { verde: VERDE, rojo: ROJO, gris: GRIS } = COLORES_LECTURA;
 // rojo #b73d40 -> #ff0a10 y verde #25855c -> #00c470 (mismo matiz, saturacion 100%); el gris solo sube un poco su luz.
 const INTENSOS = { [COLORES_LECTURA.rojo]: '#ff0a10', [COLORES_LECTURA.verde]: '#00c470', [COLORES_LECTURA.gris]: '#a5abb5', transparent: 'transparent' };
 const ORO = '#c2a15a';
-// Escala de color de la altura: simétrica y relativa (26-nov-2026, audio 1795707987.259809). El tope es el mayor valor absoluto del relieve (positivo o negativo) y marca el brillo máximo en ambos signos; sin dato, 15 % por defecto.
+// Escala de color de la altura: simétrica y relativa (26-nov-2026). El tope es el mayor valor absoluto del relieve (positivo o negativo) y marca el brillo máximo en ambos signos; sin dato, 15 % por defecto.
 export const colorAltura = (a, tope = 15) => { const t = Math.min(1, Math.abs(a) / tope), v = a === 0 ? 0 : Math.round(56 + 199 * t), h = (n) => n.toString(16).padStart(2, '0'); return a < 0 ? `#${h(v)}0000` : `#00${h(v)}00`; }; // cero negro; desde ±0,5 % ya se ve color
 // Tope de la escala: el mayor valor absoluto, sin piso (un día casi plano también alcanza el brillo máximo). Solo si todo es cero exacto se usa 1 para no dividir entre cero; el cero sigue negro.
 export const topeAltura = (alturas) => { const m = Math.max(0, ...alturas.map(Math.abs)); return m > 0 ? m : 1; };
@@ -131,7 +131,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
   etiquetaLectura.append(pasosLectura.grupo);
   const etiquetaActivo = crear('label', '', crestas ? '' : 'Activo '), elegirActivo = crear('select'); elegirActivo.setAttribute('aria-label', 'Activo');
   const elegirVacio = crear('option', '', 'Elegir'); elegirVacio.value = -1; elegirActivo.append(elegirVacio);
-  // Mercado (ids): en la lista, empresas y fondos primero y cripto después (pedido del usuario, 25-nov-2026, Slack 1795662652.152099); el valor sigue siendo el índice original, así que el terreno y la elección no cambian.
+  // Mercado (ids): en la lista, empresas y fondos primero y cripto después (pedido del usuario, 25-nov-2026); el valor sigue siendo el índice original, así que el terreno y la elección no cambian.
   const ordenLista = codigos.map((c, i) => i); if (ids) ordenLista.sort((a, b) => (String(codigos[a]).startsWith('cripto:') ? 1 : 0) - (String(codigos[b]).startsWith('cripto:') ? 1 : 0) || a - b);
   ordenLista.forEach((i) => { const o = crear('option', '', crestas ? etq(codigos[i]) : nom(codigos[i])); o.value = i; elegirActivo.append(o); });
   elegirActivo.selectedIndex = 0;

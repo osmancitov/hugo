@@ -1,4 +1,4 @@
-// Balance diario del núcleo (25-nov-2026, decisión del usuario, audio 1795640982.456729). El
+// Balance diario del núcleo (25-nov-2026, decisión del usuario). El
 // conjunto es el núcleo (46 campañas de duración variable, de 15 a 60 días). Se sigue ese conjunto hacia atrás durante los n días calendario
 // cerrados de la ventana de 30 días y se recalcula toda la historia cada cierre; no es la clasificación de cada
 // día. Por día: cuántos suben (cierre > apertura), quedan iguales y bajan. Un activo sin vela ese día no cuenta como

@@ -6,7 +6,7 @@ export const REGLAS = [crear('2026-11-29', 15, 60), crear('0000-00-00', 7, 60)];
 export const reglaDe = (cierre) => { const iso = typeof cierre === 'number' ? new Date(cierre).toISOString().slice(0, 10) : cierre; return REGLAS.find((r) => iso >= r.desdeCierre); };
 // lista de constancia (pestaña Constancia, 30-nov-2026): mismas campañas y mismo 75 % que el núcleo, pero un activo «aparece» en una campaña
 // si su constancia (días al alza / días a la baja) está cerca de 1, por arriba o por abajo: |constancia - 1| <= DELTA. Es el único sitio de la banda.
-export const CONSTANCIA_DELTA = 0.15; // confirmado por el dueño el 30-nov-2026 (Slack, mensaje 1796036558.661009)
+export const CONSTANCIA_DELTA = 0.15; // confirmado por el dueño el 30-nov-2026
 export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) && Math.abs(c - 1) <= delta + 1e-12;
 
 // Menú Mercado (30-nov-2026, decisión del dueño): tres ramas (Campaña, Potencia, Constancia) y, en cada una, dos listas: Líderes (los más altos, valor >= 1) y Medianos

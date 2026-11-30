@@ -124,7 +124,7 @@ a:hover { text-decoration: underline; }
 .camp-k { display: inline-block; width: 1.1em; height: 3px; vertical-align: middle; margin: 0 .2em 0 .5em; }
 .camp-k.camp-pot { background: var(--oro); } .camp-k.camp-con { background: #7fb2e5; } .camp-uno-k { background: var(--texto); opacity: .6; }
 .camp-cuad-pto { fill: var(--tenue); fill-opacity: .6; cursor: pointer; }
-.camp-g-premium { fill: #6fbf8a; fill-opacity: .95; background: #6fbf8a; } /* verde = amarillo (potencia) + azul (constancia); usuario, Slack 1795610271.848919 */
+.camp-g-premium { fill: #6fbf8a; fill-opacity: .95; background: #6fbf8a; } /* verde = amarillo (potencia) + azul (constancia); usuario */
 .camp-g-potentes { fill: var(--oro); fill-opacity: .8; background: var(--oro); }
 .camp-g-constantes { fill: #7fb2e5; fill-opacity: .8; background: #7fb2e5; }
 .camp-g-rezagados { fill: #8d8a99; fill-opacity: .6; background: #8d8a99; }
@@ -153,7 +153,7 @@ a:hover { text-decoration: underline; }
 .camp-campo-tray { fill: none; stroke: #fff3cf; stroke-width: 2; stroke-linecap: round; opacity: .9; pointer-events: none; }
 .camp-campo-bola { fill: #fff; stroke: #c0392b; stroke-width: 1.5; pointer-events: none; }
 .camp-cuad-eje { fill: var(--tenue); font-size: 16px; }
-.camp-cuad-eje.camp-eje-pot { fill: var(--oro); } .camp-cuad-eje.camp-eje-con { fill: #7fb2e5; } /* mismos colores que las curvas: Potencia amarillo, Constancia azul (usuario, Slack 1795610220.251959) */
+.camp-cuad-eje.camp-eje-pot { fill: var(--oro); } .camp-cuad-eje.camp-eje-con { fill: #7fb2e5; } /* mismos colores que las curvas: Potencia amarillo, Constancia azul (usuario) */
 .camp-cuad-cod { fill: var(--texto); font-size: 19px; font-weight: 700; pointer-events: none; }
 .camp-lista .cap { white-space: nowrap; }
 .camp-lista .camp-fila .tipo { width: 5.6em; max-width: none; }
@@ -1397,7 +1397,7 @@ function vistaIndicador(codigo, en = null, rotulo = null, limpio = false, ndias 
       alEntrar: Boolean(limpio && e.iceberg), // Balance del mes: traza al entrar en pantalla
     });
     if (limpio) { // Mercado (25-nov-2026): sin descarga; solo el conjunto y su denominador, visibles
-      if (ndias && e.iceberg && !bal) { // Mercado: sin el párrafo explicativo del conjunto bajo el Balance diario (usuario, Slack 1795662379.778449); solo queda el aviso de que aún no hay balance
+      if (ndias && e.iceberg && !bal) { // Mercado: sin el párrafo explicativo del conjunto bajo el Balance diario (usuario); solo queda el aviso de que aún no hay balance
         const nota = Object.assign(document.createElement('p'), { className: 'camp-sub' });
         nota.textContent = 'Todavía no hay balance del conjunto clasificado para este período: se calcula en el próximo cierre diario. Mientras tanto se muestra el conteo anterior de las 113 acciones.';
         pie.append(nota);
@@ -2028,10 +2028,10 @@ async function cargarNucleoTodo(){
 const opcionesRelieve=(vista)=>({tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true,vista});
 const SVGNS='http://www.w3.org/2000/svg';
 function svgEl(nombre,attrs={},hijos=[]){const e=document.createElementNS(SVGNS,nombre);for(const k in attrs)e.setAttribute(k,attrs[k]);for(const h of hijos)e.append(h);return e;}
-// Separadores diarios (usuario, Slack 1795742719.841869): una línea vertical muy suave, casi invisible,
+// Separadores diarios (usuario): una línea vertical muy suave, casi invisible,
 // en cada cambio de jornada, para tener idea de cuánto es un día y poder contar y diferenciar el tramo de
 // un día de otro. Solo en las tres gráficas del final: Potencia y constancia, Evolución y Variación diaria
-// (usuario, Slack 1795742725.253369 y 1795742762.903659). Van antes de las curvas para quedar por debajo.
+// (usuario). Van antes de las curvas para quedar por debajo.
 function separadoresDia(svg,x,N,T,H,B){
   for(let i=0;i<N;i++){const m=x(i);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));}
 }
@@ -2061,7 +2061,7 @@ function trazadoAlEntrar(caja,svg,selector){
   caja._ioTrazado=io;io.observe(svg);
 }
 function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
-  // Mercado (aprobado, Slack 1795644099.837059): evolución del indicador Campaña, raíz((P²+C²)/2) de la ventana que termina cada día,
+  // Mercado (aprobado): evolución del indicador Campaña, raíz((P²+C²)/2) de la ventana que termina cada día,
   // solo para los activos de la lista (sin Rezagados) del último cierre de la campaña elegida, en un eje logarítmico común con la referencia 1. Sin relleno: donde falta dato, la línea se corta.
   const W=720,H=420,L=44,R=10,T=10,B=28,N=s.fechas.length;
   const grupo=Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&(!g2||grupoMercadoDe(a.id)===g2)).map(a=>[a.id,a.grupo]));
@@ -2091,7 +2091,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
   caja.replaceChildren(titE,svg);
   trazadoAlEntrar(caja,svg,'.camp-lin'); // una sola vez, al entrar en pantalla; reelegir un activo no lo repite
 }
-// Horizontes de campaña (nombre elegido por el usuario, Slack hilo 1795860335.474829, 28-nov-2026): complementa a «Evolución de campaña».
+// Horizontes de campaña (nombre elegido por el usuario, 28-nov-2026): complementa a «Evolución de campaña».
 // Aquí el cierre es siempre el último día cerrado y lo que varía es la duración de la campaña, de 60 a 7 días. Mismo indicador
 // (Campaña = raíz((P²+C²)/2), P y C como en nucleo.mjs, sin suavizado) y misma escala log2 con la referencia 1, solo para los activos de la lista del núcleo.
 const cacheHorizontes=new Map(),ESC_HOR_LO=-1,ESC_HOR_HI=2; // log2 de 0,5 y de 4
@@ -2200,7 +2200,7 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
   const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de todos los la lista'});
   for(const v of [.125,.25,.5,1,2,4,8,16]){if(Math.log2(v)<lo||Math.log2(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:v===1?'camp-uno':'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=v===.125?'⅛':v===.25?'¼':v===.5?'½':String(v);svg.append(t);}
   separadoresDia(svg,x,N,T,H,B);
-  // El activo elegido se dibuja al final (sus dos curvas encima de todas) y las demás más atenuadas, conservando dorado y azul (usuario, Slack 1795740439.524069).
+  // El activo elegido se dibuja al final (sus dos curvas encima de todas) y las demás más atenuadas, conservando dorado y azul (usuario).
   for(const [id] of [...activos].sort((a,b)=>(a[0]===seleccion)-(b[0]===seleccion))){const serie=s.activos[id]||[],seleccionado=id===seleccion;for(const [k,cls] of [[1,'camp-pot'],[2,'camp-con']])svg.append(svgEl('path',{d:trazoConHuecos(serie.map((p,i)=>p?[x(i),y(p[k])]:null)),class:`camp-curva ${cls}`,opacity:seleccionado?'.95':seleccion?'.12':'.35','stroke-width':seleccionado?'3':seleccion?'1.2':'1.5','data-id':id}));}
   for(const i of [0,N-1]){const t=svgEl('text',{x:x(i),y:H-8,'text-anchor':i?'end':'start',class:'camp-eje'});t.textContent=fechaLegibleUTC(s.fechas[i]);svg.append(t);}
   const ley=document.createElement('div');ley.className='camp-ley';ley.innerHTML='<span class="camp-k camp-pot"></span> Potencia <span class="camp-k camp-con"></span> Constancia';
@@ -2208,7 +2208,7 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
   caja.replaceChildren(titA,svg,ley);
   trazadoAlEntrar(caja,svg,'.camp-curva');
 }
-// El campo de béisbol (pedido por el usuario, Slack 1795611217.847959) sustituye a los cuatro cuadrantes. Home en el 0,0, distancia r = Campaña
+// El campo de béisbol (pedido por el usuario) sustituye a los cuatro cuadrantes. Home en el 0,0, distancia r = Campaña
 // normalizada, dirección = balance entre P y C. La cerca es r = 1. No cambia clasificación ni cortes.
 let campoUltimaBola=null;
 function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
@@ -2292,7 +2292,7 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null){
   envol.append(svg,sel2);
   if (limpio) { const titC = document.createElement('h3'); titC.className = 'camp-tit'; titC.textContent = NOMBRE_VALOR[valorLista()]; caja.replaceChildren(titC, cab, envol, ley); } else caja.replaceChildren(cab,envol,ley); // título breve por gráfica (26-nov-2026)
 }
-// Espagueti de la variación diaria (decisión del usuario, Slack 1795664817.359699): la gráfica de variación
+// Espagueti de la variación diaria (decisión del usuario): la gráfica de variación
 // de Mercado pasa de un solo activo a una curva por activo de la lista de la campaña elegida, para verlas juntas.
 // Solo se piden los meses de la ventana (no toda la historia del activo); la variación es la misma de la
 // gráfica individual: (cierre/apertura - 1) de cada vela diaria. Donde un activo no tiene vela, la línea se corta.
@@ -2316,7 +2316,7 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
     const meses = [...new Set(fechas.map((f) => f.slice(2, 4) + f.slice(5, 7)))].filter((m) => m >= PISO_VISOR);
     const ids = u.clasificados.filter((a) => NUCLEO.ids.has(a.id) && (!g2 || grupoMercadoDe(a.id) === g2)).map((a) => a.id);
     if (extra && !ids.includes(extra)) ids.push(extra); // activo del catálogo que no está en la lista, elegido para estudiarlo: su serie sale del mismo registro
-    const series = {}, ext = {}; // ext: máximo y mínimo intradía de cada día, contra la misma apertura (audio 29-nov-2026, 1795946469.169299)
+    const series = {}, ext = {}; // ext: máximo y mínimo intradía de cada día, contra la misma apertura (29-nov-2026)
     await Promise.all(ids.map(async (id) => {
       const e = entradaCampana(id);
       if (!e || !e.meses) return;
@@ -2356,7 +2356,7 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   const ESCALA_VAR = 10;
   let m = ESCALA_VAR;
   const canal = seleccion && ext && ext[seleccion] && series[seleccion] ? ext[seleccion] : null;
-  if (seleccion && series[seleccion]) { let me = 0; for (const v of [...series[seleccion], ...(canal ? [...canal.max, ...canal.min] : [])]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); } // decisión del dueño (Slack 1795947899.435769): el eje muestra el canal completo del elegido, sin cortar sus extremos
+  if (seleccion && series[seleccion]) { let me = 0; for (const v of [...series[seleccion], ...(canal ? [...canal.max, ...canal.min] : [])]) if (v !== null && Math.abs(v) > me) me = Math.abs(v); m = Math.max(m, Math.ceil(me / 5) * 5); } // decisión del dueño (): el eje muestra el canal completo del elegido, sin cortar sus extremos
   const paso = m <= 30 ? 5 : m <= 60 ? 10 : m <= 150 ? 25 : 50; // regla legible: nunca más de unas 12 líneas
   m = Math.ceil(m / paso) * paso;
   const acotada = Object.keys(series).some((id) => series[id].some((v) => v !== null && Math.abs(v) > m));
@@ -2496,7 +2496,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const raiz=document.createElement('section');raiz.className='campana';
   const cHor=document.createElement('div'),cHorPC=document.createElement('div'),cCuad=document.createElement('div'),lista=puente&&puente.listaEn?puente.listaEn:document.createElement('div');
   cHor.className='camp-caja';cHorPC.className='camp-caja';cCuad.className='camp-caja';
-  raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica Potencia/Constancia junto al campo, en bloque reservado (pedido 1795668506.350929)
+  raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica Potencia/Constancia junto al campo, en bloque reservado
   let sel=inicial&&s.activos[inicial]?inicial:null;
   const filas=new Map();
   // Mercado: el espagueti de la variación diaria de los activos de la lista vive en puente.cVar (tras Potencia y Constancia);
@@ -2739,7 +2739,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   puente.alCampana(dias);
   pintarFicha();
   // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
-  // 26-nov-2026, pedido del dueño): lleva al encabezado «la lista» (con el activo marcado y sus compañeros a la vista; corrección del audio del 26-nov-2026: antes iba a la ficha, al final) y lo sostiene
+  // 26-nov-2026, pedido del dueño): lleva al encabezado «la lista» (con el activo marcado y sus compañeros a la vista; corrección del 26-nov-2026: antes iba a la ficha, al final) y lo sostiene
   // mientras cargan los bloques de arriba, que la empujan. La ficha sale del catálogo: no depende de la lista.
   if(sel){const tA0=performance.now();let anclajeFicha=true;const finAnclajeFicha=()=>{anclajeFicha=false;};
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,finAnclajeFicha,{once:true,passive:true});
