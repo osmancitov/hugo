@@ -8,17 +8,17 @@
       "asset": "AVGO",
       "codigo": "AVGO",
       "mercado": "stock",
-      "change": -0.02,
-      "balance": 222.95,
-      "percent": -0.01,
+      "change": 1.01,
+      "balance": 223.98,
+      "percent": 0.45,
       "buy": 321.5,
-      "sell": 321.43,
+      "sell": 327.43,
       "buy_date": "2026-11-30",
       "sell_date": "2026-11-30",
       "balance_confirmed": true,
-      "time_note": "Horas no indicadas por Osmancito; se conservan solo las fechas. Compra y venta del 30 de noviembre, 0,171 unidades. Compró 54,98 USD y recibió 54,96 USD; la diferencia (-0,02 USD) se aplica al saldo total, por indicación de Osmancito. Sin ajustar comisiones: él las concilia al final del día en la última operación. Precios de compra y venta informados por él.",
+      "time_note": "Horas no indicadas por Osmancito; se conservan solo las fechas. Compra y venta del 30 de noviembre, 0,171 unidades. Compró 54,98 USD y recibió 55,99 USD; la diferencia (+1,01 USD) se aplica al saldo total, por indicación de Osmancito. Sin ajustar comisiones: él las concilia al final del día en la última operación. Precios de compra y venta informados por él.",
       "invertido": 54.98,
-      "recibido": 54.96
+      "recibido": 55.99
     },
     {
       "date": "2026-11-30",
@@ -310,7 +310,7 @@
   ],
   "reconciliation": {
     "date": "2026-11-30",
-    "current_balance": 222.95,
+    "current_balance": 223.98,
     "initial_balance": 306.55,
     "status": "Montos, saldos y rendimientos recalculados desde los precios; saldo final confirmado por Osmancito.",
     "method": "Reconstrucción retrospectiva desde el saldo final confirmado: cada operación invierte aproximadamente todo el saldo disponible, de modo que saldo anterior = saldo posterior x compra / venta, redondeado a centavos, y el resultado en USD es la diferencia. Valores aproximados por el polvo que queda al comprar con todo el saldo y por ejecuciones fraccionadas. NVIDIA se estima con los niveles citados (167,35 -> 160,15), que no son un promedio consolidado: faltan cantidades y comisiones de ventas y recompras. CRWD usa 213,45, precio de la orden mayor; las demás ejecuciones fueron 213,44.",

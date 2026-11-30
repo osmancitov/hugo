@@ -8,21 +8,21 @@ Aprender el oficio y construir las herramientas.
 
 ## Día: 29 nov → 30 nov
 
-223,54 USD → 222,95 USD. Variación: −0,26%.
+223,54 USD → 223,98 USD. Variación: +0,20%.
 
 ## Semana: 23 nov → 30 nov
 
-240,71 USD → 222,95 USD. Variación: −7,38%.
+240,71 USD → 223,98 USD. Variación: −6,95%.
 
 ## Mes: 30 oct → 30 nov
 
-306,55 USD → 222,95 USD. Variación: −27,27%.
+306,55 USD → 223,98 USD. Variación: −26,94%.
 
 ## Historial de movimientos
 
 ## 30 de noviembre: [AVGO](https://osmancitov.github.io/hugo/mercado/stock/AVGO/)
 
-−0,02 USD. −0,01 %. Saldo: 222,95 USD. Compra: 321,50 USD. Venta: 321,43 USD.
++1,01 USD. +0,45 %. Saldo: 223,98 USD. Compra: 321,50 USD. Venta: 327,43 USD.
 
 ## 30 de noviembre: [GLW](https://osmancitov.github.io/hugo/mercado/stock/GLW/)
 
