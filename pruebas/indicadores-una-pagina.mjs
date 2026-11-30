@@ -86,7 +86,7 @@ test('Mercado: grupo de la lista y período fijo de 30 días', () => {
   assert.ok(html.includes("vistaMercado(muA?muA[1]+':'+decodeURIComponent(muA[2]):null,30,g2Ruta)"));
   assert.ok(!html.includes('unificada/30d'));
 });
-test('Balance del día traza al entrar en pantalla y todos los relieves abren con el mismo zoom y conservan la vista al rearmarse (audio 30-nov-2026)', () => {
+test('Balance del día traza al entrar en pantalla y todos los relieves abren con el mismo zoom y conservan la vista al rearmarse (30-nov-2026)', () => {
   assert.match(html, /alEntrar: Boolean\(limpio && e\.iceberg\)/);
   assert.match(html, /alEntrar: true,\n/);
   assert.match(html, /cfg\.alEntrar && !movimientoReducido\(\)/);
@@ -95,13 +95,13 @@ test('Balance del día traza al entrar en pantalla y todos los relieves abren co
   assert.match(sup, /acercar\.value = crestas \? '2' : '1'/);
   assert.match(sup, /if \(vista\) Object\.assign\(vista, \{ giro, inclinacion, amplitud, zoom \}\)/);
 });
-test('Toda gráfica con trazado lo muestra al entrar en pantalla: graficador común y las tres de líneas SVG (audio 26-nov-2026 12:52)', () => {
+test('Toda gráfica con trazado lo muestra al entrar en pantalla: graficador común y las tres de líneas SVG (26-nov-2026)', () => {
   assert.match(html, /cfg\.alEntrar && !movimientoReducido\(\)/);
   assert.match(html, /function trazadoAlEntrar\(caja,svg,selector\)/);
   assert.equal(html.match(/trazadoAlEntrar\(caja,svg,'\./g)?.length, 5); // Evolución, Horizontes, Horizontes P/C, Potencia y constancia y la del activo
   for (const sel of ['.camp-lin', '.camp-curva']) assert.ok(html.includes(`trazadoAlEntrar(caja,svg,'${sel}')`));
 });
-test('Elegir en la lista no mueve la vista y el batazo de Campaña espera a que el campo entre en pantalla (audio 26-nov-2026 12:54)', () => {
+test('Elegir en la lista no mueve la vista y el batazo de Campaña espera a que el campo entre en pantalla (26-nov-2026)', () => {
   assert.ok(!/if\(sel&&irA\)/.test(html));
   assert.ok(!/window\.scrollTo\(0,Math\.max\(0,scrollY\+r\.top/.test(html));
   assert.match(html, /caja\._ioBola=io;io\.observe\(svg\)/);

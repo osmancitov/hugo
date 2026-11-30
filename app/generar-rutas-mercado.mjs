@@ -68,6 +68,8 @@ export function generar(raiz, { escribir = true } = {}) {
   // Monitor (mismo shell): /monitor/ y /monitor/<grupo>/; la lógica en vivo e historial va en app/monitor.mjs.
   const descMonitor = 'Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura';
   hacer('monitor/', 'Monitor · Observatorio Bursátil', descMonitor);
+  hacer('cimiento/', 'Cimiento · Observatorio Bursátil', descMonitor);
+  hacer('cimiento/posiciones/', 'Posiciones · Cimiento · Observatorio Bursátil', descMonitor);
   // Monitor con el mismo menú que Mercado (30-nov-2026): /monitor/<rama>/, /monitor/<rama>/<modo>/ y /monitor/<rama>/<modo>/<grupo>/; /monitor/<grupo>/ (direcciones de antes) entra a Campaña Líderes.
   hacer('monitor/posiciones/', 'Posiciones · Monitor · Observatorio Bursátil', descMonitor);
   for (const g of GRUPOS) hacer(`monitor/${g}/`, `${g[0].toUpperCase() + g.slice(1)} · Monitor · Observatorio Bursátil`, descMonitor);

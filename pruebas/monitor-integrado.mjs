@@ -4,7 +4,8 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
 test('el Monitor se abre en el mismo shell: ruta /monitor/<grupo>/, botón encendido y módulo por import dinámico', () => {
-  assert.ok(html.includes('id="monitor-enlace"'));
+  assert.ok(!html.includes('id="monitor-enlace"')); // el Monitor ya no es un botón: cada lista trae el suyo
+  assert.ok(html.includes("id=\"cimiento-enlace\"") && html.includes("rutaCimiento(Boolean(cimM[1]))"));
   assert.ok(html.includes("^monitor(?:\\/(posiciones)|\\/(campana|potencia|constancia)(?:\\/(lideres|medianos)(?:\\/(empresas|fondos|cripto))?)?|\\/(empresas|fondos|cripto))?\\/?$"));
   assert.ok(html.includes("import(RAIZ+'app/monitor.mjs"));
   assert.ok(html.includes("monSalir();monSalir=()=>{};")); // al dejar el Monitor se cierra el WebSocket
@@ -21,8 +22,6 @@ test('el módulo conserva las fuentes y reglas del Monitor (en vivo e historial)
 test('el filtro de grupo vale también para el día cerrado y se conserva con el día', () => {
   assert.ok(mod.includes("if (grupoFiltro && grupo.toLowerCase() !== grupoFiltro) continue;")); // en vivo
   assert.ok(mod.includes("if (grupoFiltro && g.toLowerCase() !== grupoFiltro) continue;")); // día cerrado
-  assert.ok(html.includes("base+g[0]+'/'+location.search"));
-  assert.ok(html.includes('enlazarGrupos()'));
 });
 test('el día cerrado muestra solo la tabla (sin notas, resumen ni rótulo de estado) y el título es Monitor', () => {
   assert.ok(!mod.includes('resultadoGrupo') && !mod.includes('hist-nota') && !mod.includes('estado-historial'));
@@ -41,10 +40,10 @@ test('Mercado: un activo del catálogo que no está en la lista se dibuja resalt
   assert.ok(html.includes("gruposVar[id]='fuera';gruposHor[id]='fuera'"));
   assert.ok(html.includes("if(sel===id){aplicarExtra();pintarVar();pintarHor();}")); // al cambiar de selección vuelve a los datos de solo la lista
 });
-test('Monitor sin grupo no muestra activos ni abre fuentes: espera la elección de Empresas, Fondos o Cripto', () => {
-  assert.ok(html.includes("if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo"));
-  assert.ok(!html.includes('monitor-elegir')); // sin título ni aviso: debajo de los botones no hay contenido
-  assert.ok(html.indexOf("if(rama!=='posiciones'&&!grupo)return;") < html.indexOf("const mod=await import(RAIZ+'app/monitor.mjs?v=8')")); // antes de cargar el módulo
+test('las direcciones de antes (/monitor/…) llevan a Mercado, a la página de la lista o a Cimiento', () => {
+  assert.ok(html.includes("function rutaMonitor(rama,modo,grupo)"));
+  assert.ok(html.includes("rama==='posiciones'?'cimiento/posiciones/':!rama?'mercado/'"));
+  assert.ok(!html.includes('monitor-elegir'));
 });
 test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persistencia ni conversión de # dentro de Mercado', () => {
   assert.ok(!html.includes("hash==='#/stock/rachas'"));

@@ -9,7 +9,7 @@ const { verde: VERDE, rojo: ROJO, gris: GRIS } = COLORES_LECTURA;
 const INTENSOS = { [COLORES_LECTURA.rojo]: '#ff0a10', [COLORES_LECTURA.verde]: '#00c470', [COLORES_LECTURA.gris]: '#a5abb5', transparent: 'transparent' };
 const ORO = '#c2a15a';
 // Escala de color de la altura: simétrica y relativa (26-nov-2026, audio 1795707987.259809). El tope es el mayor valor absoluto del relieve (positivo o negativo) y marca el brillo máximo en ambos signos; sin dato, 15 % por defecto.
-export const colorAltura = (a, tope = 15) => { const t = Math.min(1, Math.abs(a) / tope), v = a === 0 ? 0 : Math.round(56 + 199 * t), h = (n) => n.toString(16).padStart(2, '0'); return a < 0 ? `#${h(v)}0000` : `#00${h(v)}00`; }; // cero negro; desde ±0,5 % ya se ve color (audio 1795665930.632649)
+export const colorAltura = (a, tope = 15) => { const t = Math.min(1, Math.abs(a) / tope), v = a === 0 ? 0 : Math.round(56 + 199 * t), h = (n) => n.toString(16).padStart(2, '0'); return a < 0 ? `#${h(v)}0000` : `#00${h(v)}00`; }; // cero negro; desde ±0,5 % ya se ve color
 // Tope de la escala: el mayor valor absoluto, sin piso (un día casi plano también alcanza el brillo máximo). Solo si todo es cero exacto se usa 1 para no dividir entre cero; el cero sigue negro.
 export const topeAltura = (alturas) => { const m = Math.max(0, ...alturas.map(Math.abs)); return m > 0 ? m : 1; };
 export const ESCALA_ALTURA = [[-15, '≤ -15'], [-10, '-10'], [-6, '-6'], [-2.5, '-2,5'], [-.5, '-0,5'], [0, '0'], [.5, '0,5'], [2.5, '2,5'], [6, '6'], [10, '10'], [15, '≥ 15']].map(([v, et]) => [v, colorAltura(v), et]);
@@ -48,7 +48,7 @@ export function montarPasos(selector, nombre, mover, { repetir = false, ciclar =
   const grupo = crear('span', 'superficie-pasos' + (clase ? ' ' + clase : ''));
   const anterior = crear('button', 'superficie-flecha');
   const siguiente = crear('button', 'superficie-flecha');
-  // vertical: el mismo símbolo girado 90°, para que el eje del tiempo se distinga del eje del activo. Sentido del tiempo pedido por el dueño (audio 26-nov-2026): la flecha de arriba avanza en el tiempo y la de abajo recorre el sentido contrario, y el ciclo recorre solo lecturas: desde la última vuelve directamente a la primera y desde la primera a la última, sin pasar por «Elegir»; la vista completa queda como vista inicial y fuera del ciclo de las flechas.
+  // vertical: el mismo símbolo girado 90°, para que el eje del tiempo se distinga del eje del activo. Sentido del tiempo pedido por el dueño (26-nov-2026): la flecha de arriba avanza en el tiempo y la de abajo recorre el sentido contrario, y el ciclo recorre solo lecturas: desde la última vuelve directamente a la primera y desde la primera a la última, sin pasar por «Elegir»; la vista completa queda como vista inicial y fuera del ciclo de las flechas.
   for (const [b, s] of [[anterior, simbolos[0]], [siguiente, simbolos[1]]]) { if (vertical) b.append(crear('span', 'flecha-girada', s)); else b.textContent = s; }
   const movimientos = vertical ? [[anterior, 1, 'siguiente'], [siguiente, -1, 'anterior']] : [[anterior, -1, 'anterior'], [siguiente, 1, 'siguiente']];
   if (ocultarSelector) selector.hidden = true;
@@ -135,7 +135,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
   const ordenLista = codigos.map((c, i) => i); if (ids) ordenLista.sort((a, b) => (String(codigos[a]).startsWith('cripto:') ? 1 : 0) - (String(codigos[b]).startsWith('cripto:') ? 1 : 0) || a - b);
   ordenLista.forEach((i) => { const o = crear('option', '', crestas ? etq(codigos[i]) : nom(codigos[i])); o.value = i; elegirActivo.append(o); });
   elegirActivo.selectedIndex = 0;
-  const pasosActivo = montarPasos(elegirActivo, 'Activo', (p) => seleccionar(ultima, p < 1 ? -1 : ordenLista[p - 1]), { repetir: true, ciclar: true, ...(crestas ? { clase: 'pasos-activo', simbolos: ['‹', '›'], ocultarSelector: true } : {}) }); // Mercado: el selector del activo tampoco se ve (audio 26-nov-2026); quedan dos pares de flechas iguales
+  const pasosActivo = montarPasos(elegirActivo, 'Activo', (p) => seleccionar(ultima, p < 1 ? -1 : ordenLista[p - 1]), { repetir: true, ciclar: true, ...(crestas ? { clase: 'pasos-activo', simbolos: ['‹', '›'], ocultarSelector: true } : {}) }); // Mercado: el selector del activo tampoco se ve (26-nov-2026); quedan dos pares de flechas iguales
   etiquetaActivo.append(pasosActivo.grupo);
   const etiquetaAltura = crear('label', '', 'Relieve '), relieve = crear('input');
   relieve.type = 'range'; relieve.min = '0.35'; relieve.max = '2'; relieve.step = '.05'; relieve.value = '1'; relieve.setAttribute('aria-label', 'Ampliación visual del relieve');
@@ -159,7 +159,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
   canvas.setAttribute('role', 'img');
   canvas.setAttribute('aria-label', 'Superficie de variación contra la primera lectura real del día. Los selectores permiten leer cada punto. Arrastra para girar sin tope de giro; Zoom acerca y los botones Oblicua, Cascada y Telar llevan a vistas fijas.');
   const detalle = crear('p', 'superficie-detalle'); detalle.setAttribute('aria-live', 'polite');
-  // Mercado (26-nov-2026, audio): sin título del activo junto a la superficie; el punto elegido se identifica dentro de la gráfica
+  // Mercado (26-nov-2026): sin título del activo junto a la superficie; el punto elegido se identifica dentro de la gráfica
   caja.append(...(tituloArriba ? [controles, canvas] : [controles, canvas, detalle]));
   contenedor.append(caja);
   function describir() {
@@ -173,7 +173,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
     const enlace = crear('a', 'barra-activo-enlace', nom(codigo));
     enlace.href = ids ? '#/a/' + codigo.split(':')[0] + '/' + encodeURIComponent(codigo.split(':')[1]) : '#/a/stock/' + encodeURIComponent(codigo);
     detalle.textContent = '';
-    if (crestas && p) detalle.append(enlace); // sin fecha/Total/Parcial/Actual/Inicio bajo el relieve (audio 1795665712.382679); el título del activo queda y los datos van dentro de la gráfica
+    if (crestas && p) detalle.append(enlace); // sin fecha/Total/Parcial/Actual/Inicio bajo el relieve; el título del activo queda y los datos van dentro de la gráfica
     else detalle.append(enlace, document.createTextNode(p ? ` · ${fecha} · altura ${pct(p.altura)} · entre lecturas ${pct(p.movimiento)} · precio ${p.precio} · referencia ${p.referencia}` : ` · ${fecha} · sin cierre diario o sin precio comparable`));
   }
   function dibujar() {
@@ -185,7 +185,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
     const c = canvas.getContext('2d'); c.scale(dpr, dpr);
     c.fillStyle = '#080604'; c.fillRect(0, 0, ancho, alto);
     const cos = Math.cos(giro), sin = Math.sin(giro);
-    const crudo = (x, y, z) => ({ u: x * cos - y * sin, v: (x * sin + y * cos) * inclinacion - z * (crestas ? .7 : .61) * amplitud }) // Mercado: la altura total (1,4) iguala la extensión del tiempo (1,4) y es menor que la de los activos (2,08): volumen cercano a un cubo (idea del usuario, audio 09:01);
+    const crudo = (x, y, z) => ({ u: x * cos - y * sin, v: (x * sin + y * cos) * inclinacion - z * (crestas ? .7 : .61) * amplitud }) // Mercado: la altura total (1,4) iguala la extensión del tiempo (1,4) y es menor que la de los activos (2,08): volumen cercano a un cubo (idea del usuario);
     const esquinas = [-1.04, 1.04].flatMap((x) => [-.7, .7].flatMap((y) => [-1, 1].map((z) => crudo(x, y, z))));
     const minX = Math.min(...esquinas.map((p) => p.u)), maxX = Math.max(...esquinas.map((p) => p.u));
     const minY = Math.min(...esquinas.map((p) => p.v)), maxY = Math.max(...esquinas.map((p) => p.v));
@@ -204,7 +204,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
     const linea = (a, b, color, grosor = 1) => { c.strokeStyle = color; c.lineWidth = grosor; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); };
     const texto = (p, s, color = '#9aa0ac', align = 'left') => { c.font = '11px Georgia'; c.fillStyle = color; c.textAlign = align; c.fillText(s, p.x, p.y); };
     // Plano cero y ejes. Los límites porcentuales son simétricos y no se recortan picos.
-    // Mercado (26-nov-2026, audio): sin planos de referencia; las curvas flotan y la medida se infiere eligiendo puntos.
+    // Mercado (26-nov-2026): sin planos de referencia; las curvas flotan y la medida se infiere eligiendo puntos.
     if (!crestas) {
     for (const y of [-.7, -.35, 0, .35, .7]) linea(proyectar(-1, y, 0), proyectar(1, y, 0), '#2a2922');
     for (const x of [-1, -.5, 0, .5, 1]) linea(proyectar(x, -.7, 0), proyectar(x, .7, 0), '#2a2922');
@@ -222,7 +222,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
       // Crestas (25-nov-2026, prototipo): una línea por activo, altura = recorrido desde la partida del día.
       // El color de cada tramo es sube/baja contra la lectura anterior;
       // gris si no hay cambio, es la primera lectura o hay un hueco de más de 1,5 h entre lecturas.
-      // Sin planos de referencia ni regla de medir (26-nov-2026, audio): la gráfica flota en el espacio; la medida se infiere eligiendo puntos.
+      // Sin planos de referencia ni regla de medir (26-nov-2026): la gráfica flota en el espacio; la medida se infiere eligiendo puntos.
       // Telas entre cada curva y el cero: antes 0,09 por tela; ahora 0,03 y, con muchos activos, se reparte (1/n) para que la suma no tape el fondo al mirar de lado.
       const alfaTela = Math.min(.03, 1 / Math.max(1, codigos.length)).toFixed(4);
       const orden = codigos.map((_, i) => i).sort((i, k) => px(i) * sin - px(k) * sin);
@@ -273,7 +273,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
     if (!crestas) for (let i = 1; i < fila.length; i++) if (fila[i - 1] && fila[i]) linea(fila[i - 1], fila[i], barras.length === 1 ? GRIS : '#ded0a4', 1.2);
     if (barras.length === 1) for (const p of fila.filter(Boolean)) { c.fillStyle = GRIS; c.fillRect(p.x - 1, p.y - 1, 2, 2); }
     if (crestas && barras.length) {
-      // Una sola etiqueta de hora: la de la lectura elegida, en la zona del eje del tiempo, separada del punto (26-nov-2026, audio)
+      // Una sola etiqueta de hora: la de la lectura elegida, en la zona del eje del tiempo, separada del punto (26-nov-2026)
       linea(proyectar(1, py(ultima), -1), proyectar(1.03, py(ultima), -1), '#786b4c');
       texto(proyectar(1.04, py(ultima), -1), horaVista(barras[ultima].generada), '#d9cfae');
     } else if (ancho < 600 && barras.length) {

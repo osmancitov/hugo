@@ -135,3 +135,7 @@ La página de cada lista (`/mercado/…`, `/potencia/…`, etc.; `/monitor/<rama
 ## Día cerrado en las seis listas
 
 La barra «Día cerrado» sirve en las seis listas. Campaña Líderes guarda su historial en `registros/historial-monitor/<mercado>/` (desde el 30-sep-2026); las otras cinco, en `registros/historial-monitor/<lista>/<mercado>/`, desde el 30-nov-2026 (las listas se recalculan con las velas guardadas hasta el cierre anterior, procedencia «reconstruido»). El paso diario `.github/historial-monitor.mjs` agrega la jornada cerrada de cada lista y mercado. Hasta que cierre la primera jornada de una lista, su selector de fecha queda desactivado («Historial no disponible»).
+
+## Menú
+
+Mercado ofrece Campaña, Potencia y Constancia (cada una con Líderes y Medianos, y estos con Empresas, Fondos y Cripto). Cimiento ofrece Posiciones (`/cimiento/posiciones/`) e Historial (la página de Cimiento, `/cuenta/`). En cada nivel queda encendido el botón elegido, y las opciones nuevas salen una fila más abajo. Ya no hay botón Monitor: cada lista trae su monitor, y las direcciones `/monitor/…` redirigen a Mercado, a la página de la lista o a Posiciones.
