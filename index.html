@@ -1956,11 +1956,17 @@ function botonNav(nav, titulo, href, actual=false) {
   const a=document.createElement('a');a.textContent=titulo;a.href=href;
   a.classList.toggle('actual',actual);nav.append(a);return a;
 }
+// Botones ya elegidos en cada nivel (rama, lista): quedan encendidos como título y ubicación; soltarlos vuelve a ese nivel (usuario, 30-nov-2026, audio).
+function migasNav(nav, rama, modo, raizNivel) {
+  const nr=RAMAS.find(r=>r[0]===rama),nm=MODOS.find(m=>m[0]===modo);
+  if(nr){const a=botonNav(nav,nr[1],raizNivel,true);a.dataset.fija='1';a.title='Cambiar selección';}
+  if(nr&&nm){const a=botonNav(nav,nm[1],raizNivel+rama+'/',true);a.dataset.fija='1';a.title='Cambiar selección';}
+}
 function contraerNavegacion(nav, seleccion, volver, conservarMercado=false) {
   if(!seleccion)return;
   for(const a of [...nav.children]) {
     a.hidden=!a.classList.contains('actual')&&!(conservarMercado&&a.id==='mercado-enlace');
-    if(a.classList.contains('actual')){a.href=volver;a.title='Cambiar selección';}
+    if(a.classList.contains('actual')&&!a.dataset.fija){a.href=volver;a.title='Cambiar selección';}
   }
 }
 function vistaIndicadoresMercado(mercado) {
@@ -2659,9 +2665,9 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 }
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 async function montarMonitorLista(caja,grupo){
-  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=5');
+  const lk=listaVip(),mod=await import(RAIZ+'app/monitor.mjs?v=6');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreLista(),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
+  mod.entrar(caja,{RAIZ,grupo,lista:lk,sinTitulo:true,dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));}});
   monSalir=()=>mod.salir();
 }
 function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
@@ -2747,6 +2753,7 @@ async function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constanc
   const base=RAIZ+'monitor/'+(rama&&rama!=='posiciones'?rama+'/'+(modo?modo+'/':''):'');
   // Mismo menú que Mercado (30-nov-2026, audio del dueño): ramas → Líderes / Medianos → Empresas / Fondos / Cripto; Posiciones queda junto a las ramas.
   const selRamas=!rama,selModos=Boolean(rama)&&rama!=='posiciones'&&!modo;
+  if(rama&&rama!=='posiciones')migasNav(navCat,rama,selModos?null:modo,RAIZ+'monitor/');
   if(selRamas){for(const r of RAMAS)botonNav(navCat,r[1],RAIZ+'monitor/'+r[0]+'/',false);botonNav(navCat,'Posiciones',RAIZ+'monitor/posiciones/'+location.search,false);}
   else if(selModos)for(const m of MODOS)botonNav(navCat,m[1],RAIZ+'monitor/'+rama+'/'+m[0]+'/',false);
   else if(rama==='posiciones')botonNav(navCat,'Posiciones',RAIZ+'monitor/posiciones/'+location.search,true);
@@ -2764,10 +2771,10 @@ async function rutaMonitor(rama,modo,grupo) { // rama: campana|potencia|constanc
   if(lk&&grupo){history.replaceState(null,'',RAIZ+LISTAS.find(l=>l.clave===lk).prefijo+'/'+grupo+'/');rutaPrevia=location.pathname;return ruta();} // la lista con su grupo es una sola página: tabla, ficha, monitor, Campaña y relieve
   if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo: ningún contenido (ni título ni aviso) y ninguna fuente abierta hasta elegir Empresas, Fondos o Cripto (usuario, Slack 1795899268.190249 y 1795900945.638709)
   if(rama==='posiciones'){const pm=await import(RAIZ+'app/posiciones.mjs?v=4');if(!caja.isConnected)return;pm.entrar(caja,{RAIZ,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});monSalir=()=>pm.salir();return;}
-  const mod=await import(RAIZ+'app/monitor.mjs?v=5');
+  const mod=await import(RAIZ+'app/monitor.mjs?v=6');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const dia=new URLSearchParams(location.search).get('dia');
-  mod.entrar(caja,{RAIZ,grupo,lista:lk,titulo:nombreListaDe(rama,modo),dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
+  mod.entrar(caja,{RAIZ,grupo,lista:lk,sinTitulo:lk!==null,titulo:nombreListaDe(rama,modo),dia,balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));enlazarGrupos();}});
   monSalir=()=>mod.salir();
 }
 async function ruta() {
@@ -2806,7 +2813,7 @@ async function ruta() {
   document.querySelector('.mercados').after(relojEntrada);
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   const selRama=Boolean(muG)&&!muG[1]&&!ramaEntrada&&!entradaCampana&&/^mercado\/?$/.test(phCrudo), selLista=Boolean(ramaEntrada); // /mercado/ solo ofrece las ramas; /mercado/<rama>/ ofrece sus dos listas
-  if(mu){navCat.hidden=false;if(selRama)for(const r of RAMAS)botonNav(navCat,r[1],RAIZ+'mercado/'+r[0]+'/',false);else if(selLista)for(const m of MODOS)botonNav(navCat,m[1],RAIZ+urlEntradaLista(ramaEntrada[1]+'-'+m[0]),false);else for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],urlMercado(g[0]),!elegirGrupo&&g[0]===g2Ruta);}
+  if(mu){navCat.hidden=false;if(!selRama){const lkv=selLista?[ramaEntrada[1],null]:listaVip().split('-');migasNav(navCat,lkv[0],lkv[1],RAIZ+'mercado/');}if(selRama)for(const r of RAMAS)botonNav(navCat,r[1],RAIZ+'mercado/'+r[0]+'/',false);else if(selLista)for(const m of MODOS)botonNav(navCat,m[1],RAIZ+urlEntradaLista(ramaEntrada[1]+'-'+m[0]),false);else for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],urlMercado(g[0]),!elegirGrupo&&g[0]===g2Ruta);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
   contraerNavegacion(navCat,mu?(selRama||selLista?null:g2Ruta):(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());

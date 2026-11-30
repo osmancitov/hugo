@@ -313,7 +313,7 @@ async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de vel
   sembrado = true;
   pintarBarras();
 }
-// Barra «Desde la apertura»: precio de cada acción en la apertura exacta (9:30 de Nueva York; una vela de 1 s en ese instante; es fijo, se pide una vez por instante).
+// Barra «Desde las 10:30 a.m.»: precio de cada acción en la apertura exacta (9:30 de Nueva York; una vela de 1 s en ese instante; es fijo, se pide una vez por instante).
 const esStock = (a) => a.grupo === 'Empresas' || a.grupo === 'Fondos';
 async function refrescarRefApertura(ahora) {
   const r = referenciaPreApertura(ahora);
@@ -378,7 +378,7 @@ function seccionPreApertura(act, ahora) {
   if (r.pendiente) { // todavía no hay referencia de la jornada en curso: no se mezcla la anterior
     const cuando = horaUTC4(r.proxima.ref);
     acc.forEach((a) => filas.set(a.codigo, null));
-    sec = seccionBarra(document, { titulo: 'Desde la apertura', suben: 0, bajan: 0, iguales: 0, periodo: '' });
+    sec = seccionBarra(document, { titulo: 'Desde las 10:30 a.m.', suben: 0, bajan: 0, iguales: 0, periodo: '' });
     columna = cuando.replace(/^[^,]*, /, '');
   } else {
     const pares = acc.map((a) => {
@@ -387,10 +387,10 @@ function seccionPreApertura(act, ahora) {
       return [a.precio, ref];
     });
     const c = contar(pares);
-    sec = seccionBarra(document, { titulo: 'Desde la apertura', suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo: 'desde ' + horaUTC4(r.ref) + ' (UTC-4) → ahora', nota: c.conDato ? '' : 'cargando referencias' });
+    sec = seccionBarra(document, { titulo: 'Desde las 10:30 a.m.', suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo: 'desde ' + horaUTC4(r.ref) + ' (UTC-4) → ahora', nota: c.conDato ? '' : 'cargando referencias' });
     columna = 'Desde ' + horaUTC4(r.ref).replace(/^[^,]*, /, '');
   }
-  const clave = 'Desde la apertura';
+  const clave = 'Desde las 10:30 a.m.';
   const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(clave);
   const sm = document.createElement('summary'); sm.textContent = 'Ver tabla';
   det.append(sm, ...tablasDeBarra(acc, filas, columna));
@@ -671,7 +671,8 @@ export function entrar(cont, opciones = {}) {
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   estilosMonitor();
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
-  if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de campaña · Líderes»
+  if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
+  else if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de campaña · Líderes»
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();
