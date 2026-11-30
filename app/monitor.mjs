@@ -1,7 +1,7 @@
 // Monitor de VIPs dentro del mismo shell que Mercado (sin recargar): entrar(contenedor, opciones) y salir().
 // Fuentes y reglas son las de siempre (núcleo, catálogo, intradía, historial-monitor y Binance WS); no se duplican en otro lado.
 import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
-import { reglaDe } from './modulos/nucleo-regla.mjs';
+import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
 import { referenciaPreApertura, horaUTC4 } from './modulos/bolsa-nyse.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
@@ -89,7 +89,7 @@ const HTML = `<header class="mv-cab">
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
 `;
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 const $ = (id) => contenedor.querySelector('#' + id);
@@ -147,8 +147,8 @@ function preciosDeLectura(texto) {
 
 async function cargarTodo() {
   const [nucStock, nucCripto, catStock, catCripto] = await Promise.all([
-    traerJSON('registros/nucleo/stock/actual_nucleo'),
-    traerJSON('registros/nucleo/cripto/actual_nucleo'),
+    traerJSON(archivoActualLista(lista, 'stock')),
+    traerJSON(archivoActualLista(lista, 'cripto')),
     traerJSON('registros/catalogo/stock'),
     traerJSON('registros/catalogo/cripto'),
   ]);
@@ -663,10 +663,12 @@ function altoBalance() {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; opcionesDia = opciones.dia || null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; opcionesDia = lista === 'campana-lideres' ? opciones.dia || null : null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false;
   estilosMonitor();
   cont.classList.add('monitor-vip'); cont.innerHTML = HTML;
+  if (opciones.titulo) cont.querySelector('.mv-cab h1').textContent = opciones.titulo; // p. ej. «Monitor de VIP de campaña · Líderes»
+  if (lista !== 'campana-lideres') cont.querySelector('.barra-fecha').style.display = 'none'; // el historial de jornadas guarda los VIP de Campaña Líderes: las otras listas no tienen días cerrados propios todavía
   if (balanceMes) cont.querySelector('#mv-balance').style.minHeight = (altoBalance() + 22) + 'px';
   if (balanceMes) balanceMes(cont.querySelector('#mv-balance'), grupoFiltro);
   montar();

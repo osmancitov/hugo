@@ -32,13 +32,17 @@ test('archivo propio, con la forma del núcleo y su misma regla por cierre', () 
   assert.throws(() => validarConstancia({ ...base, regla: { duraciones: [7, 60], total: 54, minimo: 41 } }, 'stock'), /regla distinta/);
   assert.throws(() => validarConstancia({ ...base, activos: [{ codigo: 'A', apariciones: 10 }] }, 'stock'), /no alcanza/);
 });
+import { archivoActualLista } from '../app/modulos/nucleo-regla.mjs';
+test('archivo de cada lista: núcleo, constancia y registros/listas', () => {
+  assert.equal(archivoActualLista('campana-lideres', 'stock'), 'registros/nucleo/stock/actual_nucleo');
+  assert.equal(archivoActualLista('constancia-medianos', 'cripto'), 'registros/constancia/cripto/actual_constancia');
+  assert.equal(archivoActualLista('potencia-medianos', 'stock'), 'registros/listas/potencia-medianos/stock/actual');
+});
 test('el visor y las rutas: menú Mercado con ramas y listas, títulos y archivo propio, sin tocar actual_nucleo', () => {
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="mercado-enlace">Mercado<\/a>/);
   assert.ok(!html.includes('id="constancia-enlace"')); // Constancia ya no es botón del menú: es una rama de Mercado
   assert.ok(html.includes("'VIP de '+NOMBRE_VALOR[valorLista()].toLowerCase()+' · '+NOMBRE_MODO[modoLista()]"));
-  assert.ok(html.includes('registros/constancia/${m}/actual_constancia'));
-  assert.ok(html.includes('registros/listas/${lk}/${m}/actual'));
-  assert.ok(html.includes('registros/nucleo/${m}/actual_nucleo'));
+  assert.ok(html.includes('archivoActualLista(lk,m)'));
   assert.ok(html.includes("rr=limpio&&valorLista()==='constancia'?(a=>a.constancia)"));
 });

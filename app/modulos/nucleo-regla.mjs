@@ -10,8 +10,7 @@ export const CONSTANCIA_DELTA = 0.15; // confirmado por el dueño el 30-nov-2026
 export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) && Math.abs(c - 1) <= delta + 1e-12;
 
 // Menú Mercado (30-nov-2026, audio del dueño): tres ramas (Campaña, Potencia, Constancia) y, en cada una, dos listas: Líderes (los más altos, valor >= 1) y Medianos
-// (los cercanos a 1, |valor - 1| <= CONSTANCIA_DELTA). Valor: Campaña = raíz((P² + C²) / 2), Potencia = P, Constancia = C. SIN PUBLICAR hasta que el dueño confirme el criterio
-// (nombres Líderes y Medianos provisionales). Prefijos: Campaña Líderes sigue en /mercado/… y Constancia Medianos en /constancia/…; el resto, en el suyo.
+// (los cercanos a 1, |valor - 1| <= CONSTANCIA_DELTA). Valor: Campaña = raíz((P² + C²) / 2), Potencia = P, Constancia = C. Prefijos: Campaña Líderes sigue en /mercado/… y Constancia Medianos en /constancia/…; el resto, en el suyo.
 export const RAMAS = [['campana', 'Campaña'], ['potencia', 'Potencia'], ['constancia', 'Constancia']];
 export const MODOS = [['lideres', 'Líderes'], ['medianos', 'Medianos']];
 export const LISTAS = [
@@ -19,7 +18,13 @@ export const LISTAS = [
   { clave: 'potencia-lideres', prefijo: 'potencia' }, { clave: 'potencia-medianos', prefijo: 'potencia-medianos' },
   { clave: 'constancia-lideres', prefijo: 'constancia-lideres' }, { clave: 'constancia-medianos', prefijo: 'constancia' },
 ];
-export const listaDeRuta = (ruta) => { const m = String(ruta).match(/^([a-z-]+)(?:\/|$)/); return (m && LISTAS.find((l) => l.prefijo === m[1])?.clave) || 'campana-lideres'; };
+export const listaDeRuta = (ruta) => {
+  const mon = String(ruta).match(/^monitor\/(campana|potencia|constancia)\/(lideres|medianos)(?:\/|$)/); // el Monitor de una lista: monitor/<rama>/<modo>/<grupo>/
+  if (mon) return mon[1] + '-' + mon[2];
+  const m = String(ruta).match(/^([a-z-]+)(?:\/|$)/); return (m && LISTAS.find((l) => l.prefijo === m[1])?.clave) || 'campana-lideres';
+};
+// Archivo con la lista vigente de un mercado: Campaña Líderes es el núcleo, Constancia Medianos su archivo de siempre y las otras cuatro viven en registros/listas/.
+export const archivoActualLista = (clave, mercado) => (clave === 'campana-lideres' ? `registros/nucleo/${mercado}/actual_nucleo` : clave === 'constancia-medianos' ? `registros/constancia/${mercado}/actual_constancia` : `registros/listas/${clave}/${mercado}/actual`);
 // Entrada de una lista (sus tres grupos): Campaña Líderes no puede usar /mercado/, que ofrece las ramas.
 export const urlEntradaLista = (clave) => (clave === 'campana-lideres' ? 'mercado/campana/lideres/' : LISTAS.find((l) => l.clave === clave).prefijo + '/');
 // Valor de una ventana según la lista (clave de LISTAS) y si entra: Líderes, valor >= 1 (sin bajas y con alzas no tiene límite y cuenta, como en el núcleo); Medianos, cerca de 1.

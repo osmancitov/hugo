@@ -5,14 +5,14 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
 test('el Monitor se abre en el mismo shell: ruta /monitor/<grupo>/, botón encendido y módulo por import dinámico', () => {
   assert.ok(html.includes('id="monitor-enlace"'));
-  assert.ok(html.includes("^monitor(?:\\/(empresas|fondos|cripto|posiciones))?\\/?$"));
+  assert.ok(html.includes("^monitor(?:\\/(posiciones)|\\/(campana|potencia|constancia)(?:\\/(lideres|medianos)(?:\\/(empresas|fondos|cripto))?)?|\\/(empresas|fondos|cripto))?\\/?$"));
   assert.ok(html.includes("import(RAIZ+'app/monitor.mjs"));
   assert.ok(html.includes("monSalir();monSalir=()=>{};")); // al dejar el Monitor se cierra el WebSocket
   assert.ok(html.includes("u.pathname.startsWith(RAIZ + 'monitor')"));
   assert.ok(!html.includes("'#/monitor"));
 });
 test('el módulo conserva las fuentes y reglas del Monitor (en vivo e historial) sin duplicarlas', () => {
-  for (const f of ['registros/nucleo/', 'registros/catalogo/', 'registros/intradia/', 'registros/historial-monitor/', 'wss://data-stream.binance.vision/stream']) assert.ok(mod.includes(f), f);
+  for (const f of ['archivoActualLista(lista', 'registros/catalogo/', 'registros/intradia/', 'registros/historial-monitor/', 'wss://data-stream.binance.vision/stream']) assert.ok(mod.includes(f), f);
   assert.match(mod, /export function entrar\(/);
   assert.match(mod, /export function salir\(/);
   assert.ok(mod.includes('if (cerrado) return;')); // sin reconexión tras salir
@@ -21,7 +21,7 @@ test('el módulo conserva las fuentes y reglas del Monitor (en vivo e historial)
 test('el filtro de grupo vale también para el día cerrado y se conserva con el día', () => {
   assert.ok(mod.includes("if (grupoFiltro && grupo.toLowerCase() !== grupoFiltro) continue;")); // en vivo
   assert.ok(mod.includes("if (grupoFiltro && g.toLowerCase() !== grupoFiltro) continue;")); // día cerrado
-  assert.ok(html.includes("RAIZ+'monitor/'+g[0]+'/'+location.search"));
+  assert.ok(html.includes("base+g[0]+'/'+location.search"));
   assert.ok(html.includes('enlazarGrupos()'));
 });
 test('el día cerrado muestra solo la tabla (sin notas, resumen ni rótulo de estado) y el título es Monitor de VIPs', () => {
@@ -42,9 +42,9 @@ test('Mercado: un activo del catálogo que no es VIP se dibuja resaltado en Hori
   assert.ok(html.includes("if(sel===id){aplicarExtra();pintarVar();pintarHor();}")); // al cambiar de selección vuelve a los datos de solo VIP
 });
 test('Monitor sin grupo no muestra activos ni abre fuentes: espera la elección de Empresas, Fondos o Cripto', () => {
-  assert.ok(html.includes("if(!grupo)return; // Monitor sin grupo"));
+  assert.ok(html.includes("if(rama!=='posiciones'&&!grupo)return; // Monitor sin grupo"));
   assert.ok(!html.includes('monitor-elegir')); // sin título ni aviso: debajo de los botones no hay contenido
-  assert.ok(html.indexOf('if(!grupo)return;') < html.indexOf("import(RAIZ+'app/monitor.mjs?v=2')")); // antes de cargar el módulo
+  assert.ok(html.indexOf("if(rama!=='posiciones'&&!grupo)return;") < html.indexOf("import(RAIZ+'app/monitor.mjs?v=3')")); // antes de cargar el módulo
 });
 test('sin compatibilidad con enlaces antiguos: ni redirecciones de rachas/persistencia ni conversión de # dentro de Mercado', () => {
   assert.ok(!html.includes("hash==='#/stock/rachas'"));
