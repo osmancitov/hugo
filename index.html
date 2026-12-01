@@ -245,9 +245,9 @@ a.tit-link:hover { text-decoration: none; }
 .mercados { margin-bottom:.55rem; }
 .vistas a[hidden], .mercados a[hidden], .vistas[hidden], .mercados[hidden], #buscar[hidden], #rotulo-mercado[hidden] { display:none; }
 /* Todos los botones vuelven al dorado original (22-nov-2026). */
-.mercados a, .vistas a, .maestro-lista a { border:1px solid var(--oro); border-radius:3px; font-family:'Cinzel','Lora',serif; font-size:1.05rem; padding:.5rem .95rem; color:var(--oro); }
-.mercados a.actual, .vistas a.actual, .maestro-lista a.actual { background:var(--oro); color:var(--tinta); }
-.mercados a:hover, .vistas a:hover, .maestro-lista a:hover { text-decoration:none; }
+.mercados a, .vistas a { border:1px solid var(--oro); border-radius:3px; font-family:'Cinzel','Lora',serif; font-size:1.05rem; padding:.5rem .95rem; color:var(--oro); }
+.mercados a.actual, .vistas a.actual { background:var(--oro); color:var(--tinta); }
+.mercados a:hover, .vistas a:hover { text-decoration:none; }
 #rotulo-mercado { font-family:'Cinzel','Lora',serif; font-weight:600; font-size:1.15rem; letter-spacing:.06em; color:var(--oro); margin:.1rem 0 .6rem; }
 .rachas-nota { color:var(--tenue); font-size:.85rem; line-height:1.6; margin:.65rem 0; }
 .rachas-controles { display:flex; gap:.65rem; flex-wrap:wrap; align-items:center; margin:1rem 0; }
@@ -320,7 +320,6 @@ a.tit-link:hover { text-decoration: none; }
 .camp-lista.solo-lectura .camp-fila { cursor: default; }
 .ficha-mercado .ficha h2 { font-size: 1.5rem; display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
 .categorias { display: flex; flex-wrap: wrap; }
-.maestro-lista { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .55rem; } /* el índice de los 21 «Todos» del botón maestro: mismas pastillas que los botones del menú */
 .categorias a[data-fija] { margin-right: 100%; } /* cada nivel elegido ocupa su fila: las opciones nuevas salen una línea más abajo */
 h2.tit-lista { font-size: 1.5rem; margin: 0; }
 .mercado-lista > h2.tit-lista { margin-top: 1.2rem; }
@@ -385,7 +384,7 @@ import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bo
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
-import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
+import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
@@ -434,6 +433,36 @@ const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'C
 const NOMBRE_MODO = Object.fromEntries(MODOS);
 const nombreListaDe = (v, m) => NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase(); // «Líderes de potencia»: el nombre de cada una de las seis listas
 const nombreClaveMaestro = (grupo, clave) => (clave === 'todas' ? nombreTodas(grupo) : nombreListaDe(clave.split('-')[0], clave.split('-')[1])); // la entrada del maestro: «Líderes de campaña», «Todas»…
+// Los 21 activos del maestro (corrección del dueño, 30-nov-2026, mensaje de las 20:57): la página del botón es una
+// vista con 21 activos — cada «Todos» es un activo — no un índice de enlaces. Sus datos salen de los registros
+// precalculados del módulo 1 (registros/todos/<grupo>/<clave>.json), sin recalcular en el navegador.
+const nombreActivoMaestro = (id) => { const p = partesTodosMaestro(id); return p ? Object.fromEntries(GRUPOS_MERCADO)[p.grupo] + ' · ' + nombreClaveMaestro(p.grupo, p.clave) : id; };
+const entradaTodosMaestro = (id) => { const p = partesTodosMaestro(id); return { clase: 'todos', codigo: CODIGO_TODOS, nombre: nombreActivoMaestro(id), tipo: p.grupo === 'cripto' ? 'cripto' : p.grupo === 'empresas' ? 'empresa' : 'fondo ETF', sintetico: true, maestro: true }; };
+const cacheRegTodos = new Map();
+async function cargarRegistroTodos(grupo, clave) {
+  const k = grupo + '/' + clave;
+  if (!cacheRegTodos.has(k)) cacheRegTodos.set(k, fetch('registros/todos/' + k + '.json', { cache: 'no-cache' }).then((r) => { if (!r.ok) throw Error('No se pudo leer el registro de ' + nombreClaveMaestro(grupo, clave) + '.'); return r.json(); }));
+  return cacheRegTodos.get(k);
+}
+// Miembros de cada uno de los 21: la lista vigente de cada clave por mercado, clasificada por grupo; «todas» es el catálogo entero del grupo.
+let MIEMBROS_MAESTRO = null;
+async function miembrosMaestro() {
+  if (MIEMBROS_MAESTRO) return MIEMBROS_MAESTRO;
+  const leer = async (clave, mercado) => { const r = await fetch(archivoActualLista(clave, mercado), { cache: 'no-cache' }); if (!r.ok) throw Error('Sin la lista ' + clave + ' de ' + mercado + '.'); const j = await r.json(); return j.nucleo; };
+  const pedidos = [];
+  for (const clave of CLAVES_TODOS_MAESTRO) for (const mercado of ['stock', 'cripto']) pedidos.push([clave, mercado, clave === 'todas' ? Promise.resolve(null) : leer(clave, mercado)]);
+  const res = await Promise.all(pedidos.map(([c, m, pr]) => pr.then((n) => [c + '|' + m, n])));
+  const codigosPor = new Map(res);
+  const mapa = new Map();
+  for (const id of IDS_TODOS_MAESTRO) {
+    const p = partesTodosMaestro(id);
+    const cods = p.clave === 'todas'
+      ? TODOS.filter((e) => grupoMercadoDe(e.clase + ':' + e.codigo) === p.grupo).map((e) => e.codigo)
+      : (codigosPor.get(p.clave + '|' + p.mercado) || []).filter((c) => grupoMercadoDe(p.mercado + ':' + c) === p.grupo);
+    mapa.set(id, { miembros: cods, mercado: p.mercado, grupo: p.grupo, clave: p.clave });
+  }
+  return (MIEMBROS_MAESTRO = mapa);
+}
 const tituloMercado = (rm) => { // el título de cada página de Mercado, desde su dirección ya leída
   const g = rm.grupo ? Object.fromEntries(GRUPOS_MERCADO)[rm.grupo] : null, cod = rm.codigo ? rm.codigo + ' · ' : '';
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
@@ -832,7 +861,7 @@ async function cargarDiaMixto(diaElegido=null){
 }
 const baseTodos=new Map(); // texto de la primera lectura -> precios base (evita volver a leerla en cada lectura del día)
 function preciosBase(texto){let m=baseTodos.get(texto);if(!m){m=new Map();const [ts,tc]=texto.split(SEP_CRIPTO);for(const [pre,tx] of [['stock',ts],['cripto',tc]]){const b=tx?parsearBarraVisor(tx):null;for(const [c,a] of b?.activos||[])if(a.ultimoN>0)m.set(pre+':'+c,a.ultimoN);}if(baseTodos.size>20)baseTodos.clear();baseTodos.set(texto,m);}return m;}
-function parsearFusion(t,ids=null,base=null){
+function parsearFusion(t,ids=null,base=null,sinteticos=null){
   const [ts,tc]=t.split(SEP_CRIPTO),bs=parsearBarraVisor(ts),bc=tc?parsearBarraVisor(tc):null;
   if(!bs)return bs;
   const activos=new Map();
@@ -840,12 +869,19 @@ function parsearFusion(t,ids=null,base=null){
   for(const [c,a] of bc?.activos||[])if(!ids||ids.has('cripto:'+c))activos.set('cripto:'+c,a);
   let suben=0,bajan=0;
   for(const a of activos.values()){if(a.aperturaN===null||a.aperturaN===undefined)continue;if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}
-  const consultados=activos.size;
-  if(ids&&base){ // Todos en el relieve: curva sintética = promedio de las alturas de los activos de la lista contra su primera lectura real del día (como cada cresta); base 100
-    const ref=base instanceof Map?base:preciosBase(base); // Map ya armada (vistaRelieve) o texto de una lectura
+  let consultados=activos.size;
+  if(ids&&(base||sinteticos)){ // Todos en el relieve: curva sintética = promedio de las alturas de los activos de la lista contra su primera lectura real del día (como cada cresta); base 100
+    const ref=base?(base instanceof Map?base:preciosBase(base)):new Map(); // Map ya armada (vistaRelieve) o texto de una lectura
     for(const m of ['stock','cripto']){const idT=idTodos(m);if(!ids.has(idT))continue;let suma=0,n=0;
       for(const [id,a] of activos){if((!sinFiltroGrupo()&&!id.startsWith(m+':'))||!(ref.get(id)>0))continue;suma+=a.ultimoN/ref.get(id)-1;n++;}
       if(n){const v=100*(1+suma/n);activos.set(idT,{ultimo:String(v),ultimoN:v,aperturaN:100,sintetico:true});}}
+    if(sinteticos){ // el maestro: una curva por «Todos», promedio de los miembros de su lista contra su primera lectura del día
+      const vivos=new Map();for(const [c,a] of bs.activos||[])vivos.set('stock:'+c,a);for(const [c,a] of bc?.activos||[])vivos.set('cripto:'+c,a);
+      for(const [idT,mset] of sinteticos){if(!ids.has(idT))continue;let suma=0,n=0;
+        for(const mid of mset){const a=vivos.get(mid);if(!a||!(ref.get(mid)>0))continue;suma+=a.ultimoN/ref.get(mid)-1;n++;}
+        if(n){const v=100*(1+suma/n);activos.set(idT,{ultimo:String(v),ultimoN:v,aperturaN:100,sintetico:true});}}
+      suben=0;bajan=0;for(const a of activos.values()){if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}consultados=activos.size; // en el maestro los activos son los 21: el balance es el de ellos
+    }
   }
   return {...bs,activos,suben,bajan,conDato:suben+bajan,consultados};
 }
@@ -912,7 +948,7 @@ async function vistaRelieve(en, puente) {
   // Base de la curva sintética de Todos: el primer precio real del día de CADA activo (30-nov-2026). Con solo la primera
   // lectura del día, los activos que entran después (las listas fuera del núcleo se suman en las lecturas siguientes) dejaban a Todos sin curva.
   const baseDia = (reg) => { if (!reg._baseTodos) { const m = new Map(); for (const l of reg.dia.lecturas) { const [ts, tc] = l.texto.split(SEP_CRIPTO); for (const [pre, tx] of [['stock', ts], ['cripto', tc]]) { const b = tx ? parsearBarraVisor(tx) : null; for (const [c, a] of b?.activos || []) if (a.ultimoN > 0 && !m.has(pre + ':' + c)) m.set(pre + ':' + c, a.ultimoN); } } reg._baseTodos = m; } return reg._baseTodos; };
-  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null, registroActual ? baseDia(registroActual) : null);
+  const parsearVista = (t) => parsearFusion(t, filtro ? filtro.codigos : null, registroActual ? baseDia(registroActual) : null, filtro?.sinteticos || null);
   const limpiezaPrevia = limpiarGrafica;
   limpiarGrafica = () => { limpiezaPrevia(); turno++; clearTimeout(automatico); grafica?.desmontar(); reloj.desmontar(); };
   async function mostrar(registro) {
@@ -936,6 +972,12 @@ async function vistaRelieve(en, puente) {
     const aplicarFiltro = async () => {
       const este = ++turno;
       try {
+        if (PAGINA_FIJA?.maestro) { // los 21 «Todos»: una curva por activo, cada una promedio de los miembros de su lista
+          const mm = await miembrosMaestro();
+          filtro = { codigos: new Set(IDS_TODOS_MAESTRO), sinteticos: new Map(IDS_TODOS_MAESTRO.map((id) => [id, new Set(mm.get(id).miembros.map((c) => mm.get(id).mercado + ':' + c))])), nota: null };
+          if (este === turno && cuerpo.isConnected && registroActual) await mostrar(registroActual);
+          return;
+        }
         const codigos = new Set();
         const { u } = await cargarCampana(Number(puente?.ventana?.()) || 30);
         for (const a of u.clasificados) { if (NUCLEO.ids.has(a.id)) codigos.add(a.id); }
@@ -1574,6 +1616,16 @@ function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectur
     p.textContent = 'Promedio simple de las variaciones diarias de los ' + (n || 'activos') + (n ? ' activos' : '') + ' de ' + nombreLista() + '. Cada día cuenta solo los que tienen vela y suma a los demás cuando aparecen.';
     fichaT.append(h, p); en.append(fichaT); return;
   }
+  if (clase === 'todos') { // un «Todos» del maestro (corrección del dueño, 30-nov-2026): ficha sin enlaces externos, como la del promedio de la lista
+    const pm = partesTodosMaestro('todos:' + codigo); if (!pm) return;
+    const idM = 'todos:' + codigo, nM = MIEMBROS_MAESTRO?.get(idM)?.miembros.length || 0;
+    const fichaM = document.createElement('div'); fichaM.className = 'ficha';
+    const hM = document.createElement('h2'); hM.innerHTML = '<span class="cod"></span> <span class="nom"></span>';
+    hM.querySelector('.cod').textContent = CODIGO_TODOS; hM.querySelector('.nom').textContent = nombreActivoMaestro(idM);
+    const pM = document.createElement('p'); pM.className = 'lectura';
+    pM.textContent = 'Promedio simple de las variaciones diarias de los ' + (nM || '') + (nM ? ' activos' : 'activos') + ' de ' + nombreClaveMaestro(pm.grupo, pm.clave) + ' (' + Object.fromEntries(GRUPOS_MERCADO)[pm.grupo] + '). Cada día cuenta solo los que tienen vela y suma a los demás cuando aparecen.';
+    fichaM.append(hM, pM); en.append(fichaM); return;
+  }
   const e = TODOS.find((x) => x.clase === clase && x.codigo === codigo);
   if (!e) return;
   const ficha = document.createElement('div');
@@ -1625,26 +1677,13 @@ function contraerNavegacion(nav, seleccion, volver, conservarMercado=false) {
     if(a.classList.contains('actual')&&!a.dataset.fija){a.href=volver;a.title='Cambiar selección';}
   }
 }
-// Botón maestro «Todos» (megareto del 30-nov-2026, módulo 2): la página junta los 21 «Todos» — las seis listas
-// y «todas», por grupo — cada uno con su dirección. Módulo 2: el índice con aire de bloque entre grupos (pedido
-// del dueño); el ranking y las gráficas con las series precalculadas (registros/todos/) llegan en el módulo 3.
+// Botón maestro «Todos» (megareto del 30-nov-2026): su página es la lista de los 21 «Todos» como activos — tabla
+// en vivo de 5 segundos, ranking, relieve y selección por fila — no un índice de enlaces (corrección del dueño,
+// 30-nov-2026, mensaje de las 20:57). Los datos salen de los registros precalculados del módulo 1.
 function vistaMaestro(mu) {
-  app.replaceChildren();
-  const cab = document.createElement('section'); cab.className = 'mercado-bloque';
-  const h = document.createElement('h2'); h.className = 'tit-lista'; h.textContent = 'Todos';
-  const nota = document.createElement('p'); nota.className = 'rachas-nota'; nota.textContent = 'El promedio de cada lista: las seis listas y el catálogo entero, por grupo. Los 21 juntos.';
-  cab.append(h, nota); app.append(cab);
-  for (const [g, gn] of GRUPOS_MERCADO) {
-    const seccion = document.createElement('section'); seccion.className = 'mercado-bloque maestro-grupo';
-    const t = document.createElement('h3'); t.className = 'camp-tit'; t.textContent = gn; seccion.append(t);
-    const lista = document.createElement('div'); lista.className = 'maestro-lista';
-    for (const clave of CLAVES_TODOS_MAESTRO) {
-      const a = document.createElement('a'); a.href = RAIZ + urlMaestro(g, clave); a.textContent = nombreClaveMaestro(g, clave);
-      a.classList.toggle('actual', Boolean(mu.grupo === g && mu.clave === clave));
-      lista.append(a);
-    }
-    seccion.append(lista); app.append(seccion);
-  }
+  CONJUNTO_FIJO = IDS_TODOS_MAESTRO;
+  PAGINA_FIJA = { nombre: 'Todos', maestro: true, url: (id) => { const p = id ? partesTodosMaestro(id) : null; return RAIZ + (p ? urlMaestro(p.grupo, p.clave) : urlMaestro()); } };
+  vistaMercado(mu.grupo && mu.clave ? idTodosMaestro(mu.grupo, mu.clave) : null, 30, null);
 }
 function vistaIndicadoresMercado(mercado) {
   app.replaceChildren();
@@ -1669,6 +1708,21 @@ function vistaCapitalizacion(lista) {
 const campanaDatos={};
 async function cargarCampana(n){
   await cargarNucleoTodo(); // sin núcleo no hay selección: error visible, nunca la lista anterior; se pide siempre, porque cada lista tiene el suyo
+  if(PAGINA_FIJA?.maestro){ // el maestro: la carrera la corren los 21 «Todos» sobre sus series precalculadas (registros/todos/), en el calendario de la carrera real
+    const kmae='maestro|'+n;
+    if(campanaDatos[kmae])return campanaDatos[kmae];
+    const leerM=async a=>{const r=await fetch('registros/categorias/'+a,{cache:'no-cache'});if(!r.ok)throw Error('No se pudo leer '+a);return r.json();};
+    const s0=await leerM(`serie_carrera-${n}d`),u0=await leerM(s0.ultimo);
+    const regs=await Promise.all(IDS_TODOS_MAESTRO.map(id=>{const p=partesTodosMaestro(id);return cargarRegistroTodos(p.grupo,p.clave);}));
+    const fechas=s0.fechas,COLOR_MAE={empresas:'premium',fondos:'potentes',cripto:'constantes'}; // una curva por grupo: verde empresas, ámbar fondos, azul cripto
+    const activos={},clasificados=IDS_TODOS_MAESTRO.map((id,i)=>{
+      const porDia=new Map(regs[i].fechas.map((f,j)=>[f,regs[i].valores[j]])),serie=fechas.map(f=>(porDia.has(f)?porDia.get(f):null));
+      activos[id]=serie;
+      const pc=potenciaConstancia(serie,fechas.length),p=partesTodosMaestro(id);
+      return {id,grupo:COLOR_MAE[p.grupo],potencia:pc?pc.potencia:NaN,constancia:pc?pc.constancia:NaN};
+    });
+    return campanaDatos[kmae]={s:{...s0,activos},u:{...u0,clasificados}};
+  }
   if(campanaDatos[n])return campanaDatos[n];
   const base='registros/categorias/';
   const leer=async n=>{const r=await fetch(base+n,{cache:'no-cache'});if(!r.ok)throw Error('No se pudo leer '+n);return r.json();};
@@ -1689,6 +1743,7 @@ async function cargarNucleo(m){
 let NUCLEO=null,NUCLEO_CONST='campana-lideres';
 async function cargarNucleoTodo(){
   if(CONJUNTO_FIJO){const reg={total:46,desde:15,hasta:60},ids=CONJUNTO_FIJO;NUCLEO_CONST='posiciones';
+    if(PAGINA_FIJA?.maestro)return NUCLEO={ids:new Set(ids),ap:new Map(ids.map(i=>[i,0])),regStock:reg,regCripto:reg}; // maestro: los «Todos» no corren campañas: sin Av.
     if(PAGINA_FIJA?.todos){ // «Todas»: el Ranking actual muestra el Av. real de cada activo (sus apariciones en el núcleo de su mercado), no una marca plana (30-nov-2026, pedido del dueño)
       const [a,b]=await Promise.all([cargarNucleo('stock'),cargarNucleo('cripto')]);
       const ap=new Map(ids.map(i=>[i,0]));for(const [id,n] of [...a.ap,...b.ap])if(ap.has(id))ap.set(id,n);
@@ -1718,15 +1773,15 @@ function trazoConHuecos(puntos){ // puntos: [x,y]|null; null corta la línea
 }
 function fmtCoef(v){return v==null?'—':v.toFixed(2).replace('.',',');}
 const GRUPOS_CAMPANA=[['premium','Premium'],['potentes','Potentes'],['constantes','Constantes'],['rezagados','Rezagados']];
-function nombreIdMercado(id){const e=entradaCampana(id),cod=id.split(':')[1],t=id.startsWith('cripto:')?'Cripto':(e&&e.tipo)||'Stock',tt=/^fondo ETF/i.test(t)?'Fondo ETF':t.charAt(0).toUpperCase()+t.slice(1);return cod+' · '+tt;}
-function entradaCampana(id){if(esTodos(id))return entradaTodos(id);return TODOS.find(e=>e.clase+':'+e.codigo===id)||null;}
+function nombreIdMercado(id){if(esTodosMaestro(id))return nombreActivoMaestro(id);const e=entradaCampana(id),cod=id.split(':')[1],t=id.startsWith('cripto:')?'Cripto':(e&&e.tipo)||'Stock',tt=/^fondo ETF/i.test(t)?'Fondo ETF':t.charAt(0).toUpperCase()+t.slice(1);return cod+' · '+tt;}
+function entradaCampana(id){if(esTodosMaestro(id))return entradaTodosMaestro(id);if(esTodos(id))return entradaTodos(id);return TODOS.find(e=>e.clase+':'+e.codigo===id)||null;}
 // «Todos»: el activo promedio de la lista de la página (decisión del dueño, 30-nov-2026). No está en el catálogo: se arma aquí, por grupo, para que lo demás lo trate como un activo más.
 let GRUPO_TODOS='empresas';
 const entradaTodos=(id)=>({clase:id.split(':')[0],codigo:CODIGO_TODOS,nombre:'promedio de la lista',tipo:GRUPO_TODOS==='empresas'?'empresa':GRUPO_TODOS==='fondos'?'fondo ETF':'cripto',sintetico:true});
 const miembrosTodos=(u)=>u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&grupoMercadoDe(a.id)===GRUPO_TODOS).map(a=>a.id);
 const estiloTodos=(lin,sel)=>{lin.style.stroke='#ffffff';lin.style.strokeOpacity='1';lin.style.strokeWidth=sel?'3':'2';};
 // Un solo rótulo para un activo: el código y, si lo trae el catálogo, su lectura latina entre paréntesis (nombres en caracteres chinos).
-function etiquetaActivo(id){const e=entradaCampana(id),c=e?e.codigo:id.split(':')[1];return c+parentesisLectura(e);}
+function etiquetaActivo(id){if(esTodosMaestro(id))return nombreActivoMaestro(id);const e=entradaCampana(id),c=e?e.codigo:id.split(':')[1];return c+parentesisLectura(e);}
 // En la vista Mercado la serie sigue la campaña elegida: solo las últimas n jornadas (30, 60 o 90). Las páginas originales no la recortan.
 function recortarSerie(s,n){const k=Math.max(2,n),N=s.fechas.length;if(N<=k)return s;const a=N-k;const activos={};for(const id in s.activos)activos[id]=s.activos[id].slice(a);return {...s,fechas:s.fechas.slice(a),activos};}
 // Trazado de entrada de las gráficas SVG de líneas: una sola vez, cuando entran en pantalla (1 s, como el resto);
@@ -2001,6 +2056,12 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
     if (extra && !ids.includes(extra)) ids.push(extra); // activo del catálogo que no está en la lista, elegido para estudiarlo: su serie sale del mismo registro
     const series = {}, ext = {}; // ext: máximo y mínimo intradía de cada día, contra la misma apertura (29-nov-2026)
     await Promise.all(ids.map(async (id) => {
+      if (esTodosMaestro(id)) { // los 21 del maestro: la serie es su registro precalculado (módulo 1); sin canal intradía
+        try { const p = partesTodosMaestro(id), reg = await cargarRegistroTodos(p.grupo, p.clave), porDia = new Map(reg.fechas.map((f, i) => [f, reg.valores[i]]));
+          series[id] = fechas.map((f) => (porDia.has(f) ? porDia.get(f) : null));
+        } catch { /* un «Todos» sin su registro no frena a los demás */ }
+        return;
+      }
       const e = entradaCampana(id);
       if (!e || !e.meses) return;
       const propios = meses.filter((m) => e.meses.includes(m));
@@ -2057,7 +2118,7 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   [0, N - 1].forEach((i, k) => { if (k && i === 0) return; const t = svgEl('text', { x: x(i), y: H - 8, 'text-anchor': k ? 'end' : 'start', class: 'camp-eje' }); t.textContent = fechaLegibleUTC(fechas[i]); svg.append(t); });
   // Días sin sesión de la bolsa (fines de semana y feriados de Nueva York): franja de fondo ligada a las fechas de la propia gráfica,
   // así avanza con los días sin marcarla a mano. Solo stocks; cripto no tiene sesión. Fuera de 2026-2028 no hay calendario: no se sombrea nada.
-  if (Object.keys(series).length && Object.keys(series).every((id) => id.startsWith('stock:'))) {
+  if (Object.keys(series).length && Object.keys(series).every((id) => id.startsWith('stock:') || id.startsWith('todos:empresas') || id.startsWith('todos:fondos'))) {
     const medio = N > 1 ? (x(1) - x(0)) / 2 : 0;
     fechas.forEach((f, i) => {
       if (haySesion(f) !== false) return;
@@ -2135,6 +2196,7 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
 // Solo cambia qué se dibuja: la clasificación, los registros y el cierre diario no se tocan.
 const GRUPOS_MERCADO = [['empresas', 'Empresas'], ['fondos', 'Fondos'], ['cripto', 'Cripto']];
 function grupoMercadoDe(id) {
+  if (id.startsWith('todos:')) return id.split(':')[1];
   if (id.startsWith('cripto:')) return 'cripto';
   const e = entradaCampana(id);
   return e && e.tipo === 'empresa' ? 'empresas' : 'fondos';
@@ -2183,7 +2245,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const cHor=document.createElement('div'),cHorPC=document.createElement('div'),cCuad=document.createElement('div'),lista=puente&&puente.listaEn?puente.listaEn:document.createElement('div');
   cHor.className='camp-caja';cHorPC.className='camp-caja';cCuad.className='camp-caja';
   raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica Potencia/Constancia junto al campo, en bloque reservado
-  let sel=inicial&&(s.activos[inicial]||(idT&&inicial===idT))?inicial:null;
+  let sel=inicial&&(s.activos[inicial]||(idT&&inicial===idT)||(PAGINA_FIJA?.maestro&&esTodosMaestro(inicial)))?inicial:null;
   const filas=new Map();
   // Mercado: el espagueti de la variación diaria de los activos de la lista vive en puente.cVar (tras Potencia y Constancia);
   // los datos se traen una vez por campaña y solo se repinta la selección.
@@ -2262,17 +2324,19 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     f.querySelector('.cod').textContent=e?e.codigo:a.id.split(':')[1];
     f.querySelector('.nom').textContent=e?e.nombre+parentesisLectura(e):'';
     const cp=f.querySelector('.cap');cp.textContent=fmtCoef(lisCons?(lisPot?a.potencia:a.constancia):campana(a));cp.classList.add('camp-n-'+a.grupo);
-    cp.title=lisCons?(lisPot?'Potencia = suma de variaciones positivas / valor absoluto de la suma de las negativas (1 o más es el piso)':'Constancia = días al alza / días a la baja (1 es el ideal)'):(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]+' · Campaña = raíz((P² + C²) / 2)';
+    cp.title=PAGINA_FIJA?.maestro?NOMBRE_VALOR[valorLista()]+' de la serie promedio de la lista en la ventana':lisCons?(lisPot?'Potencia = suma de variaciones positivas / valor absoluto de la suma de las negativas (1 o más es el piso)':'Constancia = días al alza / días a la baja (1 es el ideal)'):(GRUPOS_CAMPANA.find(g=>g[0]===a.grupo)||[])[1]+' · Campaña = raíz((P² + C²) / 2)';
     if(puente){ // Av. (average, por unidad): apariciones / campañas de la regla del núcleo (46: 15 a 60 días; 54 en los cierres hasta el 29-nov); 1 si es perfecto, si no dos decimales sin el cero de la izquierda
-      const ap=NUCLEO.ap.get(a.id),av=f.querySelector('.av'),rg=a.id.startsWith('cripto:')?NUCLEO.regCripto:NUCLEO.regStock;
-      av.textContent=ap>=rg.total?'1':(ap/rg.total).toFixed(2).replace(/^0/,'');
-      av.title=`${ap} de ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días`;
+      const av=f.querySelector('.av');
+      if(PAGINA_FIJA?.maestro){av.textContent='—';av.title='El promedio de una lista no participa en las campañas: no tiene Av.';}
+      else{const ap=NUCLEO.ap.get(a.id),rg=a.id.startsWith('cripto:')?NUCLEO.regCripto:NUCLEO.regStock;
+        av.textContent=ap>=rg.total?'1':(ap/rg.total).toFixed(2).replace(/^0/,'');
+        av.title=`${ap} de ${rg.total} campañas, de ${rg.desde} a ${rg.hasta} días`;}
     }
     filas.set(a.id,f);lista.append(f);
   }
   lista.addEventListener('click',ev=>{const f=ev.target.closest('.camp-fila');if(!f)return;elegir(f.dataset.id,true);});
   lista.addEventListener('keydown',ev=>{if(ev.key!=='Enter'&&ev.key!==' ')return;const f=ev.target.closest('.camp-fila');if(!f)return;ev.preventDefault();elegir(f.dataset.id,true);});
-  if(puente)puente.elegirCamp=(id)=>{sel=id&&(s.activos[id]||(idT&&id===idT))?id:null;pintarSel(false);};
+  if(puente)puente.elegirCamp=(id)=>{sel=id&&(s.activos[id]||(idT&&id===idT)||(PAGINA_FIJA?.maestro&&esTodosMaestro(id)))?id:null;pintarSel(false);};
   if(puente){ // Mercado: flechas ← → recorren los activos de la lista en el orden visible de la lista (circular), sin mover la página
     if(window.atajoLista)window.removeEventListener('keydown',window.atajoLista);
     const ids=[...(idT?[idT]:[]),...filasLista.map(a=>a.id)]; // Todos va primero en el ciclo
@@ -2377,9 +2441,16 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
 async function montarMonitorLista(caja,grupo,alElegirActivo=null){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=18');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=19');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
-  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
+  let sinteticosMon=null,activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null;
+  if(PAGINA_FIJA?.maestro){ // el maestro: la tabla en vivo muestra los 21 «Todos»; los precios son los de todos los miembros de las listas
+    const mm=await miembrosMaestro();if(!caja.isConnected)return;
+    sinteticosMon=IDS_TODOS_MAESTRO.map(id=>{const p=partesTodosMaestro(id);return {id,grupo:Object.fromEntries(GRUPOS_MERCADO)[p.grupo],nombre:nombreActivoMaestro(id),miembros:mm.get(id).miembros,href:RAIZ+urlMaestro(p.grupo,p.clave)};});
+    const us=new Set(),uc=new Set();for(const id of IDS_TODOS_MAESTRO){const d=mm.get(id);for(const c of d.miembros)(d.mercado==='cripto'?uc:us).add(c);}
+    activosMon={stock:[...us],cripto:[...uc]};
+  }
+  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:activosMon,sinteticos:sinteticosMon,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
   marcarMonitor=mon&&mon.marcar||null;
   monSalir=()=>{marcarMonitor=null;mod.salir();};
 }
@@ -2423,7 +2494,8 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
       const n=Object.assign(document.createElement('p'),{className:'camp-sub aviso-fuera-lista',textContent:r.join(':')+' no está entre los activos de la lista actuales: se muestra su ficha sin incluirlo en la selección.'});cFicha.prepend(n);};
     avisarNoLista();}};
   const elegido=(id,origen)=>{
-    sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;document.title=(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+nombreLista()+' · Observatorio Bursátil';
+    sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;
+    document.title=PAGINA_FIJA?.maestro?(id?nombreActivoMaestro(id)+' · ':'')+'Todos · Mercado · Observatorio Bursátil':(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+nombreLista()+' · Observatorio Bursátil';
     pintarFicha();marcarMonitor?.(id||null);
     // La ficha (con su gráfica de variación) se carga después y cambia de alto; si el usuario eligió desde la lista de Campaña (debajo de la ficha),
     // se mantiene fija en pantalla la zona de Campaña mientras eso ocurre y hasta que el usuario vuelva a mover la página.
@@ -2531,7 +2603,7 @@ async function ruta() {
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){
-    if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: el índice de los 21 (módulo 2); su ranking y sus gráficas llegan en el módulo 3
+    if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: la página de los 21 «Todos» como activos (corrección del dueño, 30-nov-2026)
     if(mu.nivel!=='lista'&&mu.nivel!=='todas'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
     const claseRuta=mu.grupo==='cripto'?'cripto':'stock'; // el grupo ya dice si es stock o cripto
     if(mu.nivel==='todas'){ // «Todas»: la misma página de lista, con todo el catálogo del grupo como lista

@@ -103,7 +103,7 @@ let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura =
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
-let seleccionar = null, elegidoMon = null; // la fila pulsada elige el activo en la página, sin saltar: en «Todas» primero y luego en todas las páginas de lista (30-nov-2026, pedido del dueño)
+let seleccionar = null, elegidoMon = null, sinteticos = null; // sinteticos: las filas del maestro de «Todos» (21 activos promedio), cada una con los miembros de su lista // la fila pulsada elige el activo en la página, sin saltar: en «Todas» primero y luego en todas las páginas de lista (30-nov-2026, pedido del dueño)
 const $ = (id) => contenedor.querySelector('#' + id) || (controles && controles.querySelector('#' + id)) || (ticker && ticker.querySelector('#' + id));
 const estadoEl = () => (controles && controles.querySelector('.estado')) || contenedor.querySelector('.estado');
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };
@@ -463,7 +463,7 @@ function pintarBarras() {
 function nuevaTabla(grupo, n) {
   const sec = document.createElement('section'), tabla = document.createElement('table');
   tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
-  if (flujoGlobal) { // «Todos»: cada grupo se pliega
+  if (flujoGlobal || sinteticos) { // «Todos» y el maestro: cada grupo lleva su título
     const det = document.createElement('details'), sm = document.createElement('summary');
     det.open = true; det.className = 'grupo-tabla'; sm.textContent = grupo + ' · ' + n; det.append(sm, tabla); sec.appendChild(det);
   } else sec.appendChild(tabla);
@@ -471,8 +471,8 @@ function nuevaTabla(grupo, n) {
 }
 function nuevaFila(a) {
   const tr = document.createElement('tr'), mercado = a.grupo === 'Cripto' ? 'cripto' : 'stock';
-  const id = mercado + ':' + a.codigo;
-  const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.href = hrefFicha(mercado, a.codigo, a.grupo); enlace.textContent = a.codigo;
+  const id = a.id || mercado + ':' + a.codigo;
+  const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.href = a.href || hrefFicha(mercado, a.codigo, a.grupo); enlace.textContent = a.codigo;
   const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
   const tdA = document.createElement('td'); tdA.append(enlace, document.createTextNode(' '), nombre);
   const tdP = document.createElement('td'); tdP.className = 'precio';
@@ -499,6 +499,20 @@ function filaTodos(t, grupo, filas) {
   if (f.nombre.textContent !== nombre) f.nombre.textContent = nombre;
   if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
 }
+// El maestro de «Todos»: una fila por activo sintético (7 por grupo). «Hoy» es el promedio de las variaciones en
+// vivo de los miembros de su lista; «Actual» queda en raya (un promedio no tiene precio). La fila elige en la página.
+function filaSintetica(t, s) {
+  if (!t.sint) t.sint = new Map();
+  let f = t.sint.get(s.id);
+  if (!f) {
+    f = nuevaFila({ grupo: s.grupo, codigo: CODIGO_TODOS, nombre: s.nombre, id: s.id, href: s.href });
+    f.tr.classList.add('fila-todos'); f.tdP.textContent = '—'; f.txtP = '—';
+    t.sint.set(s.id, f); t.tabla.appendChild(f.tr);
+  }
+  const vs = s.miembros.map((c) => estado.get(c)).filter((a) => a && Number.isFinite(a.base) && Number.isFinite(a.precio)).map((a) => (a.precio / a.base - 1) * 100);
+  const v = vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : NaN, g = fmtVariacion(v);
+  if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
+}
 function pintar() {
   pintarBarras();
   if (diaHistorial) return; // el historial no se pisa con el repintado en vivo
@@ -506,6 +520,14 @@ function pintar() {
   if (!armado) { cont.innerHTML = ''; tablas = new Map(); armado = true; }
   for (const grupo of ['Empresas', 'Fondos', 'Cripto']) {
     if (grupoFiltro && grupo.toLowerCase() !== grupoFiltro) continue;
+    if (sinteticos) { // el maestro: la tabla de cada grupo muestra sus 7 «Todos», no los miembros
+      const sints = sinteticos.filter((x) => x.grupo === grupo);
+      if (!sints.length) continue;
+      let t = tablas.get(grupo);
+      if (!t) { t = nuevaTabla(grupo, sints.length); tablas.set(grupo, t); cont.appendChild(t.sec); }
+      for (const x of sints) filaSintetica(t, x);
+      continue;
+    }
     const filas = [...estado.values()].filter(a => a.grupo === grupo);
     if (!filas.length) continue;
     const variacion = (a) => (Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) : -Infinity);
@@ -718,11 +740,12 @@ function marcarActivo(id) {
   for (const t of tablas.values()) {
     for (const f of t.mapa.values()) f.tr.classList.toggle('elegida', Boolean(elegidoMon) && f.id === elegidoMon);
     if (t.todos) t.todos.tr.classList.toggle('elegida', Boolean(elegidoMon) && t.todos.id === elegidoMon);
+    if (t.sint) for (const [id2, f] of t.sint) f.tr.classList.toggle('elegida', Boolean(elegidoMon) && id2 === elegidoMon);
   }
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); armado = false; opcionesDia = opciones.dia || null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;

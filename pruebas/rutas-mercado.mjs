@@ -45,8 +45,8 @@ test('el botón maestro «Todos» sale en el menú Mercado y su página junta lo
   assert.ok(html.includes("botonNav(navCat,'Todos',RAIZ+urlMaestro(),false)"), 'el botón maestro junto a Empresas, Fondos y Cripto');
   assert.ok(html.includes('function vistaMaestro(mu)') && html.includes("if(mu.nivel==='maestro'){vistaMaestro(mu);return;}"), 'la página del maestro se monta al entrar a su dirección');
   assert.ok(html.includes("if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/')"), 'la cadena encendida: Mercado → Todos');
-  assert.ok(html.includes('.maestro-lista { display: flex; flex-wrap: wrap; gap: .5rem;'), 'el índice usa las mismas pastillas del menú');
-  assert.ok(html.includes("seccion.className = 'mercado-bloque maestro-grupo'"), 'aire de bloque entre grupos (2.2 rem), como en las páginas Todas');
+  assert.ok(html.includes('CONJUNTO_FIJO = IDS_TODOS_MAESTRO') && html.includes("maestro: true"), 'la página del maestro es la lista de los 21 como activos (corrección del dueño, 30-nov-2026), no un índice de enlaces');
+  assert.ok(!html.includes("className = 'maestro-lista'"), 'sin el índice de enlaces del módulo 2');
 });
 test('el enrutador usa direcciones limpias de Mercado y no deja restos del formato antiguo', () => {
   assert.ok(!html.includes('unificada/30d'));

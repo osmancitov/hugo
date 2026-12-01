@@ -19,6 +19,14 @@ export const LISTAS = [{ clave: 'campana-lideres' }, { clave: 'campana-medianos'
 // Su página junta los 21 «Todos»: los de las seis listas y el de «todas», por grupo. Dirección: mercado/todos/
 // y la de cada uno: mercado/todos/<grupo>/<clave>/. Una sola fuente para las 7 claves (todos-series.mjs la reusa).
 export const CLAVES_TODOS_MAESTRO = [...LISTAS.map((l) => l.clave), 'todas'];
+// La página del botón maestro es una LISTA de 21 activos sintéticos (corrección del dueño, 30-nov-2026, mensaje
+// de las 20:57): no un índice de enlaces. Cada activo es el «Todos» de una lista de un grupo; su identidad es
+// todos:<grupo>:<clave>, una sola fuente para la página, el monitor, el relieve y las pruebas.
+export const GRUPOS_TODOS_MAESTRO = ['empresas', 'fondos', 'cripto'];
+export const idTodosMaestro = (grupo, clave) => 'todos:' + grupo + ':' + clave;
+export const IDS_TODOS_MAESTRO = GRUPOS_TODOS_MAESTRO.flatMap((g) => CLAVES_TODOS_MAESTRO.map((c) => idTodosMaestro(g, c)));
+export const esTodosMaestro = (id) => typeof id === 'string' && id.startsWith('todos:') && IDS_TODOS_MAESTRO.includes(id);
+export const partesTodosMaestro = (id) => { const p = String(id).split(':'); return p.length === 3 && p[0] === 'todos' ? { grupo: p[1], clave: p[2], mercado: p[1] === 'cripto' ? 'cripto' : 'stock' } : null; };
 // La dirección de cada página de Mercado, un solo esquema: mercado/<grupo>/<rama>/<modo>/[<código>/] y mercado/<grupo>/todas/[<código>/].
 // rutaMercado la lee (null si no es de Mercado); urlLista y urlTodas la escriben. Nadie más arma ni desarma estas direcciones.
 export const rutaMercado = (ruta) => {
