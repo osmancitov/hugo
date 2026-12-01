@@ -82,7 +82,9 @@ test('al cambiar de lista dentro de la página, el ranking y lo de abajo se pide
   assert.match(html, /async function cargarCampana\(n\)\{\s*await cargarNucleoTodo\(\);[^\n]*\n\s*if\(campanaDatos\[n\]\)return campanaDatos\[n\];/);
 });
 test('Posiciones usa la página de lista con sus activos como conjunto fijo, sin duplicar secciones', () => {
-  assert.ok(html.includes("CONJUNTO_FIJO=codigos.map(c=>'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,"));
+  assert.ok(html.includes("CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,"));
+  assert.ok(html.includes('const enGrupoPagina=(id,g2)=>!g2||sinFiltroGrupo()||grupoMercadoDe(id)===g2;')); // Posiciones mezcla mercados: el filtro de grupo no la vacía
+  assert.ok(html.includes('&&enGrupoPagina(a.id,g2));')); // el ranking entero usa el predicado sin filtro de grupo
   assert.ok(html.includes("activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null"));
   assert.ok(mod.includes('activosFijos ? { nucleo: activosFijos.stock }'));
 });

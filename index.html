@@ -444,7 +444,10 @@ const tituloMercado = (rm) => { // el título de cada página de Mercado, desde 
 };
 const nombreLista = () => (PAGINA_FIJA ? PAGINA_FIJA.nombre : nombreListaDe(valorLista(), modoLista()));
 let PAGINA_FIJA = null; // {nombre, url(id), todos?} de la página de conjunto fijo (Posiciones, Todos); null en las listas
-let CONJUNTO_FIJO = null; // Posiciones: los activos (stock:CODIGO) reemplazan el archivo de la lista; null en las demás páginas
+let CONJUNTO_FIJO = null; // Posiciones: los activos (mercado:CODIGO) reemplazan el archivo de la lista; null en las demás páginas
+// Posiciones mezcla mercados en un solo conjunto fijo: el filtro de grupo de las páginas de Mercado no aplica a su ranking, relieve ni gráficas.
+const sinFiltroGrupo=()=>Boolean(PAGINA_FIJA&&!PAGINA_FIJA.todos);
+const enGrupoPagina=(id,g2)=>!g2||sinFiltroGrupo()||grupoMercadoDe(id)===g2;
 let posSalir = () => {};
 const urlMercado = (grupo, id) => {
   if (PAGINA_FIJA) return PAGINA_FIJA.url(id); // una página de conjunto fijo pone su propia dirección (Posiciones no la cambia al elegir un activo)
@@ -841,7 +844,7 @@ function parsearFusion(t,ids=null,base=null){
   if(ids&&base){ // Todos en el relieve: curva sintética = promedio de las alturas de los activos de la lista contra su primera lectura real del día (como cada cresta); base 100
     const ref=base instanceof Map?base:preciosBase(base); // Map ya armada (vistaRelieve) o texto de una lectura
     for(const m of ['stock','cripto']){const idT=idTodos(m);if(!ids.has(idT))continue;let suma=0,n=0;
-      for(const [id,a] of activos){if(!id.startsWith(m+':')||!(ref.get(id)>0))continue;suma+=a.ultimoN/ref.get(id)-1;n++;}
+      for(const [id,a] of activos){if((!sinFiltroGrupo()&&!id.startsWith(m+':'))||!(ref.get(id)>0))continue;suma+=a.ultimoN/ref.get(id)-1;n++;}
       if(n){const v=100*(1+suma/n);activos.set(idT,{ultimo:String(v),ultimoN:v,aperturaN:100,sintetico:true});}}
   }
   return {...bs,activos,suben,bajan,conDato:suben+bajan,consultados};
@@ -936,7 +939,7 @@ async function vistaRelieve(en, puente) {
         const codigos = new Set();
         const { u } = await cargarCampana(Number(puente?.ventana?.()) || 30);
         for (const a of u.clasificados) { if (NUCLEO.ids.has(a.id)) codigos.add(a.id); }
-        const g2 = puente?.grupo2?.(); if (g2) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
+        const g2 = puente?.grupo2?.(); if (g2 && !sinFiltroGrupo()) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
         if (g2) codigos.add(idTodos(g2 === 'cripto' ? 'cripto' : 'stock')); // Todos: el activo promedio, también en el relieve
         filtro = { codigos, nota: null }; // sin el resumen bajo el relieve (es redundante)
         if (este === turno && cuerpo.isConnected && registroActual) await mostrar(registroActual);
@@ -1566,7 +1569,7 @@ function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectur
     const fichaT = document.createElement('div'); fichaT.className = 'ficha';
     const h = document.createElement('h2'); h.innerHTML = '<span class="cod"></span> <span class="nom"></span>';
     h.querySelector('.cod').textContent = CODIGO_TODOS; h.querySelector('.nom').textContent = 'promedio de la lista';
-    const n = NUCLEO ? [...NUCLEO.ids].filter((id) => grupoMercadoDe(id) === GRUPO_TODOS).length : 0;
+    const n = NUCLEO ? [...NUCLEO.ids].filter((id) => enGrupoPagina(id, GRUPO_TODOS)).length : 0;
     const p = document.createElement('p'); p.className = 'lectura';
     p.textContent = 'Promedio simple de las variaciones diarias de los ' + (n || 'activos') + (n ? ' activos' : '') + ' de ' + nombreLista() + '. Cada día cuenta solo los que tienen vela y suma a los demás cuando aparecen.';
     fichaT.append(h, p); en.append(fichaT); return;
@@ -1742,7 +1745,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
   // Mercado (aprobado): evolución del indicador Campaña, raíz((P²+C²)/2) de la ventana que termina cada día,
   // solo para los activos de la lista (sin Rezagados) del último cierre de la campaña elegida, en un eje logarítmico común con la referencia 1. Sin relleno: donde falta dato, la línea se corta.
   const W=720,H=420,L=44,R=10,T=10,B=28,N=s.fechas.length;
-  const grupo=Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&(!g2||grupoMercadoDe(a.id)===g2)).map(a=>[a.id,a.grupo]));
+  const grupo=Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&enGrupoPagina(a.id,g2)).map(a=>[a.id,a.grupo]));
   const COL={premium:'#6fbf8a',potentes:'#e3b341',constantes:'#7fb2e5'};
   const camp=p=>Math.sqrt((p[1]*p[1]+p[2]*p[2])/2),lg=v=>Math.log2(Math.max(v,1e-3));
   const ids=Object.keys(grupo).filter(id=>s.activos[id]);
@@ -1890,7 +1893,7 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
 // normalizada, dirección = balance entre P y C. La cerca es r = 1. No cambia clasificación ni cortes.
 let campoUltimaBola=null;
 function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null,todos=null){
-  const W=560,cl=[...u.clasificados.filter(a=>(!limpio||NUCLEO.ids.has(a.id))&&(!g2||grupoMercadoDe(a.id)===g2)),...(todos?[todos]:[])], // Todos: el activo promedio, con su P y C de la ventana; su grupo propio lo deja fuera de la leyenda
+  const W=560,cl=[...u.clasificados.filter(a=>(!limpio||NUCLEO.ids.has(a.id))&&enGrupoPagina(a.id,g2)),...(todos?[todos]:[])], // Todos: el activo promedio, con su P y C de la ventana; su grupo propio lo deja fuera de la leyenda
   rr=limpio&&valorLista()==='constancia'?(a=>a.constancia):limpio&&valorLista()==='potencia'?(a=>a.potencia):(a=>Math.sqrt((a.potencia**2+a.constancia**2)/2)); // Constancia: la distancia del batazo es la constancia (la cerca, 1), no la Campaña; sin cortar a los de arriba de 1
   // Escala fiel: el radio visible abarca al activo más lejano (nunca se recorta ni se acerca un punto).
   // Radio híbrido y continuo: lineal de 0 a 0,5 (home sigue siendo el 0) y logarítmico desde 0,5, con la misma
@@ -1993,7 +1996,7 @@ async function cargarVariacionCampana(n, u, fechas, g2 = null, extra = null) {
   if (cacheVarEspagueti.has(clave)) return cacheVarEspagueti.get(clave);
   const promesa = (async () => {
     const meses = [...new Set(fechas.map((f) => f.slice(2, 4) + f.slice(5, 7)))].filter((m) => m >= PISO_VISOR);
-    const ids = u.clasificados.filter((a) => NUCLEO.ids.has(a.id) && (!g2 || grupoMercadoDe(a.id) === g2)).map((a) => a.id);
+    const ids = u.clasificados.filter((a) => NUCLEO.ids.has(a.id) && enGrupoPagina(a.id, g2)).map((a) => a.id);
     const miembros = [...ids];
     if (extra && !ids.includes(extra)) ids.push(extra); // activo del catálogo que no está en la lista, elegido para estudiarlo: su serie sale del mismo registro
     const series = {}, ext = {}; // ext: máximo y mínimo intradía de cada día, contra la misma apertura (29-nov-2026)
@@ -2199,7 +2202,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const pintarVar=()=>{if(puente&&puente.cVar&&datosVar&&puente.cVar.isConnected)graficaVariacionEspagueti(puente.cVar,datosVar,gruposVar,sel,elegir);};
   let gruposVar={};
   if(puente&&puente.cVar){
-    gruposVar=Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&(!g2||grupoMercadoDe(a.id)===g2)).map(a=>[a.id,a.grupo]));
+    gruposVar=Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&enGrupoPagina(a.id,g2)).map(a=>[a.id,a.grupo]));
     if(idT)gruposVar[idT]='todos';
     const cajaV=puente.cVar,sv0=recortarSerie(s,n);
     cajaV.replaceChildren(Object.assign(document.createElement('p'),{className:'estado',textContent:'Trayendo los registros…'}));
@@ -2208,7 +2211,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   }
   // Horizontes de campaña: se calcula una vez por cierre y grupo; solo se repinta la selección.
   let datosHor=null;
-  const gruposHor=puente?Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&(!g2||grupoMercadoDe(a.id)===g2)).map(a=>[a.id,a.grupo])):{};
+  const gruposHor=puente?Object.fromEntries(u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&enGrupoPagina(a.id,g2)).map(a=>[a.id,a.grupo])):{};
   if(puente&&idT)gruposHor[idT]='todos';
   const pintarHor=()=>{if(puente&&datosHor&&cHor.isConnected){graficaHorizontesCampana(cHor,datosHor,gruposHor,sel,elegir);graficaHorizontesPCCampana(cHorPC,datosHor,gruposHor,sel,elegir);}};
   if(puente){
@@ -2248,7 +2251,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
     const cpT=f.querySelector('.cap');cpT.textContent='…';cpT.title=NOMBRE_VALOR[valorLista()]+' de la serie promedio de la lista en la misma ventana';
     filas.set(idT,f);lista.append(f);
   }
-  const filasLista=ordenarCampana(u.clasificados).filter(a=>(!puente||(NUCLEO.ids.has(a.id)&&(!puente.grupo||puente.grupo()==='todos'||a.grupo===puente.grupo())))&&(!g2||grupoMercadoDe(a.id)===g2));
+  const filasLista=ordenarCampana(u.clasificados).filter(a=>(!puente||(NUCLEO.ids.has(a.id)&&(!puente.grupo||puente.grupo()==='todos'||a.grupo===puente.grupo())))&&enGrupoPagina(a.id,g2));
   if(puente)filasLista.sort((x,y)=>NUCLEO.ap.get(y.id)-NUCLEO.ap.get(x.id)||(listaActual()==='campana-lideres'?0:modoLista()==='medianos'?Math.abs(valLista(x)-1)-Math.abs(valLista(y)-1):valLista(y)-valLista(x))); // Mercado: de mayor a menor Av.; a igual Av. queda el orden por Campaña. Constancia: a igual Av., el más cerca de 1
   const lisCons=Boolean(puente)&&valorLista()!=='campana', lisPot=valorLista()==='potencia'; // Constancia: la columna y su número son la constancia, no la Campaña
   for(const a of filasLista){
@@ -2474,10 +2477,10 @@ async function rutaCimiento(posiciones) {
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
   if(!posiciones)return;
-  const pm=await import(RAIZ+'app/posiciones.mjs?v=6');if(!caja.isConnected)return;
+  const pm=await import(RAIZ+'app/posiciones.mjs?v=7');if(!caja.isConnected)return;
   let codigos;try{codigos=await pm.codigosPosiciones();}catch(e){caja.textContent='No se pudo leer el archivo de posiciones: '+e.message;return;}
   if(!caja.isConnected)return;
-  CONJUNTO_FIJO=codigos.map(c=>'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas
+  CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas; codigosPosiciones ya trae el mercado de cada una
   const arriba=document.createElement('section');arriba.className='mercado-bloque';app.querySelector('.mercado-reloj').before(arriba);
   pm.entrar(arriba,{RAIZ,sinTitulo:true,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});posSalir=()=>pm.salir();
 }

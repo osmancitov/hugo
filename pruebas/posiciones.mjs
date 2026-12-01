@@ -1,7 +1,7 @@
 // Posiciones: el relieve parte de la compra y la altura es el cambio contra el precio de compra.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armarLecturas, cambio, ganancia } from '../app/posiciones.mjs';
+import { armarLecturas, cambio, ganancia, clasificar } from '../app/posiciones.mjs';
 const pos = [
   { codigo: 'GLW', simbolo: 'GLWBUSDT', cantidad: 0.5, precio_compra: 100, comprada: '2026-11-30T07:27:53-04:00' },
   { codigo: 'GME', simbolo: 'GMEBUSDT', cantidad: 2, precio_compra: 20, comprada: '2026-11-30T07:29:01-04:00' },
@@ -27,4 +27,14 @@ test('con muchas velas se reduce a un tope de franjas', () => {
   const velas = { GLWBUSDT: Array.from({ length: 900 }, (_, i) => [t0 + (i + 1) * 60000, 100 + i / 100]), GMEBUSDT: [] };
   const l = armarLecturas(pos, velas, t0 + 901 * 60000, {});
   assert.ok(l.length <= 153);
+});
+
+test('cada posición se clasifica en su mercado según el catálogo', () => {
+  const catS = { activos: [{ codigo: 'AAPL', nombre: 'Apple', tipo: 'empresa' }, { codigo: 'SPY', nombre: 'SPDR', tipo: 'fondo ETF' }] };
+  const catC = { activos: [{ codigo: 'MMT', nombre: 'Momentum' }] };
+  assert.deepEqual(clasificar({ codigo: 'AAPL', simbolo: 'AAPLBUSDT' }, catS, catC), { mercado: 'stock', grupo: 'empresas', nombre: 'Apple' });
+  assert.deepEqual(clasificar({ codigo: 'SPY', simbolo: 'SPYBUSDT' }, catS, catC), { mercado: 'stock', grupo: 'fondos', nombre: 'SPDR' });
+  assert.deepEqual(clasificar({ codigo: 'MMT', simbolo: 'MMTUSDT' }, catS, catC), { mercado: 'cripto', grupo: 'cripto', nombre: 'Momentum' });
+  assert.equal(clasificar({ codigo: 'XXX', simbolo: 'XXXBUSDT' }, catS, catC).mercado, 'stock'); // fuera de catálogo: el sufijo BUSDT del bStock decide
+  assert.equal(clasificar({ codigo: 'YYY', simbolo: 'YYYUSDT' }, catS, catC).mercado, 'cripto');
 });

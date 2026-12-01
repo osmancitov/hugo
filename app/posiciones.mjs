@@ -107,7 +107,7 @@ function pintar() {
     invertido += p.precio_compra * p.cantidad; if (Number.isFinite(precio)) valor += precio * p.cantidad; else completo = false;
     const tr = document.createElement('tr');
     const td0 = document.createElement('td');
-    const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/empresas/todas/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
+    const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/' + (p.grupo || 'empresas') + '/todas/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
     td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '', hidden: window.innerWidth < 520 })); // en móvil solo el código, para que quepan las 4 columnas
     const celda = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     const fv = fmtVar(v), fg = fmtUsdt(g);
@@ -153,19 +153,32 @@ function conectar() {
   ws.onerror = () => { try { ws.close(); } catch (e) {} };
 }
 async function traer(ruta) { const r = await fetch(RAW + ruta + '?v=' + Date.now()); if (!r.ok) throw new Error(ruta + ': HTTP ' + r.status); return r.json(); }
+// Mercado y grupo de cada posición, según el catálogo: las posiciones pueden ser de cualquier mercado (empresas, fondos o cripto).
+// Si el código no está en ningún catálogo, decide el sufijo del símbolo: los bStocks terminan en BUSDT; el resto son pares cripto contra USDT.
+export function clasificar(p, catS, catC) {
+  const eS = catS.activos.find((a) => a.codigo === p.codigo);
+  if (eS) return { mercado: 'stock', grupo: eS.tipo === 'empresa' ? 'empresas' : 'fondos', nombre: eS.nombre || '' };
+  const eC = catC.activos.find((a) => a.codigo === p.codigo);
+  if (eC) return { mercado: 'cripto', grupo: 'cripto', nombre: eC.nombre || '' };
+  const m = p.simbolo.endsWith('BUSDT') ? 'stock' : 'cripto';
+  return { mercado: m, grupo: m === 'cripto' ? 'cripto' : 'empresas', nombre: '' };
+}
+const traerCatalogos = () => Promise.all([traer('registros/catalogo/stock'), traer('registros/catalogo/cripto')]);
 async function cargar() {
   try {
-    const [pos, cat] = await Promise.all([traer('registros/posiciones/binance-spot'), traer('registros/catalogo/stock')]);
-    const nombres = new Map(cat.activos.map((a) => [a.codigo, a.nombre]));
-    posiciones = pos.posiciones.map((p) => ({ ...p, nombre: nombres.get(p.codigo) || '' }));
+    const [pos, catS, catC] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
+    posiciones = pos.posiciones.map((p) => ({ ...p, ...clasificar(p, catS, catC) }));
   } catch (e) { const av = $('aviso'); if (av) { av.style.display = ''; av.textContent = 'No se pudo leer el archivo de posiciones: ' + e.message; } return; }
   if (cerrado) return;
   pintar(); await preciosRest(); pintar(); conectar();
   pintarRelieve(); temporizadores.push(setInterval(pintarRelieve, REFRESCO_RELIEVE_MS));
   const t = setInterval(async () => { if (Date.now() - ultimoDato > 15000) await preciosRest(); pintar(); }, REVISION_MS); temporizadores.push(t);
 }
-// Códigos de las posiciones abiertas (todas son stocks): el conjunto con que la página arma sus secciones de lista.
-export async function codigosPosiciones() { const pos = await traer('registros/posiciones/binance-spot'); return pos.posiciones.map((p) => p.codigo); }
+// Códigos de las posiciones abiertas con su mercado (stock:/cripto:): el conjunto con que la página arma sus secciones de lista.
+export async function codigosPosiciones() {
+  const [pos, catS, catC] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
+  return pos.posiciones.map((p) => clasificar(p, catS, catC).mercado + ':' + p.codigo);
+}
 export function entrar(contenedor, opciones = {}) {
   salir(); cont = contenedor; RAIZ = opciones.RAIZ || '/'; cerrado = false; alRelieve = opciones.relieve || null; precios = new Map(); ultimoDato = 0;
   estilosMonitor(); cont.classList.add('monitor-lista'); cont.innerHTML = HTML; if (opciones.sinTitulo) cont.querySelector('.mv-cab').hidden = true; cargar(); // dentro de la página de lista, el título y el estado en vivo son los de la página
