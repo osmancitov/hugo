@@ -50,7 +50,7 @@ export const urlMaestro = (grupo = null, clave = null) => `mercado/todos/${grupo
 // El nombre visible del eslabón final sigue al grupo: «Todas» las empresas, «Todos» los fondos y los cripto (dueño, 30-nov-2026).
 export const nombreTodas = (grupo) => (grupo === 'empresas' ? 'Todas' : 'Todos');
 // La lista de la dirección actual; en páginas sin lista (elección, Cimiento, portada) queda la de siempre.
-export const listaDeRuta = (ruta) => rutaMercado(ruta)?.clave || 'campana-lideres';
+export const listaDeRuta = (ruta) => { const rm = rutaMercado(ruta); return rm && rm.nivel !== 'maestro' && rm.clave ? rm.clave : 'campana-lideres'; }; // la clave del maestro no es una lista: en la página de los 21 el valor es Campaña
 // Archivo con la lista vigente de un mercado: Campaña Líderes es el núcleo, Constancia Medianos su archivo de siempre y las otras cuatro viven en registros/listas/.
 export const archivoActualLista = (clave, mercado) => (clave === 'campana-lideres' ? `registros/nucleo/${mercado}/actual_nucleo` : clave === 'constancia-medianos' ? `registros/constancia/${mercado}/actual_constancia` : `registros/listas/${clave}/${mercado}/actual`);
 // Valor de una ventana según la lista (clave de LISTAS) y si entra: Líderes, valor >= 1 (sin bajas y con alzas no tiene límite y cuenta, como en el núcleo); Medianos, cerca de 1.
