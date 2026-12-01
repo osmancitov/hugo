@@ -6,17 +6,25 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Día: 29 nov → 30 nov
 
-223,54 USD → 222,79 USD. Variación: −0,34%.
+223,54 USD → 223,80 USD. Variación: +0,12%.
 
 ## Semana: 23 nov → 30 nov
 
-240,71 USD → 222,79 USD. Variación: −7,44%.
+240,71 USD → 223,80 USD. Variación: −7,03%.
 
 ## Mes: 30 oct → 30 nov
 
-306,55 USD → 222,79 USD. Variación: −27,32%.
+306,55 USD → 223,80 USD. Variación: −26,99%.
 
 ## Historial de movimientos
+
+## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
+
+−0,16 USD. −0,23 %. Saldo: 223,80 USD. Compra: 1,95 * 25,59 = 49,90 USD. Venta: 1,95 * 25,53 = 49,78 USD.
+
+## 30 de noviembre: [QCOM](https://osmancitov.github.io/hugo/mercado/stock/QCOM/)
+
++0,59 USD. +1,20 %. Saldo: 223,96 USD. Compra: 0,291 * 171,29 = 49,85 USD. Venta: 0,291 * 173,34 = 50,44 USD.
 
 ## 30 de noviembre: [MMT](https://osmancitov.github.io/hugo/mercado/cripto/MMT/)
 
