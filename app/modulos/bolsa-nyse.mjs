@@ -78,22 +78,3 @@ export function textoCorto(e) {
   return 'Bolsa cerrada · ' + dia(e.abre) + ': ' + horaCorta(e.abre) + '–' + horaCorta(e.cierra) + ' (UTC-4)' + (e.anticipado ? ' · cierre anticipado' : '');
 }
 
-// Referencia de apertura (pedido del usuario, 30-nov-2026, que primero propuso 10 min antes y luego pidió la apertura exacta): el instante de la apertura regular
-// menos `minutos` (0 por defecto): 9:30 de Nueva York; 10:30 en UTC-4 en invierno y 9:30 en verano. Mide el movimiento de la jornada en curso: solo cuenta la de HOY (día con sesión y referencia ya pasada).
-// Si hoy no hay sesión o la referencia aún no llega, devuelve { pendiente: true, proxima: {ref, abre} } con la próxima sesión; nunca mezcla una jornada previa.
-// Fuera de 2026 a 2028 no hay calendario: null.
-export function referenciaPreApertura(ahora = Date.now(), minutos = 0) {
-  const p = partesNY(ahora), y0 = +p.year;
-  if (y0 < 2026 || y0 > 2028) return null;
-  const dia = Date.UTC(y0, +p.month - 1, +p.day);
-  for (let k = 0; k < 12; k++) {
-    const f = new Date(dia + k * 86400000), y = f.getUTCFullYear(), m = f.getUTCMonth() + 1, d = f.getUTCDate();
-    if (y > 2028) return null;
-    const s = sesionDe(y, m, d);
-    if (!s.abre) continue;
-    const ref = s.abre - minutos * 60000;
-    if (k === 0 && ref <= ahora) return { pendiente: false, ref, abre: s.abre };
-    return { pendiente: true, proxima: { ref, abre: s.abre }, esHoy: k === 0 };
-  }
-  return null;
-}

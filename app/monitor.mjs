@@ -3,7 +3,6 @@
 import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
 import { CODIGO_TODOS } from './modulos/todos-promedio.mjs';
 import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
-import { referenciaPreApertura, horaUTC4 } from './modulos/bolsa-nyse.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
   .monitor-lista {
@@ -99,7 +98,7 @@ const HTML = `<header class="mv-cab">
 const selloRefs = new Map();
 let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, lista = 'campana-lideres', alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
@@ -334,21 +333,8 @@ async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de vel
   sembrado = true;
   pintarBarras();
 }
-// Barra «Desde las 10:30 a.m.»: precio de cada acción en la apertura exacta (9:30 de Nueva York; una vela de 1 s en ese instante; es fijo, se pide una vez por instante).
-const esStock = (a) => a.grupo === 'Empresas' || a.grupo === 'Fondos';
-async function refrescarRefApertura(ahora) {
-  const r = referenciaPreApertura(ahora);
-  if (!r || r.pendiente) return; // sin referencia de hoy no hay nada que pedir
-  await enLotes(activosBarras().filter(esStock).filter(a => refsApertura.get(a.codigo)?.ref !== r.ref), flujoGlobal ? 20 : 6, async (a) => {
-    const k = await klines1s(a.simbolo, 'endTime=' + r.ref + '&limit=1');
-    if (cerrado) return;
-    const p = Array.isArray(k) && k.length ? Number(k[0][1]) : NaN;
-    if (Number.isFinite(p) && p > 0) refsApertura.set(a.codigo, { ref: r.ref, precio: p });
-  });
-}
 async function refrescarRefsRest() {
   const ahora = Date.now();
-  await refrescarRefApertura(ahora);
   const vigentes = flujoGlobal ? 5 * 60000 : 0; // «Todos»: con cientos de activos, cada referencia se renueva cada 5 min (solo pide las vencidas), no cada minuto
   await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.codigo) || 0) >= vigentes), flujoGlobal ? 20 : 6, async (a) => {
     selloRefs.set(a.codigo, ahora);
@@ -397,34 +383,6 @@ function alAbrirTabla(det, clave) { // abrir arma la tabla (repinta una vez); ce
   else if (!det.open) tablasAbiertas.delete(clave);
 }
 // Barra adicional: variación de cada acción desde la apertura exacta (solo Empresas y Fondos; cripto no tiene apertura).
-function seccionPreApertura(act, ahora) {
-  const acc = act.filter(esStock), r = referenciaPreApertura(ahora);
-  if (!acc.length || !r) return null;
-  const filas = new Map();
-  let sec, columna;
-  if (r.pendiente) { // todavía no hay referencia de la jornada en curso: no se mezcla la anterior
-    const cuando = horaUTC4(r.proxima.ref);
-    acc.forEach((a) => filas.set(a.codigo, null));
-    sec = seccionBarra(document, { titulo: 'Desde las 10:30 a.m.', suben: 0, bajan: 0, iguales: 0, periodo: '' });
-    columna = cuando.replace(/^[^,]*, /, '');
-  } else {
-    const pares = acc.map((a) => {
-      const g = refsApertura.get(a.codigo), ref = g && g.ref === r.ref ? g.precio : null;
-      filas.set(a.codigo, ref);
-      return [a.precio, ref];
-    });
-    const c = contar(pares);
-    sec = seccionBarra(document, { titulo: 'Desde las 10:30 a.m.', suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo: 'desde ' + horaUTC4(r.ref) + ' (UTC-4) → ahora', nota: c.conDato ? '' : 'cargando referencias' });
-    columna = 'Desde ' + horaUTC4(r.ref).replace(/^[^,]*, /, '');
-  }
-  const clave = 'Desde las 10:30 a.m.';
-  const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(clave);
-  const sm = document.createElement('summary'); sm.textContent = 'Ver tabla';
-  det.append(sm, ...(det.open ? tablasDeBarra(acc, filas, columna) : []));
-  det.addEventListener('toggle', () => alAbrirTabla(det, clave));
-  sec.append(det);
-  return sec;
-}
 function pintarBarras() {
   if (!contenedor) return;
   const sec = $('mv-barras'), caja = $('mv-barras-caja');
@@ -454,8 +412,6 @@ function pintarBarras() {
     sec.append(det);
     return sec;
   });
-  const apertura = seccionPreApertura(act, ahora);
-  if (apertura) nodos.push(apertura);
   const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Actualizado ' + hora + ' UTC';
   caja.replaceChildren(...nodos, fuente);
 }
@@ -711,7 +667,6 @@ function volverEnVivo() {
   }
   conectar();
   refrescarRefsRest();
-  temporizar(() => refrescarRefApertura(Date.now()), 15000); // la referencia de apertura sale en cuanto exista la vela de ese segundo (solo pide las que faltan)
   temporizar(refrescarRefsRest, 60000); // 24 h y 1 h: una vela de 1 s por activo y ventana cada 60 s
   temporizar(pintar, REVISION_MS);
   temporizar(recargar, RECARGA_MS);
