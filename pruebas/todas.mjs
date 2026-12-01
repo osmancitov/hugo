@@ -35,6 +35,7 @@ test('la tabla en vivo de «Todas» elige en el sitio, sin saltar a la ficha (30
   assert.ok(mon.includes('seleccionar = opciones.alElegirActivo || null'), 'el monitor recibe la elección');
   assert.ok(mon.includes("tr.classList.add('elegible')") && mon.includes('alPulsar'), 'la fila entera es elegible');
   assert.ok(mon.includes('function marcarActivo(id)') && mon.includes('return { marcar: marcarActivo }'), 'la página refleja en la tabla el activo elegido');
+  assert.ok(/function marcarActivo\(id\) \{[\s\S]*?\n\}\nexport function entrar/.test(mon), 'marcarActivo queda fuera de montar(), al alcance de entrar (regresión 30-nov-2026)');
   assert.ok(idx.includes('marcarMonitor?.(id||null)'), 'elegir en la página marca la fila de la tabla');
   assert.ok(mon.includes("det.className = 'grupo-tabla'") && mon.includes('.grupo-tabla > summary'), 'el encabezado «grupo · n» lleva aire y formato');
 });

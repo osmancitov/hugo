@@ -2349,7 +2349,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
 async function montarMonitorLista(caja,grupo,alElegirActivo=null){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=17');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=18');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
   marcarMonitor=mon&&mon.marcar||null;

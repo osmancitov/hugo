@@ -487,14 +487,6 @@ function nuevaFila(a) {
   }
   return { tr, tdP, tdV, id, txtP: null, txtV: null, clase: null };
 }
-// Marca en la tabla el activo elegido en la página (y guarda la elección para las filas que se armen después).
-function marcarActivo(id) {
-  elegidoMon = id || null;
-  for (const t of tablas.values()) {
-    for (const f of t.mapa.values()) f.tr.classList.toggle('elegida', Boolean(elegidoMon) && f.id === elegidoMon);
-    if (t.todos) t.todos.tr.classList.toggle('elegida', Boolean(elegidoMon) && t.todos.id === elegidoMon);
-  }
-}
 // «Todos»: fila que corona la tabla de cada grupo, el activo promedio de la lista. «Hoy» es el promedio de las variaciones de los activos con dato; «Actual» queda en raya (un promedio de porcentajes no tiene precio).
 function filaTodos(t, grupo, filas) {
   if (!t.todos) {
@@ -719,6 +711,14 @@ function altoBalance() {
   if (w <= P[0][0]) return Math.round(P[0][1] - (P[0][0] - w) * 2);
   for (let i = 1; i < P.length; i++) if (w <= P[i][0]) { const [x0, y0] = P[i - 1], [x1, y1] = P[i]; return Math.round(y0 + (y1 - y0) * (w - x0) / (x1 - x0)); }
   return 1414;
+}
+// Marca en la tabla el activo elegido en la página (y guarda la elección para las filas que se armen después). Fuera de montar(): la llama entrar (30-nov-2026).
+function marcarActivo(id) {
+  elegidoMon = id || null;
+  for (const t of tablas.values()) {
+    for (const f of t.mapa.values()) f.tr.classList.toggle('elegida', Boolean(elegidoMon) && f.id === elegidoMon);
+    if (t.todos) t.todos.tr.classList.toggle('elegida', Boolean(elegidoMon) && t.todos.id === elegidoMon);
+  }
 }
 export function entrar(cont, opciones = {}) {
   salir();
