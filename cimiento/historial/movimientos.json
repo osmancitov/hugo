@@ -19,10 +19,9 @@
       "buy": 25.59,
       "sell": 25.53,
       "buy_time": "20:44",
-      "time_note": "Compra y venta del 30 de noviembre, 1,95 unidades: compra a 25,59 (20:44, hora de Caracas) y venta a 25,53; Osmancito no indicó la hora de venta. Invirtió 49,90 USD y recibió 49,78 USD, una diferencia de -0,12 USD que daría un saldo de 223,84. El saldo final confirmado por Osmancito es 223,80 USD; la diferencia de -0,04 USD con el cálculo queda en el campo ajuste y el saldo confirmado manda. Precios de compra y venta informados por él.",
+      "time_note": "Compra y venta del 30 de noviembre, 1,95 unidades: compra a 25,59 (20:44, hora de Caracas) y venta a 25,53; Osmancito no indicó la hora de venta. Precios de compra y venta informados por él.",
       "invertido": 49.9,
       "recibido": 49.78,
-      "ajuste": -0.04,
       "cantidad": 1.95
     },
     {
