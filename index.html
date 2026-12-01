@@ -222,6 +222,7 @@ a.tit-link:hover { text-decoration: none; }
 .avatar { width: 44px; height: 44px; border-radius: 5px; border: 1px solid var(--borde); display: block; }
 
 .activo-fila .nom { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 0; }
+.camp-lista .camp-fila .nom { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; } /* el ranking parte la línea y muestra el nombre completo, como la tabla en vivo (dueño, 1-dic-2026); vale para todas las tablas de ranking */
 .caps { margin-left: auto; display: flex; gap: 1rem; flex: none; }
 .cap-sub { min-width: 5.2em; text-align: right; color: var(--tenue); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .caps .cap { margin-left: 0; min-width: 3.8em; text-align: right; }
@@ -384,7 +385,7 @@ import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bo
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
-import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
+import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
@@ -431,8 +432,8 @@ const modoLista = () => listaActual().split('-')[1]; // lideres | medianos
 const valLista = (a) => (valorLista() === 'constancia' ? a.constancia : valorLista() === 'potencia' ? a.potencia : Math.sqrt((a.potencia ** 2 + a.constancia ** 2) / 2)); // el número con que cada lista elige y ordena
 const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'Constancia' };
 const NOMBRE_MODO = Object.fromEntries(MODOS);
-const nombreListaDe = (v, m) => NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase(); // «Líderes de potencia»: el nombre de cada una de las seis listas
-const nombreClaveMaestro = (grupo, clave) => (clave === 'todas' ? nombreTodas(grupo) : nombreListaDe(clave.split('-')[0], clave.split('-')[1])); // la entrada del maestro: «Líderes de campaña», «Todas»…
+const nombreListaDe = (v, m) => nombreRamaModo(v, m); // «Potencia · Líderes»: el nombre de cada una de las seis listas, en el orden del menú (dueño, 1-dic-2026)
+const nombreClaveMaestro = nombreClaveTodos; // la entrada del maestro: «Potencia · Líderes», «Todas»… (misma fuente)
 // Los 21 activos del maestro (corrección del dueño, 30-nov-2026, mensaje de las 20:57): la página del botón es una
 // vista con 21 activos — cada «Todos» es un activo — no un índice de enlaces. Sus datos salen de los registros
 // precalculados del módulo 1 (registros/todos/<grupo>/<clave>.json), sin recalcular en el navegador.
@@ -466,10 +467,10 @@ async function miembrosMaestro() {
 const tituloMercado = (rm) => { // el título de cada página de Mercado, desde su dirección ya leída
   const g = rm.grupo ? Object.fromEntries(GRUPOS_MERCADO)[rm.grupo] : null, cod = rm.codigo ? rm.codigo + ' · ' : '';
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
-  if (rm.nivel === 'maestro') return (rm.grupo ? nombreClaveMaestro(rm.grupo, rm.clave) + ' · ' + g + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
+  if (rm.nivel === 'maestro') return (rm.grupo ? g + ' · ' + nombreClaveMaestro(rm.grupo, rm.clave) + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'grupo') return g + ' · Mercado · Observatorio Bursátil';
-  if (rm.nivel === 'rama') return NOMBRE_VALOR[rm.rama] + ' · ' + g + ' · Observatorio Bursátil';
-  return cod + (rm.nivel === 'todas' ? nombreTodas(rm.grupo) : nombreListaDe(rm.rama, rm.modo)) + ' · ' + g + ' · Observatorio Bursátil';
+  if (rm.nivel === 'rama') return g + ' · ' + NOMBRE_VALOR[rm.rama] + ' · Observatorio Bursátil';
+  return cod + g + ' · ' + (rm.nivel === 'todas' ? nombreTodas(rm.grupo) : nombreListaDe(rm.rama, rm.modo)) + ' · Observatorio Bursátil';
 };
 const nombreLista = () => (PAGINA_FIJA ? PAGINA_FIJA.nombre : nombreListaDe(valorLista(), modoLista()));
 let PAGINA_FIJA = null; // {nombre, url(id), todos?} de la página de conjunto fijo (Posiciones, Todos); null en las listas
@@ -1623,7 +1624,7 @@ function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectur
     const hM = document.createElement('h2'); hM.innerHTML = '<span class="cod"></span> <span class="nom"></span>';
     hM.querySelector('.cod').textContent = CODIGO_TODOS; hM.querySelector('.nom').textContent = nombreActivoMaestro(idM);
     const pM = document.createElement('p'); pM.className = 'lectura';
-    pM.textContent = 'Promedio simple de las variaciones diarias de los ' + (nM || '') + (nM ? ' activos' : 'activos') + ' de ' + nombreClaveMaestro(pm.grupo, pm.clave) + ' (' + Object.fromEntries(GRUPOS_MERCADO)[pm.grupo] + '). Cada día cuenta solo los que tienen vela y suma a los demás cuando aparecen.';
+    pM.textContent = 'Promedio simple de las variaciones diarias de los ' + (nM || '') + (nM ? ' activos' : 'activos') + ' de ' + nombreActivoMaestro(idM) + '. Cada día cuenta solo los que tienen vela y suma a los demás cuando aparecen.';
     fichaM.append(hM, pM); en.append(fichaM); return;
   }
   const e = TODOS.find((x) => x.clase === clase && x.codigo === codigo);
@@ -2589,7 +2590,7 @@ async function ruta() {
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
     if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
-    if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(nombreClaveMaestro(mu.grupo,mu.clave)+' · '+Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
+    if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');

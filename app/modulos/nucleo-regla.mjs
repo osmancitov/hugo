@@ -15,6 +15,14 @@ export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) &&
 export const RAMAS = [['campana', 'Campaña'], ['potencia', 'Potencia'], ['constancia', 'Constancia']];
 export const MODOS = [['lideres', 'Líderes'], ['medianos', 'Medianos']];
 export const LISTAS = [{ clave: 'campana-lideres' }, { clave: 'campana-medianos' }, { clave: 'potencia-lideres' }, { clave: 'potencia-medianos' }, { clave: 'constancia-lideres' }, { clave: 'constancia-medianos' }];
+// Nombres visibles en el orden del menu (correccion del dueno, 1-dic-2026): analisis antes que modo («Potencia · Lideres»,
+// no «Lideres de potencia»), y con el grupo delante queda el nombre completo («Cripto · Potencia · Lideres»): lo importante
+// va primero y en pantallas angostas el truncado sigue diciendo de que se trata. Una sola fuente: de aqui salen los nombres
+// de la pagina, los titulos de las rutas generadas y la documentacion.
+export const NOMBRES_RAMA = Object.fromEntries(RAMAS);
+export const NOMBRES_MODO = Object.fromEntries(MODOS);
+export const nombreRamaModo = (rama, modo) => NOMBRES_RAMA[rama] + ' · ' + NOMBRES_MODO[modo]; // «Potencia · Líderes»
+export const nombreClaveTodos = (grupo, clave) => (clave === 'todas' ? nombreTodas(grupo) : nombreRamaModo(...clave.split('-'))); // la entrada del maestro
 // Botón maestro «Todos» (megareto del 30-nov-2026, módulo 2): junto a Empresas, Fondos y Cripto en el menú Mercado.
 // Su página junta los 21 «Todos»: los de las seis listas y el de «todas», por grupo. Dirección: mercado/todos/
 // y la de cada uno: mercado/todos/<grupo>/<clave>/. Una sola fuente para las 7 claves (todos-series.mjs la reusa).

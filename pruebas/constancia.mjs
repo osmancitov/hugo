@@ -42,7 +42,7 @@ test('el visor y las rutas: menú Mercado con ramas y listas, títulos y archivo
   const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(html, /id="mercado-enlace">Mercado<\/a>/);
   assert.ok(!html.includes('id="constancia-enlace"')); // Constancia ya no es botón del menú: es una rama de Mercado
-  assert.ok(!html.includes("tit-pagina") && html.includes("NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase()"));
+  assert.ok(!html.includes("tit-pagina") && html.includes("const nombreListaDe = (v, m) => nombreRamaModo(v, m)")); // el nombre sale de la fuente rectora (nucleo-regla.mjs), en el orden del menú (1-dic-2026)
   assert.ok(html.includes('archivoActualLista(lk,m)'));
   assert.ok(html.includes("rr=limpio&&valorLista()==='constancia'?(a=>a.constancia)"));
 });

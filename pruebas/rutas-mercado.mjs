@@ -33,7 +33,7 @@ test('cada dirección tiene entrada mínima con base, og propio y los mismos arc
   assert.ok(paginas.has('mercado/todos/'), 'la página del botón maestro «Todos»');
   const mst = paginas.get('mercado/todos/fondos/potencia-medianos/');
   assert.ok(mst, 'cada uno de los 21 tiene su entrada');
-  assert.ok(mst.includes('<title>Medianos de potencia · Fondos · Todos · Mercado · Observatorio Bursátil</title>'));
+  assert.ok(mst.includes('<title>Fondos · Potencia · Medianos · Todos · Mercado · Observatorio Bursátil</title>'));
   assert.ok(mst.includes('<base href="/hugo/">') && mst.includes('app/observatorio.mjs?v='));
   assert.equal([...paginas.keys()].filter((r) => r.startsWith('mercado/todos/')).length, 22, 'la del maestro y las 21');
   assert.ok(!paginas.has('mercado/stock/GME/'), 'el esquema anterior no se genera');

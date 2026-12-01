@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas } from './modulos/nucleo-regla.mjs';
+import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas, nombreRamaModo, nombreClaveTodos } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -75,20 +75,20 @@ export function generar(raiz, { escribir = true } = {}) {
   // /mercado/<grupo>/<rama>/ los modos (Líderes y Medianos); cada lista y «Todas» tienen su página y la ficha de cada activo del catálogo.
   for (const g of GRUPOS) {
     hacer(`mercado/${g}/`, `${nombres[g]} · Mercado · Observatorio Bursátil`, 'Empresas, fondos y cripto');
-    hacer(urlTodas(g), `${nombreTodas(g)} · ${nombres[g]} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
+    hacer(urlTodas(g), `${nombres[g]} · ${nombreTodas(g)} · Observatorio Bursátil`, 'Todo el catálogo del grupo, sin ranking');
     for (const r of RAMAS) {
-      hacer(`mercado/${g}/${r[0]}/`, `${r[1]} · ${nombres[g]} · Observatorio Bursátil`, 'Listas: Líderes y Medianos');
+      hacer(`mercado/${g}/${r[0]}/`, `${nombres[g]} · ${r[1]} · Observatorio Bursátil`, 'Listas: Líderes y Medianos');
       for (const md of MODOS) {
-        const nom = `${md[1]} de ${r[1].toLowerCase()}`; // «Líderes de potencia»
-        hacer(urlLista(g, `${r[0]}-${md[0]}`), `${nom} · ${nombres[g]} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
+        const nom = nombreRamaModo(r[0], md[0]); // «Potencia · Líderes»: el orden del menú (dueño, 1-dic-2026)
+        hacer(urlLista(g, `${r[0]}-${md[0]}`), `${nombres[g]} · ${nom} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
       }
     }
   }
   // Botón maestro «Todos» (megareto, módulo 2, 30-nov-2026): su página y la de cada uno de los 21.
-  const nomClaveMaestro = (g, c) => (c === 'todas' ? nombreTodas(g) : `${Object.fromEntries(MODOS)[c.split('-')[1]]} de ${Object.fromEntries(RAMAS)[c.split('-')[0]].toLowerCase()}`);
+  const nomClaveMaestro = nombreClaveTodos; // misma fuente que la página (nucleo-regla.mjs)
   const descMaestro = 'Los 21 promedios: los «Todos» de cada lista y cada grupo';
   hacer(urlMaestro(), 'Todos · Mercado · Observatorio Bursátil', descMaestro);
-  for (const g of GRUPOS) for (const c of CLAVES_TODOS_MAESTRO) hacer(urlMaestro(g, c), `${nomClaveMaestro(g, c)} · ${nombres[g]} · Todos · Mercado · Observatorio Bursátil`, descMaestro);
+  for (const g of GRUPOS) for (const c of CLAVES_TODOS_MAESTRO) hacer(urlMaestro(g, c), `${nombres[g]} · ${nomClaveMaestro(g, c)} · Todos · Mercado · Observatorio Bursátil`, descMaestro);
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
   const indicadores = new Set();
