@@ -1954,7 +1954,7 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null,todos=null)
   // Radio híbrido y continuo: lineal de 0 a 0,5 (home sigue siendo el 0) y logarítmico desde 0,5, con la misma
   // pendiente en el empalme. Así 0,5, 1 y 2 quedan a igual distancia unos de otros (no es logaritmo puro).
   const R0=0.1,rho=r=>Math.log2(r/R0); // radio logarítmico solo en r; home es el origen del dibujo (Campaña 0,1), no un valor medido
-  const RMAX=Math.max(2,Math.ceil(Math.max(...cl.map(rr))*10)/10+0.05),RHO=rho(RMAX),S=(W-64)/(2*RHO*Math.SQRT1_2),H0=Math.round(RHO*S+48),HX=W/2,HY=H0-22;
+  const RMAX=Math.max(2,Math.ceil(Math.max(...cl.map(rr).filter(Number.isFinite))*10)/10+0.05),RHO=rho(RMAX),S=(W-64)/(2*RHO*Math.SQRT1_2),H0=Math.round(RHO*S+48),HX=W/2,HY=H0-22;
   // Girado 45°: x=(C-P)/2, y=(C+P)/2 conserva las distancias (r); la dirección es el balance entre P y C.
   const pos=a=>{const X=(a.constancia-a.potencia)/2,Y=(a.constancia+a.potencia)/2,r=Math.hypot(X,Y);if(!r)return [HX,HY];const k=rho(Math.max(rr(a),R0))*S/r;return [HX+X*k,HY-Y*k];}; // la dirección es el balance entre P y C; la distancia, rr(a)
   const ang=d=>d*Math.PI/180,pol=(r,gr)=>[HX+rho(r)*S*Math.sin(ang(gr)),HY-rho(r)*S*Math.cos(ang(gr))];
