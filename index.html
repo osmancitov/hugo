@@ -277,6 +277,7 @@ a.tit-link:hover { text-decoration: none; }
 @media(max-width:560px) { .rachas-tabla { font-size:.79rem; } .rachas-tabla td, .rachas-tabla th { padding:.6rem .25rem; } .rachas-tabla th { font-size:.66rem; } .rachas-nombre { max-width:6rem; } .rachas-controles { gap:.5rem; } }
 /* Registro intradiario y relieve 3D: conserva los colores y la tipografía de Hugo. */
 .mercado-bloque { margin-top: 2.2rem; }
+.mercado-bloque.mercado-monitor { margin-top: 2.2rem; } /* el CSS propio del monitor pone margin:0 (página independiente) y se inyecta después: aquí recupera el aire de bloque, como entre los demás (30-nov-2026, pedido del dueño) */
 .mercado-bloque.mercado-camp { margin-top: .9rem; } /* la Campaña continúa la ficha del activo: sin el hueco de un bloque aparte */
 .mercado-reloj { margin-top: 1.5rem; } /* respiro entre el botón del grupo y el reloj (26-nov-2026) */
 .mercado-reloj + .camp-lista { margin-top: 2.2rem; } /* almohadita del reloj antes de «la lista»: el mismo respiro que lleva «Balance del día» (26-nov-2026) */

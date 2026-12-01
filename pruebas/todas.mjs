@@ -38,6 +38,7 @@ test('la tabla en vivo de «Todas» elige en el sitio, sin saltar a la ficha (30
   assert.ok(/function marcarActivo\(id\) \{[\s\S]*?\n\}\nexport function entrar/.test(mon), 'marcarActivo queda fuera de montar(), al alcance de entrar (regresión 30-nov-2026)');
   assert.ok(idx.includes('marcarMonitor?.(id||null)'), 'elegir en la página marca la fila de la tabla');
   assert.ok(mon.includes("det.className = 'grupo-tabla'") && mon.includes('.grupo-tabla > summary'), 'el encabezado «grupo · n» lleva aire y formato');
+  assert.ok(idx.includes('.mercado-bloque.mercado-monitor { margin-top: 2.2rem; }'), 'aire entre el ranking y el Balance del mes: el CSS del monitor (margin:0) no aplana el bloque (30-nov-2026, pedido del dueño)');
 });
 test('el detalle de un activo vive en mercado/<grupo>/todas/<código>/, generado por el mismo generador', () => {
   assert.ok(mon.includes('function hrefFicha') && mon.includes('fichaGeneral ? `mercado/${g}/todas/`'));
