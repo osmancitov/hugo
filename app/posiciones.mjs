@@ -166,7 +166,7 @@ export function clasificar(p, catS, catC) {
 const traerCatalogos = () => Promise.all([traer('registros/catalogo/stock'), traer('registros/catalogo/cripto')]);
 async function cargar() {
   try {
-    const [pos, catS, catC] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
+    const [pos, [catS, catC]] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
     posiciones = pos.posiciones.map((p) => ({ ...p, ...clasificar(p, catS, catC) }));
   } catch (e) { const av = $('aviso'); if (av) { av.style.display = ''; av.textContent = 'No se pudo leer el archivo de posiciones: ' + e.message; } return; }
   if (cerrado) return;
@@ -176,7 +176,7 @@ async function cargar() {
 }
 // Códigos de las posiciones abiertas con su mercado (stock:/cripto:): el conjunto con que la página arma sus secciones de lista.
 export async function codigosPosiciones() {
-  const [pos, catS, catC] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
+  const [pos, [catS, catC]] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
   return pos.posiciones.map((p) => clasificar(p, catS, catC).mercado + ':' + p.codigo);
 }
 export function entrar(contenedor, opciones = {}) {
