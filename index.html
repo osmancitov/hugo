@@ -245,9 +245,9 @@ a.tit-link:hover { text-decoration: none; }
 .mercados { margin-bottom:.55rem; }
 .vistas a[hidden], .mercados a[hidden], .vistas[hidden], .mercados[hidden], #buscar[hidden], #rotulo-mercado[hidden] { display:none; }
 /* Todos los botones vuelven al dorado original (22-nov-2026). */
-.mercados a, .vistas a { border:1px solid var(--oro); border-radius:3px; font-family:'Cinzel','Lora',serif; font-size:1.05rem; padding:.5rem .95rem; color:var(--oro); }
-.mercados a.actual, .vistas a.actual { background:var(--oro); color:var(--tinta); }
-.mercados a:hover, .vistas a:hover { text-decoration:none; }
+.mercados a, .vistas a, .maestro-lista a { border:1px solid var(--oro); border-radius:3px; font-family:'Cinzel','Lora',serif; font-size:1.05rem; padding:.5rem .95rem; color:var(--oro); }
+.mercados a.actual, .vistas a.actual, .maestro-lista a.actual { background:var(--oro); color:var(--tinta); }
+.mercados a:hover, .vistas a:hover, .maestro-lista a:hover { text-decoration:none; }
 #rotulo-mercado { font-family:'Cinzel','Lora',serif; font-weight:600; font-size:1.15rem; letter-spacing:.06em; color:var(--oro); margin:.1rem 0 .6rem; }
 .rachas-nota { color:var(--tenue); font-size:.85rem; line-height:1.6; margin:.65rem 0; }
 .rachas-controles { display:flex; gap:.65rem; flex-wrap:wrap; align-items:center; margin:1rem 0; }
@@ -320,6 +320,7 @@ a.tit-link:hover { text-decoration: none; }
 .camp-lista.solo-lectura .camp-fila { cursor: default; }
 .ficha-mercado .ficha h2 { font-size: 1.5rem; display: flex; align-items: baseline; gap: .7rem; flex-wrap: wrap; }
 .categorias { display: flex; flex-wrap: wrap; }
+.maestro-lista { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .55rem; } /* el índice de los 21 «Todos» del botón maestro: mismas pastillas que los botones del menú */
 .categorias a[data-fija] { margin-right: 100%; } /* cada nivel elegido ocupa su fila: las opciones nuevas salen una línea más abajo */
 h2.tit-lista { font-size: 1.5rem; margin: 0; }
 .mercado-lista > h2.tit-lista { margin-top: 1.2rem; }
@@ -384,7 +385,7 @@ import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bo
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
-import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, archivoActualLista, nombreTodas } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
+import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
@@ -432,9 +433,11 @@ const valLista = (a) => (valorLista() === 'constancia' ? a.constancia : valorLis
 const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'Constancia' };
 const NOMBRE_MODO = Object.fromEntries(MODOS);
 const nombreListaDe = (v, m) => NOMBRE_MODO[m] + ' de ' + NOMBRE_VALOR[v].toLowerCase(); // «Líderes de potencia»: el nombre de cada una de las seis listas
+const nombreClaveMaestro = (grupo, clave) => (clave === 'todas' ? nombreTodas(grupo) : nombreListaDe(clave.split('-')[0], clave.split('-')[1])); // la entrada del maestro: «Líderes de campaña», «Todas»…
 const tituloMercado = (rm) => { // el título de cada página de Mercado, desde su dirección ya leída
   const g = rm.grupo ? Object.fromEntries(GRUPOS_MERCADO)[rm.grupo] : null, cod = rm.codigo ? rm.codigo + ' · ' : '';
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
+  if (rm.nivel === 'maestro') return (rm.grupo ? nombreClaveMaestro(rm.grupo, rm.clave) + ' · ' + g + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'grupo') return g + ' · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'rama') return NOMBRE_VALOR[rm.rama] + ' · ' + g + ' · Observatorio Bursátil';
   return cod + (rm.nivel === 'todas' ? nombreTodas(rm.grupo) : nombreListaDe(rm.rama, rm.modo)) + ' · ' + g + ' · Observatorio Bursátil';
@@ -1619,6 +1622,27 @@ function contraerNavegacion(nav, seleccion, volver, conservarMercado=false) {
     if(a.classList.contains('actual')&&!a.dataset.fija){a.href=volver;a.title='Cambiar selección';}
   }
 }
+// Botón maestro «Todos» (megareto del 30-nov-2026, módulo 2): la página junta los 21 «Todos» — las seis listas
+// y «todas», por grupo — cada uno con su dirección. Módulo 2: el índice con aire de bloque entre grupos (pedido
+// del dueño); el ranking y las gráficas con las series precalculadas (registros/todos/) llegan en el módulo 3.
+function vistaMaestro(mu) {
+  app.replaceChildren();
+  const cab = document.createElement('section'); cab.className = 'mercado-bloque';
+  const h = document.createElement('h2'); h.className = 'tit-lista'; h.textContent = 'Todos';
+  const nota = document.createElement('p'); nota.className = 'rachas-nota'; nota.textContent = 'El promedio de cada lista: las seis listas y el catálogo entero, por grupo. Los 21 juntos.';
+  cab.append(h, nota); app.append(cab);
+  for (const [g, gn] of GRUPOS_MERCADO) {
+    const seccion = document.createElement('section'); seccion.className = 'mercado-bloque maestro-grupo';
+    const t = document.createElement('h3'); t.className = 'camp-tit'; t.textContent = gn; seccion.append(t);
+    const lista = document.createElement('div'); lista.className = 'maestro-lista';
+    for (const clave of CLAVES_TODOS_MAESTRO) {
+      const a = document.createElement('a'); a.href = RAIZ + urlMaestro(g, clave); a.textContent = nombreClaveMaestro(g, clave);
+      a.classList.toggle('actual', Boolean(mu.grupo === g && mu.clave === clave));
+      lista.append(a);
+    }
+    seccion.append(lista); app.append(seccion);
+  }
+}
 function vistaIndicadoresMercado(mercado) {
   app.replaceChildren();
   const inds=INDICADORES.filter(e=>e.mercado===mercado).sort((a,b)=>Number(Boolean(b.iceberg))-Number(Boolean(a.iceberg)));
@@ -2489,11 +2513,12 @@ async function ruta() {
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
-    if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
+    if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
+    if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(nombreClaveMaestro(mu.grupo,mu.clave)+' · '+Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado')for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);
+    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026)
     if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
@@ -2503,6 +2528,7 @@ async function ruta() {
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){
+    if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: el índice de los 21 (módulo 2); su ranking y sus gráficas llegan en el módulo 3
     if(mu.nivel!=='lista'&&mu.nivel!=='todas'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
     const claseRuta=mu.grupo==='cripto'?'cripto':'stock'; // el grupo ya dice si es stock o cripto
     if(mu.nivel==='todas'){ // «Todas»: la misma página de lista, con todo el catálogo del grupo como lista

@@ -1,7 +1,7 @@
 // Listas del menú Mercado: criterio de cada lista (Líderes: valor >= 1; Medianos: cerca de 1) y rutas.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { entraEnLista, valorVentana, LISTAS, listaDeRuta, rutaMercado, urlLista, urlTodas, RAMAS, MODOS } from '../app/modulos/nucleo-regla.mjs';
+import { entraEnLista, valorVentana, LISTAS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, RAMAS, MODOS } from '../app/modulos/nucleo-regla.mjs';
 import { aparicionesLista } from '../app/modulos/listas.mjs';
 const DIA = 86400000;
 test('valor de la ventana: potencia, constancia y campaña', () => {
@@ -48,4 +48,16 @@ test('rutas: seis listas, tres ramas y dos modos; un solo esquema de dirección,
   assert.equal(rutaMercado('mercado/empresas/campana/').nivel, 'rama');
   assert.equal(rutaMercado('mercado/').nivel, 'mercado');
   assert.equal(rutaMercado('mercado/stock/AAPL/'), null); // el esquema anterior no abre
+});
+
+test('el botón maestro «Todos» tiene su dirección y la de cada uno de los 21 (megareto, módulo 2)', () => {
+  assert.deepEqual(rutaMercado('mercado/todos/'), { nivel: 'maestro', grupo: null, clave: null });
+  assert.deepEqual(rutaMercado('mercado/todos'), { nivel: 'maestro', grupo: null, clave: null });
+  assert.deepEqual(rutaMercado('mercado/todos/empresas/campana-lideres/'), { nivel: 'maestro', grupo: 'empresas', clave: 'campana-lideres' });
+  assert.deepEqual(rutaMercado('mercado/todos/cripto/todas/'), { nivel: 'maestro', grupo: 'cripto', clave: 'todas' });
+  assert.equal(rutaMercado('mercado/todos/empresas/no-existe/'), null, 'una clave que no es de las 7 no abre');
+  assert.equal(rutaMercado('mercado/todos/otro-grupo/todas/'), null, 'un grupo fuera de los tres no abre');
+  assert.equal(urlMaestro(), 'mercado/todos/');
+  assert.equal(urlMaestro('fondos', 'potencia-medianos'), 'mercado/todos/fondos/potencia-medianos/');
+  assert.equal(CLAVES_TODOS_MAESTRO.length, 7, 'las seis listas y «todas»');
 });

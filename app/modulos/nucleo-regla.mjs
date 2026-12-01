@@ -15,12 +15,18 @@ export const cercaDeUno = (c, delta = CONSTANCIA_DELTA) => Number.isFinite(c) &&
 export const RAMAS = [['campana', 'Campaña'], ['potencia', 'Potencia'], ['constancia', 'Constancia']];
 export const MODOS = [['lideres', 'Líderes'], ['medianos', 'Medianos']];
 export const LISTAS = [{ clave: 'campana-lideres' }, { clave: 'campana-medianos' }, { clave: 'potencia-lideres' }, { clave: 'potencia-medianos' }, { clave: 'constancia-lideres' }, { clave: 'constancia-medianos' }];
+// Botón maestro «Todos» (megareto del 30-nov-2026, módulo 2): junto a Empresas, Fondos y Cripto en el menú Mercado.
+// Su página junta los 21 «Todos»: los de las seis listas y el de «todas», por grupo. Dirección: mercado/todos/
+// y la de cada uno: mercado/todos/<grupo>/<clave>/. Una sola fuente para las 7 claves (todos-series.mjs la reusa).
+export const CLAVES_TODOS_MAESTRO = [...LISTAS.map((l) => l.clave), 'todas'];
 // La dirección de cada página de Mercado, un solo esquema: mercado/<grupo>/<rama>/<modo>/[<código>/] y mercado/<grupo>/todas/[<código>/].
 // rutaMercado la lee (null si no es de Mercado); urlLista y urlTodas la escriben. Nadie más arma ni desarma estas direcciones.
 export const rutaMercado = (ruta) => {
   const s = String(ruta);
   if (/^mercado\/?$/.test(s)) return { nivel: 'mercado' };
-  let m = s.match(/^mercado\/(empresas|fondos|cripto)\/?$/);
+  let m = s.match(/^mercado\/todos(?:\/(empresas|fondos|cripto)\/([a-z-]+))?\/?$/); // el botón maestro «Todos» y la página de cada uno de los 21
+  if (m && (!m[1] || CLAVES_TODOS_MAESTRO.includes(m[2]))) return { nivel: 'maestro', grupo: m[1] || null, clave: m[2] || null };
+  m = s.match(/^mercado\/(empresas|fondos|cripto)\/?$/);
   if (m) return { nivel: 'grupo', grupo: m[1] };
   m = s.match(/^mercado\/(empresas|fondos|cripto)\/todas(?:\/([^\/]+))?\/?$/);
   if (m) return { nivel: 'todas', grupo: m[1], codigo: m[2] ? decodeURIComponent(m[2]) : null };
@@ -32,6 +38,7 @@ export const rutaMercado = (ruta) => {
 };
 export const urlLista = (grupo, clave, codigo = null) => `mercado/${grupo}/${clave.replace('-', '/')}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlTodas = (grupo, codigo = null) => `mercado/${grupo}/todas/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
+export const urlMaestro = (grupo = null, clave = null) => `mercado/todos/${grupo ? grupo + '/' + clave + '/' : ''}`; // la página del botón maestro y la de cada uno de los 21
 // El nombre visible del eslabón final sigue al grupo: «Todas» las empresas, «Todos» los fondos y los cripto (dueño, 30-nov-2026).
 export const nombreTodas = (grupo) => (grupo === 'empresas' ? 'Todas' : 'Todos');
 // La lista de la dirección actual; en páginas sin lista (elección, Cimiento, portada) queda la de siempre.

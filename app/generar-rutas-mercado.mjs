@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, nombreTodas } from './modulos/nucleo-regla.mjs';
+import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -84,6 +84,11 @@ export function generar(raiz, { escribir = true } = {}) {
       }
     }
   }
+  // Botón maestro «Todos» (megareto, módulo 2, 30-nov-2026): su página y la de cada uno de los 21.
+  const nomClaveMaestro = (g, c) => (c === 'todas' ? nombreTodas(g) : `${Object.fromEntries(MODOS)[c.split('-')[1]]} de ${Object.fromEntries(RAMAS)[c.split('-')[0]].toLowerCase()}`);
+  const descMaestro = 'Los 21 promedios: los «Todos» de cada lista y cada grupo';
+  hacer(urlMaestro(), 'Todos · Mercado · Observatorio Bursátil', descMaestro);
+  for (const g of GRUPOS) for (const c of CLAVES_TODOS_MAESTRO) hacer(urlMaestro(g, c), `${nomClaveMaestro(g, c)} · ${nombres[g]} · Todos · Mercado · Observatorio Bursátil`, descMaestro);
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
   const indicadores = new Set();

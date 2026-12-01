@@ -10,9 +10,10 @@ import path from 'node:path';
 import { leerNucleo, retornos, DIA } from './nucleo.mjs';
 import { leerConstancia } from './constancia.mjs';
 import { leerLista } from './listas.mjs';
+import { CLAVES_TODOS_MAESTRO } from './nucleo-regla.mjs';
 
 export const GRUPOS_TODOS = ['empresas', 'fondos', 'cripto'];
-export const CLAVES_TODOS = ['campana-lideres', 'campana-medianos', 'potencia-lideres', 'potencia-medianos', 'constancia-lideres', 'constancia-medianos', 'todas'];
+export const CLAVES_TODOS = CLAVES_TODOS_MAESTRO; // una sola fuente (nucleo-regla.mjs): las seis listas y «todas»
 export const DIAS_SERIE_TODOS = 120; // cubre con margen las ventanas del visor (30, 60 y 90 días); el piso del registro es 2026-08
 export const dirTodos = (raiz, grupo) => path.join(raiz, 'todos', grupo);
 const mercadoDeGrupo = (grupo) => (grupo === 'cripto' ? 'cripto' : 'stock');

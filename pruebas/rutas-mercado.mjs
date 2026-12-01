@@ -30,10 +30,23 @@ test('cada dirección tiene entrada mínima con base, og propio y los mismos arc
   assert.ok(gme.includes('<title>GME · campana-lideres · Observatorio Bursátil</title>'));
   assert.ok(gme.includes('content="https://osmancitov.github.io/hugo/mercado/empresas/campana/lideres/GME/"'));
   assert.ok(paginas.has('mercado/empresas/todas/') && paginas.has('mercado/empresas/todas/GME/'));
+  assert.ok(paginas.has('mercado/todos/'), 'la página del botón maestro «Todos»');
+  const mst = paginas.get('mercado/todos/fondos/potencia-medianos/');
+  assert.ok(mst, 'cada uno de los 21 tiene su entrada');
+  assert.ok(mst.includes('<title>Medianos de potencia · Fondos · Todos · Mercado · Observatorio Bursátil</title>'));
+  assert.ok(mst.includes('<base href="/hugo/">') && mst.includes('app/observatorio.mjs?v='));
+  assert.equal([...paginas.keys()].filter((r) => r.startsWith('mercado/todos/')).length, 22, 'la del maestro y las 21');
   assert.ok(!paginas.has('mercado/stock/GME/'), 'el esquema anterior no se genera');
   assert.ok(/<script type="module" src="app\/observatorio\.mjs\?v=[0-9a-f]{10}"><\/script>/.test(gme));
   assert.ok(gme.length < 20000);
   assert.ok(!gme.includes('async function ruta()'));
+});
+test('el botón maestro «Todos» sale en el menú Mercado y su página junta los 21 (módulo 2)', () => {
+  assert.ok(html.includes("botonNav(navCat,'Todos',RAIZ+urlMaestro(),false)"), 'el botón maestro junto a Empresas, Fondos y Cripto');
+  assert.ok(html.includes('function vistaMaestro(mu)') && html.includes("if(mu.nivel==='maestro'){vistaMaestro(mu);return;}"), 'la página del maestro se monta al entrar a su dirección');
+  assert.ok(html.includes("if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/')"), 'la cadena encendida: Mercado → Todos');
+  assert.ok(html.includes('.maestro-lista { display: flex; flex-wrap: wrap; gap: .5rem;'), 'el índice usa las mismas pastillas del menú');
+  assert.ok(html.includes("seccion.className = 'mercado-bloque maestro-grupo'"), 'aire de bloque entre grupos (2.2 rem), como en las páginas Todas');
 });
 test('el enrutador usa direcciones limpias de Mercado y no deja restos del formato antiguo', () => {
   assert.ok(!html.includes('unificada/30d'));
