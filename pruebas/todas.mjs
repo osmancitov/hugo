@@ -30,8 +30,10 @@ test('Todas es la página de lista de siempre con todo el catálogo del grupo, c
   assert.ok(/PAGINA_FIJA\?\.todos\)\{[^}]*cargarNucleo\('stock'\)/.test(idx.replace(/\n/g,'')), 'el Av. del ranking en «Todas» son las apariciones reales en el núcleo, no una marca plana');
   assert.ok(idx.includes('vistaMercado(mu.codigo?claseRuta+\':\'+mu.codigo:null,30,g2Ruta)'), 'el mismo módulo de las demás listas');
 });
-test('la tabla en vivo de «Todas» elige en el sitio, sin saltar a la ficha (30-nov-2026, pedido del dueño)', () => {
-  assert.ok(idx.includes("montarMonitorLista(cMon,grupo2,enTodas?(id)=>elegido(id,'mon'):null)"), 'la página pasa al monitor la elección en el sitio solo en «Todas»');
+test('la tabla en vivo elige en el sitio, sin saltar a la ficha, en todas las páginas (30-nov-2026, pedido del dueño)', () => {
+  assert.ok(idx.includes("montarMonitorLista(cMon,grupo2,(id)=>elegido(id,'mon'))"), 'la página pasa al monitor la elección en el sitio en TODAS las páginas de lista, no solo en «Todas»');
+  assert.ok(idx.includes('.then(()=>marcarMonitor?.(sel||null))'), 'la elección con la que se entró queda marcada en la tabla');
+  assert.ok(!idx.includes("elegido(id,'mon'):null"), 'ninguna página de lista se queda sin elección por fila (campaña medianos y demás, 30-nov-2026)');
   assert.ok(mon.includes('seleccionar = opciones.alElegirActivo || null'), 'el monitor recibe la elección');
   assert.ok(mon.includes("tr.classList.add('elegible')") && mon.includes('alPulsar'), 'la fila entera es elegible');
   assert.ok(mon.includes('function marcarActivo(id)') && mon.includes('return { marcar: marcarActivo }'), 'la página refleja en la tabla el activo elegido');

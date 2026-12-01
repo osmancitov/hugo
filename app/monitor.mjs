@@ -103,7 +103,7 @@ let balanceMes = null, buferes = new Map(), refsRest = new Map(), refsApertura =
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
-let seleccionar = null, elegidoMon = null; // «Todas»: la fila pulsada elige el activo en la página, sin saltar (30-nov-2026, pedido del dueño)
+let seleccionar = null, elegidoMon = null; // la fila pulsada elige el activo en la página, sin saltar: en «Todas» primero y luego en todas las páginas de lista (30-nov-2026, pedido del dueño)
 const $ = (id) => contenedor.querySelector('#' + id) || (controles && controles.querySelector('#' + id)) || (ticker && ticker.querySelector('#' + id));
 const estadoEl = () => (controles && controles.querySelector('.estado')) || contenedor.querySelector('.estado');
 const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.push(t); return t; };

@@ -2414,7 +2414,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const puenteCamp={cVar,listaEn:cLista,grupo:()=>grupo,grupo2:()=>grupo2,alElegir:(id)=>elegido(id,'camp'),set elegirCamp(f){puente.elegirCamp=f;}};
   puente.repintarFicha=pintarFicha;
   vistaRelieve(cSup,puenteSup);
-  montarMonitorLista(cMon,grupo2,enTodas?(id)=>elegido(id,'mon'):null); // en «Todas» la tabla en vivo también elige en el sitio, sin saltar (30-nov-2026, pedido del dueño)
+  montarMonitorLista(cMon,grupo2,(id)=>elegido(id,'mon')).then(()=>marcarMonitor?.(sel||null)); // la fila de la tabla en vivo elige en el sitio, sin saltar, en TODAS las páginas (30-nov-2026, pedido del dueño: en campaña medianos y otros grupos no podía); y marca la elección con la que se entró
   puente.alCampana(dias);
   pintarFicha();
   // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
