@@ -27,6 +27,9 @@ test('grupos: rezagados bajo 1, premium con P y C de 1 o más, potentes, constan
   assert.ok(Math.abs(campanaDe({ potencia: 3, constancia: 1.5 }) - Math.sqrt(5.625)) < 1e-9);
 });
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { generar } from '../app/generar-rutas-mercado.mjs';
+const raiz = fileURLToPath(new URL('../', import.meta.url));
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const monitor = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
 test('Todos entra en la serie de Variación diaria después de los conteos del balance, y en horizontes y campo', () => {
@@ -51,5 +54,6 @@ test('la tabla en vivo lleva la fila Todos arriba, con «Actual» en raya', () =
   assert.match(monitor, /function filaTodos/); assert.match(monitor, /f\.tdP\.textContent = '—'/); assert.match(monitor, /filaTodos\(t, grupo, filas\)/);
 });
 test('el generador crea las direcciones de Todos por grupo, lista y en Todas', () => {
-  for (const r of ['mercado/empresas/campana/lideres/TODOS', 'mercado/cripto/constancia/medianos/TODOS', 'mercado/fondos/todas/TODOS']) assert.ok(fs.existsSync(new URL('../' + r + '/index.html', import.meta.url)), r);
+  const { paginas } = generar(raiz, { escribir: false }); // generadas en memoria: los archivos son gitignored y no existen en un clon limpio
+  for (const r of ['mercado/empresas/campana/lideres/TODOS/', 'mercado/cripto/constancia/medianos/TODOS/', 'mercado/fondos/todas/TODOS/']) assert.ok(paginas.has(r), r);
 });

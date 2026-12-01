@@ -2,13 +2,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { generar } from '../app/generar-rutas-mercado.mjs';
 const leer = (r) => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 const mon = leer('app/monitor.mjs'), idx = leer('index.html'), gen = leer('app/generar-rutas-mercado.mjs');
+const raiz = fileURLToPath(new URL('../', import.meta.url));
+// Las entradas se verifican generadas EN MEMORIA (escribir:false): los archivos de mercado/ son gitignored
+// y no existen en un clon limpio; con existsSync la prueba dependía de haber corrido el generador antes.
 test('«Todas» es el último eslabón de la cadena: mercado/<grupo>/todas/[<código>/]', () => {
   assert.ok(gen.includes('urlTodas(g)'));
-  assert.ok(fs.existsSync(new URL('../mercado/empresas/todas/index.html', import.meta.url)));
-  assert.ok(fs.existsSync(new URL('../mercado/fondos/todas/index.html', import.meta.url)));
-  assert.ok(fs.existsSync(new URL('../mercado/cripto/todas/index.html', import.meta.url)));
+  const { paginas } = generar(raiz, { escribir: false });
+  assert.ok(paginas.has('mercado/empresas/todas/') && paginas.has('mercado/fondos/todas/') && paginas.has('mercado/cripto/todas/'), 'las tres páginas «Todas» se generan');
   assert.ok(!fs.existsSync(new URL('../todos', import.meta.url)), 'la rama /todos/ ya no existe');
   assert.ok(!idx.includes('rutaTodos') && !idx.includes("RAIZ + 'todos'"), 'sin rastro de la rama /todos/ en la página');
 });
@@ -45,5 +49,5 @@ test('la tabla en vivo elige en el sitio, sin saltar a la ficha, en todas las p�
 test('el detalle de un activo vive en mercado/<grupo>/todas/<código>/, generado por el mismo generador', () => {
   assert.ok(mon.includes('function hrefFicha') && mon.includes('fichaGeneral ? `mercado/${g}/todas/`'));
   assert.ok(gen.includes('urlTodas(g, cod)'));
-  assert.ok(fs.existsSync(new URL('../mercado/empresas/todas/SHAZ/index.html', import.meta.url)));
+  assert.ok(generar(raiz, { escribir: false }).paginas.has('mercado/empresas/todas/SHAZ/'), 'la ficha de cada activo en «Todas» se genera');
 });
