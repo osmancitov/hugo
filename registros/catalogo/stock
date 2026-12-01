@@ -1,6 +1,6 @@
 {
  "mercado": "stock",
- "generado": "2026-11-26",
+ "generado": "2026-12-01",
  "activos": [
   {
    "codigo": "AAOI",
@@ -1683,6 +1683,13 @@
     "2608",
     "2609",
     "2610",
+    "2611"
+   ]
+  },
+  {
+   "codigo": "TTWO",
+   "nombre": "Take-Two Interactive Software, Inc",
+   "meses": [
     "2611"
    ]
   },
