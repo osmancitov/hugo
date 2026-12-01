@@ -18,6 +18,10 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Historial de movimientos
 
+## 30 de noviembre: [AAPL](https://osmancitov.github.io/hugo/mercado/stock/AAPL/)
+
++0,00 USD. −0,01 %. Saldo: 222,79 USD. Compra: 0,14 * 354,51 = 49,63 USD. Venta: 0,14 * 354,48 = 49,63 USD.
+
 ## 30 de noviembre: [AMD](https://osmancitov.github.io/hugo/mercado/stock/AMD/)
 
 −0,85 USD. −0,38 %. Saldo: 222,79 USD. Compra: 0,125 * 438,22 = 54,78 USD. Venta: 0,125 * 431,40 = 53,93 USD.
