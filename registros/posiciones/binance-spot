@@ -2,28 +2,12 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "Compras abiertas del día de trading 2-dic-2026 (UTC), hechas el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precios y cantidades informados por él. El Monitor de posiciones las sigue en vivo contra el precio de compra.",
+  "nota": "Compras abiertas del día de trading 2-dic-2026 (UTC), hechas el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precios y cantidades informados por él. El Monitor de posiciones las sigue en vivo contra el precio de compra. Dos compras nuevas de ALAB y CRDO el 1-dic a las 21:15 hora Caracas son aproximadas: no había credencial API de Binance disponible para verificar sus horas exactas.",
   "posiciones": [
-    {
-      "codigo": "ALAB",
-      "simbolo": "ALABBUSDT",
-      "precio_compra": 209.01,
-      "cantidad": 0.239,
-      "comprada": "2026-12-01T20:26:00-04:00"
-    },
-    {
-      "codigo": "BMNR",
-      "simbolo": "BMNRBUSDT",
-      "precio_compra": 14.06,
-      "cantidad": 3.55,
-      "comprada": "2026-12-01T20:33:00-04:00"
-    },
-    {
-      "codigo": "CRDO",
-      "simbolo": "CRDOBUSDT",
-      "precio_compra": 105.23,
-      "cantidad": 0.475,
-      "comprada": "2026-12-01T20:36:00-04:00"
-    }
+    {"codigo":"ALAB","simbolo":"ALABBUSDT","precio_compra":209.01,"cantidad":0.239,"comprada":"2026-12-01T20:26:00-04:00"},
+    {"codigo":"BMNR","simbolo":"BMNRBUSDT","precio_compra":14.06,"cantidad":3.55,"comprada":"2026-12-01T20:33:00-04:00"},
+    {"codigo":"CRDO","simbolo":"CRDOBUSDT","precio_compra":105.23,"cantidad":0.475,"comprada":"2026-12-01T20:36:00-04:00"},
+    {"codigo":"CRDO","simbolo":"CRDOBUSDT","precio_compra":105.56,"cantidad":0.473,"comprada":"2026-12-01T21:15:00-04:00","hora_aproximada":true,"id_relieve":"POS2"},
+    {"codigo":"ALAB","simbolo":"ALABBUSDT","precio_compra":208.97,"cantidad":0.107,"comprada":"2026-12-01T21:15:00-04:00","hora_aproximada":true,"id_relieve":"POS2"}
   ]
 }
