@@ -98,7 +98,7 @@ const HTML = `<header class="mv-cab">
 const selloRefs = new Map();
 let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, lista = 'campana-lideres', alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, soloFijos = false, lista = 'campana-lideres', alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
@@ -164,7 +164,7 @@ async function cargarTodo() {
     traerJSON('registros/catalogo/stock'),
     traerJSON('registros/catalogo/cripto'),
   ]);
-  if (flujoGlobal) { nucStock = { nucleo: catStock.activos.map(a => a.codigo) }; nucCripto = { nucleo: catCripto.activos.map(a => a.codigo) }; } // «Todos»: todo el catálogo
+  if (flujoGlobal && !soloFijos) { nucStock = { nucleo: catStock.activos.map(a => a.codigo) }; nucCripto = { nucleo: catCripto.activos.map(a => a.codigo) }; } // «Todos»: todo el catálogo
   const infoStock = new Map(catStock.activos.map(a => [a.codigo, a]));
   const infoCripto = new Map(catCripto.activos.map(a => [a.codigo, a]));
 
@@ -702,7 +702,7 @@ function marcarActivo(id) {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); /* SOXS y QQQ: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;

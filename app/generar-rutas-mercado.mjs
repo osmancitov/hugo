@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas, nombreRamaModo, nombreClaveTodos } from './modulos/nucleo-regla.mjs';
+import { CONJUNTOS, CLAVES_CONJUNTO } from './modulos/conjuntos.mjs';
+import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlConjunto, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas, nombreRamaModo, nombreClaveTodos } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -83,6 +84,13 @@ export function generar(raiz, { escribir = true } = {}) {
         hacer(urlLista(g, `${r[0]}-${md[0]}`), `${nombres[g]} · ${nom} · Observatorio Bursátil`, `${nom}: empresas, fondos y cripto`);
       }
     }
+  }
+  // Grupos de conjunto fijo (2-dic-2026): /mercado/soxs/ y /mercado/qqq/, con la ficha de cada activo del conjunto y su «Todos».
+  for (const k of CLAVES_CONJUNTO) {
+    const n = CONJUNTOS[k].nombre;
+    hacer(urlConjunto(k), `${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
+    hacer(urlConjunto(k, 'TODOS'), `TODOS · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
+    for (const c of CONJUNTOS[k].codigos) if (CODIGO_VALIDO.test(c)) hacer(urlConjunto(k, c), `${c} · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
   }
   // Botón maestro «Todos» (megareto, módulo 2, 30-nov-2026): su página y la de cada uno de los 21.
   const nomClaveMaestro = nombreClaveTodos; // misma fuente que la página (nucleo-regla.mjs)

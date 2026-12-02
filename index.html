@@ -385,7 +385,8 @@ import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bo
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
-import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs'; // rango de duraciones del núcleo (un solo lugar)
+import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, urlConjunto, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs';
+import { CONJUNTOS, CLAVES_CONJUNTO, idsConjunto } from './app/modulos/conjuntos.mjs'; // SOXS y QQQ: grupos de conjunto fijo del menú Mercado // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
@@ -466,6 +467,7 @@ async function miembrosMaestro() {
 }
 const tituloMercado = (rm) => { // el título de cada página de Mercado, desde su dirección ya leída
   const g = rm.grupo ? Object.fromEntries(GRUPOS_MERCADO)[rm.grupo] : null, cod = rm.codigo ? rm.codigo + ' · ' : '';
+  if (rm.nivel === 'conjunto') return cod + CONJUNTOS[rm.grupo].nombre + ' · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
   if (rm.nivel === 'maestro') return (rm.grupo ? g + ' · ' + nombreClaveMaestro(rm.grupo, rm.clave) + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'grupo') return g + ' · Mercado · Observatorio Bursátil';
@@ -476,7 +478,7 @@ const nombreLista = () => (PAGINA_FIJA ? PAGINA_FIJA.nombre : nombreListaDe(valo
 let PAGINA_FIJA = null; // {nombre, url(id), todos?} de la página de conjunto fijo (Posiciones, Todos); null en las listas
 let CONJUNTO_FIJO = null; // Posiciones: los activos (mercado:CODIGO) reemplazan el archivo de la lista; null en las demás páginas
 // Posiciones mezcla mercados en un solo conjunto fijo: el filtro de grupo de las páginas de Mercado no aplica a su ranking, relieve ni gráficas.
-const sinFiltroGrupo=()=>Boolean(PAGINA_FIJA&&!PAGINA_FIJA.todos);
+const sinFiltroGrupo=()=>Boolean(PAGINA_FIJA&&(!PAGINA_FIJA.todos||PAGINA_FIJA.conjunto)); // los grupos de conjunto fijo (SOXS, QQQ) traen sus activos ya elegidos: sin filtro por empresas/fondos
 const enGrupoPagina=(id,g2)=>!g2||sinFiltroGrupo()||grupoMercadoDe(id)===g2;
 let posSalir = () => {};
 const urlMercado = (grupo, id) => {
@@ -1779,7 +1781,7 @@ function entradaCampana(id){if(esTodosMaestro(id))return entradaTodosMaestro(id)
 // «Todos»: el activo promedio de la lista de la página (decisión del dueño, 30-nov-2026). No está en el catálogo: se arma aquí, por grupo, para que lo demás lo trate como un activo más.
 let GRUPO_TODOS='empresas';
 const entradaTodos=(id)=>({clase:id.split(':')[0],codigo:CODIGO_TODOS,nombre:'promedio de la lista',tipo:GRUPO_TODOS==='empresas'?'empresa':GRUPO_TODOS==='fondos'?'fondo ETF':'cripto',sintetico:true});
-const miembrosTodos=(u)=>u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&grupoMercadoDe(a.id)===GRUPO_TODOS).map(a=>a.id);
+const miembrosTodos=(u)=>u.clasificados.filter(a=>NUCLEO.ids.has(a.id)&&enGrupoPagina(a.id,GRUPO_TODOS)).map(a=>a.id);
 const estiloTodos=(lin,sel)=>{lin.style.stroke='#ffffff';lin.style.strokeOpacity='1';lin.style.strokeWidth=sel?'3':'2';};
 // Un solo rótulo para un activo: el código y, si lo trae el catálogo, su lectura latina entre paréntesis (nombres en caracteres chinos).
 function etiquetaActivo(id){if(esTodosMaestro(id))return nombreActivoMaestro(id);const e=entradaCampana(id),c=e?e.codigo:id.split(':')[1];return c+parentesisLectura(e);}
@@ -2442,7 +2444,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
 async function montarMonitorLista(caja,grupo,alElegirActivo=null){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=21');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=22');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   let sinteticosMon=null,activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null;
   if(PAGINA_FIJA?.maestro){ // el maestro: la tabla en vivo muestra los 21 «Todos»; los precios son los de todos los miembros de las listas
@@ -2451,7 +2453,7 @@ async function montarMonitorLista(caja,grupo,alElegirActivo=null){
     const us=new Set(),uc=new Set();for(const id of IDS_TODOS_MAESTRO){const d=mm.get(id);for(const c of d.miembros)(d.mercado==='cripto'?uc:us).add(c);}
     activosMon={stock:[...us],cripto:[...uc]};
   }
-  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),lista:CONJUNTO_FIJO?'posiciones':lk,activos:activosMon,sinteticos:sinteticosMon,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
+  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),soloFijos:Boolean(PAGINA_FIJA?.conjunto),lista:CONJUNTO_FIJO?'posiciones':lk,activos:activosMon,sinteticos:sinteticosMon,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
   marcarMonitor=mon&&mon.marcar||null;
   monSalir=()=>{marcarMonitor=null;mod.salir();};
 }
@@ -2496,7 +2498,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
     avisarNoLista();}};
   const elegido=(id,origen)=>{
     sel=id;history.replaceState(null,'',urlMercado(grupo2,id));rutaPrevia=location.pathname;
-    document.title=PAGINA_FIJA?.maestro?(id?nombreActivoMaestro(id)+' · ':'')+'Todos · Mercado · Observatorio Bursátil':(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+nombreLista()+' · Observatorio Bursátil';
+    document.title=PAGINA_FIJA?.titulo?PAGINA_FIJA.titulo(id):PAGINA_FIJA?.maestro?(id?nombreActivoMaestro(id)+' · ':'')+'Todos · Mercado · Observatorio Bursátil':(id?id.split(':').slice(1).join(':'):{empresas:'Empresas',fondos:'Fondos',cripto:'Cripto'}[grupo2])+' · '+nombreLista()+' · Observatorio Bursátil';
     pintarFicha();marcarMonitor?.(id||null);
     // La ficha (con su gráfica de variación) se carga después y cambia de alto; si el usuario eligió desde la lista de Campaña (debajo de la ficha),
     // se mantiene fija en pantalla la zona de Campaña mientras eso ocurre y hasta que el usuario vuelva a mover la página.
@@ -2514,7 +2516,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const puenteCamp={cVar,listaEn:cLista,grupo:()=>grupo,grupo2:()=>grupo2,alElegir:(id)=>elegido(id,'camp'),set elegirCamp(f){puente.elegirCamp=f;}};
   puente.repintarFicha=pintarFicha;
   vistaRelieve(cSup,puenteSup);
-  montarMonitorLista(cMon,grupo2,(id)=>elegido(id,'mon')).then(()=>marcarMonitor?.(sel||null)); // la fila de la tabla en vivo elige en el sitio, sin saltar, en TODAS las páginas (30-nov-2026, pedido del dueño: en campaña medianos y otros grupos no podía); y marca la elección con la que se entró
+  montarMonitorLista(cMon,PAGINA_FIJA?.conjunto?null:grupo2,(id)=>elegido(id,'mon')).then(()=>marcarMonitor?.(sel||null)); // la fila de la tabla en vivo elige en el sitio, sin saltar, en TODAS las páginas (30-nov-2026, pedido del dueño: en campaña medianos y otros grupos no podía); y marca la elección con la que se entró
   puente.alCampana(dias);
   pintarFicha();
   // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
@@ -2567,7 +2569,7 @@ async function ruta() {
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
   const r=hash.match(/^#\/(stock|cripto)(?:\/(empresas|fondos))?(?:\/(capitalizacion|variacion|indicadores))?$/);
   const mu=rutaMercado(phCrudo); // la dirección de Mercado se lee una sola vez (nucleo-regla.mjs)
-  const g2Ruta=mu?.grupo||null;
+  const g2Ruta=mu?(mu.nivel==='conjunto'?'empresas':mu.grupo):null; // SOXS y QQQ son solo empresas: la página corre como «Todas» empresas sobre su conjunto
   if(mu)document.title=tituloMercado(mu);else if(document.title.includes('Mercado ·')||document.title.includes('Constancia ·'))document.title='Observatorio Bursátil';
   const esBusqueda=hash==='#/buscar';
   if(!m&&!mi&&!r&&!esBusqueda&&!mu&&hash!=='#/') {
@@ -2589,24 +2591,30 @@ async function ruta() {
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
-    if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
+    if(mu.nivel==='conjunto')fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');
+    else if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026)
+    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026)
     if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
-  contraerNavegacion(navCat,mu?((mu.nivel==='lista'||mu.nivel==='todas')?mu.grupo:null):(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
+  contraerNavegacion(navCat,mu?((mu.nivel==='lista'||mu.nivel==='todas'||mu.nivel==='conjunto')?mu.grupo:null):(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
   elBuscar.hidden=fuera||!ranking||ranking==='indicadores'||ranking==='variacion';rot.hidden=true;
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){
     if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: la página de los 21 «Todos» como activos (corrección del dueño, 30-nov-2026)
-    if(mu.nivel!=='lista'&&mu.nivel!=='todas'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
+    if(mu.nivel!=='lista'&&mu.nivel!=='todas'&&mu.nivel!=='conjunto'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
     const claseRuta=mu.grupo==='cripto'?'cripto':'stock'; // el grupo ya dice si es stock o cripto
+    if(mu.nivel==='conjunto'){ // SOXS y QQQ: la misma página de «Todas», sobre el conjunto fijo (ids stock:CÓDIGO, que no chocan con un cripto del mismo código); solo los que el catálogo trae hoy
+      const ids=idsConjunto(mu.grupo).filter(id=>TODOS.some(e=>e.clase+':'+e.codigo===id));
+      if(mu.codigo&&mu.codigo!==CODIGO_TODOS&&!ids.includes('stock:'+mu.codigo)){irInicio();return;}
+      CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:CONJUNTOS[mu.grupo].nombre,todos:true,conjunto:true,titulo:(id)=>(id?id.split(':').slice(1).join(':')+' · ':'')+CONJUNTOS[mu.grupo].nombre+' · Mercado · Observatorio Bursátil',url:(id)=>RAIZ+urlConjunto(mu.grupo,id?id.split(':').slice(1).join(':'):null)};
+    }
     if(mu.nivel==='todas'){ // «Todas»: la misma página de lista, con todo el catálogo del grupo como lista
       const ids=TODOS.filter(e=>grupoMercadoDe(e.clase+':'+e.codigo)===mu.grupo).map(e=>e.clase+':'+e.codigo);
       if(mu.codigo&&mu.codigo!==CODIGO_TODOS&&!ids.includes(claseRuta+':'+mu.codigo)){irInicio();return;}

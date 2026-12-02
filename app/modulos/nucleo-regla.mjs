@@ -1,3 +1,4 @@
+import { CLAVES_CONJUNTO } from './conjuntos.mjs';
 // Regla del núcleo por cierre. El criterio es la PROPORCIÓN (PORCENTAJE = 75 % de las campañas); el mínimo (35 de 46, 41 de 54) se deriva y no se escribe a mano en ningún otro sitio.
 export const PORCENTAJE = 75;
 // Reglas por cierre (ISO). La primera cuyo `desdeCierre` <= cierre es la que rige; la última es la de siempre (27-nov).
@@ -42,6 +43,8 @@ export const rutaMercado = (ruta) => {
   if (/^mercado\/?$/.test(s)) return { nivel: 'mercado' };
   let m = s.match(/^mercado\/todos(?:\/(empresas|fondos|cripto)\/([a-z-]+))?\/?$/); // el botón maestro «Todos» y la página de cada uno de los 21
   if (m && (!m[1] || CLAVES_TODOS_MAESTRO.includes(m[2]))) return { nivel: 'maestro', grupo: m[1] || null, clave: m[2] || null };
+  m = s.match(new RegExp('^mercado/(' + CLAVES_CONJUNTO.join('|') + ')(?:/([^/]+))?/?$')); // grupos de conjunto fijo (SOXS, QQQ): una sola página, sin ramas ni modos
+  if (m) return { nivel: 'conjunto', grupo: m[1], codigo: m[2] ? decodeURIComponent(m[2]) : null };
   m = s.match(/^mercado\/(empresas|fondos|cripto)\/?$/);
   if (m) return { nivel: 'grupo', grupo: m[1] };
   m = s.match(/^mercado\/(empresas|fondos|cripto)\/todas(?:\/([^\/]+))?\/?$/);
@@ -53,6 +56,7 @@ export const rutaMercado = (ruta) => {
   return null;
 };
 export const urlLista = (grupo, clave, codigo = null) => `mercado/${grupo}/${clave.replace('-', '/')}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
+export const urlConjunto = (clave, codigo = null) => `mercado/${clave}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlTodas = (grupo, codigo = null) => `mercado/${grupo}/todas/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlMaestro = (grupo = null, clave = null) => `mercado/todos/${grupo ? grupo + '/' + clave + '/' : ''}`; // la página del botón maestro y la de cada uno de los 21
 // El nombre visible del eslabón final sigue al grupo: «Todas» las empresas, «Todos» los fondos y los cripto (dueño, 30-nov-2026).

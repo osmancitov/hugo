@@ -14,7 +14,7 @@ test('selecciones contraen los niveles y se puede volver al nivel anterior',()=>
 });
 test('Mercado abre directamente selección de grupo para la única campaña de 30 días',()=>{
  assert.ok(html.includes('const mu=rutaMercado(phCrudo)'));
- assert.ok(html.includes("if(mu.nivel!=='lista'&&mu.nivel!=='todas'){app.replaceChildren();return;}"));
+ assert.ok(html.includes("if(mu.nivel!=='lista'&&mu.nivel!=='todas'&&mu.nivel!=='conjunto'){app.replaceChildren();return;}"));
  assert.ok(html.includes("vistaMercado(mu.codigo?claseRuta+':'+mu.codigo:null,30,g2Ruta)"));
 });
 
