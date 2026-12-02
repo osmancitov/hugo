@@ -16,7 +16,23 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 306,55 USD → 223,80 USD. Variación: −26,99%.
 
+## Día: 30 nov → 1 dic
+
+223,80 USD → 219,70667 USD. Variación: −1,83%. Cierres realizados: −4,09333 USD antes de comisiones. La compra abierta de SOXS (217,8813 USD) queda fuera de este saldo de efectivo; saldo libre: 1,82537 USD.
+
 ## Historial de movimientos
+
+## 1 de diciembre: [ALAB](https://osmancitov.github.io/hugo/mercado/stock/ALAB/)
+
+-2.24818 USD. -3.11 %. Saldo: 221.55182 USD. Compra: 0.346 * 208.997630057803468208 = 72.31318 USD. Venta: 0.346 * 202.5 = 70.06500 USD.
+
+## 1 de diciembre: [BMNR](https://osmancitov.github.io/hugo/mercado/stock/BMNR/)
+
+-0.53250 USD. -1.07 %. Saldo: 221.01932 USD. Compra: 3.55 * 14.06 = 49.91300 USD. Venta: 3.55 * 13.91 = 49.38050 USD.
+
+## 1 de diciembre: [CRDO](https://osmancitov.github.io/hugo/mercado/stock/CRDO/)
+
+-1.31265 USD. -1.31 %. Saldo: 219.70667 USD. Compra: 0.948 * 105.394651898734177215 = 99.91413 USD. Venta: 0.948 * 104.01 = 98.60148 USD.
 
 ## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 
