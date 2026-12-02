@@ -20,11 +20,11 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## 2 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 
-−9,89 USD. −4,56 %. Saldo: 207,09 USD. Compra: 69,5 * 44,3641 = 3.083,31 USD. Venta: 69,5 * 44,22178 = 3.073,41 USD. Por precio −3,84 USD, comisiones −6,05 USD. Vaivén de la mañana, SOXL + SOXS: por precio −4,64 USD, comisiones −10,30 USD, total −14,94 USD.
+−9,89 USD. −4,56 %. Saldo: 207,09 USD. Compra: 69,5 * 44,3641 = 3.083,31 USD. Venta: 69,5 * 44,22178 = 3.073,41 USD. 18 pares compra-venta, 6.162,77 USD movidos. Por precio −3,84 USD, comisiones −6,05 USD. Ronda de operaciones de la mañana, SOXL + SOXS: 31 pares compra-venta, 10.527,43 USD movidos, por precio −4,64 USD, comisiones −10,30 USD, total −14,94 USD.
 
 ## 2 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/)
 
-−5,05 USD. −2,27 %. Saldo: 216,98 USD. Compra: 51,496 * 42,38633 = 2.182,73 USD. Venta: 51,496 * 42,28833 = 2.177,68 USD. Por precio −0,80 USD, comisiones −4,25 USD.
+−5,05 USD. −2,27 %. Saldo: 216,98 USD. Compra: 51,496 * 42,38633 = 2.182,73 USD. Venta: 51,496 * 42,28833 = 2.177,68 USD. 13 pares compra-venta, 4.364,66 USD movidos. Por precio −0,80 USD, comisiones −4,25 USD.
 
 ## 2 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 
