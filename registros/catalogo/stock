@@ -1111,6 +1111,9 @@
   {
    "codigo": "MINIMAX",
    "nombre": "Minimax",
+   "tipo": "empresa",
+   "lectura": "Xīyǔ",
+   "traduccion": "universo raro",
    "meses": [
     "2612"
    ]
@@ -1743,6 +1746,9 @@
   {
    "codigo": "TENCENT",
    "nombre": "Tencent",
+   "tipo": "empresa",
+   "lectura": "Téngxùn",
+   "traduccion": "mensajes veloces",
    "meses": [
     "2612"
    ]
@@ -1922,6 +1928,9 @@
   {
    "codigo": "ZHIPU",
    "nombre": "Z.AI",
+   "tipo": "empresa",
+   "lectura": "Zhìpǔ",
+   "traduccion": "registro de sabiduría",
    "meses": [
     "2612"
    ]
