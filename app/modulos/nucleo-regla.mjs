@@ -43,7 +43,7 @@ export const rutaMercado = (ruta) => {
   if (/^mercado\/?$/.test(s)) return { nivel: 'mercado' };
   let m = s.match(/^mercado\/todos(?:\/(empresas|fondos|cripto)\/([a-z-]+))?\/?$/); // el botón maestro «Todos» y la página de cada uno de los 21
   if (m && (!m[1] || CLAVES_TODOS_MAESTRO.includes(m[2]))) return { nivel: 'maestro', grupo: m[1] || null, clave: m[2] || null };
-  m = s.match(new RegExp('^mercado/(' + CLAVES_CONJUNTO.join('|') + ')(?:/([^/]+))?/?$')); // grupos de conjunto fijo (SOXS, QQQ): una sola página, sin ramas ni modos
+  m = s.match(new RegExp('^mercado/(' + CLAVES_CONJUNTO.join('|') + ')(?:/([^/]+))?/?$')); // grupos de conjunto fijo (SOX, QQQ, Fear): una sola página, sin ramas ni modos
   if (m) return { nivel: 'conjunto', grupo: m[1], codigo: m[2] ? decodeURIComponent(m[2]) : null };
   m = s.match(/^mercado\/(empresas|fondos|cripto)\/?$/);
   if (m) return { nivel: 'grupo', grupo: m[1] };

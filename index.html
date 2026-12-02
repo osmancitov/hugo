@@ -392,7 +392,7 @@ import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
 import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, urlConjunto, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs';
-import { CONJUNTOS, CLAVES_CONJUNTO, idsConjunto } from './app/modulos/conjuntos.mjs'; // SOX y QQQ: grupos de conjunto fijo, dentro de Fondos // rango de duraciones del núcleo (un solo lugar)
+import { CONJUNTOS, CLAVES_CONJUNTO, CLAVES_CONJUNTO_FONDOS, CODIGOS_FUERA_DE_FONDOS, idsConjunto, conjuntoDeCodigo } from './app/modulos/conjuntos.mjs'; // SOX y QQQ dentro de Fondos; Fear es botón propio de Mercado // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
 import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
@@ -490,7 +490,9 @@ let posSalir = () => {};
 const urlMercado = (grupo, id) => {
   if (PAGINA_FIJA) return PAGINA_FIJA.url(id); // una página de conjunto fijo pone su propia dirección (Posiciones no la cambia al elegir un activo)
   if (!id) return grupo ? RAIZ + urlLista(grupo, listaActual()) : RAIZ + 'mercado/';
-  return RAIZ + urlLista(grupo || grupoMercadoDe(id), listaActual(), id.split(':').slice(1).join(':'));
+  const g = grupo || grupoMercadoDe(id);
+  if (CONJUNTOS[g]) return RAIZ + urlConjunto(g, id.split(':').slice(1).join(':')); // el activo de un conjunto de nivel Mercado (Fear) ficha en su conjunto
+  return RAIZ + urlLista(g, listaActual(), id.split(':').slice(1).join(':'));
 };
 const urlIndicador = (codigo, consulta = '') => RAIZ + 'mercado/indicador/' + codigo.split('/').map(encodeURIComponent).join('/') + '/' + consulta;
 const indicadorDeRuta = () => { const m = location.pathname.slice(RAIZ.length).match(/^mercado\/indicador\/(.+?)\/?$/); return m ? m[1].split('/').map(decodeURIComponent).join('/') : null; };
@@ -560,7 +562,7 @@ function fichasExternas(e) {
   return enlaces;
 }
 const EMPRESAS = STOCKS.filter((e) => e.tipo === 'empresa').sort((a, b) => (b.cap || 0) - (a.cap || 0));
-const FONDOS = STOCKS.filter((e) => e.tipo !== 'empresa').sort((a, b) => (b.cap || 0) - (a.cap || 0));
+const FONDOS = STOCKS.filter((e) => e.tipo !== 'empresa' && !CODIGOS_FUERA_DE_FONDOS.has(e.codigo)).sort((a, b) => (b.cap || 0) - (a.cap || 0));
 // Indicadores (19-nov-2026): series diarias, fuera del catálogo de activos. No entran en
 // TODOS porque las rachas y las radiografías solo saben de velas; el buscador los suma aparte.
 // Ventana uniforme: desde el piso del registro (1-ago-2026). Sin relleno: un día sin lectura
@@ -2207,6 +2209,7 @@ const GRUPOS_MERCADO = [['empresas', 'Empresas'], ['fondos', 'Fondos'], ['cripto
 function grupoMercadoDe(id) {
   if (id.startsWith('todos:')) return id.split(':')[1];
   if (id.startsWith('cripto:')) return 'cripto';
+  if (CODIGOS_FUERA_DE_FONDOS.has(id.slice(6))) return conjuntoDeCodigo(id.slice(6)); // UVXY es de Fear: ni empresas ni fondos
   const e = entradaCampana(id);
   return e && e.tipo === 'empresa' ? 'empresas' : 'fondos';
 }
@@ -2597,14 +2600,14 @@ async function ruta() {
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
-    if(mu.nivel==='conjunto'){fija('Fondos',RAIZ+'mercado/');fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/fondos/');} // la cadena del conjunto: Mercado → Fondos → el grupo
+    if(mu.nivel==='conjunto'){if(CONJUNTOS[mu.grupo].menu==='fondos'){fija('Fondos',RAIZ+'mercado/');fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/fondos/');}else fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');} // la cadena del conjunto: Mercado → (Fondos →) el grupo
     else if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026)
-    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos')for(const k of CLAVES_CONJUNTO)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);}
+    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026) y los conjuntos de nivel Mercado (Fear)
+    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos')for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)

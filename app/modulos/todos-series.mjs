@@ -1,3 +1,4 @@
+import { CODIGOS_FUERA_DE_FONDOS } from './conjuntos.mjs';
 // Series diarias de los 21 «Todos» (megareto del 30-nov-2026, módulo 1): 7 por grupo (empresas, fondos, cripto):
 // las seis listas del menú Mercado y «todas», el catálogo entero del grupo. La variación de cada día es el
 // promedio simple de las variaciones de los miembros vigentes de la lista que tienen vela ese día: la misma
@@ -17,12 +18,13 @@ export const CLAVES_TODOS = CLAVES_TODOS_MAESTRO; // una sola fuente (nucleo-reg
 export const DIAS_SERIE_TODOS = 120; // cubre con margen las ventanas del visor (30, 60 y 90 días); el piso del registro es 2026-08
 export const dirTodos = (raiz, grupo) => path.join(raiz, 'todos', grupo);
 const mercadoDeGrupo = (grupo) => (grupo === 'cripto' ? 'cripto' : 'stock');
-// El mismo reparto del visor (grupoMercadoDe): «empresa» es empresas; cualquier otro tipo de stock es fondos.
-const esDeGrupo = (tipo, grupo) => (grupo === 'empresas' ? tipo === 'empresa' : grupo === 'fondos' ? tipo !== 'empresa' : true);
+// El mismo reparto del visor (grupoMercadoDe): «empresa» es empresas; cualquier otro tipo de stock es fondos,
+// salvo el activo de un conjunto que no vive dentro de Fondos (UVXY es de Fear).
+const esDeGrupo = (a, grupo) => (grupo === 'empresas' ? a.tipo === 'empresa' : grupo === 'fondos' ? a.tipo !== 'empresa' && !CODIGOS_FUERA_DE_FONDOS.has(a.codigo) : true);
 
 export function catalogoGrupo(raiz, grupo) {
   const j = JSON.parse(fs.readFileSync(path.join(raiz, 'catalogo', mercadoDeGrupo(grupo)), 'utf8'));
-  return j.activos.filter((a) => a && esDeGrupo(a.tipo, grupo));
+  return j.activos.filter((a) => a && esDeGrupo(a, grupo));
 }
 
 // Miembros vigentes del «Todos» de un grupo y una lista: la lista del mercado filtrada al grupo; en «todas», el catálogo del grupo.

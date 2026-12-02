@@ -1,3 +1,4 @@
+import { CODIGOS_FUERA_DE_FONDOS } from './conjuntos.mjs';
 // Revelado progresivo autorizado para Stocks. Criptos se define aparte.
 export function estadoNavegacionStocks(hash) {
   if (!hash || hash === '#/') return { mercado: null, categoria: null, ranking: null };
@@ -7,5 +8,5 @@ export function estadoNavegacionStocks(hash) {
 }
 export function listaStocks(catalogo, categoria) {
   if (!['empresas', 'fondos'].includes(categoria)) return [];
-  return catalogo.filter(e => e.clase === 'stock' && (categoria === 'empresas' ? e.tipo === 'empresa' : /^fondo(?:\s|$)/i.test(e.tipo || '')));
+  return catalogo.filter(e => e.clase === 'stock' && (categoria === 'empresas' ? e.tipo === 'empresa' : /^fondo(?:\s|$)/i.test(e.tipo || '') && !CODIGOS_FUERA_DE_FONDOS.has(e.codigo)));
 }

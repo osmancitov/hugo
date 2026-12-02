@@ -1,14 +1,14 @@
-// Grupos de conjunto fijo SOX y QQQ: direcciones, códigos del catálogo y ids por mercado (sin choque con cripto: STX, BB).
+// Grupos de conjunto fijo SOX, QQQ y Fear: direcciones, códigos del catálogo y ids por mercado (sin choque con cripto: STX, BB).
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { CONJUNTOS, CLAVES_CONJUNTO, idsConjunto } from '../app/modulos/conjuntos.mjs';
+import { CONJUNTOS, CLAVES_CONJUNTO, CLAVES_CONJUNTO_FONDOS, CODIGOS_FUERA_DE_FONDOS, idsConjunto, conjuntoDeCodigo } from '../app/modulos/conjuntos.mjs';
 import { rutaMercado, urlConjunto } from '../app/modulos/nucleo-regla.mjs';
 import { generar } from '../app/generar-rutas-mercado.mjs';
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 const cat = (m) => JSON.parse(fs.readFileSync(new URL('../registros/catalogo/' + m, import.meta.url), 'utf8')).activos;
-test('cada código de SOX y QQQ es una empresa del catálogo de stocks, sin repetidos', () => {
+test('cada código de conjunto está en el catálogo de stocks, sin repetidos; SOX y QQQ son empresas y Fear es un fondo', () => {
   const stock = new Map(cat('stock').map((a) => [a.codigo, a]));
   for (const k of CLAVES_CONJUNTO) {
     const cods = CONJUNTOS[k].codigos;
@@ -18,6 +18,8 @@ test('cada código de SOX y QQQ es una empresa del catálogo de stocks, sin repe
   assert.equal(CONJUNTOS.sox.codigos.length, 15);
   assert.equal(CONJUNTOS.sox.nombre, 'SOX'); // el nombre del índice
   assert.equal(CONJUNTOS.qqq.codigos.length, 36);
+  assert.deepEqual(CONJUNTOS.fear.codigos, ['UVXY']); // un solo activo: el fondo que sube cuando sube el miedo
+  assert.notEqual(stock.get('UVXY').tipo, 'empresa'); // UVXY es un fondo
 });
 test('los ids llevan el mercado (stock:) y así un código repetido con cripto no se pisa', () => {
   const cripto = new Set(cat('cripto').map((a) => a.codigo));
@@ -27,11 +29,22 @@ test('los ids llevan el mercado (stock:) y así un código repetido con cripto n
 });
 test('direcciones: mercado/sox/ y mercado/qqq/, con ficha y TODOS; no chocan con los grupos de siempre', () => {
   assert.deepEqual(rutaMercado('mercado/sox/'), { nivel: 'conjunto', grupo: 'sox', codigo: null });
+  assert.deepEqual(rutaMercado('mercado/fear/'), { nivel: 'conjunto', grupo: 'fear', codigo: null });
+  assert.deepEqual(rutaMercado('mercado/fear/UVXY/'), { nivel: 'conjunto', grupo: 'fear', codigo: 'UVXY' });
   assert.deepEqual(rutaMercado('mercado/qqq/AAPL/'), { nivel: 'conjunto', grupo: 'qqq', codigo: 'AAPL' });
   assert.equal(urlConjunto('qqq'), 'mercado/qqq/');
   assert.equal(urlConjunto('sox', 'NVDA'), 'mercado/sox/NVDA/');
   assert.equal(rutaMercado('mercado/empresas/')?.nivel, 'grupo');
   const { paginas } = generar(raiz, { escribir: false });
-  for (const r of ['mercado/sox/', 'mercado/qqq/', 'mercado/sox/TODOS/', 'mercado/qqq/STX/', 'mercado/sox/SKHY/']) assert.ok(paginas.has(r), r);
+  for (const r of ['mercado/sox/', 'mercado/qqq/', 'mercado/sox/TODOS/', 'mercado/qqq/STX/', 'mercado/sox/SKHY/', 'mercado/fear/', 'mercado/fear/TODOS/', 'mercado/fear/UVXY/']) assert.ok(paginas.has(r), r);
   assert.ok(paginas.get('mercado/qqq/').includes('<title>QQQ · Mercado · Observatorio Bursátil</title>'));
+  assert.ok(paginas.get('mercado/fear/').includes('<title>Fear · Mercado · Observatorio Bursátil</title>'));
+});
+test('UVXY no es del grupo Fondos: es del conjunto Fear, de nivel Mercado', () => {
+  assert.ok(CODIGOS_FUERA_DE_FONDOS.has('UVXY'));
+  assert.deepEqual(CLAVES_CONJUNTO_FONDOS, ['sox', 'qqq']); // dentro de Fondos solo SOX y QQQ
+  assert.equal(conjuntoDeCodigo('UVXY'), 'fear');
+  const idx = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(idx.includes("!CODIGOS_FUERA_DE_FONDOS.has(e.codigo)"), 'el grupo Fondos del catálogo excluye los conjuntos de nivel Mercado');
+  assert.ok(idx.includes("CONJUNTOS[k].menu==='mercado'"), 'los conjuntos de nivel Mercado salen como botón propio');
 });

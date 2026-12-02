@@ -177,7 +177,7 @@ async function cargarTodo() {
       id: 'stock:' + codigo,
       codigo,
       nombre: info.nombre || codigo,
-      grupo: soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos', // SOXS y QQQ: todo es empresa (una empresa recién listada puede no traer tipo todavía)
+      grupo: soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos', // los conjuntos fijos traen sus activos ya elegidos (una empresa recién listada puede no traer tipo todavía)
       simbolo: codigo + 'BUSDT',
       base: null, fuenteBase: null, precio: null, ultimoDato: null,
     });
@@ -218,7 +218,7 @@ async function cargarTodo() {
   armado = false;
   pintar();
   rellenarBasesPorVela();
-  if (soloFijos && estado.size <= 5) { sondearPrecios(); temporizar(sondearPrecios, 5000); } // un conjunto de pocos activos (SOXX, TQQQ) opera poco: el vivo puede tardar minutos; el precio por REST cada 5 s lo mantiene al día (2-dic-2026)
+  if (soloFijos && estado.size <= 5) { sondearPrecios(); temporizar(sondearPrecios, 5000); } // un conjunto de pocos activos (Fear lleva uno solo) opera poco: el vivo puede tardar minutos; el precio por REST cada 5 s lo mantiene al día (2-dic-2026)
 }
 async function sondearPrecios() {
   const lista = [...estado.values()].filter(a => a.grupo !== 'Cripto');
@@ -717,7 +717,7 @@ function marcarActivo(id) {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); /* SOXS y QQQ: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;

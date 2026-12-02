@@ -2,6 +2,7 @@
 // Cada carrera es una fecha UTC con velas cerradas. Sin vela no hay participación.
 // El puesto sigue Día: variación real descendente, empate exacto por código.
 // El llamante elige el conjunto de participantes y la ventana, sin pesos ni umbrales.
+import { CODIGOS_FUERA_DE_FONDOS } from './conjuntos.mjs';
 export function calcularPersistencia(mercado, { inicio, fin }) {
   if (!Number.isSafeInteger(inicio) || !Number.isSafeInteger(fin) || inicio > fin) throw Error('Ventana no válida');
   const carreras = new Map(), acumulados = new Map();
@@ -48,7 +49,7 @@ export function prepararPersistenciaGlobal(entradas, ventana) {
     global,
     stocks,
     empresas: stocks.filter(x => x.activo.tipo === 'empresa'),
-    fondos: stocks.filter(x => /^fondo(?:\s|$)/i.test(x.activo.tipo || '')),
+    fondos: stocks.filter(x => /^fondo(?:\s|$)/i.test(x.activo.tipo || '') && !CODIGOS_FUERA_DE_FONDOS.has(x.activo.codigo)),
     criptos: global.filter(x => x.activo.clase === 'cripto'),
   };
 }
