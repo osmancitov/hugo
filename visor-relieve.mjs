@@ -108,9 +108,7 @@ export function montarPasos(selector, nombre, mover, { repetir = false, ciclar =
 }
 
 export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar = () => {}, alElegirActivo = null, tituloArriba = false, crestas = false, ids = false, nombreId = null, zoomInicial = null, rotulosCurvas = false, vista = null } = {}) {
-  const codigoId = (c) => String(c).split(':')[1]?.replace(/POS(\d+)$/, '') || String(c);
-  const numeroCompra = (c) => String(c).match(/POS(\d+)$/)?.[1];
-  const etq = (c) => (ids ? codigoId(c) : c), nom = (c) => { if (!ids || !nombreId) return etq(c); const id = String(c).split(':')[0] + ':' + codigoId(c); const n = numeroCompra(c); return nombreId(id) + (n ? ' · Compra ' + n : ''); }; // Mercado: códigos de posición desambiguados para mantener una curva por compra
+  const etq = (c) => (ids ? String(c).split(':')[1] : c), nom = (c) => (ids && nombreId ? nombreId(c) : etq(c)); // ids (solo Mercado): los códigos son 'stock:XXX' o 'cripto:XXX' para no mezclar mercados
   const horaVista=(ms)=>ms>=Date.parse(new Date(parsear(lecturas[0].texto).generada).toISOString().slice(0,10))+86400000&&hora(ms)==='00:00'?'24:00':hora(ms);
   const datos = terrenoDia(lecturas, parsear, { refPropia: ids }), { codigos, barras, puntos } = datos;
   let giro = vista?.giro ?? -0.7854, inclinacion = vista?.inclinacion ?? 0.5774, amplitud = vista?.amplitud ?? 1, zoom = vista?.zoom ?? zoomInicial ?? (crestas ? 2 : 1), ultima = barras.length - 1, todas = true, activo = -1, arrastre = null, proyecciones = [], viva = true;
@@ -173,7 +171,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
     const codigo = codigos[activo] || 'Sin activos';
     // El nombre del activo enlaza a su ficha (decisión del usuario, 22-nov-2026).
     const enlace = crear('a', 'barra-activo-enlace', nom(codigo));
-    enlace.href = ids ? '#/a/' + codigo.split(':')[0] + '/' + encodeURIComponent(codigoId(codigo)) : '#/a/stock/' + encodeURIComponent(codigo);
+    enlace.href = ids ? '#/a/' + codigo.split(':')[0] + '/' + encodeURIComponent(codigo.split(':')[1]) : '#/a/stock/' + encodeURIComponent(codigo);
     detalle.textContent = '';
     if (crestas && p) detalle.append(enlace); // sin fecha/Total/Parcial/Actual/Inicio bajo el relieve; el título del activo queda y los datos van dentro de la gráfica
     else detalle.append(enlace, document.createTextNode(p ? ` · ${fecha} · altura ${pct(p.altura)} · entre lecturas ${pct(p.movimiento)} · precio ${p.precio} · referencia ${p.referencia}` : ` · ${fecha} · sin cierre diario o sin precio comparable`));

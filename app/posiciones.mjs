@@ -14,8 +14,6 @@ const HTML = `<header class="mv-cab">
 <main>
   <div id="aviso" class="aviso" style="display:none"></div>
   <section id="pos-tabla"></section>
-  <h2 class="tit-lista">Relieve de posiciones</h2>
-  <p class="pie" id="pos-rel-nota"></p>
   <section id="pos-relieve"></section>
 </main>`;
 const dos = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -45,10 +43,7 @@ export function textoLectura(ms, precios, base) {
 }
 export function armarLecturas(posiciones, velas, ahora, vivos) { // velas: {SIMBOLO: [[cierreMs, precio], ...]} ordenadas
   const t0 = Math.min(...posiciones.map((p) => Date.parse(p.comprada)));
-  const ocurrencias = new Map();
-  const idPosicion = (p) => { const n = (ocurrencias.get(p.codigo) || 0) + 1; ocurrencias.set(p.codigo, n); return p.codigo + (n > 1 ? 'POS' + n : ''); };
-  const ids = posiciones.map(idPosicion);
-  const base = Object.fromEntries(posiciones.map((p, i) => [ids[i], p.precio_compra]));
+  const base = Object.fromEntries(posiciones.map((p) => [p.codigo, p.precio_compra]));
   const marcas = [...new Set([...posiciones.flatMap((p) => (velas[p.simbolo] || []).map((v) => v[0])).filter((m) => m > t0 && m <= ahora)])].sort((a, b) => a - b);
   const paso = Math.max(1, Math.ceil(marcas.length / MAX_BARRAS));
   const elegidas = marcas.filter((_, i) => i % paso === 0);
@@ -56,12 +51,11 @@ export function armarLecturas(posiciones, velas, ahora, vivos) { // velas: {SIMB
   const todos = [...elegidas, ahora];
   for (const m of todos) {
     const precios = {};
-    for (const [i, p] of posiciones.entries()) {
-      const id = ids[i];
+    for (const p of posiciones) {
       const esVivo = m === ahora && Number.isFinite(vivos[p.simbolo]);
       const v = esVivo ? vivos[p.simbolo] : (velas[p.simbolo] || []).filter((x) => x[0] <= m).at(-1)?.[1];
-      if (Number.isFinite(v)) ultimo[id] = v;
-      precios[id] = ultimo[id];
+      if (Number.isFinite(v)) ultimo[p.codigo] = v;
+      precios[p.codigo] = ultimo[p.codigo];
     }
     if (m > t0) lecturas.push({ generada: new Date(m).toISOString(), texto: textoLectura(m, precios, base) });
   }
@@ -86,7 +80,6 @@ async function pintarRelieve() {
   if (cerrado || !zona.isConnected) return;
   const ahora = Date.now(), vivos = Object.fromEntries(posiciones.map((p) => [p.simbolo, precios.get(p.simbolo)]));
   const lecturas = armarLecturas(posiciones, velas, ahora, vivos);
-  const nota = $('pos-rel-nota'); if (nota) nota.textContent = 'Altura = cambio contra tu precio de compra. Parte de la compra (' + new Date(t0).toISOString().slice(11, 16) + ' UTC) y se rearma cada minuto; la última franja es el precio vivo.';
   if (relieve) { try { relieve.desmontar(); } catch (e) {} relieve = null; }
   zona.replaceChildren();
   relieve = alRelieve(zona, lecturas);
