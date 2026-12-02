@@ -2612,7 +2612,7 @@ async function ruta() {
     if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: la página de los 21 «Todos» como activos (corrección del dueño, 30-nov-2026)
     if(mu.nivel==='tecnologia'){ // tres medidas del sector en una tablita viva (app/tecnologia.mjs)
       app.replaceChildren();const caja=document.createElement('div');app.append(caja);
-      const mod=await import(RAIZ+'app/tecnologia.mjs?v=1');if(!caja.isConnected)return;
+      const mod=await import(RAIZ+'app/tecnologia.mjs?v=2');if(!caja.isConnected)return;
       const salir=mod.entrar(caja);monSalir=()=>{salir();};return;}
     if(mu.nivel!=='lista'&&mu.nivel!=='todas'&&mu.nivel!=='conjunto'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
     const claseRuta=mu.grupo==='cripto'?'cripto':'stock'; // el grupo ya dice si es stock o cripto

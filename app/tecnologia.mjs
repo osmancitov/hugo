@@ -14,9 +14,9 @@ export const ETFS = [
 ];
 const simboloDe = (c) => c + 'BUSDT';
 const CSS = `
-.tec { max-width: 720px; margin: 0 auto; padding: 8px 4px 24px; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --verde: #2ecc71; --rojo: #e74c3c; }
+.tec { max-width: 720px; width: 100%; margin: 0; text-align: left; align-self: stretch; padding: 8px 4px 24px; font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; --verde: #2ecc71; --rojo: #e74c3c; }
 .tec h2 { font-family: inherit; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--tenue); margin: 12px 4px 6px; }
-.tec .estado { color: var(--tenue); font-size: 13px; margin: 0 4px 10px; line-height: 1.5; }
+.tec .estado { text-align: left; font-style: normal; color: var(--tenue); font-size: 13px; margin: 0 4px 10px; line-height: 1.5; }
 .tec .punto { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; background: var(--tenue); }
 .tec .punto.vivo { background: var(--verde); } .tec .punto.caido { background: var(--rojo); }
 .tec table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--borde); border-radius: 8px; overflow: hidden; }
