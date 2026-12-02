@@ -92,6 +92,7 @@ export function generar(raiz, { escribir = true } = {}) {
     hacer(urlConjunto(k, 'TODOS'), `TODOS · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
     for (const c of CONJUNTOS[k].codigos) if (CODIGO_VALIDO.test(c)) hacer(urlConjunto(k, c), `${c} · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
   }
+  hacer('mercado/tecnologia/', 'Tecnología · Mercado · Observatorio Bursátil', 'SOX 15, SOXXB y TQQQB: tres medidas del sector tecnología, cada 5 s');
   // Botón maestro «Todos» (megareto, módulo 2, 30-nov-2026): su página y la de cada uno de los 21.
   const nomClaveMaestro = nombreClaveTodos; // misma fuente que la página (nucleo-regla.mjs)
   const descMaestro = 'Los 21 promedios: los «Todos» de cada lista y cada grupo';

@@ -385,7 +385,7 @@ import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bo
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
 import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
-import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, urlConjunto, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs';
+import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, urlConjunto, URL_TECNOLOGIA, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs';
 import { CONJUNTOS, CLAVES_CONJUNTO, idsConjunto } from './app/modulos/conjuntos.mjs'; // SOXS y QQQ: grupos de conjunto fijo del menú Mercado // rango de duraciones del núcleo (un solo lugar)
 import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
 import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
@@ -467,6 +467,7 @@ async function miembrosMaestro() {
 }
 const tituloMercado = (rm) => { // el título de cada página de Mercado, desde su dirección ya leída
   const g = rm.grupo ? Object.fromEntries(GRUPOS_MERCADO)[rm.grupo] : null, cod = rm.codigo ? rm.codigo + ' · ' : '';
+  if (rm.nivel === 'tecnologia') return 'Tecnología · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'conjunto') return cod + CONJUNTOS[rm.grupo].nombre + ' · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
   if (rm.nivel === 'maestro') return (rm.grupo ? g + ' · ' + nombreClaveMaestro(rm.grupo, rm.clave) + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
@@ -2591,23 +2592,28 @@ async function ruta() {
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
-    if(mu.nivel==='conjunto')fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');
+    if(mu.nivel==='tecnologia')fija('Tecnología',RAIZ+'mercado/');
+    else if(mu.nivel==='conjunto')fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');
     else if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026)
+    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Tecnología',RAIZ+URL_TECNOLOGIA,false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026)
     if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
-  contraerNavegacion(navCat,mu?((mu.nivel==='lista'||mu.nivel==='todas'||mu.nivel==='conjunto')?mu.grupo:null):(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
+  contraerNavegacion(navCat,mu?((mu.nivel==='lista'||mu.nivel==='todas'||mu.nivel==='conjunto')?mu.grupo:mu.nivel==='tecnologia'?'tecnologia':null):(categoria||(mercado==='stock'&&ranking==='indicadores')),urlMercado());
   elBuscar.hidden=fuera||!ranking||ranking==='indicadores'||ranking==='variacion';rot.hidden=true;
   const nombres={stock:'Stocks',cripto:'Criptos',empresas:'Empresas',fondos:'Fondos',capitalizacion:'Capitalización',variacion:'Variación',indicadores:'Indicadores'};
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){
     if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: la página de los 21 «Todos» como activos (corrección del dueño, 30-nov-2026)
+    if(mu.nivel==='tecnologia'){ // tres medidas del sector en una tablita viva (app/tecnologia.mjs)
+      app.replaceChildren();const caja=document.createElement('div');app.append(caja);
+      const mod=await import(RAIZ+'app/tecnologia.mjs?v=1');if(!caja.isConnected)return;
+      const salir=mod.entrar(caja);monSalir=()=>{salir();};return;}
     if(mu.nivel!=='lista'&&mu.nivel!=='todas'&&mu.nivel!=='conjunto'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
     const claseRuta=mu.grupo==='cripto'?'cripto':'stock'; // el grupo ya dice si es stock o cripto
     if(mu.nivel==='conjunto'){ // SOXS y QQQ: la misma página de «Todas», sobre el conjunto fijo (ids stock:CÓDIGO, que no chocan con un cripto del mismo código); solo los que el catálogo trae hoy
