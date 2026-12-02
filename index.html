@@ -2610,10 +2610,13 @@ async function ruta() {
   rot.textContent=[mercado,categoria,ranking].filter(Boolean).map(x=>nombres[x]).join(' · ');
   if(mu){
     if(mu.nivel==='maestro'){vistaMaestro(mu);return;} // el botón maestro: la página de los 21 «Todos» como activos (corrección del dueño, 30-nov-2026)
-    if(mu.nivel==='tecnologia'){ // tres medidas del sector en una tablita viva (app/tecnologia.mjs)
-      app.replaceChildren();const caja=document.createElement('div');app.append(caja);
-      const mod=await import(RAIZ+'app/tecnologia.mjs?v=2');if(!caja.isConnected)return;
-      const salir=mod.entrar(caja);monSalir=()=>{salir();};return;}
+    if(mu.nivel==='tecnologia'){ // la tablita de las tres medidas arriba y, debajo, la misma página de conjunto de SOXS (2-dic-2026, pedido del dueño: la página quedó «muy cortica» con solo la tabla)
+      const idsT=idsConjunto('soxs').filter(id=>TODOS.some(e=>e.clase+':'+e.codigo===id));
+      CONJUNTO_FIJO=idsT;PAGINA_FIJA={nombre:'Tecnología',todos:true,conjunto:true,titulo:(id)=>(id?id.split(':').slice(1).join(':')+' · ':'')+'Tecnología · Mercado · Observatorio Bursátil',url:()=>RAIZ+URL_TECNOLOGIA};
+      vistaMercado(null,30,'empresas');
+      const arriba=document.createElement('section');arriba.className='mercado-bloque';app.querySelector('.mercado-reloj').before(arriba);
+      const mod=await import(RAIZ+'app/tecnologia.mjs?v=3');if(!arriba.isConnected)return;
+      const salir=mod.entrar(arriba);posSalir=()=>{salir();};return;}
     if(mu.nivel!=='lista'&&mu.nivel!=='todas'&&mu.nivel!=='conjunto'){app.replaceChildren();return;} // los niveles de elección muestran solo la cadena y las opciones del nivel siguiente
     const claseRuta=mu.grupo==='cripto'?'cripto':'stock'; // el grupo ya dice si es stock o cripto
     if(mu.nivel==='conjunto'){ // SOXS y QQQ: la misma página de «Todas», sobre el conjunto fijo (ids stock:CÓDIGO, que no chocan con un cripto del mismo código); solo los que el catálogo trae hoy

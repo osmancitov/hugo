@@ -1,7 +1,9 @@
-// Página «Tecnología» de Mercado (2-dic-2026, pedido del dueño): tres medidas del sector en una tablita que se refresca cada 5 s.
+// Página «Tecnología» de Mercado (2-dic-2026, pedido del dueño): tres medidas del sector en una tablita que se refresca cada 5 s,
+// arriba de la página de conjunto de SOXS (ranking, balance del mes, barras y tabla en vivo, relieve, ficha y Campaña).
 //  1. SOX 15: el «Todos» de SOXS, promedio simple de la variación de hoy de las 15 empresas del índice con bStock en Binance.
-//  2. SOXXB: el token del índice completo de semiconductores (iShares SOXX).
-//  3. TQQQB: el token del Nasdaq-100 ×3 (ProShares TQQQ).
+//  2. SOXX: el token del índice completo de semiconductores (iShares SOXX).
+//  3. TQQQ: el token del Nasdaq-100 ×3 (ProShares TQQQ).
+// Orden fijo (pedido del dueño, 2-dic-2026): SOXX debajo de SOX 15, «para que estén junticas»; sin la B del token de Binance, «está de más».
 // «Hoy» es la misma medida del Monitor: precio ahora frente a la base del día UTC (primera lectura del Observatorio; si falta, apertura de la vela diaria).
 import { CONJUNTOS } from './modulos/conjuntos.mjs';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
@@ -9,8 +11,8 @@ const HOSTS = ['https://data-api.binance.vision', 'https://api.binance.com'];
 export const REFRESCO_MS = 5000;
 export const MIEMBROS = CONJUNTOS.soxs.codigos; // los 15 del SOXS
 export const ETFS = [
-  { codigo: 'SOXX', simbolo: 'SOXXBUSDT', nombre: 'SOXXB', detalle: 'Índice completo de semiconductores (iShares SOXX)' },
-  { codigo: 'TQQQ', simbolo: 'TQQQBUSDT', nombre: 'TQQQB', detalle: 'Nasdaq-100 por 3 (ProShares TQQQ)' },
+  { codigo: 'SOXX', simbolo: 'SOXXBUSDT', nombre: 'SOXX', detalle: 'Índice completo de semiconductores (iShares SOXX)' },
+  { codigo: 'TQQQ', simbolo: 'TQQQBUSDT', nombre: 'TQQQ', detalle: 'Nasdaq-100 por 3 (ProShares TQQQ)' },
 ];
 const simboloDe = (c) => c + 'BUSDT';
 const CSS = `
@@ -37,15 +39,14 @@ export function fmtVar(v) {
   return { texto: (v > 0 ? '▲ +' : '▼ ') + v.toFixed(2) + ' %', clase: v > 0 ? 'sube' : 'baja' };
 }
 const fmtPrecio = (n) => (Number.isFinite(n) ? n.toLocaleString('en-US', { maximumFractionDigits: n >= 1 ? 2 : 6 }) : '—');
-// Las tres medidas ordenadas de la que más sube a la que más baja (las que aún no tienen dato, al final).
+// Las tres medidas en orden fijo: SOX 15, SOXX y TQQQ (2-dic-2026, pedido del dueño: las dos del SOX juntas; ya no se ordenan por variación).
 export function medidas(precios, bases) {
   const v = (c) => (Number.isFinite(precios.get(c)) && Number.isFinite(bases.get(c)) ? (precios.get(c) / bases.get(c) - 1) * 100 : NaN);
   const vm = MIEMBROS.map(v).filter(Number.isFinite);
-  const filas = [
+  return [
     { id: 'sox15', codigo: 'SOX 15', detalle: 'Promedio de las ' + MIEMBROS.length + ' de SOXS con token en Binance' + (vm.length < MIEMBROS.length ? ' · con dato ' + vm.length : ''), precio: NaN, variacion: vm.length ? vm.reduce((a, b) => a + b, 0) / vm.length : NaN },
     ...ETFS.map((e) => ({ id: e.codigo, codigo: e.nombre, detalle: e.detalle, precio: precios.get(e.codigo), variacion: v(e.codigo) })),
   ];
-  return filas.sort((a, b) => (Number.isFinite(b.variacion) ? b.variacion : -Infinity) - (Number.isFinite(a.variacion) ? a.variacion : -Infinity));
 }
 async function pedir(ruta) {
   for (const h of HOSTS) {
@@ -79,7 +80,7 @@ export function entrar(cont) {
   cont.innerHTML = `<section class="tec"><h2>Tecnología · tres medidas</h2>
     <div class="estado"><span id="tec-punto" class="punto"></span><span id="tec-conexion">iniciando…</span> · <span id="tec-ultimo">sin datos aún</span><br><span id="tec-reloj"></span></div>
     <table><thead><tr><th>#</th><th>Medida</th><th>Actual</th><th>Hoy</th></tr></thead><tbody id="tec-filas"></tbody></table>
-    <p class="pie">Se refresca cada 5 s. «Hoy» es la variación desde las 00:00 UTC, como en el Monitor. SOX 15 es el «Todos» de <a href="../soxs/TODOS/">SOXS</a>: promedio simple de las 15 empresas del índice con token en Binance (no de todo el índice). SOXXB es el token del índice completo y TQQQB el del Nasdaq-100 por 3.</p></section>`;
+    <p class="pie">Se refresca cada 5 s. «Hoy» es la variación desde las 00:00 UTC, como en el Monitor. SOX 15 es el «Todos» de <a href="../soxs/TODOS/">SOXS</a>: promedio simple de las 15 empresas del índice con token en Binance (no de todo el índice). SOXX es el token del índice completo y TQQQ el del Nasdaq-100 por 3. Abajo, el detalle de las 15: ranking, balance del mes, barras y tabla en vivo.</p></section>`;
   const q = (id) => cont.querySelector('#' + id);
   let cerrado = false, bases = new Map(), precios = new Map(), ultimo = 0, orden = '';
   const filas = new Map();
