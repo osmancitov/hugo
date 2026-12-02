@@ -6,6 +6,66 @@
       "date": "2026-12-02",
       "label": "2 de diciembre",
       "mercado": "stock",
+      "buy_date": "2026-12-02",
+      "sell_date": "2026-12-02",
+      "source_timezone": "America/Caracas",
+      "balance_confirmed": false,
+      "cantidad_origen": "suma de las ejecuciones del historial spot de Binance (CSV de Osmancito)",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "change": -9.89158,
+      "balance": 207.09167,
+      "percent": -4.56,
+      "buy": 44.3641,
+      "sell": 44.22178,
+      "buy_time": "08:11",
+      "sell_time": "11:54",
+      "time_note": "Vaivén de cortos del 2 de diciembre, de 08:11 a 11:54 (hora de Caracas): 46 ejecuciones del CSV de Binance resumidas en una sola operación. Compra y venta son precios medios ponderados; cantidad es el total comprado. Invertido 3083.3050 USD en compras; recibido 3073.4134 USD en ventas, ya descontadas comisiones de 6.0509 USD (BNB valorado a 561,86, el precio de la compra de BNB de las 11:25; comisiones en SOXLB/SOXSB al precio de cada ejecución). Antes de comisiones: -3.8407 USD. Saldo calculado desde el CSV, no confirmado con el Wallet.",
+      "invertido": 3083.305,
+      "recibido": 3073.41342,
+      "cantidad": 69.5,
+      "desglose": {
+        "precio": -3.8407,
+        "comisiones": -6.05088
+      },
+      "desglose_total": {
+        "titulo": "Vaivén de la mañana, SOXL + SOXS",
+        "precio": -4.63583,
+        "comisiones": -10.30249,
+        "total": -14.93832
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "label": "2 de diciembre",
+      "mercado": "stock",
+      "buy_date": "2026-12-02",
+      "sell_date": "2026-12-02",
+      "source_timezone": "America/Caracas",
+      "balance_confirmed": false,
+      "cantidad_origen": "suma de las ejecuciones del historial spot de Binance (CSV de Osmancito)",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "change": -5.04674,
+      "balance": 216.98326,
+      "percent": -2.27,
+      "buy": 42.38633,
+      "sell": 42.28833,
+      "buy_time": "06:51",
+      "sell_time": "11:18",
+      "time_note": "Vaivén de largos del 2 de diciembre, de 06:51 a 11:18 (hora de Caracas): 27 ejecuciones del CSV de Binance resumidas en una sola operación. Compra y venta son precios medios ponderados; cantidad es el total comprado. Invertido 2182.7264 USD en compras; recibido 2177.6797 USD en ventas, ya descontadas comisiones de 4.2516 USD (BNB valorado a 561,86, el precio de la compra de BNB de las 11:25; comisiones en SOXLB/SOXSB al precio de cada ejecución). Antes de comisiones: -0.7951 USD. Saldo calculado desde el CSV, no confirmado con el Wallet.",
+      "invertido": 2182.72644,
+      "recibido": 2177.6797,
+      "cantidad": 51.496,
+      "desglose": {
+        "precio": -0.79513,
+        "comisiones": -4.25161
+      }
+    },
+    {
+      "date": "2026-12-02",
+      "label": "2 de diciembre",
+      "mercado": "stock",
       "buy_date": "2026-12-01",
       "sell_date": "2026-12-02",
       "source_timezone": "America/Caracas",
@@ -539,9 +599,9 @@
   ],
   "reconciliation": {
     "date": "2026-12-02",
-    "current_balance": 222.03,
+    "current_balance": 207.09167,
     "initial_balance": 306.55,
-    "status": "Saldo anterior confirmado por Osmancito (223,80 USD); operaciones del 1-dic registradas con precios y cantidades informados, sin comisiones. Resultado de cierres del 1-dic: -4,09333 USD. 2-dic: SOXS cerrada con saldo de Wallet confirmado de 222,03 USD (+2,32333 USD); SOXL abierta (221,38265 USD), fuera de este saldo.",
+    "status": "Saldo anterior confirmado por Osmancito (223,80 USD); operaciones del 1-dic registradas con precios y cantidades informados, sin comisiones. Resultado de cierres del 1-dic: -4,09333 USD. 2-dic: SOXS cerrada con saldo de Wallet confirmado de 222,03 USD (+2,32333 USD); SOXL abierta (221,38265 USD), fuera de este saldo. Vaivén de SOXL y SOXS del 2-dic (después de las 06:49), calculado del CSV de Binance: por precio -4.64 USD, comisiones -10.30 USD, total -14.94 USD; saldo calculado 207.09 USD, no confirmado con el Wallet.",
     "method": "Reconstrucción retrospectiva desde el saldo final confirmado: cada operación invierte aproximadamente todo el saldo disponible, de modo que saldo anterior = saldo posterior x compra / venta, redondeado a centavos, y el resultado en USD es la diferencia. Valores aproximados por el polvo que queda al comprar con todo el saldo y por ejecuciones fraccionadas. NVIDIA se estima con los niveles citados (167,35 -> 160,15), que no son un promedio consolidado: faltan cantidades y comisiones de ventas y recompras. CRWD usa 213,45, precio de la orden mayor; las demás ejecuciones fueron 213,44. Cierres del 1-dic-2026: resultado exacto calculado como cantidad × (precio de venta - precio de compra); posiciones nuevas que siguen abiertas no se registran como movimientos cerrados.",
     "prior_values": {
       "saldos_revisados": {

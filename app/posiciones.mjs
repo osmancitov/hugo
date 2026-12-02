@@ -118,7 +118,7 @@ function pintar() {
   }
   // Con wallet_partida el Total es el Wallet aproximado (cantidad x precio vivo) contra ese saldo de partida; sin él, contra lo invertido.
   const base = walletPartida > 0 ? walletPartida : invertido;
-  if (completo && base > 0) {
+  if (completo && base > 0 && valor > 0) { // con todo en cero no hay Wallet aproximado que comparar
     const tot = document.createElement('tr'), fv = fmtVar((valor / base - 1) * 100), fg = fmtUsdt(valor - base);
     const c = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     tot.append(c(walletPartida > 0 ? 'Wallet aprox.' : 'Total'), fraccion(dos(valor), dos(base)), c(fv.texto, 'var ' + fv.clase), c(fg.texto, 'var ' + fg.clase));
