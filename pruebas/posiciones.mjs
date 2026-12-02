@@ -1,7 +1,7 @@
 // Posiciones: el relieve parte de la compra y la altura es el cambio contra el precio de compra.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { armarLecturas, cambio, ganancia, clasificar } from '../app/posiciones.mjs';
+import { armarLecturas, cambio, ganancia, clasificar, enCero, rotuloBase } from '../app/posiciones.mjs';
 const pos = [
   { codigo: 'GLW', simbolo: 'GLWBUSDT', cantidad: 0.5, precio_compra: 100, comprada: '2026-11-30T07:27:53-04:00' },
   { codigo: 'GME', simbolo: 'GMEBUSDT', cantidad: 2, precio_compra: 20, comprada: '2026-11-30T07:29:01-04:00' },
@@ -37,4 +37,26 @@ test('cada posición se clasifica en su mercado según el catálogo', () => {
   assert.deepEqual(clasificar({ codigo: 'MMT', simbolo: 'MMTUSDT' }, catS, catC), { mercado: 'cripto', grupo: 'cripto', nombre: 'Momentum' });
   assert.equal(clasificar({ codigo: 'XXX', simbolo: 'XXXBUSDT' }, catS, catC).mercado, 'stock'); // fuera de catálogo: el sufijo BUSDT del bStock decide
   assert.equal(clasificar({ codigo: 'YYY', simbolo: 'YYYUSDT' }, catS, catC).mercado, 'cripto');
+});
+
+test('una fila con cantidad 0 mide desde su precio de cierre y sigue pintando su curva', () => {
+  const cero = { codigo: 'SOXS', simbolo: 'SOXSBUSDT', cantidad: 0, precio_compra: 45.59103, comprada: '2026-12-02T06:49:00-04:00' };
+  const abierta = { codigo: 'SOXL', simbolo: 'SOXLBUSDT', cantidad: 5.393, precio_compra: 41.05, comprada: '2026-12-02T06:54:00-04:00' };
+  assert.ok(enCero(cero)); assert.ok(!enCero(abierta));
+  assert.equal(rotuloBase(cero), 'cierre'); assert.equal(rotuloBase(abierta), 'compra');
+  assert.equal(ganancia(46, cero.precio_compra, cero.cantidad), 0);
+  assert.ok(Math.abs(cambio(45.59103 * 1.1, cero.precio_compra) - 10) < 1e-9);
+  const t1 = Date.parse(cero.comprada);
+  const l = armarLecturas([cero, abierta], { SOXSBUSDT: [[t1 + 60000, 45.8]], SOXLBUSDT: [[t1 + 60000, 41]] }, t1 + 120000, { SOXSBUSDT: 46, SOXLBUSDT: 40.9 });
+  assert.equal(l[0].generada, new Date(t1).toISOString());
+  assert.match(l[0].texto, /SOXS ultimo: 45.59103\n/);
+  assert.match(l.at(-1).texto, /SOXS ultimo: 46\n/);
+  assert.match(l.at(-1).texto, /SOXL ultimo: 40.9/);
+  assert.match(l.at(-1).texto, /con_dato: 2/);
+});
+test('un solo activo en cero produce curva (cero y sin abiertas)', () => {
+  const cero = { codigo: 'SOXS', simbolo: 'SOXSBUSDT', cantidad: 0, precio_compra: 45.59, comprada: '2026-12-02T06:49:00-04:00' };
+  const t1 = Date.parse(cero.comprada);
+  const l = armarLecturas([cero], { SOXSBUSDT: [[t1 + 60000, 45.7]] }, t1 + 90000, { SOXSBUSDT: 45.8 });
+  assert.ok(l.length >= 2);
 });

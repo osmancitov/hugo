@@ -20,6 +20,9 @@ const dos = (n, d = 2) => n.toLocaleString('en-US', { minimumFractionDigits: d, 
 const fmtPrecio = (n) => (Number.isFinite(n) ? (n >= 1000 ? dos(n) : n >= 1 ? n.toLocaleString('en-US', { maximumFractionDigits: 4 }) : n.toLocaleString('en-US', { maximumFractionDigits: 8 })) : '—');
 export const cambio = (precio, compra) => (Number.isFinite(precio) && compra > 0 ? (precio / compra - 1) * 100 : NaN);
 export const ganancia = (precio, compra, cantidad) => (Number.isFinite(precio) ? (precio - compra) * cantidad : NaN);
+// Una fila con cantidad 0 sigue en la página como indicador: su precio_compra es el precio del último cierre y su hora (comprada) la del cierre; la curva y el cambio miden desde ahí.
+export const enCero = (p) => !(p.cantidad > 0);
+export const rotuloBase = (p) => (enCero(p) ? 'cierre' : 'compra');
 function fmtVar(v) {
   if (!Number.isFinite(v)) return { texto: '—', clase: 'igual' };
   if (Math.abs(v) < 0.005) return { texto: '0.00 %', clase: 'igual' };
@@ -101,15 +104,16 @@ function pintar() {
   let invertido = 0, valor = 0, completo = true;
   for (const p of posiciones) {
     const precio = precios.get(p.simbolo), v = cambio(precio, p.precio_compra), g = ganancia(precio, p.precio_compra, p.cantidad);
-    invertido += p.precio_compra * p.cantidad; if (Number.isFinite(precio)) valor += precio * p.cantidad; else completo = false;
+    invertido += p.precio_compra * p.cantidad; if (Number.isFinite(precio)) valor += precio * p.cantidad; else if (!enCero(p)) completo = false; // una fila en cero no pone dinero: no frena el total
     const tr = document.createElement('tr');
     const td0 = document.createElement('td');
     const a = Object.assign(document.createElement('a'), { className: 'codigo', href: RAIZ + 'mercado/' + (p.grupo || 'empresas') + '/todas/' + encodeURIComponent(p.codigo) + '/', textContent: p.codigo });
     td0.append(a, document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre', textContent: p.nombre || '', hidden: window.innerWidth < 520 })); // en móvil solo el código, para que quepan las 4 columnas
+    if (enCero(p)) td0.append(document.createTextNode(' '), Object.assign(document.createElement('span'), { className: 'nombre en-cero', textContent: 'en cero' }));
     const celda = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     const fv = fmtVar(v), fg = fmtUsdt(g);
     tr.append(td0, fraccion(fmtPrecio(precio), fmtPrecio(p.precio_compra)), celda(fv.texto, 'var ' + fv.clase), celda(fg.texto, 'var ' + fg.clase));
-    tr.title = p.cantidad + ' ' + p.simbolo + ' compradas a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada;
+    tr.title = enCero(p) ? 'En cero · cierre a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada : p.cantidad + ' ' + p.simbolo + ' compradas a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada;
     tabla.append(tr);
   }
   if (completo && invertido > 0) {

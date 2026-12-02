@@ -4,35 +4,35 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Rendimiento de la cuenta
 
-## Día: 29 nov → 30 nov
+## Día: 1 dic → 2 dic
 
-223,54 USD → 223,80 USD. Variación: +0,12%.
+219,71 USD → 222,03 USD. Variación: +1,06%.
 
-## Semana: 23 nov → 30 nov
+## Semana: 25 nov → 2 dic
 
-240,71 USD → 223,80 USD. Variación: −7,03%.
+235,59 USD → 222,03 USD. Variación: −5,76%.
 
-## Mes: 30 oct → 30 nov
+## Mes: 2 nov → 2 dic
 
-306,55 USD → 223,80 USD. Variación: −26,99%.
-
-## Día: 30 nov → 1 dic
-
-223,80 USD → 219,70667 USD. Variación: −1,83%. Cierres realizados: −4,09333 USD antes de comisiones. La compra abierta de SOXS (217,8813 USD) queda fuera de este saldo de efectivo; saldo libre: 1,82537 USD.
+306,55 USD → 222,03 USD. Variación: −27,57%.
 
 ## Historial de movimientos
 
+## 2 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
+
++2,32 USD. +1,07 %. Saldo: 222,03 USD. Compra: 4,83 * 45,11 = 217,88 USD. Venta: 4,83 * 45,59103 = 220,20 USD.
+
 ## 1 de diciembre: [ALAB](https://osmancitov.github.io/hugo/mercado/stock/ALAB/)
 
--2.24818 USD. -3.11 %. Saldo: 221.55182 USD. Compra: 0.346 * 208.997630057803468208 = 72.31318 USD. Venta: 0.346 * 202.5 = 70.06500 USD.
+−2,25 USD. −3,11 %. Saldo: 221,55 USD. Compra: 0,346 * 208,99763 = 72,31 USD. Venta: 0,346 * 202,50 = 70,07 USD.
 
 ## 1 de diciembre: [BMNR](https://osmancitov.github.io/hugo/mercado/stock/BMNR/)
 
--0.53250 USD. -1.07 %. Saldo: 221.01932 USD. Compra: 3.55 * 14.06 = 49.91300 USD. Venta: 3.55 * 13.91 = 49.38050 USD.
+−0,53 USD. −1,07 %. Saldo: 221,02 USD. Compra: 3,55 * 14,06 = 49,91 USD. Venta: 3,55 * 13,91 = 49,38 USD.
 
 ## 1 de diciembre: [CRDO](https://osmancitov.github.io/hugo/mercado/stock/CRDO/)
 
--1.31265 USD. -1.31 %. Saldo: 219.70667 USD. Compra: 0.948 * 105.394651898734177215 = 99.91413 USD. Venta: 0.948 * 104.01 = 98.60148 USD.
+−1,31 USD. −1,31 %. Saldo: 219,71 USD. Compra: 0,948 * 105,39465 = 99,91 USD. Venta: 0,948 * 104,01 = 98,60 USD.
 
 ## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
 

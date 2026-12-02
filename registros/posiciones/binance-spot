@@ -2,15 +2,24 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "Compra abierta del día de trading 2-dic-2026 (UTC), hecha el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precio y cantidad informados por él. El Monitor de posiciones la sigue en vivo contra el precio de compra. SOXS tiene hora aproximada 23:52, tomada del momento de su mensaje; sin credencial API de Binance para verificación independiente.",
+  "nota": "SOXL y SOXS siempre están en la página; solo cambian las cantidades. Una fila con cantidad 0 queda como indicador \"en cero\": su precio_compra es el precio de su último cierre y comprada es la hora de ese cierre, y la curva mide desde ahí. SOXL: compra abierta el 2-dic-2026 a las ~06:54 hora de Caracas (UTC-4), hora aproximada, 5.393 a 41.05 (221.38265 USDT), según Osmancito. SOXS: en cero tras vender el 2-dic-2026 a las ~06:49, hora aproximada; precio de cierre derivado de su saldo de Wallet de 222.03 USDT (220.20463 USDT recibidos por 4.83 unidades = 45.59102070393375). Sin comisiones. Sin credencial API de Binance para verificación independiente.",
   "posiciones": [
+    {
+      "codigo": "SOXL",
+      "simbolo": "SOXLBUSDT",
+      "comprada": "2026-12-02T06:54:00-04:00",
+      "hora_aproximada": true,
+      "precio_compra": 41.05,
+      "cantidad": 5.393
+    },
     {
       "codigo": "SOXS",
       "simbolo": "SOXSBUSDT",
-      "comprada": "2026-12-01T23:52:00-04:00",
+      "comprada": "2026-12-02T06:49:00-04:00",
       "hora_aproximada": true,
-      "precio_compra": 45.11,
-      "cantidad": 4.83
+      "precio_compra": 45.59103,
+      "cantidad": 0,
+      "referencia": "ultimo_cierre"
     }
   ]
 }
