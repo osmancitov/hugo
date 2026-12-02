@@ -2,11 +2,11 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "Compras abiertas del día de trading 2-dic-2026 (UTC), hechas el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precios y cantidades informados por él. El Monitor de posiciones las sigue en vivo contra el precio de compra. SOXS tiene hora aproximada 23:52, tomada del momento de su mensaje; sin credencial API de Binance para verificación independiente.",
+  "nota": "Compra abierta del día de trading 2-dic-2026 (UTC), hecha el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precio y cantidad informados por él. El Monitor de posiciones la sigue en vivo contra el precio de compra. SOXS tiene hora aproximada 23:52, tomada del momento de su mensaje; sin credencial API de Binance para verificación independiente.",
   "posiciones": [
     {
       "codigo": "SOXS",
-      "simbolo": "SOXSUSDT",
+      "simbolo": "SOXSBUSDT",
       "comprada": "2026-12-01T23:52:00-04:00",
       "hora_aproximada": true,
       "precio_compra": 45.11,
