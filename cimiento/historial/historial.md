@@ -6,17 +6,21 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Día: 1 dic → 2 dic
 
-219,71 USD → 207,09 USD. Variación: −5,74%.
+219,71 USD → 211,64 USD. Variación: −3,67%.
 
 ## Semana: 25 nov → 2 dic
 
-235,59 USD → 207,09 USD. Variación: −12,10%.
+235,59 USD → 211,64 USD. Variación: −10,17%.
 
 ## Mes: 2 nov → 2 dic
 
-306,55 USD → 207,09 USD. Variación: −32,44%.
+306,55 USD → 211,64 USD. Variación: −30,96%.
 
 ## Historial de movimientos
+
+## 2 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
+
++4,55 USD. +2,20 %. Saldo: 211,64 USD. Compra: 4,74 * 43,73 = 207,28 USD. Venta: 4,74 * 44,69 = 211,83 USD.
 
 ## 2 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 
