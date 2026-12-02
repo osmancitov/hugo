@@ -38,3 +38,16 @@ test('cada posición se clasifica en su mercado según el catálogo', () => {
   assert.equal(clasificar({ codigo: 'XXX', simbolo: 'XXXBUSDT' }, catS, catC).mercado, 'stock'); // fuera de catálogo: el sufijo BUSDT del bStock decide
   assert.equal(clasificar({ codigo: 'YYY', simbolo: 'YYYUSDT' }, catS, catC).mercado, 'cripto');
 });
+
+test('compras repetidas del mismo código mantienen una curva independiente', () => {
+  const ps = [
+    { codigo: 'ALAB', simbolo: 'ALABBUSDT', precio_compra: 100, comprada: '2026-11-30T07:27:53-04:00' },
+    { codigo: 'ALAB', simbolo: 'ALABBUSDT', precio_compra: 110, comprada: '2026-11-30T07:28:53-04:00' },
+  ];
+  const t = Date.parse('2026-11-30T07:29:53-04:00');
+  const l = armarLecturas(ps, { ALABBUSDT: [[t, 120]] }, t, { ALABBUSDT: 121 });
+  assert.match(l[0].texto, /ALAB ultimo: 100/);
+  assert.match(l[0].texto, /ALABPOS2 ultimo: 110/);
+  assert.match(l.at(-1).texto, /ALAB ultimo: 121/);
+  assert.match(l.at(-1).texto, /ALABPOS2 ultimo: 121/);
+});

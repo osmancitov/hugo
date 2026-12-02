@@ -45,7 +45,10 @@ export function textoLectura(ms, precios, base) {
 }
 export function armarLecturas(posiciones, velas, ahora, vivos) { // velas: {SIMBOLO: [[cierreMs, precio], ...]} ordenadas
   const t0 = Math.min(...posiciones.map((p) => Date.parse(p.comprada)));
-  const base = Object.fromEntries(posiciones.map((p) => [p.codigo, p.precio_compra]));
+  const ocurrencias = new Map();
+  const idPosicion = (p) => { const n = (ocurrencias.get(p.codigo) || 0) + 1; ocurrencias.set(p.codigo, n); return p.codigo + (n > 1 ? 'POS' + n : ''); };
+  const ids = posiciones.map(idPosicion);
+  const base = Object.fromEntries(posiciones.map((p, i) => [ids[i], p.precio_compra]));
   const marcas = [...new Set([...posiciones.flatMap((p) => (velas[p.simbolo] || []).map((v) => v[0])).filter((m) => m > t0 && m <= ahora)])].sort((a, b) => a - b);
   const paso = Math.max(1, Math.ceil(marcas.length / MAX_BARRAS));
   const elegidas = marcas.filter((_, i) => i % paso === 0);
@@ -53,11 +56,12 @@ export function armarLecturas(posiciones, velas, ahora, vivos) { // velas: {SIMB
   const todos = [...elegidas, ahora];
   for (const m of todos) {
     const precios = {};
-    for (const p of posiciones) {
+    for (const [i, p] of posiciones.entries()) {
+      const id = ids[i];
       const esVivo = m === ahora && Number.isFinite(vivos[p.simbolo]);
       const v = esVivo ? vivos[p.simbolo] : (velas[p.simbolo] || []).filter((x) => x[0] <= m).at(-1)?.[1];
-      if (Number.isFinite(v)) ultimo[p.codigo] = v;
-      precios[p.codigo] = ultimo[p.codigo];
+      if (Number.isFinite(v)) ultimo[id] = v;
+      precios[id] = ultimo[id];
     }
     if (m > t0) lecturas.push({ generada: new Date(m).toISOString(), texto: textoLectura(m, precios, base) });
   }
