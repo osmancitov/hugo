@@ -1081,6 +1081,7 @@ async function relieveDiaMonitor(cont, iso, ids) {
   }
 }
 
+const cacheRegistros = new Map();
 async function cargarIndicador(codigo) {
   const clave = 'indicador/' + codigo;
   if (cacheRegistros.has(clave)) return cacheRegistros.get(clave);
