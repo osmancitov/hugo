@@ -172,12 +172,12 @@ async function cargarTodo() {
   const sobra = (grupo) => flujoGlobal && grupoFiltro && grupo.toLowerCase() !== grupoFiltro; // «Todos» solo sigue el grupo de la página
   for (const codigo of nucStock.nucleo) {
     const info = infoStock.get(codigo) || {};
-    if (sobra(info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
+    if (sobra(soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
     estado.set('stock:' + codigo, {
       id: 'stock:' + codigo,
       codigo,
       nombre: info.nombre || codigo,
-      grupo: info.tipo === 'empresa' ? 'Empresas' : 'Fondos',
+      grupo: soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos', // SOXS y QQQ: todo es empresa (una empresa recién listada puede no traer tipo todavía)
       simbolo: codigo + 'BUSDT',
       base: null, fuenteBase: null, precio: null, ultimoDato: null,
     });
@@ -576,7 +576,7 @@ async function mostrarHistorial(iso) {
     for (const mercado of ['stock', 'cripto']) {
       for (const [codigo, ap, apertura, cierre, variacion, minimo, maximo] of datos[mercado].activos) {
         const info = catalogosHist[mercado].get(codigo) || {};
-        const g = mercado === 'cripto' ? 'Cripto' : info.tipo === 'empresa' ? 'Empresas' : 'Fondos';
+        const g = mercado === 'cripto' ? 'Cripto' : soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos';
         grupos[g].push({ mercado, codigo, nombre: info.nombre || codigo, ap, cierre, variacion, minimo, maximo });
       }
     }
