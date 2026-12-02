@@ -1174,7 +1174,7 @@ function graficoIndicador(ctx, puntos, e, hasta) {
   const fecha = `${uf.getUTCDate()} ${MESES_ES[uf.getUTCMonth()]} ${uf.getUTCFullYear()}`;
   ctx.fillStyle = TICK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '13px ' + FUENTE;
-  ctx.fillText(`Datos al ${fecha} (UTC) · Fuente: ${e.fuente}`, LW / 2, ALTO - 13);
+  ctx.fillText(e.fuente ? `Datos al ${fecha} (UTC) · Fuente: ${e.fuente}` : `Datos al ${fecha} (UTC)`, LW / 2, ALTO - 13);
 }
 
 // El mismo índice en pantalla vertical, con el patrón de radiografiaVertical: los días
@@ -1203,7 +1203,7 @@ function pieIceberg(ctx, punto, e, ancho, alto, tamano) {
   ctx.textAlign='left';ctx.textBaseline='middle';
   for(const t of trozos){ctx.fillStyle=t.color;ctx.fillText(t.texto,x,alto-tamano*(e.limpio?1.1:2)-(e.limpio?3:5));x+=ctx.measureText(t.texto).width;}
   if(e.limpio)return;
-  const fuente=`Fuente: ${e.fuente}`;
+  const fuente=e.fuente?`Fuente: ${e.fuente}`:'';
   ctx.font=`${tamano}px ${FUENTE}`;
   const escala=Math.min(1,(ancho-32)/Math.max(1,ctx.measureText(fuente).width));
   ctx.font=`${tamano*escala}px ${FUENTE}`;ctx.textAlign='center';ctx.fillStyle=TICK;
