@@ -92,6 +92,9 @@ export function generar(raiz, { escribir = true } = {}) {
     hacer(urlConjunto(k, 'TODOS'), `TODOS · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
     for (const c of CONJUNTOS[k].codigos) if (CODIGO_VALIDO.test(c)) hacer(urlConjunto(k, c), `${c} · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
   }
+  // Direcciones viejas de Tecnología (opción eliminada, 2-dic-2026, pedido del dueño): siguen dando 200; la aplicación
+  // arranca y el enrutador las lleva a /mercado/ (reconoce el prefijo mercado/tecnologia y reemplaza la dirección).
+  for (const r of ['mercado/tecnologia/', 'mercado/tecnologia/soxx/', 'mercado/tecnologia/tqqq/']) hacer(r, 'Mercado · Observatorio Bursátil', 'El Observatorio Bursátil');
   // Botón maestro «Todos» (megareto, módulo 2, 30-nov-2026): su página y la de cada uno de los 21.
   const nomClaveMaestro = nombreClaveTodos; // misma fuente que la página (nucleo-regla.mjs)
   const descMaestro = 'Los 21 promedios: los «Todos» de cada lista y cada grupo';
