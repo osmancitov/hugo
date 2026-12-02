@@ -218,6 +218,21 @@ async function cargarTodo() {
   armado = false;
   pintar();
   rellenarBasesPorVela();
+  if (soloFijos && estado.size <= 5) { sondearPrecios(); temporizar(sondearPrecios, 5000); } // un conjunto de pocos activos (SOXX, TQQQ) opera poco: el vivo puede tardar minutos; el precio por REST cada 5 s lo mantiene al día (2-dic-2026)
+}
+async function sondearPrecios() {
+  const lista = [...estado.values()].filter(a => a.grupo !== 'Cripto');
+  if (cerrado || !lista.length) return;
+  for (const host of ['https://data-api.binance.vision', 'https://api.binance.com']) {
+    try {
+      const r = await fetch(host + '/api/v3/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(lista.map(a => a.simbolo))));
+      if (!r.ok) continue;
+      const filas = await r.json();
+      for (const x of filas) { const a = porSimbolo.get(x.symbol); if (!a || !(Number(x.price) > 0)) continue; a.precio = Number(x.price); a.ultimoDato = Date.now(); registrarPunto(a); }
+      if (!cerrado) pintar();
+      return;
+    } catch (e) { /* siguiente host */ }
+  }
 }
 
 // Para los activos sin base en el registro del Observatorio, intenta la vela diaria de
