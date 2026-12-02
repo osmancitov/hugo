@@ -29,8 +29,14 @@
 </section>
 <script>
 // La portada se decide antes del primer pintado para que los botones no salten:
-// solo las fichas (#/a/… y #/i/…) la ocultan; el enrutador confirma después.
-document.getElementById('portada-observatorio').hidden = /^#\/(a|i)\//.test(location.hash) || /\/mercado\/indicador\//.test(location.pathname);
+// la imagen solo aparece en la página principal del Observatorio; cualquier opción
+// elegida (Mercado, Cimiento, ficha o búsqueda) entra sin ella (2-dic-2026, pedido del dueño).
+// El enrutador confirma después.
+document.getElementById('portada-observatorio').hidden = (function(){
+  const raiz = location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+  const enRaiz = location.pathname === raiz || location.pathname === raiz + 'index.html';
+  return !(enRaiz && (!location.hash || location.hash === '#/'));
+})();
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
 <nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
@@ -50,6 +56,6 @@ document.getElementById('portada-observatorio').hidden = /^#\/(a|i)\//.test(loca
 <script>
 
 </script>
-<script type="module" src="app/observatorio.mjs?v=f8f7476dc9"></script>
+<script type="module" src="app/observatorio.mjs?v=e79fc009c3"></script>
 </body>
 </html>
