@@ -9,10 +9,15 @@ import { rutaMercado, URL_TECNOLOGIA } from '../app/modulos/nucleo-regla.mjs';
 import { generar } from '../app/generar-rutas-mercado.mjs';
 const raiz = fileURLToPath(new URL('../', import.meta.url));
 test('dirección y página generada', () => {
-  assert.deepEqual(rutaMercado('mercado/tecnologia/'), { nivel: 'tecnologia' });
+  assert.deepEqual(rutaMercado('mercado/tecnologia/'), { nivel: 'tecnologia', medida: null });
+  assert.deepEqual(rutaMercado('mercado/tecnologia/soxx/'), { nivel: 'tecnologia', medida: 'soxx' });
+  assert.deepEqual(rutaMercado('mercado/tecnologia/tqqq'), { nivel: 'tecnologia', medida: 'tqqq' });
+  assert.equal(rutaMercado('mercado/tecnologia/otra/'), null);
   assert.equal(URL_TECNOLOGIA, 'mercado/tecnologia/');
   const { paginas } = generar(raiz, { escribir: false });
   assert.ok(paginas.get('mercado/tecnologia/').includes('<title>Tecnología · Mercado · Observatorio Bursátil</title>'));
+  assert.ok(paginas.get('mercado/tecnologia/soxx/').includes('SOXX · Tecnología'));
+  assert.ok(paginas.get('mercado/tecnologia/tqqq/').includes('TQQQ · Tecnología'));
 });
 test('SOX 15 usa los mismos 15 de SOXS; SOXX y TQQQ están en el catálogo', () => {
   assert.deepEqual(MIEMBROS, CONJUNTOS.soxs.codigos);
@@ -40,5 +45,5 @@ test('la página monta la tablita arriba de la vista de conjunto de SOXS', () =>
   const trozo = html.slice(i, html.indexOf("if(mu.nivel!=='lista'", i));
   assert.ok(trozo.includes("idsConjunto('soxs')"), 'el conjunto es el de SOXS');
   assert.ok(trozo.includes('vistaMercado('), 'debajo va la misma página de conjunto (ranking, balance, barras, tabla en vivo)');
-  assert.ok(trozo.includes('app/tecnologia.mjs?v=3'), 'la tablita se importa con su versión');
+  assert.ok(trozo.includes('app/tecnologia.mjs?v=4'), 'la tablita se importa con su versión');
 });

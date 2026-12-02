@@ -45,7 +45,8 @@ export const rutaMercado = (ruta) => {
   if (m && (!m[1] || CLAVES_TODOS_MAESTRO.includes(m[2]))) return { nivel: 'maestro', grupo: m[1] || null, clave: m[2] || null };
   m = s.match(new RegExp('^mercado/(' + CLAVES_CONJUNTO.join('|') + ')(?:/([^/]+))?/?$')); // grupos de conjunto fijo (SOXS, QQQ): una sola página, sin ramas ni modos
   if (m) return { nivel: 'conjunto', grupo: m[1], codigo: m[2] ? decodeURIComponent(m[2]) : null };
-  if (/^mercado\/tecnologia\/?$/.test(s)) return { nivel: 'tecnologia' }; // las tres medidas del sector (SOX 15, SOXX, TQQQ)
+  m = s.match(/^mercado\/tecnologia(?:\/(soxx|tqqq))?\/?$/); // las tres medidas del sector (SOX 15, SOXX, TQQQ): cada una con su módulo completo
+  if (m) return { nivel: 'tecnologia', medida: m[1] || null };
   m = s.match(/^mercado\/(empresas|fondos|cripto)\/?$/);
   if (m) return { nivel: 'grupo', grupo: m[1] };
   m = s.match(/^mercado\/(empresas|fondos|cripto)\/todas(?:\/([^\/]+))?\/?$/);
@@ -58,6 +59,8 @@ export const rutaMercado = (ruta) => {
 };
 export const urlLista = (grupo, clave, codigo = null) => `mercado/${grupo}/${clave.replace('-', '/')}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const URL_TECNOLOGIA = 'mercado/tecnologia/';
+export const MEDIDAS_TECNOLOGIA = ['soxx', 'tqqq']; // SOX 15 es la página base; SOXX y TQQQ cuelgan de ella
+export const urlTecnologia = (medida = null) => URL_TECNOLOGIA + (medida ? medida + '/' : '');
 export const urlConjunto = (clave, codigo = null) => `mercado/${clave}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlTodas = (grupo, codigo = null) => `mercado/${grupo}/todas/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlMaestro = (grupo = null, clave = null) => `mercado/todos/${grupo ? grupo + '/' + clave + '/' : ''}`; // la página del botón maestro y la de cada uno de los 21

@@ -8,7 +8,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CONJUNTOS, CLAVES_CONJUNTO } from './modulos/conjuntos.mjs';
-import { LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlConjunto, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas, nombreRamaModo, nombreClaveTodos } from './modulos/nucleo-regla.mjs';
+import { MEDIDAS_TECNOLOGIA, urlTecnologia, LISTAS, RAMAS, MODOS, urlLista, urlTodas, urlConjunto, urlMaestro, CLAVES_TODOS_MAESTRO, nombreTodas, nombreRamaModo, nombreClaveTodos } from './modulos/nucleo-regla.mjs';
 
 export const GRUPOS = ['empresas', 'fondos', 'cripto'];
 const CODIGO_VALIDO = /^[^\/\\?#%\s.][^\/\\?#%\s]*$/; // sin separadores ni caracteres de ruta; admite códigos no latinos
@@ -93,6 +93,7 @@ export function generar(raiz, { escribir = true } = {}) {
     for (const c of CONJUNTOS[k].codigos) if (CODIGO_VALIDO.test(c)) hacer(urlConjunto(k, c), `${c} · ${n} · Mercado · Observatorio Bursátil`, CONJUNTOS[k].descripcion);
   }
   hacer('mercado/tecnologia/', 'Tecnología · Mercado · Observatorio Bursátil', 'SOX 15, SOXX y TQQQ: tres medidas del sector tecnología, cada 5 s');
+  for (const m of MEDIDAS_TECNOLOGIA) hacer(urlTecnologia(m), `${m.toUpperCase()} · Tecnología · Mercado · Observatorio Bursátil`, 'SOX 15, SOXX y TQQQ: tres medidas del sector tecnología, cada 5 s');
   // Botón maestro «Todos» (megareto, módulo 2, 30-nov-2026): su página y la de cada uno de los 21.
   const nomClaveMaestro = nombreClaveTodos; // misma fuente que la página (nucleo-regla.mjs)
   const descMaestro = 'Los 21 promedios: los «Todos» de cada lista y cada grupo';

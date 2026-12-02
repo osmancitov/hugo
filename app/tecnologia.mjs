@@ -31,6 +31,7 @@ const CSS = `
 .tec .var { font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
 .tec .precio { font-variant-numeric: tabular-nums; }
 .tec .sube { color: var(--verde); } .tec .baja { color: var(--rojo); } .tec .igual { color: var(--tenue); }
+.tec tr.enlace { cursor: pointer; } .tec tr.enlace:hover { background: rgba(127,127,127,.12); } .tec tr.elegida { background: rgba(127,127,127,.2); box-shadow: inset 3px 0 0 var(--verde); }
 .tec .pie { color: var(--tenue); font-size: 12px; margin: 14px 4px 0; line-height: 1.6; }
 `;
 export function fmtVar(v) {
@@ -75,12 +76,12 @@ export async function leerBases() {
   }));
   return bases;
 }
-export function entrar(cont) {
+export function entrar(cont, { RAIZ = '/', elegida = 'sox15' } = {}) {
   if (!document.getElementById('tec-css')) { const st = document.createElement('style'); st.id = 'tec-css'; st.textContent = CSS; document.head.append(st); }
   cont.innerHTML = `<section class="tec"><h2>Tecnología · tres medidas</h2>
     <div class="estado"><span id="tec-punto" class="punto"></span><span id="tec-conexion">iniciando…</span> · <span id="tec-ultimo">sin datos aún</span><br><span id="tec-reloj"></span></div>
     <table><thead><tr><th>#</th><th>Medida</th><th>Actual</th><th>Hoy</th></tr></thead><tbody id="tec-filas"></tbody></table>
-    <p class="pie">Se refresca cada 5 s. «Hoy» es la variación desde las 00:00 UTC, como en el Monitor. SOX 15 es el «Todos» de <a href="../soxs/TODOS/">SOXS</a>: promedio simple de las 15 empresas del índice con token en Binance (no de todo el índice). SOXX es el token del índice completo y TQQQ el del Nasdaq-100 por 3. Abajo, el detalle de las 15: ranking, balance del mes, barras y tabla en vivo.</p></section>`;
+    <p class="pie">Se refresca cada 5 s. «Hoy» es la variación desde las 00:00 UTC, como en el Monitor. SOX 15 es el «Todos» de <a href="../soxs/TODOS/">SOXS</a>: promedio simple de las 15 empresas del índice con token en Binance (no de todo el índice). SOXX es el token del índice completo y TQQQ el del Nasdaq-100 por 3. Toca una fila para ver su módulo completo abajo: ranking, balance del mes, barras y tabla en vivo.</p></section>`;
   const q = (id) => cont.querySelector('#' + id);
   let cerrado = false, bases = new Map(), precios = new Map(), ultimo = 0, orden = '';
   const filas = new Map();
@@ -91,6 +92,8 @@ export function entrar(cont) {
       let f = filas.get(m.id);
       if (!f) { const tr = document.createElement('tr'); tr.innerHTML = '<td class="puesto"></td><td><span class="codigo"></span><span class="detalle"></span></td><td class="precio"></td><td class="var"></td>'; f = { tr, c: [...tr.children] }; filas.set(m.id, f); }
       const g = fmtVar(m.variacion);
+      const dir = RAIZ + (m.id === 'sox15' ? 'mercado/tecnologia/' : 'mercado/tecnologia/' + m.id.toLowerCase() + '/');
+      f.tr.className = 'enlace' + (m.id === elegida ? ' elegida' : ''); f.tr.onclick = () => { if (m.id !== elegida) location.href = dir; };
       f.c[0].textContent = String(i + 1); f.c[1].children[0].textContent = m.codigo; f.c[1].children[1].textContent = m.detalle;
       f.c[2].textContent = Number.isFinite(m.precio) ? fmtPrecio(m.precio) : '—'; f.c[3].textContent = g.texto; f.c[3].className = 'var ' + g.clase;
     });
