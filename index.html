@@ -611,7 +611,7 @@ const INDICADORES = [
 // (app/modulos/indicadores-rotulos.mjs), la misma que importa Hugo para sus reportes
 // (decisión del usuario, 19-nov-2026: el nombre se cambia en un solo sitio y vale para menú,
 // gráficos y reportes). Aquí solo se importa; si no se puede traer, se muestra el código técnico.
-const rotulosListos = import('./app/modulos/indicadores-rotulos.mjs?v=2').then((m) => {
+const rotulosListos = import('./app/modulos/indicadores-rotulos.mjs?v=3').then((m) => {
   const j = m.default || {};
   for (const e of INDICADORES) e.nombre = j[e.codigo] || e.codigo;
 }).catch(() => {
@@ -2489,15 +2489,18 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const cLista=sec('mercado-lista'); // ranking arriba, bajo el selector de día (usuario, 30-nov-2026); también en «Todas», con el Av. real de cada activo (30-nov-2026, pedido del dueño: echa de menos el Ranking actual)
   const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});cLista.append(tituloLista); // cómo clasificaron y quién va primero
   if (PAGINA_FIJA?.conjunto && CONJUNTOS[PAGINA_FIJA.clave]?.indices) { // los índices del conjunto (Fear: VIX y los dos Fear and greed), junto al ranking
-    const inds = CONJUNTOS[PAGINA_FIJA.clave].indices.map((c) => INDICADORES.find((x) => x.codigo === c)).filter(Boolean);
-    const repetido = (nom) => inds.filter((x) => (x.nombre || x.codigo) === nom).length > 1;
-    const listaIdx = inds.map((x) => {
-      const nom = x.nombre || x.codigo;
-      return repetido(nom) ? { ...x, nombre: nom + (x.mercado === 'cripto' ? ' (cripto)' : ' (empresas)') } : x;
+    rotulosListos.finally(() => { // los nombres llegan con los rótulos; el bloque entra cuando están
+      if (!cLista.isConnected) return;
+      const inds = CONJUNTOS[PAGINA_FIJA.clave].indices.map((c) => INDICADORES.find((x) => x.codigo === c)).filter(Boolean);
+      const repetido = (nom) => inds.filter((x) => (x.nombre || x.codigo) === nom).length > 1;
+      const listaIdx = inds.map((x) => {
+        const nom = x.nombre || x.codigo;
+        return repetido(nom) ? { ...x, nombre: nom + (x.mercado === 'cripto' ? ' (cripto)' : ' (empresas)') } : x;
+      });
+      const nodoIdx = nodoArbol('Índices', listaIdx.length + (listaIdx.length === 1 ? ' índice' : ' índices'), listaIdx);
+      nodoIdx.classList.add('abierto');
+      cLista.after(nodoIdx);
     });
-    const nodoIdx = nodoArbol('Índices', listaIdx.length + (listaIdx.length === 1 ? ' índice' : ' índices'), listaIdx);
-    nodoIdx.classList.add('abierto');
-    cLista.after(nodoIdx);
   }
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
   const cMon=sec('mercado-monitor'); // balance del mes y barras en vivo: son del grupo entero, van al tope, bajo el selector de día; así lo primero tras el relieve es la ficha del activo
