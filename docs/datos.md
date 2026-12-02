@@ -64,7 +64,7 @@ Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión
 
 ## registros/posiciones/binance-spot
 
-JSON con las posiciones abiertas del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas). Lo lee `app/posiciones.mjs`. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre, `comprada` la hora de ese cierre y la curva mide desde ahí (`referencia: "ultimo_cierre"`).
+JSON con las posiciones abiertas del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas). Lo lee `app/posiciones.mjs`. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre, `comprada` la hora de ese cierre y la curva mide desde ahí (`referencia: "ultimo_cierre"`). Desde el 2-dic-2026 09:14 el archivo guarda solo cantidades (`referencia: "estado_actual"`): `precio_compra` es el precio de mercado de referencia y `comprada` su hora, y `wallet_partida` (222.03) es la base del Wallet aproximado (cantidad × precio vivo de cada lado), que la página muestra en la fila Total para compararlo con el Wallet real.
 
 ### `listas/<clave>/<mercado>/`
 `<AAMMDD>` y `actual`: las listas nuevas (30-nov-2026), con la forma del núcleo. Claves: `campana-medianos`, `potencia-lideres`, `potencia-medianos`, `constancia-lideres`. Ver «Mercado: ramas y listas» en `visor.md`.

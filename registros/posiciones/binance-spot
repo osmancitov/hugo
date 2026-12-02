@@ -2,24 +2,26 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "SOXL y SOXS siempre están en la página; solo cambian las cantidades. Una fila con cantidad 0 queda como indicador \"en cero\": su precio_compra es el precio de su último cierre y comprada es la hora de ese cierre, y la curva mide desde ahí. SOXL: compra abierta el 2-dic-2026 a las ~06:54 hora de Caracas (UTC-4), hora aproximada, 5.393 a 41.05 (221.38265 USDT), según Osmancito. SOXS: en cero tras vender el 2-dic-2026 a las ~06:49, hora aproximada; precio de cierre derivado de su saldo de Wallet de 222.03 USDT (220.20463 USDT recibidos por 4.83 unidades = 45.59102070393375). Sin comisiones. Sin credencial API de Binance para verificación independiente.",
+  "nota": "Desde el 2-dic-2026 a las ~09:14 (hora de Caracas, aproximada) la página guarda solo las cantidades de SOXL y SOXS, según la captura de Binance de Osmancito; los vaivenes de largo y corto de esa mañana no se registran uno a uno. precio_compra es el precio de referencia (el de mercado de la captura) y comprada su hora: la curva y el cambio miden desde ahí, y la ganancia en USDT es la de la cantidad actual desde ese momento. wallet_partida (222.03 USDT, el saldo confirmado tras cerrar SOXS) es la base del Total: el Wallet aproximado es cantidad x precio vivo de cada lado, para comparar con el Wallet real de Binance. No incluye efectivo libre ni comisiones. Sin credencial API de Binance para verificación independiente.",
+  "wallet_partida": 222.03,
   "posiciones": [
     {
       "codigo": "SOXL",
       "simbolo": "SOXLBUSDT",
-      "comprada": "2026-12-02T06:54:00-04:00",
+      "comprada": "2026-12-02T09:14:00-04:00",
       "hora_aproximada": true,
-      "precio_compra": 41.05,
-      "cantidad": 5.393
+      "precio_compra": 41.89,
+      "cantidad": 2.632219,
+      "referencia": "estado_actual"
     },
     {
       "codigo": "SOXS",
       "simbolo": "SOXSBUSDT",
-      "comprada": "2026-12-02T06:49:00-04:00",
+      "comprada": "2026-12-02T09:14:00-04:00",
       "hora_aproximada": true,
-      "precio_compra": 45.59103,
-      "cantidad": 0,
-      "referencia": "ultimo_cierre"
+      "precio_compra": 44.96,
+      "cantidad": 2.45269,
+      "referencia": "estado_actual"
     }
   ]
 }

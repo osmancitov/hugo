@@ -60,3 +60,13 @@ test('un solo activo en cero produce curva (cero y sin abiertas)', () => {
   const l = armarLecturas([cero], { SOXSBUSDT: [[t1 + 60000, 45.7]] }, t1 + 90000, { SOXSBUSDT: 45.8 });
   assert.ok(l.length >= 2);
 });
+
+test('con las dos con dinero, cada lado guarda su cantidad y las dos curvas parten de la referencia', () => {
+  const t1 = Date.parse('2026-12-02T09:14:00-04:00');
+  const l = [{ codigo: 'SOXL', simbolo: 'SOXLBUSDT', cantidad: 2.632219, precio_compra: 41.89, comprada: '2026-12-02T09:14:00-04:00' }, { codigo: 'SOXS', simbolo: 'SOXSBUSDT', cantidad: 2.45269, precio_compra: 44.96, comprada: '2026-12-02T09:14:00-04:00' }];
+  assert.ok(!enCero(l[0]) && !enCero(l[1]));
+  const w = armarLecturas(l, { SOXLBUSDT: [[t1 + 60000, 42]], SOXSBUSDT: [[t1 + 60000, 44.9]] }, t1 + 90000, { SOXLBUSDT: 42.1, SOXSBUSDT: 44.8 });
+  assert.match(w[0].texto, /SOXL ultimo: 41.89\n/); assert.match(w[0].texto, /SOXS ultimo: 44.96/);
+  assert.match(w.at(-1).texto, /SOXL ultimo: 42.1\n/);
+  const aprox = 2.632219 * 42.1 + 2.45269 * 44.8; assert.ok(Math.abs(aprox - 220.7) < 1);
+});

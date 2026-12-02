@@ -87,7 +87,7 @@ async function pintarRelieve() {
   zona.replaceChildren();
   relieve = alRelieve(zona, lecturas);
 }
-let cont = null, ws = null, cerrado = true, temporizadores = [], posiciones = [], precios = new Map(), ultimoDato = 0, hostWs = 0, espera = 2000, RAIZ = '/';
+let walletPartida = 0, cont = null, ws = null, cerrado = true, temporizadores = [], posiciones = [], precios = new Map(), ultimoDato = 0, hostWs = 0, espera = 2000, RAIZ = '/';
 const $ = (id) => cont && cont.querySelector('#' + id);
 const aplazar = (f, ms) => { if (cerrado) return 0; const t = setTimeout(f, ms); temporizadores.push(t); return t; };
 
@@ -113,13 +113,15 @@ function pintar() {
     const celda = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
     const fv = fmtVar(v), fg = fmtUsdt(g);
     tr.append(td0, fraccion(fmtPrecio(precio), fmtPrecio(p.precio_compra)), celda(fv.texto, 'var ' + fv.clase), celda(fg.texto, 'var ' + fg.clase));
-    tr.title = enCero(p) ? 'En cero · cierre a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada : p.cantidad + ' ' + p.simbolo + ' compradas a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada;
+    tr.title = p.referencia === 'estado_actual' ? p.cantidad + ' ' + p.codigo + ' · referencia ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada : enCero(p) ? 'En cero · cierre a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada : p.cantidad + ' ' + p.simbolo + ' compradas a ' + fmtPrecio(p.precio_compra) + ' · ' + p.comprada;
     tabla.append(tr);
   }
-  if (completo && invertido > 0) {
-    const tot = document.createElement('tr'), fv = fmtVar((valor / invertido - 1) * 100), fg = fmtUsdt(valor - invertido);
+  // Con wallet_partida el Total es el Wallet aproximado (cantidad x precio vivo) contra ese saldo de partida; sin él, contra lo invertido.
+  const base = walletPartida > 0 ? walletPartida : invertido;
+  if (completo && base > 0) {
+    const tot = document.createElement('tr'), fv = fmtVar((valor / base - 1) * 100), fg = fmtUsdt(valor - base);
     const c = (txt, cls) => Object.assign(document.createElement('td'), { textContent: txt, className: cls || '' });
-    tot.append(c('Total'), fraccion(dos(valor), dos(invertido)), c(fv.texto, 'var ' + fv.clase), c(fg.texto, 'var ' + fg.clase));
+    tot.append(c(walletPartida > 0 ? 'Wallet aprox.' : 'Total'), fraccion(dos(valor), dos(base)), c(fv.texto, 'var ' + fv.clase), c(fg.texto, 'var ' + fg.clase));
     tot.style.fontWeight = '700'; tabla.append(tot);
   }
   caja.replaceChildren(tabla);
@@ -168,6 +170,7 @@ const traerCatalogos = () => Promise.all([traer('registros/catalogo/stock'), tra
 async function cargar() {
   try {
     const [pos, [catS, catC]] = await Promise.all([traer('registros/posiciones/binance-spot'), traerCatalogos()]);
+    walletPartida = Number(pos.wallet_partida) > 0 ? Number(pos.wallet_partida) : 0;
     posiciones = pos.posiciones.map((p) => ({ ...p, ...clasificar(p, catS, catC) }));
   } catch (e) { const av = $('aviso'); if (av) { av.style.display = ''; av.textContent = 'No se pudo leer el archivo de posiciones: ' + e.message; } return; }
   if (cerrado) return;
