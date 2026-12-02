@@ -66,6 +66,7 @@
 {"codigo":"META","nombre":"Meta","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001326801","edgar_titulo":"Meta Platforms, Inc.","cap":997399,"cap_sub":1640000000000,"web":"https://www.meta.com","ficha":true},
 {"codigo":"MRNA","nombre":"Moderna","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001682852","edgar_titulo":"Moderna, Inc.","cap":2123179,"cap_sub":90380000000,"web":"https://www.modernatx.com","ficha":true},
 {"codigo":"MRVL","nombre":"Marvell Technology","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001835632","edgar_titulo":"Marvell Technology, Inc.","cap":8375615,"cap_sub":137630000000,"web":"https://www.marvell.com","ficha":true},
+{"codigo":"MINIMAX","nombre":"Minimax","tipo":"empresa","lectura":"Xīyǔ","traduccion":"universo raro"},
 {"codigo":"MSFT","nombre":"Microsoft","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000789019","edgar_titulo":"MICROSOFT CORP","cap":2986509,"cap_sub":3890000000000,"web":"https://www.microsoft.com","ficha":true},
 {"codigo":"MSTR","nombre":"Strategy","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001050446","edgar_titulo":"Strategy Inc","cap":37338573,"cap_sub":47140000000,"web":"https://www.strategy.com","ficha":true},
 {"codigo":"MU","nombre":"Micron Technology","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000723125","edgar_titulo":"MICRON TECHNOLOGY INC","cap":61107748,"cap_sub":880600000000,"web":"https://www.micron.com","ficha":true},
@@ -101,6 +102,7 @@
 {"codigo":"SPY","nombre":"SPDR S&P 500 ETF Trust","tipo":"fondo ETF","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000884394","edgar_titulo":"SPDR S&P 500 ETF TRUST","cap":25580827,"cap_sub":801010000000,"ficha":true},
 {"codigo":"SQQQ","nombre":"ProShares UltraPro Short QQQ","tipo":"fondo ETF inverso 3×","cap":852299,"cap_sub":1630000000,"ficha":true},
 {"codigo":"STX","nombre":"Seagate","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001137789","edgar_titulo":"Seagate Technology Holdings plc","cap":509920,"cap_sub":121270000000,"web":"https://www.seagate.com","ficha":true},
+{"codigo":"TENCENT","nombre":"Tencent","tipo":"empresa","lectura":"Téngxùn","traduccion":"mensajes veloces"},
 {"codigo":"TMF","nombre":"Direxion Daily 20 Year Treasury Bull 3X ETF","tipo":"fondo ETF apalancado 3×","cap":391083,"cap_sub":1750000000,"ficha":true},
 {"codigo":"TQQQ","nombre":"ProShares UltraPro QQQ","tipo":"fondo ETF apalancado 3×","cap":12226140,"cap_sub":33760000000,"ficha":true},
 {"codigo":"TSLA","nombre":"Tesla","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001318605","edgar_titulo":"Tesla, Inc.","cap":18348523,"cap_sub":1540000000000,"web":"https://www.tesla.com","ficha":true},
@@ -111,6 +113,7 @@
 {"codigo":"VST","nombre":"Vistra Corp","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001692819","edgar_titulo":"Vistra Corp.","cap":966919,"cap_sub":45140000000,"web":"https://vistracorp.com","ficha":true},
 {"codigo":"WDC","nombre":"Western Digital","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000106040","edgar_titulo":"WESTERN DIGITAL CORP","cap":1914414,"cap_sub":110670000000,"web":"https://www.westerndigital.com","ficha":true},
 {"codigo":"WEN","nombre":"Wendy's","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0000030697","edgar_titulo":"Wendy's Co","cap":674426,"cap_sub":1580000000,"web":"https://www.wendys.com","ficha":true},
+{"codigo":"ZHIPU","nombre":"Z.AI","tipo":"empresa","lectura":"Zhìpǔ","traduccion":"registro de sabiduría"},
 {"codigo":"ZM","nombre":"Zoom","tipo":"empresa","edgar":"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK=0001585521","edgar_titulo":"Zoom Communications, Inc.","cap":440421,"cap_sub":29120000000,"web":"https://www.zoom.com","ficha":true}
 ],
 "cripto":[
