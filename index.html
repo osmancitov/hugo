@@ -2550,7 +2550,7 @@ async function rutaCimiento(posiciones) {
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
   if(!posiciones)return;
-  const pm=await import(RAIZ+'app/posiciones.mjs?v=7');if(!caja.isConnected)return;
+  const pm=await import(RAIZ+'app/posiciones.mjs?v=8');if(!caja.isConnected)return;
   let codigos;try{codigos=await pm.codigosPosiciones();}catch(e){caja.textContent='No se pudo leer el archivo de posiciones: '+e.message;return;}
   if(!caja.isConnected)return;
   CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas; codigosPosiciones ya trae el mercado de cada una
