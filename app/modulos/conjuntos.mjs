@@ -1,4 +1,4 @@
-// Grupos de conjunto fijo del menú Mercado (2-dic-2026, pedido del dueño): un botón junto a Empresas, Fondos, Cripto y Todos que lleva
+// Grupos de conjunto fijo (2-dic-2026, pedido del dueño): dos botones dentro de la opción Fondos del menú Mercado; cada uno lleva
 // a UNA página (sin Campaña, Potencia ni Constancia) con las empresas del catálogo que pertenecen a un índice cuyo par largo/corto
 // (SOXL/SOXS, TQQQ/SQQQ) opera en Binance. El catálogo son los bStocks con par USDT: solo entran las empresas del índice que tienen bStock.
 // Los códigos se escriben aquí, en orden de peso en el índice, y viajan siempre como «stock:CÓDIGO» (nunca el código solo), así que no chocan

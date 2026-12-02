@@ -30,6 +30,8 @@ test('direcciones: mercado/soxs/ y mercado/qqq/, con ficha y TODOS; no chocan co
   assert.equal(urlConjunto('qqq'), 'mercado/qqq/');
   assert.equal(urlConjunto('soxs', 'NVDA'), 'mercado/soxs/NVDA/');
   assert.equal(rutaMercado('mercado/empresas/')?.nivel, 'grupo');
+  assert.equal(rutaMercado('mercado/tecnologia/'), null); // Tecnología se eliminó; SOXS y QQQ viven dentro de Fondos (2-dic-2026, pedido del dueño)
+  assert.equal(rutaMercado('mercado/tecnologia/soxx/'), null);
   const { paginas } = generar(raiz, { escribir: false });
   for (const r of ['mercado/soxs/', 'mercado/qqq/', 'mercado/soxs/TODOS/', 'mercado/qqq/STX/', 'mercado/soxs/SKHY/']) assert.ok(paginas.has(r), r);
   assert.ok(paginas.get('mercado/qqq/').includes('<title>QQQ · Mercado · Observatorio Bursátil</title>'));
