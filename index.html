@@ -357,8 +357,14 @@ h2.tit-lista { font-size: 1.5rem; margin: 0; }
 </section>
 <script>
 // La portada se decide antes del primer pintado para que los botones no salten:
-// solo las fichas (#/a/… y #/i/…) la ocultan; el enrutador confirma después.
-document.getElementById('portada-observatorio').hidden = /^#\/(a|i)\//.test(location.hash) || /\/mercado\/indicador\//.test(location.pathname);
+// la imagen solo aparece en la página principal del Observatorio; cualquier opción
+// elegida (Mercado, Cimiento, ficha o búsqueda) entra sin ella (2-dic-2026, pedido del dueño).
+// El enrutador confirma después.
+document.getElementById('portada-observatorio').hidden = (function(){
+  const raiz = location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+  const enRaiz = location.pathname === raiz || location.pathname === raiz + 'index.html';
+  return !(enRaiz && (!location.hash || location.hash === '#/'));
+})();
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
 <nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
@@ -2538,7 +2544,7 @@ pintarBolsa();if(typeof setInterval==='function')setInterval(pintarBolsa,30000);
 // Cimiento ofrece dos opciones: Historial (la página de Cimiento tal como está) y Posiciones (la página de Posiciones). El botón elegido queda encendido.
 async function rutaCimiento(posiciones) {
   const navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
-  document.getElementById('portada-observatorio').hidden=false;document.getElementById('busqueda-global').hidden=true;
+  document.getElementById('portada-observatorio').hidden=true;document.getElementById('busqueda-global').hidden=true; // Cimiento es una opción elegida: entra sin la imagen de portada (2-dic-2026, pedido del dueño)
   document.querySelector('.tit-link').href=RAIZ;
   navMerc.hidden=false;for(const a of navMerc.children)a.hidden=false;
   navCat.replaceChildren();navV.replaceChildren();navV.hidden=true;navCat.hidden=false;
@@ -2582,7 +2588,7 @@ async function ruta() {
   const horaEntrada=document.createElement('time');horaEntrada.title='Hora local del usuario';
   tituloReloj.append(document.createTextNode('Hora actual '),horaEntrada);relojEntrada.replaceChildren(tituloReloj);
   const actualizarRelojEntrada=()=>{const d=new Date();horaEntrada.textContent=new Intl.DateTimeFormat('es-VE',{hour:'2-digit',minute:'2-digit',hour12:false}).format(d);horaEntrada.dateTime=d.toISOString();setTimeout(actualizarRelojEntrada,60000-(d.getTime()%60000));};actualizarRelojEntrada();
-  document.getElementById('portada-observatorio').hidden=Boolean(m||mi);
+  document.getElementById('portada-observatorio').hidden=Boolean(m||mi||r||mu||esBusqueda); // la imagen solo queda en la página principal: cualquier vista elegida la oculta (2-dic-2026, pedido del dueño)
   document.getElementById('busqueda-global').hidden=!esBusqueda;
   const fuera=Boolean(m||mi),navMerc=document.querySelector('.mercados'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
   document.getElementById('mercado-enlace').href=RAIZ+'mercado/';
