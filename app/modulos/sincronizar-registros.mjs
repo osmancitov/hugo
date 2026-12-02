@@ -44,7 +44,7 @@ import { promisify } from 'node:util';
 import { CLASES, EXCLUIDOS } from './activos.mjs';
 import { retirarExcluidos } from './retirar-eur.mjs';
 import { compararSeries, mesDeRuta, validarSerie, publicarSerie } from './registro-serie.mjs';
-import { SERIES, PREFIJOS_IND, RUTA_IND, ARCHIVO_IND, leerIndicador, relacionIndicador, escribirIndicador, actualizarIndicadores } from './indicadores.mjs';
+import { SERIES, PREFIJOS_IND, RUTA_IND, ARCHIVO_IND, leerIndicador, relacionIndicador, escribirIndicador, actualizarIndicadores, opcionesInd } from './indicadores.mjs';
 import { esRutaPre, validarPre, localesPre, destinoPre, actualizarPreCalculos, preCalculosFrescos } from './pre-calculado.mjs';
 import { esRutaInventario, dirInventario, validarInventario, actualizarInventarios } from './inventario-dias.mjs';
 import { esRutaCatalogo, dirCatalogo, validarCatalogo, actualizarCatalogos } from './catalogo.mjs';
@@ -372,7 +372,7 @@ export function registrar(ctx) {
         if (esRutaCatalogo(f.rel) || esRutaInventario(f.rel)) { subir.push(f); mapa.delete(f.rel); continue; } // el catálogo se regenera en cada pasada: el local gana
         const remoto = await leerBlob(shaRemota);
         try {
-          const modo = RUTA_IND.test(f.rel) ? relacionIndicador(leerIndicador(local), leerIndicador(remoto)) : relacion(local, remoto, f.rel);
+          const modo = RUTA_IND.test(f.rel) ? relacionIndicador(leerIndicador(local, opcionesInd(serieDe(f.rel))), leerIndicador(remoto, opcionesInd(serieDe(f.rel)))) : relacion(local, remoto, f.rel);
           if (modo === 'ampliar') bajar.push({ rel: f.rel, sha: shaRemota });
           else if (modo === 'conservar') subir.push(f);
           else iguales++;
@@ -400,16 +400,16 @@ export function registrar(ctx) {
         const buf = await leerBlob(b.sha);
         const esInd = RUTA_IND.test(b.rel), esPre = esRutaPre(b.rel);
         const destino = esPre ? destinoPre(path.dirname(dirBase()), b.rel) : esInd ? path.join(dirInd(serieDe(b.rel)), b.rel.split('/').pop()) : path.join(dirBase(), b.rel.slice(PREFIJO.length + 1));
-        if (esPre ? !validarPre(buf, b.rel) : esInd ? !leerIndicador(buf).length : esRutaInventario(b.rel) ? !validarInventario(buf) : esRutaCatalogo(b.rel) ? !validarCatalogo(buf) : !validarSerie(JSON.parse(buf), mesDeRuta(b.rel)).length) throw Error('No sincronizo un archivo mensual vacio.');
+        if (esPre ? !validarPre(buf, b.rel) : esInd ? !leerIndicador(buf, opcionesInd(serieDe(b.rel))).length : esRutaInventario(b.rel) ? !validarInventario(buf) : esRutaCatalogo(b.rel) ? !validarCatalogo(buf) : !validarSerie(JSON.parse(buf), mesDeRuta(b.rel)).length) throw Error('No sincronizo un archivo mensual vacio.');
         if (fs.existsSync(destino)) {
           if (!fs.lstatSync(destino).isFile()) throw Error('El destino no es un archivo normal.');
           const previo = fs.readFileSync(destino);
           if (esPre) { if (!previo.equals(buf)) throw Error('Hay un pre-cálculo local distinto; no lo piso.'); continue; }
-          const modo = esInd ? relacionIndicador(leerIndicador(previo), leerIndicador(buf)) : relacion(previo, buf, b.rel);
-          if (modo === 'ampliar') { if (esInd) escribirIndicador(destino, leerIndicador(buf)); else publicarSerie(destino, buf, previo); }
+          const modo = esInd ? relacionIndicador(leerIndicador(previo, opcionesInd(serieDe(b.rel))), leerIndicador(buf, opcionesInd(serieDe(b.rel)))) : relacion(previo, buf, b.rel);
+          if (modo === 'ampliar') { if (esInd) escribirIndicador(destino, leerIndicador(buf, opcionesInd(serieDe(b.rel))), opcionesInd(serieDe(b.rel))); else publicarSerie(destino, buf, previo); }
           else continue; // iguales o la copia local tiene una extension mayor: nunca recortar
         } else if (esPre) { fs.mkdirSync(path.dirname(destino), { recursive: true }); fs.writeFileSync(destino, buf); }
-        else if (esInd) escribirIndicador(destino, leerIndicador(buf)); else publicarSerie(destino, buf);
+        else if (esInd) escribirIndicador(destino, leerIndicador(buf, opcionesInd(serieDe(b.rel))), opcionesInd(serieDe(b.rel))); else publicarSerie(destino, buf);
         hechos.push(b.rel);
         await progreso(`Descarga: ${hechos.length}/${bajar.length} archivo(s) copiados.`);
       } catch (e) { fallos.push(`${b.rel.replace(`${PREFIJO}/`, '')}: ${e.message}`.slice(0, 160)); }
@@ -440,11 +440,11 @@ export function registrar(ctx) {
         if (shaRemota === shaLocal) continue; // ya esta igual
         try {
           const esInd = RUTA_IND.test(f.rel), esPre = esRutaPre(f.rel), esCat = esRutaCatalogo(f.rel) || esRutaInventario(f.rel), esInv = esRutaInventario(f.rel);
-          if (esInv ? !validarInventario(buf) : esCat ? !validarCatalogo(buf) : esPre ? !validarPre(buf, f.rel) : esInd ? !leerIndicador(buf).length : !validarSerie(JSON.parse(buf), mesDeRuta(f.rel)).length) throw Error('No sincronizo un archivo vacío.');
+          if (esInv ? !validarInventario(buf) : esCat ? !validarCatalogo(buf) : esPre ? !validarPre(buf, f.rel) : esInd ? !leerIndicador(buf, opcionesInd(serieDe(f.rel))).length : !validarSerie(JSON.parse(buf), mesDeRuta(f.rel)).length) throw Error('No sincronizo un archivo vacío.');
           if (shaRemota !== undefined && !esCat) { // el catálogo es un archivo vivo: el local gana, sin comparación de ampliación
             if (esPre) continue; // ya publicado con otro contenido: un pre-cálculo no se pisa (lo anota el plan como conflicto)
             const remoto = await leerBlob(shaRemota);
-            const modo = esInd ? relacionIndicador(leerIndicador(remoto), leerIndicador(buf)) : relacion(remoto, buf, f.rel);
+            const modo = esInd ? relacionIndicador(leerIndicador(remoto, opcionesInd(serieDe(f.rel))), leerIndicador(buf, opcionesInd(serieDe(f.rel)))) : relacion(remoto, buf, f.rel);
             if (modo !== 'ampliar') continue; // remoto igual o mayor: no recortar
           }
         } catch (e) { omitidos.push(`${corta(f.rel)}: ${e.message}`); continue; }

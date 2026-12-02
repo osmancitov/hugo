@@ -22,6 +22,9 @@ export const CONJUNTOS = {
     menu: 'mercado',
     descripcion: 'UVXY, el fondo que sube cuando sube el miedo del mercado',
     codigos: ['UVXY'],
+    // Los índices del miedo junto a UVXY en la página (pedido del usuario, 2-dic-2026): el VIX y
+    // los dos Fear and greed (bolsa y cripto), como enlaces a sus fichas de indicador.
+    indices: ['vix', 'feargreedchart-bolsa', 'alternative-fear-greed'],
   },
 };
 export const CLAVES_CONJUNTO = Object.keys(CONJUNTOS);

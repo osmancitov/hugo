@@ -579,6 +579,13 @@ const INDICADORES = [
   // Bolsa EE. UU. según FearGreedChart (VIX, momentum S&P 500, put/call, refugio y crédito).
   // Sus zonas oficiales son 0-20/21-40/41-60/61-80/81-100. Solo días de sesión: el fin de
   // semana y los festivos bursátiles no tienen lectura y quedan como hueco, no se rellenan.
+  // VIX: nivel diario con dos decimales (no es un 0-100 de miedo y codicia): sin bandas ni
+  // clases; el cierre de cada sesión, solo días bursátiles (pedido del usuario, 2-dic-2026).
+  { codigo: 'vix', tipo: 'índice', indicador: true, mercado: 'stock',
+    bandas: [], clasif: null,
+    ejeY: 'Cierre diario', subtitulo: 'Volatilidad esperada del S&P 500 a 30 días',
+    fmtValor: (v) => v.toFixed(2).replace('.', ','),
+    notaDias: 'solo días con sesión bursátil; un día sin sesión no tiene lectura' },
   { codigo: 'feargreedchart-bolsa', tipo: 'índice', indicador: true, mercado: 'stock',
     fuente: 'FearGreedChart.com', fuenteUrl: 'https://feargreedchart.com/',
     bandas: BANDAS_MIEDO([20, 40, 60, 80]), clasif: clasifMiedo([20, 40, 60, 80]),
@@ -1137,14 +1144,14 @@ function graficoIndicador(ctx, puntos, e, hasta) {
   ctx.save();
   ctx.translate(20, MT + PH / 2); ctx.rotate(-Math.PI / 2);
   ctx.font = '12px ' + FUENTE; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('Índice diario (0-100)', 0, 0);
+  ctx.fillText(e.ejeY || 'Índice diario (0-100)', 0, 0);
   ctx.restore();
   // títulos
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = '#e8eaed'; ctx.font = '14px ' + FUENTE;
   ctx.fillText(`${e.nombre} · índice diario`, LW / 2, 15);
   ctx.fillStyle = TICK; ctx.font = '11px ' + FUENTE;
-  ctx.fillText(`0 = miedo extremo · 100 = codicia extrema · ${n} días`, LW / 2, 40);
+  ctx.fillText(e.subtitulo ? `${e.subtitulo} · ${n} días` : `0 = miedo extremo · 100 = codicia extrema · ${n} días`, LW / 2, 40);
   // línea y puntos
   ctx.strokeStyle = BLUE; ctx.lineWidth = 2; ctx.lineJoin = 'round';
   ctx.beginPath();
@@ -1155,9 +1162,11 @@ function graficoIndicador(ctx, puntos, e, hasta) {
   // último valor, con su clase (solo con la curva completa, como la radiografía)
   const uv = puntos[n - 1][1];
   if (k >= n) {
+    const claseUv = e.clasif ? e.clasif(uv) : '';
+    const valorUv = e.fmtValor ? e.fmtValor(uv) : String(uv);
     ctx.font = 'bold 15px ' + FUENTE;
     ctx.fillStyle = '#e8eaed'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-    ctx.fillText(`${uv} · ${e.clasif(uv)}`, Math.min(X(n - 1) - 12, ML + PW), Math.max(Y(uv) - 16, MT + 8));
+    ctx.fillText(claseUv ? `${valorUv} · ${claseUv}` : valorUv, Math.min(X(n - 1) - 12, ML + PW), Math.max(Y(uv) - 16, MT + 8));
   }
   // pie: la fuente va junto al gráfico, como piden los términos de Alternative.me
   const uf = new Date(puntos[n - 1][0]);
@@ -1270,7 +1279,7 @@ function graficoIndicadorVertical(ctx, puntos, e, alto, hasta) {
   ctx.fillStyle = '#e8eaed'; ctx.font = '26px ' + FUENTE;
   ctx.fillText(`${e.nombre} · índice diario`, w / 2, 26);
   ctx.fillStyle = TICK; ctx.font = '18px ' + FUENTE;
-  ctx.fillText(`0 = miedo extremo · 100 = codicia extrema · ${n} días`, w / 2, 58);
+  ctx.fillText(e.subtitulo ? `${e.subtitulo} · ${n} días` : `0 = miedo extremo · 100 = codicia extrema · ${n} días`, w / 2, 58);
   // bandas oficiales: franjas verticales con su rótulo en vertical
   for (const [lo, hi, color, rotulo] of e.bandas) {
     ctx.fillStyle = color;
@@ -1320,7 +1329,8 @@ function graficoIndicadorVertical(ctx, puntos, e, alto, hasta) {
   // último valor, con su clase (solo con la curva completa)
   const uv = puntos[n - 1][1];
   if (k >= n) {
-  const textoUv = `${uv} · ${e.clasif(uv)}`;
+  const claseUv = e.clasif ? e.clasif(uv) : '';
+  const textoUv = claseUv ? `${e.fmtValor ? e.fmtValor(uv) : uv} · ${claseUv}` : (e.fmtValor ? e.fmtValor(uv) : String(uv));
   const derecha = X(uv) > (left + right) / 2;
   ctx.font = 'bold 22px ' + FUENTE;
   ctx.fillStyle = '#e8eaed'; ctx.textAlign = derecha ? 'right' : 'left'; ctx.textBaseline = 'middle';
@@ -1334,7 +1344,7 @@ function graficoIndicadorVertical(ctx, puntos, e, alto, hasta) {
   const fecha = `${uf.getUTCDate()} ${MESES_ES[uf.getUTCMonth()]} ${uf.getUTCFullYear()}`;
   ctx.fillStyle = TICK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '18px ' + FUENTE;
-  ctx.fillText(`Datos al ${fecha} (UTC) · Fuente: ${e.fuente}`, w / 2, alto - 13);
+  ctx.fillText(e.fuente ? `Datos al ${fecha} (UTC) · Fuente: ${e.fuente}` : `Datos al ${fecha} (UTC)`, w / 2, alto - 13);
 }
 
 // El iceberg en vertical: días de arriba abajo, verde a la derecha del cero y rojo a la
@@ -1462,8 +1472,9 @@ function vistaIndicador(codigo, en = null, rotulo = null, limpio = false, ndias 
     const nota = document.createElement('span');
     nota.className = 'nota';
     const origen = 'los registros publicados';
-    nota.append(`Trazada en vivo desde ${origen} · datos al ${fecha} (UTC)${e.notaDias ? ' · ' + e.notaDias : ''} · Fuente: `);
-    if (e.fuenteUrl) {
+    nota.append(`Trazada en vivo desde ${origen} · datos al ${fecha} (UTC)${e.notaDias ? ' · ' + e.notaDias : ''}${e.fuente ? ' · Fuente: ' : ''}`);
+    if (!e.fuente) { /* sin fuente a la vista */ }
+    else if (e.fuenteUrl) {
       const enlace = document.createElement('a');
       enlace.href = e.fuenteUrl;
       enlace.target = '_blank';
@@ -2477,6 +2488,17 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const enTodas=Boolean(PAGINA_FIJA?.todos);
   const cLista=sec('mercado-lista'); // ranking arriba, bajo el selector de día (usuario, 30-nov-2026); también en «Todas», con el Av. real de cada activo (30-nov-2026, pedido del dueño: echa de menos el Ranking actual)
   const tituloLista=Object.assign(document.createElement('h2'),{className:'tit-lista',textContent:'Ranking actual'});cLista.append(tituloLista); // cómo clasificaron y quién va primero
+  if (PAGINA_FIJA?.conjunto && CONJUNTOS[PAGINA_FIJA.clave]?.indices) { // los índices del conjunto (Fear: VIX y los dos Fear and greed), junto al ranking
+    const inds = CONJUNTOS[PAGINA_FIJA.clave].indices.map((c) => INDICADORES.find((x) => x.codigo === c)).filter(Boolean);
+    const repetido = (nom) => inds.filter((x) => (x.nombre || x.codigo) === nom).length > 1;
+    const listaIdx = inds.map((x) => {
+      const nom = x.nombre || x.codigo;
+      return repetido(nom) ? { ...x, nombre: nom + (x.mercado === 'cripto' ? ' (cripto)' : ' (empresas)') } : x;
+    });
+    const nodoIdx = nodoArbol('Índices', listaIdx.length + (listaIdx.length === 1 ? ' índice' : ' índices'), listaIdx);
+    nodoIdx.classList.add('abierto');
+    cLista.after(nodoIdx);
+  }
   // El reloj de entrada se inicializa una sola vez, fuera de esta vista.
   const cMon=sec('mercado-monitor'); // balance del mes y barras en vivo: son del grupo entero, van al tope, bajo el selector de día; así lo primero tras el relieve es la ficha del activo
   const cTick=sec('mercado-ticker'),cSup=sec(); // el relieve va justo bajo la tabla en vivo, sin título (usuario, 30-nov-2026); // la tabla en vivo (Activo, Actual, Hoy) va primero, bajo el encabezado de hora; luego el título de la lista
@@ -2622,7 +2644,7 @@ async function ruta() {
     if(mu.nivel==='conjunto'){ // SOX y QQQ: la misma página de «Todas», sobre el conjunto fijo (ids stock:CÓDIGO, que no chocan con un cripto del mismo código); solo los que el catálogo trae hoy
       const ids=idsConjunto(mu.grupo).filter(id=>TODOS.some(e=>e.clase+':'+e.codigo===id));
       if(mu.codigo&&mu.codigo!==CODIGO_TODOS&&!ids.includes('stock:'+mu.codigo)){irInicio();return;}
-      CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:CONJUNTOS[mu.grupo].nombre,todos:true,conjunto:true,titulo:(id)=>(id?id.split(':').slice(1).join(':')+' · ':'')+CONJUNTOS[mu.grupo].nombre+' · Mercado · Observatorio Bursátil',url:(id)=>RAIZ+urlConjunto(mu.grupo,id?id.split(':').slice(1).join(':'):null)};
+      CONJUNTO_FIJO=ids;PAGINA_FIJA={nombre:CONJUNTOS[mu.grupo].nombre,todos:true,conjunto:true,clave:mu.grupo,titulo:(id)=>(id?id.split(':').slice(1).join(':')+' · ':'')+CONJUNTOS[mu.grupo].nombre+' · Mercado · Observatorio Bursátil',url:(id)=>RAIZ+urlConjunto(mu.grupo,id?id.split(':').slice(1).join(':'):null)};
     }
     if(mu.nivel==='todas'){ // «Todas»: la misma página de lista, con todo el catálogo del grupo como lista
       const ids=TODOS.filter(e=>grupoMercadoDe(e.clase+':'+e.codigo)===mu.grupo).map(e=>e.clase+':'+e.codigo);

@@ -6,6 +6,7 @@
 // nadie mas escribe nombres a mano. Viaja como .mjs porque el instalador de GitHub copia
 // los modulos .mjs (un .json quedaba fuera y los reportes caian a las claves tecnicas).
 export default {
+  'vix': 'VIX',
   'feargreedchart-bolsa': 'Fear and greed',
   'alternative-fear-greed': 'Fear and greed',
   // Iceberg: el nombre provisional que le dio el usuario (20-nov-2026), hasta mudarlo si

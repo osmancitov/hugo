@@ -62,6 +62,13 @@ test('leerIndicador: acepta una serie valida y rechaza cada forma mala', () => {
   assert.throws(() => leerIndicador(jsonDe([d(2, 20), d(1, 10)])), /repetidos o desordenados/);
 });
 
+test('leerIndicador con decimales: niveles de dos decimales, sin enteros forzados', () => {
+  assert.deepEqual(leerIndicador(jsonDe([d(1, 15.86), d(2, 19.26)]), { decimales: true }), [d(1, 15.86), d(2, 19.26)]);
+  assert.throws(() => leerIndicador(jsonDe([d(1, 3.456)]), { decimales: true }), /0-1000/);
+  assert.throws(() => leerIndicador(jsonDe([d(1, 1001)]), { decimales: true }), /0-1000/);
+  assert.throws(() => leerIndicador(jsonDe([d(1, -0.5)]), { decimales: true }), /0-1000/);
+});
+
 test('escribirIndicador escribe atomico y leible; no escribe lo que el mismo no valida', () => {
   const dir = tmp('hugo-ind-esc-');
   try {

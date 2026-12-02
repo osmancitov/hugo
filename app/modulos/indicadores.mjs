@@ -8,6 +8,9 @@
 //   00:00 UTC del día y final desde su publicación: no cambia como una vela en curso, así que se
 //   guarda el mismo día. La fuente exige atribución visible junto a los datos (el visor la pone
 //   al pie del gráfico).
+// - vix: cierre diario del índice de volatilidad esperada a 30 días (VIX), desde la API pública
+//   de gráficos de Yahoo Finance, sin clave. A diferencia de los 0-100, guarda el nivel con dos
+//   decimales (decimales: true); solo días con sesión bursátil, con el mismo resguardo de bolsa.
 // - feargreedchart-bolsa: Fear & Greed de bolsa EE. UU. de FearGreedChart.com (VIX, momentum del
 //   S&P 500, put/call, refugio y crédito). Solo días con sesión bursátil: fines de semana y
 //   festivos no tienen lectura y jamás se rellenan (decisión del usuario, 19-nov-2026: huecos
@@ -50,6 +53,25 @@ export const SERIES = [
     nombreFuente: 'alternative.me',
   },
   {
+    serie: 'vix',
+    decimales: true,
+    url: (ultimo, hoy00) => `https://query1.finance.yahoo.com/v8/finance/chart/%5EVIX?period1=${Math.floor(ultimo / 1000)}&period2=${Math.floor(hoy00 / 1000) + 86400}&interval=1d`,
+    // El cierre de una sesión es final al terminar el día en Nueva York: el día en curso nunca se guarda.
+    corte: (ahora) => Date.parse(fechaNY(ahora)) - DIA,
+    extraer: (cuerpo) => {
+      const r = cuerpo && cuerpo.chart && Array.isArray(cuerpo.chart.result) ? cuerpo.chart.result[0] : null;
+      const tiempos = r && r.timestamp, cierres = r && r.indicators && r.indicators.quote && r.indicators.quote[0] && r.indicators.quote[0].close;
+      if (!Array.isArray(tiempos) || !Array.isArray(cierres)) throw new Error('La respuesta de Yahoo Finance no trae la lista esperada.');
+      const out = [];
+      for (let i = 0; i < tiempos.length; i++) {
+        if (typeof cierres[i] !== 'number') continue; // festivo o hueco de la fuente: sin lectura
+        out.push([Date.parse(fechaNY(tiempos[i] * 1000)), Math.round(cierres[i] * 100) / 100]);
+      }
+      return out;
+    },
+    nombreFuente: 'Yahoo Finance',
+  },
+  {
     serie: 'feargreedchart-bolsa',
     url: () => 'https://feargreedchart.com/api/?action=history',
     // Resguardo mientras la fuente no documenta qué sesión representa cada fecha: solo se
@@ -65,13 +87,18 @@ export const SERIES = [
     nombreFuente: 'FearGreedChart',
   },
 ];
-export const SERIE = SERIES[0].serie; // la primera, por compatibilidad con lo ya publicado
+export const SERIE = 'alternative-fear-greed'; // la primera publicada, por compatibilidad con lo ya publicado
+export const CON_DECIMALES = new Set(SERIES.filter((s) => s.decimales).map((s) => s.serie));
+export const opcionesInd = (serie) => ({ decimales: CON_DECIMALES.has(serie) });
+const valorValido = (v, decimales) => decimales
+  ? typeof v === 'number' && v >= 0 && v <= 1000 && Math.abs(v * 100 - Math.round(v * 100)) < 1e-9
+  : Number.isInteger(v) && v >= 0 && v <= 100;
 export const PREFIJOS_IND = SERIES.map((s) => `registros/${s.serie}`);
 export const RUTA_IND = new RegExp(`^registros/(${SERIES.map((s) => s.serie).join('|')})/\\d{4}$`);
 export const prefijoInd = (serie) => `registros/${serie}`;
 
 // Archivo mensual: JSON [[tsDiaMs, valor0a100], ...], días UTC alineados, orden ascendente.
-export function leerIndicador(buf) {
+export function leerIndicador(buf, { decimales = false } = {}) {
   let datos;
   try { datos = JSON.parse(buf); } catch { throw new Error('Archivo de indicador ilegible; no es JSON.'); }
   if (!Array.isArray(datos)) throw new Error('Archivo de indicador con forma inesperada; no es una lista.');
@@ -81,15 +108,15 @@ export function leerIndicador(buf) {
     const [ts, v] = p;
     if (!Number.isInteger(ts) || ts % DIA !== 0) throw new Error('Fecha de indicador no alineada al día UTC.');
     if (ts < PISO_DIA) throw new Error('Punto de indicador anterior al piso de ago-2026.');
-    if (!Number.isInteger(v) || v < 0 || v > 100) throw new Error('Valor de indicador fuera de 0-100.');
+    if (!valorValido(v, decimales)) throw new Error(decimales ? 'Valor de indicador fuera de 0-1000 o con más de dos decimales.' : 'Valor de indicador fuera de 0-100.');
     if (ts <= previo) throw new Error('Días de indicador repetidos o desordenados.');
     previo = ts;
   }
   return datos;
 }
 
-export function escribirIndicador(destino, puntos) {
-  leerIndicador(JSON.stringify(puntos)); // nunca escribo algo que no pasaría mi propia lectura
+export function escribirIndicador(destino, puntos, opciones = {}) {
+  leerIndicador(JSON.stringify(puntos), opciones); // nunca escribo algo que no pasaría mi propia lectura
   fs.mkdirSync(path.dirname(destino), { recursive: true, mode: 0o700 });
   const tmp = destino + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(puntos) + '\n', { mode: 0o600 });
@@ -121,7 +148,7 @@ export async function actualizarIndicador({ dir, def = SERIES[0], fetchImpl = fe
   try {
     for (const n of fs.readdirSync(dir)) {
       if (!ARCHIVO_IND.test(n)) continue;
-      const puntos = leerIndicador(fs.readFileSync(path.join(dir, n)));
+      const puntos = leerIndicador(fs.readFileSync(path.join(dir, n)), def);
       if (puntos.length && puntos[puntos.length - 1][0] > ultimo) ultimo = puntos[puntos.length - 1][0];
     }
   } catch (e) { if (e.code !== 'ENOENT') throw e; }
@@ -135,7 +162,7 @@ export async function actualizarIndicador({ dir, def = SERIES[0], fetchImpl = fe
   const entrantes = new Map();
   for (const [ts, v] of def.extraer(cuerpo)) {
     if (!Number.isInteger(ts) || ts % DIA !== 0) continue;
-    if (!Number.isInteger(v) || v < 0 || v > 100) continue;
+    if (!valorValido(v, def.decimales)) continue;
     if (ts < PISO_DIA || ts > corte || ts <= ultimo) continue;
     entrantes.set(ts, v);
   }
@@ -148,10 +175,10 @@ export async function actualizarIndicador({ dir, def = SERIES[0], fetchImpl = fe
     if (!tramo.length) return;
     const destino = path.join(dir, mes);
     let previos = [];
-    try { previos = leerIndicador(fs.readFileSync(path.join(dir, mes))); } catch (e) { if (e.code !== 'ENOENT') throw e; }
+    try { previos = leerIndicador(fs.readFileSync(path.join(dir, mes)), def); } catch (e) { if (e.code !== 'ENOENT') throw e; }
     const ya = new Set(previos.map((p) => p[0]));
     const suma = previos.concat(tramo.filter((p) => !ya.has(p[0]))).sort((x, y) => x[0] - y[0]);
-    if (suma.length !== previos.length) { escribirIndicador(destino, suma); archivos.push(mes); }
+    if (suma.length !== previos.length) { escribirIndicador(destino, suma, def); archivos.push(mes); }
     tramo = [];
   };
   for (const p of nuevos) {
