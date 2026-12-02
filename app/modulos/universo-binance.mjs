@@ -26,7 +26,7 @@ export async function listarUniverso({ fetchImpl = fetch } = {}) {
     const p = porSimbolo.get(s.symbol);
     if (!p) throw Error('Faltan productos de pares activos; no interpreto bajas.');
     const marcado = Array.isArray(p.tags) && p.tags.includes('bStocks');
-    const nombreStock = /bstocks\s*[)）]\s*$/i.test(String(p.an || ''));
+    const nombreStock = /bstocks\s*[)）](\s+-\s+[^()]*)?\s*$/i.test(String(p.an || ''));
     if (marcado !== nombreStock) throw Error('Clasificacion bStocks incoherente; no interpreto bajas.');
     const clase = esBStock(p) ? 'stock' : 'cripto';
     if (marcado && !s.baseAsset.endsWith('B')) throw Error('Base bStocks incoherente; no interpreto bajas.');
