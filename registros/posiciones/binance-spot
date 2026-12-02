@@ -2,28 +2,15 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "Compras abiertas del día de trading 2-dic-2026 (UTC), hechas el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precios y cantidades informados por él. El Monitor de posiciones las sigue en vivo contra el precio de compra. Las posiciones ALAB y CRDO consolidan dos compras cada una; la segunda compra de cada activo fue registrada con hora aproximada 21:15 hora Caracas, sin credencial API de Binance disponible para verificarla.",
+  "nota": "Compras abiertas del día de trading 2-dic-2026 (UTC), hechas el 1-dic-2026 por la noche, hora de Caracas (UTC-4), según Osmancito. Sin comisiones. Precios y cantidades informados por él. El Monitor de posiciones las sigue en vivo contra el precio de compra. SOXS tiene hora aproximada 23:52, tomada del momento de su mensaje; sin credencial API de Binance para verificación independiente.",
   "posiciones": [
     {
-      "codigo": "ALAB",
-      "simbolo": "ALABBUSDT",
-      "comprada": "2026-12-01T20:26:00-04:00",
-      "precio_compra": 208.997630057803468208,
-      "cantidad": 0.346
-    },
-    {
-      "codigo": "BMNR",
-      "simbolo": "BMNRBUSDT",
-      "precio_compra": 14.06,
-      "cantidad": 3.55,
-      "comprada": "2026-12-01T20:33:00-04:00"
-    },
-    {
-      "codigo": "CRDO",
-      "simbolo": "CRDOBUSDT",
-      "comprada": "2026-12-01T20:36:00-04:00",
-      "precio_compra": 105.394651898734177215,
-      "cantidad": 0.948
+      "codigo": "SOXS",
+      "simbolo": "SOXSUSDT",
+      "comprada": "2026-12-01T23:52:00-04:00",
+      "hora_aproximada": true,
+      "precio_compra": 45.11,
+      "cantidad": 4.83
     }
   ]
 }
