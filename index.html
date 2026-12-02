@@ -2442,12 +2442,12 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
 async function montarMonitorLista(caja,grupo,alElegirActivo=null){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=20');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=21');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   let sinteticosMon=null,activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null;
   if(PAGINA_FIJA?.maestro){ // el maestro: la tabla en vivo muestra los 21 «Todos»; los precios son los de todos los miembros de las listas
     const mm=await miembrosMaestro();if(!caja.isConnected)return;
-    sinteticosMon=IDS_TODOS_MAESTRO.map(id=>{const p=partesTodosMaestro(id);return {id,grupo:Object.fromEntries(GRUPOS_MERCADO)[p.grupo],nombre:nombreActivoMaestro(id),miembros:mm.get(id).miembros,href:RAIZ+urlMaestro(p.grupo,p.clave)};});
+    sinteticosMon=IDS_TODOS_MAESTRO.map(id=>{const p=partesTodosMaestro(id);return {id,mercado:p.mercado,grupo:Object.fromEntries(GRUPOS_MERCADO)[p.grupo],nombre:nombreActivoMaestro(id),miembros:mm.get(id).miembros,href:RAIZ+urlMaestro(p.grupo,p.clave)};});
     const us=new Set(),uc=new Set();for(const id of IDS_TODOS_MAESTRO){const d=mm.get(id);for(const c of d.miembros)(d.mercado==='cripto'?uc:us).add(c);}
     activosMon={stock:[...us],cripto:[...uc]};
   }

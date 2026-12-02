@@ -173,7 +173,8 @@ async function cargarTodo() {
   for (const codigo of nucStock.nucleo) {
     const info = infoStock.get(codigo) || {};
     if (sobra(info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
-    estado.set(codigo, {
+    estado.set('stock:' + codigo, {
+      id: 'stock:' + codigo,
       codigo,
       nombre: info.nombre || codigo,
       grupo: info.tipo === 'empresa' ? 'Empresas' : 'Fondos',
@@ -184,7 +185,8 @@ async function cargarTodo() {
   for (const codigo of nucCripto.nucleo) {
     const info = infoCripto.get(codigo) || {};
     if (sobra('Cripto')) continue;
-    estado.set(codigo, {
+    estado.set('cripto:' + codigo, {
+      id: 'cripto:' + codigo,
       codigo,
       nombre: info.nombre || codigo,
       grupo: 'Cripto',
@@ -203,7 +205,7 @@ async function cargarTodo() {
       const primera = preciosDeLectura(intra.lecturas[0].texto);
       const ultima = preciosDeLectura(intra.lecturas[intra.lecturas.length - 1].texto);
       for (const a of estado.values()) {
-        if ((mercado === 'stock') !== a.simbolo.endsWith('BUSDT')) continue;
+        if ((a.grupo === 'Cripto' ? 'cripto' : 'stock') !== mercado) continue; // por mercado, no por sufijo del símbolo: la cripto BB (BBUSDT) acababa leyendo la acción BB
         if (primera.has(a.codigo)) { a.base = primera.get(a.codigo); a.fuenteBase = 'observatorio'; }
         if (ultima.has(a.codigo)) a.precio = ultima.get(a.codigo);
       }
@@ -318,16 +320,16 @@ async function klines1s(simbolo, params) {
 async function enLotes(items, n, f) { for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(f)); }
 const activosBarras = () => [...estado.values()].filter(a => !grupoFiltro || a.grupo.toLowerCase() === grupoFiltro);
 function registrarPunto(a) {
-  let b = buferes.get(a.codigo);
-  if (!b) { b = nuevoBuffer(); buferes.set(a.codigo, b); }
+  let b = buferes.get(a.id);
+  if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
   anadirPunto(b, Date.now(), a.precio);
 }
 async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de velas de 1 s por activo del grupo
   await enLotes(activosBarras(), flujoGlobal ? 20 : 6, async (a) => {
     const k = await klines1s(a.simbolo, 'limit=1000');
     if (cerrado || !Array.isArray(k)) return;
-    let b = buferes.get(a.codigo);
-    if (!b) { b = nuevoBuffer(); buferes.set(a.codigo, b); }
+    let b = buferes.get(a.id);
+    if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
     sembrar(b, k.map(v => [Number(v[0]), Number(v[1])]));
   });
   sembrado = true;
@@ -336,15 +338,15 @@ async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de vel
 async function refrescarRefsRest() {
   const ahora = Date.now();
   const vigentes = flujoGlobal ? 5 * 60000 : 0; // «Todos»: con cientos de activos, cada referencia se renueva cada 5 min (solo pide las vencidas), no cada minuto
-  await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.codigo) || 0) >= vigentes), flujoGlobal ? 20 : 6, async (a) => {
-    selloRefs.set(a.codigo, ahora);
+  await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.id) || 0) >= vigentes), flujoGlobal ? 20 : 6, async (a) => {
+    selloRefs.set(a.id, ahora);
     for (const v of VENTANAS.filter(w => w.origen === 'rest')) {
       const k = await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1');
       if (cerrado) return;
       const p = Array.isArray(k) && k.length ? Number(k[0][1]) : NaN;
-      const r = refsRest.get(a.codigo) || {};
+      const r = refsRest.get(a.id) || {};
       if (Number.isFinite(p) && p > 0) r[v.clave] = p;
-      refsRest.set(a.codigo, r);
+      refsRest.set(a.id, r);
     }
   });
   pintarBarras();
@@ -354,7 +356,7 @@ function tablasDeBarra(act, refs, columna) {
   const out = [];
   for (const grupo of ['Empresas', 'Fondos', 'Cripto']) {
     const items = act.filter(a => a.grupo === grupo).map(a => {
-      const r = refs.get(a.codigo);
+      const r = refs.get(a.id);
       return { a, v: Number.isFinite(a.precio) && Number.isFinite(r) && r > 0 ? (a.precio / r - 1) * 100 : NaN };
     });
     if (!items.length) continue;
@@ -369,7 +371,7 @@ function tablasDeBarra(act, refs, columna) {
       enlace.href = hrefFicha(a.grupo === 'Cripto' ? 'cripto' : 'stock', a.codigo, a.grupo);
       const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
       const t1 = document.createElement('td'); t1.append(enlace, document.createTextNode(' '), nombre);
-      const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(refs.get(a.codigo));
+      const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(refs.get(a.id));
       const t3 = document.createElement('td'); t3.className = 'var ' + f.clase; t3.textContent = f.texto;
       const tr = document.createElement('tr'); tr.append(t1, t2, t3); tabla.appendChild(tr);
     }
@@ -397,9 +399,9 @@ function pintarBarras() {
     const pares = act.map((a) => {
       let ref = null;
       if (v.origen === 'base') ref = a.base;
-      else if (v.origen === 'buffer') { const b = buferes.get(a.codigo); ref = b ? precioEn(b, ahora - v.ms) : null; }
-      else ref = refsRest.get(a.codigo)?.[v.clave] ?? null;
-      filas.set(a.codigo, ref);
+      else if (v.origen === 'buffer') { const b = buferes.get(a.id); ref = b ? precioEn(b, ahora - v.ms) : null; }
+      else ref = refsRest.get(a.id)?.[v.clave] ?? null;
+      filas.set(a.id, ref);
       return [a.precio, ref];
     });
     const c = contar(pares);
@@ -465,7 +467,7 @@ function filaSintetica(t, s) {
     f.tr.classList.add('fila-todos'); f.tdP.textContent = '—'; f.txtP = '—';
     t.sint.set(s.id, f); t.tabla.appendChild(f.tr);
   }
-  const vs = s.miembros.map((c) => estado.get(c)).filter((a) => a && Number.isFinite(a.base) && Number.isFinite(a.precio)).map((a) => (a.precio / a.base - 1) * 100);
+  const vs = s.miembros.map((c) => estado.get((s.mercado || (s.grupo === 'Cripto' ? 'cripto' : 'stock')) + ':' + c)).filter((a) => a && Number.isFinite(a.base) && Number.isFinite(a.precio)).map((a) => (a.precio / a.base - 1) * 100);
   const v = vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : NaN, g = fmtVariacion(v);
   if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
 }
@@ -491,14 +493,14 @@ function pintar() {
     let t = tablas.get(grupo);
     if (!t) { t = nuevaTabla(grupo, filas.length); tablas.set(grupo, t); cont.appendChild(t.sec); }
     for (const a of filas) { // solo se tocan las celdas que cambiaron
-      let f = t.mapa.get(a.codigo);
-      if (!f) { f = nuevaFila(a); t.mapa.set(a.codigo, f); }
+      let f = t.mapa.get(a.id);
+      if (!f) { f = nuevaFila(a); t.mapa.set(a.id, f); }
       const v = Number.isFinite(a.base) && Number.isFinite(a.precio) ? (a.precio / a.base - 1) * 100 : NaN, g = fmtVariacion(v), txtP = fmtPrecio(a.precio);
       if (f.txtP !== txtP) { f.tdP.textContent = txtP; f.txtP = txtP; }
       if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
     }
     filaTodos(t, grupo, filas);
-    const orden = filas.map(a => a.codigo);
+    const orden = filas.map(a => a.id);
     if (orden.join('|') !== t.orden.join('|')) { for (const c of orden) t.tabla.appendChild(t.mapa.get(c).tr); t.orden = orden; }
   }
   const ahora = new Date();
@@ -538,7 +540,7 @@ async function mesHistorial(mercado, iso) {
 // Dónde se abre el detalle de un activo: su página en la lista actual (mercado/<grupo>/<rama>/<modo>/<código>/), o la de «Todas»
 // (mercado/<grupo>/todas/<código>/) en «Todas» y Posiciones, las listas generales sin ranking propio. El grupo ya dice si es stock o cripto.
 function hrefFicha(mercado, codigo, grupo) {
-  const g = (grupo || estado.get(codigo)?.grupo || (mercado === 'cripto' ? 'Cripto' : 'Empresas')).toLowerCase();
+  const g = (grupo || estado.get(mercado + ':' + codigo)?.grupo || (mercado === 'cripto' ? 'Cripto' : 'Empresas')).toLowerCase();
   return RAIZ + (fichaGeneral ? `mercado/${g}/todas/` : `mercado/${g}/${lista.replace('-', '/')}/`) + encodeURIComponent(codigo) + '/';
 }
 function enlaceFicha(mercado, codigo, texto) {
