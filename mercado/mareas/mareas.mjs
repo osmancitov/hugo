@@ -39,7 +39,7 @@ export function tramoEn(horaUTC4) {
 
 function fmtHoraTramo(h) {
   const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60);
-  return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' a. m.' : ' p. m.');
+  return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' am' : ' pm');
 }
 
 const formatos = new Map();
@@ -62,7 +62,7 @@ export function instanteLocal(tz, y, m, d, h, mi) {
 const esDiaDeSemana = (y, m, d) => { const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w >= 1 && w <= 5; };
 const clave = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 const dos = (n) => String(n).padStart(2, '0');
-const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' a. m.' : ' p. m.'); };
+const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' am' : ' pm'); };
 const numero = (x) => x.toFixed(2).replace('.', ',');
 
 // Sesión regular de Nueva York de una fecha de calendario; null si no hay (fin de semana o feriado).
@@ -193,13 +193,13 @@ export function cierresProximos(ahora, dias = 40) {
 const EVENTOS_TEMPORADA = {
   cargado: '3 de diciembre de 2026',
   lista: [
-    { t: 'jue 3 dic', texto: 'testimonio de Huang en el Senado de EE. UU., 11:00 a. m.' },
-    { t: 'vie 4 dic', texto: 'empleo de EE. UU., 9:30 a. m.' },
-    { t: 'mié 9 dic', texto: 'decisión de la Fed, 3:00 p. m., rueda de prensa 3:30 p. m.' },
+    { t: 'jue 3 dic', texto: 'testimonio de Huang en el Senado de EE. UU., 11:00 am' },
+    { t: 'vie 4 dic', texto: 'empleo de EE. UU., 9:30 am' },
+    { t: 'mié 9 dic', texto: 'decisión de la Fed, 3:00 pm, rueda de prensa 3:30 pm' },
     { t: 'mié 9 dic', texto: 'resultados de Broadcom al cierre' },
-    { t: 'jue 10 dic', texto: 'inflación de EE. UU. (IPC), 9:30 a. m.' },
+    { t: 'jue 10 dic', texto: 'inflación de EE. UU. (IPC), 9:30 am' },
     { t: 'jue 17 dic', texto: 'resultados de Micron al cierre' },
-    { t: 'mié 30 dic', texto: 'minutas de la Fed, 3:00 p. m.' },
+    { t: 'mié 30 dic', texto: 'minutas de la Fed, 3:00 pm' },
   ],
 };
 
@@ -226,7 +226,7 @@ function ejeHoras(svg, yLinea, yTexto) {
   for (let h = 0; h <= 24; h++) {
     svg.append(el('line', { x1: X(h), y1: yLinea, x2: X(h), y2: yLinea + (h % 2 === 0 ? 7 : 4), stroke: '#2a3140', 'stroke-width': 1 }));
     if (h % 2 === 0) {
-      const etiqueta = h === 0 || h === 24 ? '12 a. m.' : (h < 12 ? h + ' a. m.' : (h === 12 ? '12 p. m.' : (h - 12) + ' p. m.'));
+      const etiqueta = h === 0 || h === 24 ? '12 am' : (h < 12 ? h + ' am' : (h === 12 ? '12 pm' : (h - 12) + ' pm'));
       svg.append(el('text', { x: X(h), y: yTexto, 'text-anchor': 'middle', fill: '#9aa0ac', 'font-size': 13 }, etiqueta));
     }
   }
@@ -292,7 +292,7 @@ function dibujaReloj(cont, ciclo, ahora) {
 function dibujaTabla(cont, ahora) {
   cont.textContent = '';
   const CORTO = { 'Nueva York, mañana': 'NY mañana', 'Nueva York, tarde': 'NY tarde', 'Cierre de Asia': 'Cierre Asia' };
-  const horaCompacta = (h) => { const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60); return (M ? H % 12 || 12 : (H % 12 || 12)) + (M ? ':' + dos(M) : '') + (H < 12 ? ' a. m.' : ' p. m.'); };
+  const horaCompacta = (h) => { const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60); return (M ? H % 12 || 12 : (H % 12 || 12)) + (M ? ':' + dos(M) : '') + (H < 12 ? ' am' : ' pm'); };
   const actual = cicloDelDia(ahora).esHoy ? tramoEn(((ahora - 4 * 3600000) / 3600000) % 24) : null;
   const tabla = document.createElement('table');
   tabla.className = 'tramos';
@@ -302,7 +302,7 @@ function dibujaTabla(cont, ahora) {
   // Cada valor en puntos porcentuales por encima del mínimo de su columna (el mínimo vale +0).
   const base = {};
   for (const k of ['mediana', 'sube', 'tamano', 'giro']) base[k] = Math.min(...TRAMOS.map((t) => t[k]));
-  const horaExacta = (h) => { const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60); return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' a. m.' : ' p. m.'); };
+  const horaExacta = (h) => { const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60); return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' am' : ' pm'); };
   const mas = (x, d) => '+' + Math.max(0, x).toFixed(d).replace('.', ',');
   for (const t of TRAMOS) {
     const tr = document.createElement('tr');
@@ -437,9 +437,9 @@ async function pintaRegistro() {
 // Estado de la bolsa apilado, un dato por línea, horas completas (3-dic-2026, pedido del dueño).
 function fraseBolsa(e, esHoy) {
   if (e.sinCalendario) return 'Nueva York: sin calendario cargado.';
-  const NOM = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const NOM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
   const dia = (t) => { const g = new Date(t - 4 * 3600000); return NOM[g.getUTCDay()] + ' ' + g.getUTCDate(); };
-  const l = e.abierta ? ['Bolsa abierta.', 'Cierra a las ' + horaCorta(e.cierra)] : ['Bolsa cerrada.', dia(e.abre) + ', de ' + horaCorta(e.abre) + ' a ' + horaCorta(e.cierra)];
+  const l = e.abierta ? ['Bolsa abierta.', 'Cierra a las ' + horaCorta(e.cierra)] : ['Bolsa cerrada.', 'Próxima sesión: ' + dia(e.abre) + ', de ' + horaCorta(e.abre) + ' a ' + horaCorta(e.cierra)];
   if (e.anticipado) l.push('Cierre anticipado.');
   if (!esHoy) l.push('El reloj muestra el último día con sesión.');
   return l.join('\n');
@@ -452,7 +452,7 @@ async function pintar() {
   const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
   const e = estadoBolsa(ahora);
   document.getElementById('estado').textContent =
-    fraseBolsa(e, ciclo.esHoy) + '\nFranja actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
+    'Franja actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.\n' + fraseBolsa(e, ciclo.esHoy);
   dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
   dibujaTabla(document.getElementById('tabla-tramos'), ahora);
   const cajaMarea = document.getElementById('marea');
