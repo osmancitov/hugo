@@ -250,7 +250,6 @@ async function pintar() {
   }
   if (Math.abs(cambioCoc) < 0.3) lineas.push('El cociente apenas se mueve: bull y bear van parejos en la ventana.');
   else lineas.push('El cociente ' + (cambioCoc >= 0 ? 'sube' : 'baja') + ' ' + Math.abs(cambioCoc).toFixed(1).replace('.', ',') + ' % en 24 horas: ' + (cambioCoc >= 0 ? 'SOXL le gana terreno a SOXS.' : 'SOXS le gana terreno a SOXL.'));
-  lineas.push('Esta lectura describe el registro; no predice ni recomienda.');
   cajaLectura.innerHTML = '';
   for (const l of lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
 

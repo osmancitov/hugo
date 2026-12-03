@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080604">
 <title>Monitor del SOX · Observatorio Bursátil</title>
-<meta name="description" content="SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, vela a vela y día a día.">
+<meta name="description" content="SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 1 día, 2 días y 60 días.">
 <link rel="icon" type="image/png" href="../../../identidad/icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -47,40 +47,40 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <nav class="mercados categorias" aria-label="Ubicación"><a href="../">Fondos</a><a class="actual" href="./" aria-current="page">Monitor del SOX</a></nav>
 <main>
 <h2>Monitor del SOX</h2>
-<p class="bajada">SOXL y SOXS multiplican por tres la marcha diaria del mismo índice de semiconductores, uno al alza (bull) y otro a la baja (bear). La suma (SOXL + SOXS) y el cociente (SOXL / SOXS) son activos virtuales: no se compran ni se venden; se calculan vela a vela para leer la relación entre los dos. Lo normal es que uno suba cuando el otro baja; cuando los dos caen a la vez, la suma lo registra.</p>
+<p class="bajada">SOXL y SOXS multiplican por tres la marcha diaria del mismo índice de semiconductores, uno al alza y otro a la baja. La suma y el cociente son activos virtuales: no se compran ni se venden; se calculan del precio de ambos. Cuando los dos caen a la vez, la suma lo registra.</p>
 <p id="estado" class="estado"></p>
 <div id="stats"></div>
 <div id="lectura" class="lectura"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
-<h2>SOXL + SOXS</h2>
-<p class="bajada">La suma de los dos precios, día a día en el registro de 60 días. Los puntos de oro marcan los días en que los dos cayeron juntos.</p>
+<h2>La suma</h2>
+<p class="bajada">SOXL + SOXS. Los puntos de oro marcan los días en que los dos cayeron juntos.</p>
+<h3>1 día</h3>
+<div id="g-suma-dia" class="lienzo"></div>
+<h3>2 días</h3>
+<div id="g-suma-2d" class="lienzo"></div>
+<h3>60 días</h3>
 <div id="g-suma-historia" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#c2a15a"></span>SOXL + SOXS <span class="p"></span>día de caída doble</p>
 <h3>Los días en que cayeron juntos</h3>
 <ul id="caidas-dobles"></ul>
 <p id="total-caidas"></p>
-<h3>La suma hoy, vela a vela</h3>
-<p class="bajada">Las últimas 24 horas en velas de 15 minutos, con los tramos del día al fondo.</p>
-<div id="g-suma-dia" class="lienzo"></div>
-<h3>La suma, 2 días</h3>
-<div id="g-suma-2d" class="lienzo"></div>
-<h2>SOXL / SOXS</h2>
-<p class="bajada">El cociente de los dos precios. Sube cuando SOXL le gana terreno a SOXS y baja cuando es al revés: es la franja del modelo en un solo número.</p>
-<h3>El cociente hoy, vela a vela</h3>
+<h2>El cociente</h2>
+<p class="bajada">SOXL / SOXS. Sube cuando SOXL le gana terreno a SOXS: es la franja del modelo en un solo número.</p>
+<h3>1 día</h3>
 <div id="g-cociente-dia" class="lienzo"></div>
-<h3>El cociente, 2 días</h3>
+<h3>2 días</h3>
 <div id="g-cociente-2d" class="lienzo"></div>
-<h3>El cociente en el registro de 60 días</h3>
+<h3>60 días</h3>
 <div id="g-cociente-historia" class="lienzo"></div>
 <h2>SOXL y SOXS</h2>
-<p class="bajada">Los dos en base 100 al inicio de la ventana de 24 horas: la distancia entre las líneas es el desempate entre bull y bear.</p>
+<p class="bajada">Los dos en base 100 al inicio de la ventana: la distancia entre las líneas es el desempate entre los dos.</p>
+<h3>1 día</h3>
 <div id="g-juntos" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<h3>Los dos en base 100, 2 días</h3>
+<h3>2 días</h3>
 <div id="g-juntos-2d" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<p class="pie">Los precios vienen del mercado de referencia de SOXL y SOXS y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro son días UTC. La página se actualiza sola cada minuto. Las lecturas describen el registro; no predicen ni recomiendan.</p>
+<p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro son días UTC. La página se actualiza sola cada minuto.</p>
 </main>
-<script type="module" src="./monitor-sox.mjs?v=5"></script>
+<script type="module" src="./monitor-sox.mjs?v=6"></script>
 </body>
 </html>
