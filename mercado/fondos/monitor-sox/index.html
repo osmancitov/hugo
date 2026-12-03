@@ -72,16 +72,10 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h3>60 días</h3>
 <div id="g-cociente-historia" class="lienzo"></div>
 <h2>SOXL &amp; SOXS</h2>
-<p class="bajada">Los dos en base 100 al inicio de la ventana: la distancia entre las líneas es el desempate entre los dos.</p>
 <h3>1 día</h3>
-<div id="g-juntos" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<h3>2 días</h3>
-<div id="g-juntos-2d" class="lienzo"></div>
-<h3>Precios reales, 1 día</h3>
 <div id="g-precios" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<h3>Precios reales, 2 días</h3>
+<h3>2 días</h3>
 <div id="g-precios-2d" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro empiezan a las 8:00 p. m. La página se actualiza sola cada minuto.</p>
@@ -92,6 +86,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=8"></script>
+<script type="module" src="./monitor-sox.mjs?v=9"></script>
 </body>
 </html>
