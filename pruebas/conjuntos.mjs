@@ -42,7 +42,7 @@ test('direcciones: mercado/sox/ y mercado/qqq/, con ficha y TODOS; no chocan con
 });
 test('UVXY no es del grupo Fondos: es del conjunto Fear, de nivel Mercado', () => {
   assert.ok(CODIGOS_FUERA_DE_FONDOS.has('UVXY'));
-  assert.deepEqual(CLAVES_CONJUNTO_FONDOS, ['sox', 'qqq']); // dentro de Fondos solo SOX y QQQ
+  assert.deepEqual(CLAVES_CONJUNTO_FONDOS, ['sox', 'qqq', 'simples', 'alcistas', 'inversos']); // los botones de conjunto dentro de Fondos
   assert.equal(conjuntoDeCodigo('UVXY'), 'fear');
   const idx = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.ok(idx.includes("!CODIGOS_FUERA_DE_FONDOS.has(e.codigo)"), 'el grupo Fondos del catálogo excluye los conjuntos de nivel Mercado');

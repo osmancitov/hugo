@@ -1,6 +1,8 @@
 // Grupos de conjunto fijo: cada uno lleva a UNA página (sin Campaña, Potencia ni Constancia) con los activos ya elegidos aquí.
 // SOX y QQQ (menu: 'fondos') son botones dentro de la opción Fondos del menú Mercado y llevan el nombre del índice cuyo par
 // largo/corto (SOXL/SOXS, TQQQ/SQQQ) opera en Binance; el catálogo son los bStocks con par USDT: solo entran las empresas del índice que tienen bStock.
+// Simples, Alcistas apalancados e Inversos (menu: 'fondos') reparten los fondos del catálogo según su tipo: sin apalancamiento,
+// apalancados al alza (2× y 3×) e inversos. Sus activos siguen siendo del grupo Fondos: salen en sus páginas y en su «Todos».
 // Fear (menu: 'mercado') es botón propio del menú Mercado, con un solo activo: UVXY, el fondo que sube cuando sube el miedo.
 // Los códigos se escriben aquí, en orden de peso en el índice, y viajan siempre como «stock:CÓDIGO» (nunca el código solo), así que no chocan
 // con un cripto del mismo código (regresión de BB, 1-dic-2026). La media de cada grupo es la de siempre: «Todos», promedio simple (pesos iguales).
@@ -16,6 +18,24 @@ export const CONJUNTOS = {
     menu: 'fondos',
     descripcion: 'Empresas del Nasdaq-100 (TQQQ/SQQQ) con bStock en Binance',
     codigos: ['AAPL', 'NVDA', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'MU', 'AMD', 'META', 'SPCX', 'AVGO', 'PLTR', 'INTC', 'AMAT', 'NFLX', 'CRWD', 'QCOM', 'MRVL', 'STX', 'APP', 'ASML', 'WDC', 'SNDK', 'MRNA', 'ADBE', 'MELI', 'ARM', 'PDD', 'PYPL', 'LITE', 'TTWO', 'ALAB', 'RKLB', 'MSTR', 'NBIS', 'CRWV'],
+  },
+  simples: {
+    nombre: 'Simples',
+    menu: 'fondos',
+    descripcion: 'Fondos sin apalancamiento: replican su índice uno a uno',
+    codigos: ['SPY', 'DRAM', 'EWY', 'KSTR', 'SMH', 'QQQ', 'ARTY', 'EWJ', 'EWT', 'EWZ', 'EWZS', 'IBIT', 'IGV', 'IWM', 'SOXX'],
+  },
+  alcistas: {
+    nombre: 'Alcistas apalancados',
+    menu: 'fondos',
+    descripcion: 'Fondos apalancados al alza: multiplican por dos o por tres la variación de su índice',
+    codigos: ['SOXL', 'KORU', 'TQQQ', 'SNXX', 'INTW', 'MUU', 'MVLL', 'TMF', 'SKUU'],
+  },
+  inversos: {
+    nombre: 'Inversos',
+    menu: 'fondos',
+    descripcion: 'Fondos inversos: suben cuando su índice baja',
+    codigos: ['SOXS', 'SQQQ', 'SKDD'],
   },
   fear: {
     nombre: 'Fear',

@@ -707,6 +707,7 @@
   {
    "codigo": "FRHC",
    "nombre": "Freedom Holding Corp",
+   "tipo": "empresa",
    "meses": [
     "2611",
     "2612"
@@ -1820,6 +1821,7 @@
   {
    "codigo": "TTWO",
    "nombre": "Take-Two Interactive Software, Inc",
+   "tipo": "empresa",
    "meses": [
     "2611",
     "2612"
