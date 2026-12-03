@@ -7,6 +7,7 @@ import { vigentes } from './vigencia.mjs';
 import { PORCENTAJE, CONSTANCIA_DELTA, entraEnLista, reglaDe } from './nucleo-regla.mjs';
 import { retornos, nombreNucleo, leerNucleo, DIA, MAX_ATRASO_DIAS } from './nucleo.mjs';
 import { leerConstancia } from './constancia.mjs';
+import { CONJUNTOS } from './conjuntos.mjs';
 
 export const CLAVES_NUEVAS = ['campana-medianos', 'potencia-lideres', 'potencia-medianos', 'constancia-lideres'];
 export const nombreLista = (cierreMs) => nombreNucleo(cierreMs).replace(/_nucleo$/, '');
@@ -83,5 +84,6 @@ export function leerLista(raiz, clave, mercado, { ahora = Date.now(), maxAtraso 
 export function universoListas(raiz, mercado, { ahora = Date.now() } = {}) {
   const u = new Set([...leerNucleo(raiz, mercado, { ahora }).nucleo, ...leerConstancia(raiz, mercado, { ahora }).nucleo]);
   for (const clave of CLAVES_NUEVAS) for (const c of leerLista(raiz, clave, mercado, { ahora }).nucleo) u.add(c);
+  if (mercado === 'stock') for (const cj of Object.values(CONJUNTOS)) for (const c of cj.codigos) u.add(c); // todo activo visible en una vista de conjunto necesita su lectura (SNXX sin dato, 3-dic-2026)
   return [...u].sort();
 }

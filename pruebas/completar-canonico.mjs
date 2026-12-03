@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { activosAdmitidos, construirCanonico, rutaCanonico } from '../app/modulos/completar-canonico.mjs';
+import { CONJUNTOS } from '../app/modulos/conjuntos.mjs';
 import { leerCanonico } from '../app/modulos/canonico-lectura.mjs';
 import { generarBarra, leerBarra } from '../app/modulos/barra-movil.mjs';
 
@@ -36,7 +37,7 @@ const klines = ({ sin = {}, antes = () => {} } = {}) => async (url) => {
   return { ok: true, json: async () => filas };
 };
 
-test('activosAdmitidos: unión de las seis listas por mercado; si falta una lanza, sin unión antigua', () => {
+test('activosAdmitidos: unión de las seis listas por mercado y, en stock, de los conjuntos; si falta una lanza, sin unión antigua', () => {
   const raiz = fixture();
   assert.throws(() => activosAdmitidos(raiz, AHORA), /No hay núcleo/);
   const reg = (ruta, mercado, nucleo, extra = {}) => escribir(path.join(raiz, ruta), { version: 1, mercado, cierre: DIA, generado: 'x', regla: { minimo: 41, total: 54 }, nucleo, activos: nucleo.map((codigo) => ({ codigo, apariciones: 54 })), ...extra });
@@ -47,7 +48,7 @@ test('activosAdmitidos: unión de las seis listas por mercado; si falta una lanz
   const otras = { 'campana-medianos': ['CCC'], 'potencia-lideres': ['DDD'], 'potencia-medianos': [], 'constancia-lideres': ['AAA'] };
   for (const [clave, n] of Object.entries(otras)) { reg(`listas/${clave}/stock/actual`, 'stock', n, { lista: clave }); reg(`listas/${clave}/cripto/actual`, 'cripto', [], { lista: clave }); }
   const v = activosAdmitidos(raiz, AHORA);
-  assert.deepEqual(v.stock, ['AAA', 'BBB', 'CCC', 'DDD', 'SLOW']); // sin repetidos; una lista vacía no estorba
+  assert.deepEqual(v.stock, [...new Set(['AAA', 'BBB', 'CCC', 'DDD', 'SLOW', ...Object.values(CONJUNTOS).flatMap((cj) => cj.codigos)])].sort()); // sin repetidos; una lista vacía no estorba; stock suma los conjuntos (3-dic-2026)
   assert.deepEqual(v.cripto, ['YYY']);
 });
 
