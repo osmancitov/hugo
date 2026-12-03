@@ -19,10 +19,10 @@
    "buy": 44.86,
    "sell": 44.44,
    "time_note": "Operación del 3-dic informada por Osmancito en Slack. Resultado calculado por precios informados: −1,89 USD; ajustada al Wallet informado por él (saldo real 206,17 USD): resultado registrado −1,99 USD. Sin comisiones informadas.",
-   "invertido": 201.42,
-   "recibido": 199.54,
+   "invertido": 201.4214,
+   "recibido": 199.5356,
    "cantidad": 4.49,
-   "ajuste": -0.1
+   "ajuste": -0.1042
   },
   {
    "date": "2026-12-03",

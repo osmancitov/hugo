@@ -98,8 +98,9 @@ a:hover { text-decoration: underline; }
 .camp-fila .nom { min-width: 4em; }
 .camp-fila .cap { margin-left: auto; }
 .camp-sub { color: var(--tenue); font-size: .85rem; margin: .1rem 0 .6rem; }
-.camp-caja { margin: .6rem 0 1rem; } /* sin desplazamiento: la gráfica se aplasta al ancho de la pantalla (estructura del sitio, 3-dic-2026) */
-.camp-svg { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; }
+.lienzo { background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; padding: .4rem; margin: .6rem 0 1rem; overflow-x: auto; } /* el único contenedor de gráfica del sitio: sin desplazamiento, la gráfica se aplasta al ancho (estructura del sitio, 3-dic-2026) */
+.lienzo svg { width: 100%; height: auto; display: block; }
+.lienzo:empty, .lienzo:has(> .estado:only-child) { background: none; border: 0; padding: 0; } /* mientras carga o si no hay datos, solo el texto, como antes */
 .camp-rej { stroke: var(--borde); stroke-width: 1; }
 .camp-dia { stroke: var(--borde); stroke-width: 1; stroke-opacity: .5; }
 .camp-eje { fill: var(--tenue); font-size: 11px; }
@@ -189,8 +190,6 @@ a.activo-fila:hover { background: var(--panel); text-decoration: none; }
 .ficha .meta .tipo { color: var(--oro); }
 .ficha .lectura { color: var(--tenue); font-size: .9rem; margin-top: .15rem; font-style: italic; }
 
-.lienzo-caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; padding: .4rem; overflow-x: auto; }
-.lienzo-caja > svg { width: 100%; } /* sin desplazamiento: la gráfica se aplasta al ancho de la pantalla (3-dic-2026) */
 canvas { display: block; width: 100%; height: auto; margin: 0 auto; }
 .pie-grafica { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .6rem; flex-wrap: wrap; }
 .controles-grafica { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -1426,7 +1425,7 @@ function vistaIndicador(codigo, en = null, rotulo = null, limpio = false, ndias 
   meta.appendChild(tipoMeta);
   if (!(limpio && e.iceberg)) ficha.appendChild(meta); // Mercado: sin subtítulo bajo "Balance diario"
   const caja = document.createElement('div');
-  caja.className = 'lienzo-caja';
+  caja.className = 'lienzo';
   const estado = document.createElement('p');
   estado.className = 'estado'; estado.textContent = 'Trayendo los registros…';
   const pie = document.createElement('div');
@@ -1831,7 +1830,7 @@ function graficaEvolucionCampana(caja,s,u,seleccion,alElegir,g2=null){
   let lo=-1,hi=1;for(const id of ids)for(const p of s.activos[id])if(p){const v=lg(camp(p));lo=Math.min(lo,v);hi=Math.max(hi,v);}
   lo-=.06;hi+=.06;
   const x=i=>L+(N>1?i*(W-L-R)/(N-1):(W-L-R)/2),y=v=>T+(hi-lg(v))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Evolución del indicador Campaña de los activos de la lista de la campaña elegida'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Evolución del indicador Campaña de los activos de la lista de la campaña elegida'});
   for(const v of [0.25,0.5,2,4,8]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(1),y2:y(1),class:'camp-uno'}));
@@ -1894,7 +1893,7 @@ function graficaHorizontesCampana(caja,datos,grupos,seleccion,alElegir){
   if(seleccion&&perfiles[seleccion])for(const v of perfiles[seleccion])if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B); // 60 a la izquierda, 7 a la derecha; sin bajas (infinito) pegado al borde de arriba
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Indicador Campaña de los activos de la lista según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Indicador Campaña de los activos de la lista según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
   for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (las de la regla), como separadoresDia en las otras gráficas
@@ -1924,7 +1923,7 @@ function graficaHorizontesPCCampana(caja,datos,grupos,seleccion,alElegir){
   if(seleccion&&perfP[seleccion])for(const A of [perfP[seleccion],perfC[seleccion]])for(const v of A)if(v!=null&&isFinite(v)){const q=lg(v);lo=Math.min(lo,q);hi=Math.max(hi,q);}
   lo-=.06;hi+=.06;
   const x=n=>L+(D1-n)*(W-L-R)/(D1-D0),y=v=>T+(hi-Math.min(hi,lg(v)))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de los activos de la lista según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Potencia y constancia de los activos de la lista según la duración de la campaña, de '+D1+' a '+D0+' días, todas terminando en el último día cerrado'});
   for(const v of [0.125,0.25,0.5,2,4,8,16]){if(lg(v)<lo||lg(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=fmtCoef(v).replace(/,00$/,'').replace(/,(\d)0$/,',$1');svg.append(t);}
   {const t=svgEl('text',{x:L-6,y:y(1)+4,'text-anchor':'end',class:'camp-eje'});t.textContent='1';svg.append(t);}
   for(let n=D1;n>=D0;n--){const m=x(n);svg.append(svgEl('line',{x1:m.toFixed(1),x2:m.toFixed(1),y1:T,y2:H-B,class:'camp-dia'}));} // grilla vertical: una línea por duración (las de la regla), como separadoresDia en las otras gráficas
@@ -1957,7 +1956,7 @@ function graficaActivosCampana(caja,s,grupos,seleccion=null){
   const valores=activos.flatMap(([id])=>(s.activos[id]||[]).filter(Boolean).flatMap(p=>[p[1],p[2]]));
   let lo=Math.log2(Math.max(.001,Math.min(1,...valores))),hi=Math.log2(Math.max(1,...valores));lo-=.08;hi+=.08;
   const x=i=>L+(N>1?i*(W-L-R)/(N-1):(W-L-R)/2), y=v=>T+(hi-Math.log2(Math.max(v,.001)))/(hi-lo)*(H-T-B);
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,class:'camp-svg',role:'img','aria-label':'Potencia y constancia de todos los la lista'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Potencia y constancia de todos los la lista'});
   for(const v of [.125,.25,.5,1,2,4,8,16]){if(Math.log2(v)<lo||Math.log2(v)>hi)continue;svg.append(svgEl('line',{x1:L,x2:W-R,y1:y(v),y2:y(v),class:v===1?'camp-uno':'camp-rej'}));const t=svgEl('text',{x:L-6,y:y(v)+4,'text-anchor':'end',class:'camp-eje'});t.textContent=v===.125?'⅛':v===.25?'¼':v===.5?'½':String(v);svg.append(t);}
   separadoresDia(svg,x,N,T,H,B);
   // El activo elegido se dibuja al final (sus dos curvas encima de todas) y las demás más atenuadas, conservando dorado y azul (usuario).
@@ -1982,7 +1981,7 @@ function graficaCampo(caja,u,seleccion,alElegir,limpio=false,g2=null,todos=null)
   // Girado 45°: x=(C-P)/2, y=(C+P)/2 conserva las distancias (r); la dirección es el balance entre P y C.
   const pos=a=>{const X=(a.constancia-a.potencia)/2,Y=(a.constancia+a.potencia)/2,r=Math.hypot(X,Y);if(!r)return [HX,HY];const k=rho(Math.max(rr(a),R0))*S/r;return [HX+X*k,HY-Y*k];}; // la dirección es el balance entre P y C; la distancia, rr(a)
   const ang=d=>d*Math.PI/180,pol=(r,gr)=>[HX+rho(r)*S*Math.sin(ang(gr)),HY-rho(r)*S*Math.cos(ang(gr))];
-  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H0}`,class:'camp-svg',role:'img','aria-label':'Campo de potencia y constancia: cada activo donde cayó su batazo; la cerca es Campaña 1'});
+  const svg=svgEl('svg',{viewBox:`0 0 ${W} ${H0}`,role:'img','aria-label':'Campo de potencia y constancia: cada activo donde cayó su batazo; la cerca es Campaña 1'});
   const arco=(r,a0,a1)=>{const [x0,y0]=pol(r,a0),[x1,y1]=pol(r,a1);return `M${x0.toFixed(1)} ${y0.toFixed(1)} A${(rho(r)*S).toFixed(1)} ${(rho(r)*S).toFixed(1)} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;};
   const [fx0,fy0]=pol(RMAX,-45),[fx1,fy1]=pol(RMAX,45);
   svg.append(svgEl('path',{d:`M${HX} ${HY} L${fx0.toFixed(1)} ${fy0.toFixed(1)} A${RHO*S} ${RHO*S} 0 0 1 ${fx1.toFixed(1)} ${fy1.toFixed(1)} Z`,class:'camp-campo-fuera'}));
@@ -2131,7 +2130,7 @@ function graficaVariacionEspagueti(caja, datos, grupos, seleccion, alElegir) {
   const acotada = Object.keys(series).some((id) => series[id].some((v) => v !== null && Math.abs(v) > m));
   const x = (i) => L + (N > 1 ? (i * (W - L - R)) / (N - 1) : (W - L - R) / 2);
   const y = (v) => T + ((m - v) / (2 * m)) * (H - T - B);
-  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'camp-svg', role: 'img', 'aria-label': 'Variación diaria de cada activo de la campaña en cada jornada' + (canal ? '; el activo elegido lleva su máximo y su mínimo de cada día' : '') + (acotada ? '; los valores que se salen del rango llevan su porcentaje real en el borde' : '') });
+  const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Variación diaria de cada activo de la campaña en cada jornada' + (canal ? '; el activo elegido lleva su máximo y su mínimo de cada día' : '') + (acotada ? '; los valores que se salen del rango llevan su porcentaje real en el borde' : '') });
   // Regla cada 5 %, como en el plano de atrás del relieve; el cero va con la línea marcada.
   for (let v = -m; v <= m; v += paso) {
     svg.append(svgEl('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), class: v === 0 ? 'camp-uno' : 'camp-rej' }));
@@ -2234,7 +2233,7 @@ function vistaBalanceGrupo(en, ndias, g2) { // Balance del mes: evolución de lo
   const ficha = document.createElement('div'); ficha.className = 'ficha ficha-balance';
   const h = document.createElement('h2'); h.className = 'tit-lista'; h.textContent = 'Balance del mes'; // blanco y grande como «la lista» (26-nov-2026)
   ficha.append(h);
-  const caja = document.createElement('div'); caja.className = 'lienzo-caja';
+  const caja = document.createElement('div'); caja.className = 'lienzo';
   const estado = document.createElement('p'); estado.className = 'estado'; estado.textContent = 'Trayendo los registros…';
   const pie = document.createElement('div'); pie.className = 'pie-grafica';
   en.append(ficha, caja, pie); caja.append(estado);
@@ -2268,7 +2267,7 @@ async function vistaCampana(n,inicial,en=null,puente=null){
   const idT=g2?idTodos(g2==='cripto'?'cripto':'stock'):null; // Todos: el activo promedio de la lista
   const raiz=document.createElement('section');raiz.className='campana';
   const cHor=document.createElement('div'),cHorPC=document.createElement('div'),cCuad=document.createElement('div'),lista=puente&&puente.listaEn?puente.listaEn:document.createElement('div');
-  cHor.className='camp-caja';cHorPC.className='camp-caja';cCuad.className='camp-caja';
+  cHor.className='lienzo';cHorPC.className='lienzo';cCuad.className='lienzo';
   raiz.append(cCuad,cHor,cHorPC,...(puente&&puente.cVar?[puente.cVar]:[]),...(puente&&puente.listaEn?[]:[lista]));destino.replaceChildren(raiz); // Mercado: gráfica Potencia/Constancia junto al campo, en bloque reservado
   let sel=inicial&&(s.activos[inicial]||(idT&&inicial===idT)||(PAGINA_FIJA?.maestro&&esTodosMaestro(inicial)))?inicial:null;
   const filas=new Map();
@@ -2445,7 +2444,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
   const ficha = Object.assign(document.createElement('div'), { className: 'ficha' });
   const h = Object.assign(document.createElement('h2'), { className: 'camp-tit', textContent: 'Miedo y codicia' }); // mismo estilo de título breve en cada gráfica (26-nov-2026)
   ficha.append(h);
-  const caja = Object.assign(document.createElement('div'), { className: 'lienzo-caja' });
+  const caja = Object.assign(document.createElement('div'), { className: 'lienzo' });
   const estado = Object.assign(document.createElement('p'), { className: 'estado', textContent: 'Trayendo los registros…' });
   const pie = Object.assign(document.createElement('div'), { className: 'pie-grafica' });
   caja.append(estado); en.append(ficha, caja, pie);
@@ -2628,14 +2627,14 @@ async function ruta() {
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
     if(mu.nivel==='conjunto'){if(CONJUNTOS[mu.grupo].menu==='fondos'){fija('Fondos',RAIZ+'mercado/');fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/fondos/');}else fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');} // la cadena del conjunto: Mercado → (Fondos →) el grupo
-    if(mu.nivel==='conjunto'&&mu.grupo==='sox')botonNav(navCat,'Monitor',RAIZ+'mercado/sox/monitor/',false); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
+    if(mu.nivel==='conjunto'&&mu.grupo==='sox')botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/sox/monitor/',false); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
     else if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026) y los conjuntos de nivel Mercado (Fear)
-    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos')for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);}
+    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/sox/monitor/',false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026), los conjuntos de nivel Mercado (Fear) y la puerta clara al Monitor (3-dic-2026, pedido del dueño)
+    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos'){for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/sox/monitor/',false);}}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)

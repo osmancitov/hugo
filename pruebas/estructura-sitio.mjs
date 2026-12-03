@@ -58,17 +58,17 @@ test('la carpeta del repo coincide con la URL', () => {
   assert.match(mareas, /src="mareas\.mjs/, 'Mareas carga su módulo de la misma carpeta');
 });
 
-test('gráficas: sin desbordar a 390px, aplastadas al ancho de la pantalla', () => {
-  const css = cssDe(leer('index.html'));
-  assert.doesNotMatch(css, /\.camp-svg \{[^}]*min-width/, 'las gráficas de Campaña no llevan ancho mínimo');
-  assert.match(css, /\.camp-svg \{[^}]*width: 100%/, 'las gráficas de Campaña van al ancho de su caja');
-  assert.doesNotMatch(css, /\.lienzo-caja > svg \{[^}]*min-width/, 'los lienzos no llevan ancho mínimo');
-  assert.match(css, /\.lienzo-caja > svg \{[^}]*width: 100%/, 'los lienzos van al ancho de su caja');
+test('gráficas: un solo contenedor (.lienzo), sin desbordar a 390px, al ancho de la pantalla', () => {
+  const indice = leer('index.html');
+  const css = cssDe(indice);
+  assert.match(css, /\.lienzo \{[^}]*overflow-x: auto/, 'el contenedor único está definido en la hoja compartida');
+  assert.match(css, /\.lienzo svg \{[^}]*width: 100%/, 'la gráfica va al ancho de su caja');
+  assert.doesNotMatch(css, /\.lienzo[^{]*\{[^}]*min-width/, 'sin ancho mínimo: nada desborda a 390px');
+  for (const viejo of ['camp-caja', 'camp-svg', 'lienzo-caja']) {
+    assert.ok(!indice.includes(viejo), `queda un resto del contenedor viejo ${viejo}: el sitio usa solo .lienzo`);
+  }
   for (const f of ['mercado/mareas/index.html', 'mercado/sox/monitor/index.html']) {
-    const p = leer(f);
-    if (!p.includes('class="lienzo"')) continue;
-    const c = cssDe(p);
-    assert.doesNotMatch(c, /\.lienzo svg \{[^}]*min-width/, `${f}: las gráficas no llevan ancho mínimo`);
-    assert.match(c, /\.lienzo svg \{[^}]*width: 100%/, `${f}: las gráficas van al ancho de su caja`);
+    const c = cssDe(leer(f));
+    assert.doesNotMatch(c, /\.lienzo/, `${f}: no redefine .lienzo; hereda el contenedor único de la hoja compartida`);
   }
 });
