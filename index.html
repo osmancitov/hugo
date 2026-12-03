@@ -2627,7 +2627,7 @@ async function ruta() {
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
     if(mu.nivel==='conjunto'){if(CONJUNTOS[mu.grupo].menu==='fondos'){fija('Fondos',RAIZ+'mercado/');fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/fondos/');}else fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');} // la cadena del conjunto: Mercado → (Fondos →) el grupo
-    if(mu.nivel==='conjunto'&&mu.grupo==='sox')botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/sox/monitor/',false); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
+    if(mu.nivel==='conjunto'&&mu.grupo==='sox')fija('Monitor del SOX',RAIZ+'mercado/sox/monitor/'); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
     else if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
