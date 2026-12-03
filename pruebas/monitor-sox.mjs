@@ -1,0 +1,64 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos } from '../sox/sox.mjs';
+
+test('tramos: ocho, continuos de 20:00 a 20:00', () => {
+  assert.equal(TRAMOS.length, 8);
+  assert.equal(TRAMOS[0].desde, 20);
+  assert.equal(TRAMOS[TRAMOS.length - 1].hasta, 44);
+  for (let i = 1; i < TRAMOS.length; i++) assert.equal(TRAMOS[i].desde, TRAMOS[i - 1].hasta);
+});
+
+test('tramoEn: la noche de Asia cruza medianoche', () => {
+  assert.equal(tramoEn(21).nombre, 'Asia');
+  assert.equal(tramoEn(0.5).nombre, 'Asia');
+  assert.equal(tramoEn(2).nombre, 'Cierre de Asia');
+  assert.equal(tramoEn(7.5).nombre, 'Premercado');
+  assert.equal(tramoEn(11).nombre, 'Nueva York, mañana');
+  assert.equal(tramoEn(18).nombre, 'Extendido');
+});
+
+const vela = (t, cierre) => [t, '0', '0', '0', String(cierre), '0', 0, '0', 0, '0', '0'];
+
+test('alinearVelas: une por instante de apertura y descarta las que no tienen par', () => {
+  const kl = [vela(1000, 40), vela(2000, 42), vela(3000, 41)];
+  const ks = [vela(2000, 50), vela(3000, 51), vela(4000, 49)];
+  const puntos = alinearVelas(kl, ks);
+  assert.deepEqual(puntos.map((p) => p.t), [2000, 3000]);
+  assert.deepEqual(puntos.map((p) => [p.l, p.s]), [[42, 50], [41, 51]]);
+});
+
+test('suma y cociente: los activos virtuales, vela a vela', () => {
+  const puntos = [{ t: 1, l: 40, s: 50 }, { t: 2, l: 42, s: 49 }];
+  assert.deepEqual(serieSuma(puntos).map((p) => p.v), [90, 91]);
+  assert.deepEqual(serieCociente(puntos).map((p) => p.v), [0.8, 42 / 49]);
+});
+
+test('normaliza100: el primer punto de la ventana es la base', () => {
+  const norm = normaliza100([{ t: 1, v: 40 }, { t: 2, v: 42 }, { t: 3, v: 38 }]);
+  assert.deepEqual(norm.map((p) => p.v), [100, 105, 95]);
+  assert.deepEqual(normaliza100([]), []);
+});
+
+const dia = (t, a, c) => [t, String(a), '0', '0', String(c), '0', 0, '0', 0, '0', '0'];
+
+test('alinearDiarias: une por día con apertura y cierre de cada uno', () => {
+  const dl = [dia(1000, 40, 42), dia(2000, 42, 41)];
+  const ds = [dia(2000, 50, 48), dia(3000, 48, 49)];
+  const dias = alinearDiarias(dl, ds);
+  assert.equal(dias.length, 1);
+  assert.deepEqual([dias[0].aperturaL, dias[0].cierreL, dias[0].aperturaS, dias[0].cierreS], [42, 41, 50, 48]);
+});
+
+test('cayeronJuntos: solo los días con los dos cierres a la baja, con el cambio de la suma', () => {
+  const dias = [
+    { t: 1000, aperturaL: 40, cierreL: 42, aperturaS: 50, cierreS: 48 }, // normal: L sube, S baja
+    { t: 2000, aperturaL: 42, cierreL: 40, aperturaS: 48, cierreS: 47 }, // los dos caen
+    { t: 3000, aperturaL: 40, cierreL: 41, aperturaS: 47, cierreS: 48 }, // los dos suben: no cuenta
+  ];
+  const juntos = cayeronJuntos(dias);
+  assert.equal(juntos.length, 1);
+  assert.equal(juntos[0].t, 2000);
+  assert.ok(juntos[0].cambioL < 0 && juntos[0].cambioS < 0);
+  assert.ok(Math.abs(juntos[0].cambioSuma - ((40 + 47) / (42 + 48) - 1) * 100) < 1e-9);
+});
