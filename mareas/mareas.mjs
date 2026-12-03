@@ -301,6 +301,33 @@ function dibujaMarea(cont, ciclo, k15, inicioHoy) {
   return { hoy, ultima: ultimaHoy };
 }
 
+// Registro del SOX: la historia tramo a tramo, cargada de registro.json (se escribe a mano o con el trabajo programado).
+async function pintaRegistro() {
+  const caja = document.getElementById('registro');
+  let datos = null;
+  try { const r = await fetch('registro.json'); if (r.ok) datos = await r.json(); } catch { /* sin registro */ }
+  caja.innerHTML = '';
+  if (!datos || !datos.length) { caja.hidden = true; document.getElementById('titulo-registro').hidden = true; return; }
+  for (const e of datos) {
+    const art = document.createElement('article');
+    art.className = 'entrada';
+    const h3 = document.createElement('h3');
+    h3.textContent = e.titulo;
+    const fecha = document.createElement('p');
+    fecha.className = 'fecha';
+    fecha.textContent = e.fecha + ' · ' + e.tramo;
+    art.append(h3, fecha);
+    for (const [rotulo, valor] of [['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso]]) {
+      const p = document.createElement('p');
+      const b = document.createElement('strong');
+      b.textContent = rotulo + '. ';
+      p.append(b, valor);
+      art.append(p);
+    }
+    caja.append(art);
+  }
+}
+
 async function pintar() {
   const ahora = Date.now();
   const ciclo = cicloDelDia(ahora);
@@ -330,6 +357,7 @@ async function pintar() {
     cajaLectura.append(titulo);
     for (const l of lectura.lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
   }
+  pintaRegistro();
   const cajaEventos = document.getElementById('eventos');
   cajaEventos.innerHTML = '';
   const h3a = document.createElement('h3');
