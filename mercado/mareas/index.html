@@ -64,16 +64,16 @@ table.tramos td.hora { font-family: ui-monospace, Menlo, Consolas, monospace; wh
 <div id="reloj" class="lienzo"></div>
 <p class="bajar"><button type="button" id="bajar-reloj">Descargar gráfica</button></p>
 <p id="estado" class="estado" hidden></p>
-<h2 id="titulo-marea">La marea del SOX</h2>
+<h2 id="titulo-tramos">Las franjas del día</h2>
+<div id="tabla-tramos"></div>
+<h2>Lo que viene</h2>
+<div id="eventos"></div>
+<h2 id="titulo-marea">Marea SOX</h2>
 <div id="marea" class="lienzo" hidden></div>
 <div id="comparada" class="lienzo"></div>
 <div id="lectura" class="lectura"></div>
-<h2 id="titulo-registro">SOX bull and bear</h2>
+<h2 id="titulo-registro">Bull and bear</h2>
 <div id="registro"></div>
-<h2>Lo que viene</h2>
-<div id="eventos"></div>
-<h2 id="titulo-tramos">Las franjas del día</h2>
-<div id="tabla-tramos"></div>
 </main>
 <script>// Volver desde un nivel encendido aterriza en la navegación de entrada; el encabezado lleva a la portada (3-dic-2026, pedido del dueño).
 for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', () => {
