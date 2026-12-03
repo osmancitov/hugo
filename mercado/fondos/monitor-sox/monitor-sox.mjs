@@ -187,12 +187,12 @@ async function pintar() {
   const cajaStats = document.getElementById('stats');
   const cajaLectura = document.getElementById('lectura');
   const [kL, kS, dL, dS] = await Promise.all([
-    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=192'),
-    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=192'),
+    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
+    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=60'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=60'),
   ]);
-  const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 2 días, velas de 15 minutos
+  const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
   const puntos = puntos2.slice(-96); // ventana de 24 horas
   const diarias = dL && dS ? alinearDiarias(dL, dS) : [];
   const ahora = Date.now();
@@ -291,18 +291,18 @@ async function pintar() {
     formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000,
   });
 
-  // Las mismas tres con ventana de 2 días.
+  // Las mismas tres con ventana de 3 días.
   if (puntos2.length > puntos.length) {
     const t02 = puntos2[0].t, t12 = puntos2[puntos2.length - 1].t + 900000;
     const diaHora = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
     const suma2 = serieSuma(puntos2), cociente2 = serieCociente(puntos2);
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
-    dibujaGrafica(document.getElementById('g-suma-2d'), { t0: t02, t1: t12, series: [{ datos: suma2, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 21600000, tramos: true });
-    dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: diaHora, pasoX: 21600000, tramos: true });
+    dibujaGrafica(document.getElementById('g-suma-2d'), { t0: t02, t1: t12, series: [{ datos: suma2, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 21600000,
+      formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 43200000,
     });
   }
 }
