@@ -284,7 +284,7 @@ function dibujaReloj(cont, ciclo, ahora) {
   cont.append(svg);
   const leyenda = document.createElement('p');
   leyenda.className = 'leyenda';
-  leyenda.innerHTML = '<span class="m arriba"></span>abre&nbsp;&nbsp;<span class="m abajo"></span>cierra&nbsp;&nbsp;<span class="m dato"></span>dato de EE. UU. o la Fed, los días que toca&nbsp;&nbsp;·&nbsp;&nbsp;<span class="b asia"></span>Asia&nbsp;<span class="b europa"></span>Europa&nbsp;<span class="b pre"></span>Premercado&nbsp;<span class="b ny"></span>Nueva York&nbsp;<span class="b ext"></span>Extendido';
+  leyenda.innerHTML = '<span class="m arriba"></span>abre&nbsp;&nbsp;<span class="m abajo"></span>cierra&nbsp;&nbsp;<span class="m dato"></span>Datos de EE. UU. y Fed&nbsp;&nbsp;·&nbsp;&nbsp;<span class="b asia"></span>Asia&nbsp;<span class="b europa"></span>Europa&nbsp;<span class="b pre"></span>Premercado&nbsp;<span class="b ny"></span>Nueva York&nbsp;<span class="b ext"></span>Extendido';
   cont.append(leyenda);
 }
 
@@ -499,6 +499,35 @@ async function pintar() {
   const ul2 = document.createElement('ul');
   for (const ev of EVENTOS_TEMPORADA.lista) { const li = document.createElement('li'); li.textContent = ev.t + ': ' + ev.texto; ul2.append(li); }
   cajaEventos.append(ul2);
+}
+
+if (typeof document !== 'undefined') {
+  // Descarga del reloj como imagen PNG a 3 veces el tamaño (3-dic-2026, pedido del dueño).
+  const bajar = document.getElementById('bajar-reloj');
+  if (bajar) bajar.addEventListener('click', () => {
+    const svg = document.querySelector('#reloj svg');
+    if (!svg) return;
+    const vb = svg.viewBox.baseVal, W = vb.width, H = vb.height, esc = 3;
+    const c = svg.cloneNode(true);
+    c.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    c.setAttribute('width', W * esc);
+    c.setAttribute('height', H * esc);
+    c.setAttribute('font-family', 'Lora, Georgia, serif');
+    c.style.width = '';
+    const fondo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+    for (const [k, v] of Object.entries({ x: 0, y: 0, width: W, height: H, fill: '#131722' })) fondo.setAttribute(k, v);
+    c.insertBefore(fondo, c.firstChild);
+    const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: 'image/svg+xml;charset=utf-8' }));
+    const img = new Image();
+    img.onload = () => {
+      const cv = document.createElement('canvas');
+      cv.width = W * esc; cv.height = H * esc;
+      cv.getContext('2d').drawImage(img, 0, 0, W * esc, H * esc);
+      URL.revokeObjectURL(url);
+      cv.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'reloj-de-la-marea.png'; document.body.append(a); a.click(); a.remove(); }, 'image/png');
+    };
+    img.src = url;
+  });
 }
 
 if (typeof document !== 'undefined') {
