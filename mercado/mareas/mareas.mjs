@@ -297,8 +297,7 @@ function dibujaTabla(cont, ahora) {
   const tabla = document.createElement('table');
   tabla.className = 'tramos';
   const fmtPct = (x) => (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
-  tabla.innerHTML = '<caption>Los tramos en el registro de 60 días (4-oct al 2-dic-2026).</caption>' +
-    '<thead><tr><th>Tramo</th><th>Horario</th><th>Típico</th><th>En alza</th><th>Recorrido</th><th>Cambios</th></tr></thead>';
+  tabla.innerHTML = '<thead><tr><th>Tramo</th><th>Horario</th><th>Típico</th><th>En alza</th><th>Recorrido</th><th>Cambios</th></tr></thead>';
   const cuerpo = document.createElement('tbody');
   // Cada valor en puntos porcentuales por encima del mínimo de su columna (el mínimo vale +0).
   const base = {};
@@ -314,6 +313,10 @@ function dibujaTabla(cont, ahora) {
   }
   tabla.append(cuerpo);
   cont.append(tabla);
+  const nota = document.createElement('p');
+  nota.className = 'nota-tabla';
+  nota.textContent = 'Los tramos en el registro de 60 días (4-oct al 2-dic-2026).';
+  cont.append(nota);
 }
 
 function dibujaMarea(cont, ciclo, k15, inicioHoy) {
