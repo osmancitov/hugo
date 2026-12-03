@@ -517,6 +517,20 @@ if (typeof document !== 'undefined') {
     const fondo = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
     for (const [k, v] of Object.entries({ x: 0, y: 0, width: W, height: H, fill: '#131722' })) fondo.setAttribute(k, v);
     c.insertBefore(fondo, c.firstChild);
+    const NS = 'http://www.w3.org/2000/svg', cielo = {"e":[[72,8,0.75],[78,14,0.75],[84,9,0.75],[90,16,0.75],[95,10,0.75],[5,50,0.75],[11,57,0.75],[17,53,0.75],[21,62,0.75],[14,69,0.75],[8,12,0.5],[24,6,0.4],[38,14,0.6],[55,5,0.4],[63,20,0.5],[47,32,0.35],[30,40,0.4],[88,36,0.5],[60,48,0.35],[40,60,0.5],[78,58,0.4],[93,66,0.55],[52,78,0.4],[26,86,0.5],[70,90,0.4],[10,92,0.45],[97,88,0.35],[85,80,0.4],[35,24,0.35],[66,70,0.3]],"c":[[[72,8],[78,14],[84,9],[90,16],[95,10]],[[5,50],[11,57],[17,53],[21,62],[14,69]]]};
+    const cap = document.createElementNS(NS, 'g');
+    const pt = (p) => [p[0] / 100 * W, p[1] / 100 * H];
+    for (const cs of cielo.c) for (let i = 1; i < cs.length; i++) {
+      const l = document.createElementNS(NS, 'line'), a = pt(cs[i - 1]), b = pt(cs[i]);
+      for (const [k, v] of Object.entries({ x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: 'rgba(170,185,225,.25)', 'stroke-width': 1 })) l.setAttribute(k, v);
+      cap.append(l);
+    }
+    for (const [x, y, o] of cielo.e) {
+      const s = document.createElementNS(NS, 'circle'), p = pt([x, y]);
+      for (const [k, v] of Object.entries({ cx: p[0], cy: p[1], r: 1.5, fill: 'rgba(235,240,255,' + o + ')' })) s.setAttribute(k, v);
+      cap.append(s);
+    }
+    c.insertBefore(cap, fondo.nextSibling);
     const url = URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(c)], { type: 'image/svg+xml;charset=utf-8' }));
     const img = new Image();
     img.onload = () => {
