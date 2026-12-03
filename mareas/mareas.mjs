@@ -305,7 +305,7 @@ function dibujaMarea(cont, ciclo, k15, inicioHoy) {
 async function pintaRegistro() {
   const caja = document.getElementById('registro');
   let datos = null;
-  try { const r = await fetch('registro.json'); if (r.ok) datos = await r.json(); } catch { /* sin registro */ }
+  try { const r = await fetch('registro.json', { cache: 'no-cache' }); if (r.ok) datos = await r.json(); } catch { /* sin registro */ }
   caja.innerHTML = '';
   if (!datos || !datos.length) { caja.hidden = true; document.getElementById('titulo-registro').hidden = true; return; }
   for (const e of datos) {
