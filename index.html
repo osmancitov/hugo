@@ -2474,7 +2474,7 @@ async function montarMonitorLista(caja,grupo,alElegirActivo=null){
     const us=new Set(),uc=new Set();for(const id of IDS_TODOS_MAESTRO){const d=mm.get(id);for(const c of d.miembros)(d.mercado==='cripto'?uc:us).add(c);}
     activosMon={stock:[...us],cripto:[...uc]};
   }
-  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),soloFijos:Boolean(PAGINA_FIJA?.conjunto),lista:CONJUNTO_FIJO?'posiciones':lk,activos:activosMon,sinteticos:sinteticosMon,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
+  const mon=mod.entrar(caja,{RAIZ,grupo,fichaGeneral:Boolean(CONJUNTO_FIJO),todos:Boolean(PAGINA_FIJA?.todos),soloFijos:Boolean(PAGINA_FIJA?.conjunto),grupoFijo:PAGINA_FIJA?.conjunto?CONJUNTOS[PAGINA_FIJA.clave].grupo:null,lista:CONJUNTO_FIJO?'posiciones':lk,activos:activosMon,sinteticos:sinteticosMon,sinTitulo:true,controlesEn:document.querySelector('.mercado-reloj'),tickerEn:document.querySelector('.mercado-ticker'),dia:new URLSearchParams(location.search).get('dia'),balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g),relieveDia:(el,iso,ids)=>relieveDiaMonitor(el,iso,ids),alCambiarDia:d=>{history.replaceState(null,'',location.pathname+(d?'?dia='+d:''));},alElegirActivo});
   marcarMonitor=mon&&mon.marcar||null;
   monSalir=()=>{marcarMonitor=null;mod.salir();};
 }

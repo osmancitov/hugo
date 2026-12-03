@@ -98,7 +98,7 @@ const HTML = `<header class="mv-cab">
 const selloRefs = new Map();
 let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, soloFijos = false, lista = 'campana-lideres', alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, soloFijos = false, lista = 'campana-lideres', grupoFijo = null, alCambiarDia = () => {};
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
@@ -172,12 +172,12 @@ async function cargarTodo() {
   const sobra = (grupo) => flujoGlobal && grupoFiltro && grupo.toLowerCase() !== grupoFiltro; // «Todos» solo sigue el grupo de la página
   for (const codigo of nucStock.nucleo) {
     const info = infoStock.get(codigo) || {};
-    if (sobra(soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
+    if (sobra(soloFijos ? (grupoFijo || 'Empresas') : info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
     estado.set('stock:' + codigo, {
       id: 'stock:' + codigo,
       codigo,
       nombre: info.nombre || codigo,
-      grupo: soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos', // los conjuntos fijos traen sus activos ya elegidos (una empresa recién listada puede no traer tipo todavía)
+      grupo: soloFijos ? (grupoFijo || 'Empresas') : info.tipo === 'empresa' ? 'Empresas' : 'Fondos', // un conjunto fijo rotula sus activos con su grupo declarado; sin él, empresa (una recién listada puede no traer tipo todavía)
       simbolo: codigo + 'BUSDT',
       base: null, fuenteBase: null, precio: null, ultimoDato: null,
     });
@@ -591,7 +591,7 @@ async function mostrarHistorial(iso) {
     for (const mercado of ['stock', 'cripto']) {
       for (const [codigo, ap, apertura, cierre, variacion, minimo, maximo] of datos[mercado].activos) {
         const info = catalogosHist[mercado].get(codigo) || {};
-        const g = mercado === 'cripto' ? 'Cripto' : soloFijos || info.tipo === 'empresa' ? 'Empresas' : 'Fondos';
+        const g = mercado === 'cripto' ? 'Cripto' : soloFijos ? (grupoFijo || 'Empresas') : info.tipo === 'empresa' ? 'Empresas' : 'Fondos';
         grupos[g].push({ mercado, codigo, nombre: info.nombre || codigo, ap, cierre, variacion, minimo, maximo });
       }
     }
@@ -717,7 +717,7 @@ function marcarActivo(id) {
 }
 export function entrar(cont, opciones = {}) {
   salir();
-  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
+  contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); grupoFijo = opciones.grupoFijo || null; /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
   alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;

@@ -10,36 +10,42 @@ export const CONJUNTOS = {
   sox: {
     nombre: 'SOX',
     menu: 'fondos',
+    grupo: 'Empresas', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Empresas del índice de semiconductores (SOX) con bStock en Binance',
     codigos: ['AMD', 'AVGO', 'MU', 'NVDA', 'INTC', 'QCOM', 'AMAT', 'MRVL', 'TSM', 'SKHY', 'ALAB', 'ASML', 'CRDO', 'CBRS', 'ARM'],
   },
   qqq: {
     nombre: 'QQQ',
     menu: 'fondos',
+    grupo: 'Empresas', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Empresas del Nasdaq-100 (TQQQ/SQQQ) con bStock en Binance',
     codigos: ['AAPL', 'NVDA', 'MSFT', 'GOOGL', 'AMZN', 'TSLA', 'MU', 'AMD', 'META', 'SPCX', 'AVGO', 'PLTR', 'INTC', 'AMAT', 'NFLX', 'CRWD', 'QCOM', 'MRVL', 'STX', 'APP', 'ASML', 'WDC', 'SNDK', 'MRNA', 'ADBE', 'MELI', 'ARM', 'PDD', 'PYPL', 'LITE', 'TTWO', 'ALAB', 'RKLB', 'MSTR', 'NBIS', 'CRWV'],
   },
   simples: {
     nombre: 'Simples',
     menu: 'fondos',
+    grupo: 'Fondos', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Fondos sin apalancamiento: replican su índice uno a uno',
     codigos: ['SPY', 'DRAM', 'EWY', 'KSTR', 'SMH', 'QQQ', 'ARTY', 'EWJ', 'EWT', 'EWZ', 'EWZS', 'IBIT', 'IGV', 'IWM', 'SOXX'],
   },
   alcistas: {
     nombre: 'Alcistas apalancados',
     menu: 'fondos',
+    grupo: 'Fondos', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Fondos apalancados al alza: multiplican por dos o por tres la variación de su índice',
     codigos: ['SOXL', 'KORU', 'TQQQ', 'SNXX', 'INTW', 'MUU', 'MVLL', 'TMF', 'SKUU'],
   },
   inversos: {
     nombre: 'Inversos',
     menu: 'fondos',
+    grupo: 'Fondos', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Fondos inversos: suben cuando su índice baja',
     codigos: ['SOXS', 'SQQQ', 'SKDD'],
   },
   fear: {
     nombre: 'Fear',
     menu: 'mercado',
+    grupo: 'Fondos', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'UVXY, el fondo que sube cuando sube el miedo del mercado',
     codigos: ['UVXY'],
     // Los índices del miedo junto a UVXY en la página (pedido del usuario, 2-dic-2026): el VIX y
