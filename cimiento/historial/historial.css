@@ -11,17 +11,15 @@
 
 .titulo-bloque{font-size:1.1rem;color:#e8eaed;margin:56px 0 25px}.historial-titulo{margin:56px 0 0}
 
-/* Cabecera, portada y navegación idénticas al visor (Mercado/Monitor), 29-nov-2026: mismas
+/* Cabecera y navegación idénticas al visor (Mercado/Monitor), 29-nov-2026: mismas
    dimensiones, contenedor y espaciados para que la imagen y los botones no se muevan entre vistas */
 header a:hover{text-decoration:none}
 header h1{font-size:1.35rem;letter-spacing:.04em;margin:0}
 #portada-observatorio{position:relative;margin:.5rem 0 1.6rem}
-#portada-observatorio img{display:block;width:100%;height:auto;aspect-ratio:1440/810}
-.portada-titulo{position:absolute;top:33%;left:3.5%;font-family:Lora,Georgia,serif;font-size:clamp(1rem,2.8vw,2rem);line-height:1.45;text-transform:uppercase}
-.portada-titulo span{color:#c2a15a}
+#portada-observatorio img{display:block;width:100%;height:auto;aspect-ratio:1672/941}
 .mercados,.categorias{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.55rem}
 .mercados a,.categorias a{border:1px solid #c2a15a;border-radius:3px;font-family:Cinzel,Lora,serif;font-size:1.05rem;padding:.5rem .95rem;color:#c2a15a}
 .mercados a.actual,.categorias a.actual{background:#c2a15a;color:#080604}
 .mercados a:hover,.categorias a:hover{text-decoration:none}
-@media(max-width:560px){header h1{font-size:1rem}#portada-observatorio{margin-bottom:1rem}.portada-titulo{font-size:clamp(.8rem,3.6vw,1.25rem)}.mercados a{padding:.5rem .8rem}}
+@media(max-width:560px){header h1{font-size:1rem}#portada-observatorio{margin-bottom:1rem}.mercados a{padding:.5rem .8rem}}
 .desglose{font-size:.78rem;color:#9aa0ac;margin:10px 0 0}.desglose.total{color:#e8eaed;border-top:1px solid #2a3140;padding-top:8px}
