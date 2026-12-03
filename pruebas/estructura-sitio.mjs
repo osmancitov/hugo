@@ -18,7 +18,7 @@ const etiquetasNav = (html) => {
   return [...m[1].matchAll(/<a [^>]*>([^<]+)<\/a>/g)].map((x) => x[1].trim());
 };
 const cssDe = (html) => html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
-const PAGINAS = ['index.html', 'mercado/mareas/index.html', 'mercado/sox/monitor/index.html'];
+const PAGINAS = ['index.html', 'mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html'];
 
 test('menú principal: solo las secciones (Mercado y Cimiento), sin duplicados', () => {
   for (const f of PAGINAS) {
@@ -43,16 +43,16 @@ test('cada página en su sección: la raíz solo lleva las secciones y los recur
 
 test('la carpeta del repo coincide con la URL', () => {
   for (const r of ['mercado/mareas/index.html', 'mercado/mareas/mareas.mjs',
-    'mercado/sox/monitor/index.html', 'mercado/sox/monitor/monitor-sox.mjs',
+    'mercado/fondos/monitor-sox/index.html', 'mercado/fondos/monitor-sox/monitor-sox.mjs',
     'mercado/noticias/GME.html']) {
     assert.ok(existe(r), `falta ${r}: la página vive en su carpeta real, no solo en enlaces`);
   }
   for (const r of ['mareas', 'sox', 'noticias']) {
     assert.ok(!existe(r), `queda una copia de ${r}/ en la raíz`);
   }
-  const monitor = leer('mercado/sox/monitor/index.html');
-  assert.ok(monitor.includes('href="../../fondos/"') && monitor.includes('href="../">SOX</a>'),
-    'el Monitor no muestra su ubicación (Fondos → SOX)');
+  const monitor = leer('mercado/fondos/monitor-sox/index.html');
+  assert.ok(monitor.includes('href="../">Fondos</a>') && monitor.includes('Monitor del SOX</a>'),
+    'el Monitor no muestra su ubicación (Mercado → Fondos → Monitor del SOX)');
   assert.match(monitor, /src="\.\/monitor-sox\.mjs/, 'el Monitor carga su módulo de la misma carpeta');
   const mareas = leer('mercado/mareas/index.html');
   assert.match(mareas, /src="mareas\.mjs/, 'Mareas carga su módulo de la misma carpeta');
@@ -67,7 +67,7 @@ test('gráficas: un solo contenedor (.lienzo), sin desbordar a 390px, al ancho d
   for (const viejo of ['camp-caja', 'camp-svg', 'lienzo-caja']) {
     assert.ok(!indice.includes(viejo), `queda un resto del contenedor viejo ${viejo}: el sitio usa solo .lienzo`);
   }
-  for (const f of ['mercado/mareas/index.html', 'mercado/sox/monitor/index.html']) {
+  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html']) {
     const c = cssDe(leer(f));
     assert.doesNotMatch(c, /\.lienzo/, `${f}: no redefine .lienzo; hereda el contenedor único de la hoja compartida`);
   }

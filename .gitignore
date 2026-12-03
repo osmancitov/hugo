@@ -13,9 +13,9 @@ node_modules/
 /mercado/*
 !/mercado/mareas/
 !/mercado/noticias/
-!/mercado/sox/
-/mercado/sox/*
-!/mercado/sox/monitor/
+!/mercado/fondos/
+/mercado/fondos/*
+!/mercado/fondos/monitor-sox/
 /app/observatorio.css
 /app/observatorio.mjs
 

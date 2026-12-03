@@ -2627,14 +2627,14 @@ async function ruta() {
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
     if(mu.nivel==='conjunto'){if(CONJUNTOS[mu.grupo].menu==='fondos'){fija('Fondos',RAIZ+'mercado/');fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/fondos/');}else fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');} // la cadena del conjunto: Mercado → (Fondos →) el grupo
-    if(mu.nivel==='conjunto'&&mu.grupo==='sox')fija('Monitor del SOX',RAIZ+'mercado/sox/monitor/'); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
+    if(mu.nivel==='conjunto'&&mu.grupo==='sox')fija('Monitor del SOX',RAIZ+'mercado/fondos/monitor-sox/'); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
     else if(mu.grupo&&mu.nivel!=='conjunto'&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/'); // los conjuntos ya fijaron su cadena arriba: su clave no es un grupo
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/sox/monitor/',false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026), los conjuntos de nivel Mercado (Fear) y la puerta clara al Monitor (3-dic-2026, pedido del dueño)
-    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos'){for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/sox/monitor/',false);}}
+    if(mu.nivel==='mercado'){for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/fondos/monitor-sox/',false);botonNav(navCat,'Mareas',RAIZ+'mercado/mareas/',false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026), los conjuntos de nivel Mercado (Fear) y la puerta clara al Monitor (3-dic-2026, pedido del dueño)
+    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos'){for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor del SOX',RAIZ+'mercado/fondos/monitor-sox/',false);}}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
@@ -2705,7 +2705,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
   if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'cimiento') && !u.pathname.startsWith(RAIZ + 'cimiento/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return;
-  if (/^mercado\/(sox\/monitor\/|mareas\/|noticias\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas, noticias) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
+  if (/^mercado\/(fondos\/monitor-sox\/|mareas\/|noticias\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas, noticias) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;

@@ -1,6 +1,6 @@
 // Direcciones limpias de Mercado para GitHub Pages (que no reescribe rutas): al publicar se generan, a partir de
 // index.html (la única fuente), una entrada mínima por dirección: mercado/<grupo>/<rama>/<modo>/[<CÓDIGO>/] y
-// mercado/<grupo>/todas/[<CÓDIGO>/]. Las páginas reales (mercado/mareas/, mercado/sox/monitor/, mercado/noticias/)
+// mercado/<grupo>/todas/[<CÓDIGO>/]. Las páginas reales (mercado/mareas/, mercado/fondos/monitor-sox/, mercado/noticias/)
 // se versionan en su carpeta: la URL coincide con la estructura del repo (3-dic-2026). Todas dan 200 real y cargan los mismos app/observatorio.css y
 // app/observatorio.mjs, que también se derivan de index.html (estilos y script de la página). No se versiona nada de esto:
 // .gitignore lo excluye y el flujo de Pages lo regenera en cada publicación.
@@ -136,6 +136,6 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 // El Monitor del SOX (estructura del sitio, 3-dic-2026): cada sección vive en un solo lugar.
-// El Monitor es del conjunto SOX, así que su página cuelga de él: /mercado/sox/monitor/.
+// El Monitor cuelga de Fondos, sin «del» en la dirección: /mercado/fondos/monitor-sox/.
 // Es una página estática propia (no la envoltura de la SPA): mismo css, su módulo versionado
 // app/monitor-sox.mjs y las rutas con base absoluta, porque la genera este despliegue.

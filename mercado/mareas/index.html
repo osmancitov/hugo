@@ -30,18 +30,17 @@ main h2 { margin: 1.8rem 0 .5rem; font-size: 1.15rem; letter-spacing: .03em; }
 #eventos h3 { margin: 1.1rem 0 .35rem; font-size: 1rem; }
 #eventos ul { margin: 0 0 0 1.2rem; padding: 0; }
 #eventos li { margin: .18rem 0; font-size: .95rem; }
-.nota { color: var(--tenue); font-size: .85rem; margin-top: .7rem; max-width: 68ch; }
 #registro .entrada { border-top: 1px solid var(--borde); padding: .8rem 0 .4rem; max-width: 68ch; }
 #registro .entrada h3 { font-size: 1rem; margin: 0 0 .15rem; }
 #registro .entrada .fecha { color: var(--tenue); font-size: .82rem; margin: 0 0 .5rem; }
 #registro .entrada p { margin: 0 0 .45rem; font-size: .93rem; }
 #registro .entrada strong { color: var(--oro); font-weight: 600; }
-table.tramos { border-collapse: collapse; margin-top: .8rem; font-size: .85rem; }
-table.tramos caption { text-align: left; color: var(--tenue); font-size: .8rem; margin-bottom: .35rem; max-width: 72ch; }
-table.tramos th { color: var(--tenue); font-weight: normal; text-align: left; border-bottom: 1px solid var(--borde); padding: .15rem .7rem .15rem 0; }
-table.tramos td { padding: .18rem .7rem .18rem 0; border-bottom: 1px solid #1a2030; }
+table.tramos { border-collapse: collapse; margin-top: .8rem; font-size: .8rem; }
+table.tramos caption { text-align: left; color: var(--tenue); font-size: .78rem; margin-bottom: .3rem; }
+table.tramos th { color: var(--tenue); font-weight: normal; text-align: left; border-bottom: 1px solid var(--borde); padding: .12rem .35rem .12rem 0; }
+table.tramos td { padding: .14rem .35rem .14rem 0; border-bottom: 1px solid #1a2030; white-space: nowrap; }
 table.tramos tr.actual td { color: var(--oro); }
-.pie { color: var(--tenue); font-size: .82rem; margin-top: 2.2rem; border-top: 1px solid var(--borde); padding-top: .8rem; max-width: 68ch; }
+@media (max-width: 520px) { table.tramos { font-size: .72rem; } table.tramos th, table.tramos td { padding-right: .22rem; } }
 </style>
 </head>
 <body>
@@ -52,20 +51,19 @@ table.tramos tr.actual td { color: var(--oro); }
 <nav class="mercados categorias" aria-label="Ubicación"><a href="../">Mercado</a><a class="actual" href="./" aria-current="page">Mareas</a></nav>
 <main>
 <h2>El reloj de las mareas</h2>
-<p class="bajada">Las horas críticas del día en UTC-4. Los vértices de la ola son los puntos de inflexión internos del modelo: cada apertura suma un estímulo y cada cierre lo quita. La narrativa, el otro punto de inflexión, llega sin horario.</p>
 <p id="estado" class="estado"></p>
 <div id="reloj" class="lienzo"></div>
 <h2>La marea de hoy</h2>
-<p class="bajada">El precio de SOXL sobre el mismo reloj, con la lectura del modelo: expansión de más de 5 % sin narrativa nueva se devuelve; con narrativa que la alimente, sigue.</p>
 <div id="marea" class="lienzo"><p class="aviso">Cargando el precio…</p></div>
 <div id="lectura" class="lectura"></div>
+<h2>La marea comparada</h2>
+<div id="comparada" class="lienzo"></div>
 <h2 id="titulo-registro">SOX bull and bear</h2>
-<p class="bajada">El registro del SOX, tramo a tramo: la franja, qué la cambió (el dinero que se agota, una apertura o cierre de mercado, o una noticia) y qué muestran los datos. El protagonista es el SOX.</p>
 <div id="registro"></div>
 <h2>La semana y el mes</h2>
 <div id="eventos"></div>
-<p class="pie">El precio dibujado viene del mercado de referencia de SOXL y puede diferir del de Nueva York fuera de su horario regular. Las lecturas describen el registro; no predicen ni recomiendan.</p>
+<div id="tabla-tramos"></div>
 </main>
-<script type="module" src="mareas.mjs?v=10"></script>
+<script type="module" src="mareas.mjs?v=11"></script>
 </body>
 </html>

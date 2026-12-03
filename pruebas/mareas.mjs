@@ -55,7 +55,7 @@ test('lectura: expansión al alza mayor a 5 %', () => {
   const l = lecturaMarea({ apertura: 40.37, actual: 44.21, cierreAyer: 40.18, horas: 8.2 });
   assert.equal(l.estado, 'expansión al alza');
   assert.ok(l.lineas.join(' ').includes('narrativa'));
-  assert.ok(l.lineas.join(' ').includes('no predice'));
+  assert.ok(!l.lineas.join(' ').includes('no predice')); // sin aclaratorias: solo números y regla del modelo
 });
 
 test('lectura: calma y expansión a la baja', () => {
