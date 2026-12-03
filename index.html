@@ -2704,7 +2704,8 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   const a = ev.target.closest && ev.target.closest('a[href]');
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'cimiento') && !u.pathname.startsWith(RAIZ + 'cimiento/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return; // también la portada, sin recargar, al soltar el botón Mercado
+  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'cimiento') && !u.pathname.startsWith(RAIZ + 'cimiento/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return;
+  if (/^mercado\/(sox\/monitor\/|mareas\/|noticias\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas, noticias) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
