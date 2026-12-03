@@ -6,15 +6,15 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Día: 2 dic → 3 dic
 
-216,45 USD → 208,15 USD. Variación: −3,83%.
+216,45 USD → 208,16 USD. Variación: −3,83%.
 
 ## Semana: 26 nov → 3 dic
 
-235,59 USD → 208,15 USD. Variación: −11,65%.
+235,59 USD → 208,16 USD. Variación: −11,64%.
 
 ## Mes: 3 nov → 3 dic
 
-303,14 USD → 208,15 USD. Variación: −31,34%.
+303,14 USD → 208,16 USD. Variación: −31,33%.
 
 ## Historial de movimientos
 
