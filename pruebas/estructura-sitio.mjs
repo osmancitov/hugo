@@ -35,6 +35,8 @@ test('la portada se abre con un solo botón: Entrar', () => {
   const h = leer('index.html');
   assert.ok(h.includes('id="entrar-enlace">Entrar</a>'), 'la portada ofrece el botón Entrar');
   assert.ok(h.includes('menuEntrada = !menuEntrada'), 'Entrar encendido vuelve a la imagen');
+  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html'])
+    assert.ok(leer(f).includes('>Entrar</a>'), `${f}: Entrar queda como primer nivel encendido en todas las vistas`);
 });
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {
