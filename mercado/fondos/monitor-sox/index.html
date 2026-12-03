@@ -53,7 +53,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="lectura" class="lectura"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
 <h2>SOXL + SOXS</h2>
-<p class="bajada">Los puntos de oro marcan los días en que los dos cayeron juntos.</p>
 <h3>1 día</h3>
 <div id="g-suma-dia" class="lienzo"></div>
 <h3>3 días</h3>
@@ -85,6 +84,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=10"></script>
+<script type="module" src="./monitor-sox.mjs?v=11"></script>
 </body>
 </html>
