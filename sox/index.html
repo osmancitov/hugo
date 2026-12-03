@@ -32,6 +32,9 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 .leyenda .p { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--oro); margin: 0 .3rem 0 .6rem; vertical-align: middle; }
 .lectura { border-left: 3px solid var(--oro); padding: .2rem 0 .2rem 1rem; margin: 1rem 0 0; max-width: 68ch; }
 .lectura p { margin: 0 0 .55rem; font-size: .95rem; }
+.aviso-doble { border: 1px solid var(--oro); border-radius: 6px; background: rgba(194,161,90,.08); padding: .6rem 1rem; margin: 1rem 0 0; max-width: 68ch; }
+.aviso-doble p { margin: 0 0 .4rem; font-size: .95rem; }
+.aviso-doble .doble-titulo { font-family: 'Cinzel', 'Lora', serif; color: var(--oro); font-size: 1.02rem; }
 #caidas-dobles { margin: .3rem 0 0 1.2rem; padding: 0; }
 #caidas-dobles li { margin: .18rem 0; font-size: .95rem; }
 #total-caidas { color: var(--tenue); font-size: .85rem; margin: .4rem 0 0; }
@@ -49,6 +52,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p id="estado" class="estado"></p>
 <div id="stats"></div>
 <div id="lectura" class="lectura"></div>
+<div id="hoy-doble" class="aviso-doble" hidden></div>
 <h2>SOXL + SOXS</h2>
 <p class="bajada">La suma de los dos precios, día a día en el registro de 60 días. Los puntos de oro marcan los días en que los dos cayeron juntos.</p>
 <div id="g-suma-historia" class="lienzo"></div>
@@ -71,6 +75,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <p class="pie">Los precios vienen del mercado de referencia de SOXL y SOXS y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro son días UTC. La página se actualiza sola cada 5 minutos. Las lecturas describen el registro; no predicen ni recomiendan.</p>
 </main>
-<script type="module" src="sox.mjs?v=1"></script>
+<script type="module" src="sox.mjs?v=2"></script>
 </body>
 </html>

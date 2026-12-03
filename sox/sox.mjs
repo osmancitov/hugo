@@ -217,8 +217,30 @@ async function pintar() {
   ]);
 
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
+  // La jornada en curso (día UTC, desde las 8:00 p. m. de ayer): ¿están cayendo los dos a la vez?
+  const hoy = diarias[diarias.length - 1];
+  const hoyL = hoy ? (hoy.cierreL / hoy.aperturaL - 1) * 100 : 0;
+  const hoyS = hoy ? (hoy.cierreS / hoy.aperturaS - 1) * 100 : 0;
+  const hoyDoble = hoy && hoyL < 0 && hoyS < 0;
+  const cajaDoble = document.getElementById('hoy-doble');
+  if (hoyDoble) {
+    cajaDoble.hidden = false;
+    cajaDoble.innerHTML = '';
+    const t = document.createElement('p');
+    t.className = 'doble-titulo';
+    t.textContent = 'Caída doble en curso';
+    const d = document.createElement('p');
+    d.textContent = 'Desde las 8:00 p. m. de ayer (apertura del día UTC), SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.' + (juntos.length ? '' : ' En ' + (diarias.length - 1) + ' días cerrados del registro no había pasado ni una vez.');
+    cajaDoble.append(t, d);
+  } else {
+    cajaDoble.hidden = true;
+    cajaDoble.innerHTML = '';
+  }
   const lineas = [];
   lineas.push('En la ventana de 24 horas, SOXL ' + porcentaje(cambioL) + ' y SOXS ' + porcentaje(cambioS) + '.');
+  if (hoyDoble) {
+    lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde la apertura UTC.');
+  }
   if (juntos.length) {
     const u = juntos[juntos.length - 1];
     lineas.push('En ' + (diarias.length - 1) + ' días del registro, los dos cayeron juntos ' + juntos.length + (juntos.length === 1 ? ' vez' : ' veces') + '. La última: ' + fechaCorta(u.t) + ' (SOXL ' + porcentaje(u.cambioL) + ', SOXS ' + porcentaje(u.cambioS) + ').');
