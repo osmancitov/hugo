@@ -408,7 +408,8 @@ async function pintaRegistro() {
   try { const r = await fetch('registro.json', { cache: 'no-cache' }); if (r.ok) datos = await r.json(); } catch { /* sin registro */ }
   caja.innerHTML = '';
   if (!datos || !datos.length) { caja.hidden = true; document.getElementById('titulo-registro').hidden = true; return; }
-  for (const e of datos) {
+  let resto = null;
+  for (const [i, e] of datos.entries()) {
     const det = document.createElement('details');
     det.className = 'entrada';
     const res = document.createElement('summary');
@@ -430,7 +431,11 @@ async function pintaRegistro() {
       p.append(b, valor);
       det.append(p);
     }
-    caja.append(det);
+    if (i < 6) caja.append(det);
+    else {
+      if (!resto) { resto = document.createElement('details'); resto.className = 'anteriores'; const s = document.createElement('summary'); s.textContent = 'Ver anteriores'; resto.append(s); caja.append(resto); }
+      resto.append(det);
+    }
   }
 }
 
@@ -497,7 +502,9 @@ async function pintar() {
   h3b.textContent = 'Datos, Fed y resultados';
   cajaEventos.append(h3b);
   const ul2 = document.createElement('ul');
-  for (const ev of EVENTOS_TEMPORADA.lista) { const li = document.createElement('li'); li.textContent = ev.t + ': ' + ev.texto; ul2.append(li); }
+  const hoyN = f.getUTCMonth() * 100 + f.getUTCDate();
+  const vigentes = EVENTOS_TEMPORADA.lista.filter((ev) => { const m = ev.t.match(/(\d+) (\S+)$/), mi = m ? MESES.indexOf(m[2]) : -1; if (mi < 0) return true; const n = mi * 100 + +m[1]; return n >= hoyN || hoyN - n > 600; });
+  for (const ev of vigentes) { const li = document.createElement('li'); li.textContent = ev.t + ': ' + ev.texto; ul2.append(li); }
   cajaEventos.append(ul2);
 }
 
