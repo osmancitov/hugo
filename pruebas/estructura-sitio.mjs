@@ -31,15 +31,18 @@ test('menú principal: solo las secciones (Mercado y Cimiento), sin duplicados',
   }
 });
 
-test('la portada se abre con un solo botón: Entrar', () => {
+test('Entrar solo vive en la portada; el encabezado hace las veces de Entrar', () => {
   const h = leer('index.html');
   assert.ok(h.includes('id="entrar-enlace">Entrar</a>'), 'la portada ofrece el botón Entrar');
-  assert.ok(h.includes('menuEntrada = !menuEntrada'), 'Entrar encendido vuelve a la imagen');
-  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html'])
-    assert.ok(leer(f).includes('>Entrar</a>'), `${f}: Entrar queda como primer nivel encendido en todas las vistas`);
-  assert.ok(h.includes("sessionStorage.getItem('menu')"), 'volver de un nivel interior aterriza en la navegación de entrada');
-  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html'])
+  assert.ok(h.includes("getElementById('nav-entrada').hidden=!(enPortada&&!menuEntrada)"), 'Entrar no es un nivel: solo aparece en la portada, con la imagen');
+  assert.ok(h.includes('menuEntrada = false;'), 'el encabezado vuelve a la portada con su imagen');
+  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html']) {
+    assert.ok(!leer(f).includes('>Entrar</a>'), `${f}: dentro del sitio no hay botón Entrar`);
     assert.ok(leer(f).includes("sessionStorage.setItem('menu'"), `${f}: los niveles encendidos marcan el regreso a la navegación`);
+  }
+  const cab = { 'mercado/mareas/index.html': '../../', 'mercado/fondos/monitor-sox/index.html': '../../../', 'cimiento/historial/index.html': '../../' };
+  for (const [f, href] of Object.entries(cab))
+    assert.ok(leer(f).includes(`<a class="tit-link" href="${href}">`), `${f}: el encabezado enlaza a la portada`);
 });
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {

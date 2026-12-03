@@ -44,7 +44,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <header class="cabecera">
 <a class="tit-link" href="../../../"><img class="avatar" src="../../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
-<nav class="mercados entrada" aria-label="Entrada"><a class="actual" data-fija="1" href="../../../">Entrar</a></nav>
 <nav class="mercados" aria-label="Secciones"><a class="actual" data-fija="1" href="../../../">Mercado</a></nav>
 <nav class="mercados categorias" aria-label="Ubicación"><a class="actual" href="../../">Monitor SOX</a></nav>
 <main>
@@ -81,10 +80,10 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-juntos-2d" class="lienzo"></div>
 <p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro empiezan a las 8:00 p. m. La página se actualiza sola cada minuto.</p>
 </main>
-<script>// Volver desde un nivel encendido: a la navegación de entrada; Entrar: a la imagen (3-dic-2026, pedido del dueño).
+<script>// Volver desde un nivel encendido aterriza en la navegación de entrada; el encabezado lleva a la portada (3-dic-2026, pedido del dueño).
 for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', () => {
   const raiz = '/' + location.pathname.split('/')[1] + '/';
-  if (new URL(a.href, location.href).pathname === raiz && a.textContent !== 'Entrar') sessionStorage.setItem('menu', '1');
+  if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
 <script type="module" src="./monitor-sox.mjs?v=7"></script>

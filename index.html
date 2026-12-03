@@ -373,7 +373,7 @@ document.getElementById('portada-observatorio').hidden = (function(){
 <nav class="mercados entrada" id="nav-entrada" aria-label="Entrada"><a href="./" id="entrar-enlace">Entrar</a></nav>
 <nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
 <script>// Sin salto en la primera pintada: la portada solo muestra Entrar; el resto de vistas, las secciones.
-(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');const ne=document.getElementById('nav-entrada');ne.hidden=false;ne.firstElementChild.classList.toggle('actual',!enPortada||window.__menuInicial);document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
+(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');document.getElementById('nav-entrada').hidden=!enPortada||window.__menuInicial;document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
 </script>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
@@ -2578,7 +2578,7 @@ pintarBolsa();if(typeof setInterval==='function')setInterval(pintarBolsa,30000);
 async function rutaCimiento(posiciones) {
   const navMerc=document.querySelector('nav[aria-label="Mercados"]'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
   document.getElementById('portada-observatorio').hidden=true;document.getElementById('busqueda-global').hidden=true; // Cimiento es una opción elegida: entra sin la imagen de portada (2-dic-2026, pedido del dueño)
-  menuEntrada=false;{const enlaceEntrar=document.getElementById('entrar-enlace');document.getElementById('nav-entrada').hidden=false;enlaceEntrar.href=RAIZ;enlaceEntrar.classList.add('actual');}
+  menuEntrada=false;document.getElementById('nav-entrada').hidden=true;
   document.querySelector('.tit-link').href=RAIZ;
   navMerc.hidden=false;for(const a of navMerc.children)a.hidden=false;
   navCat.replaceChildren();navV.replaceChildren();navV.hidden=true;navCat.hidden=false;
@@ -2629,7 +2629,7 @@ async function ruta() {
   document.getElementById('mercado-enlace').href=RAIZ+'mercado/';
   document.querySelector('.tit-link').href=RAIZ; // el logo siempre lleva a la portada, también desde /mercado/…
   navMerc.hidden=fuera;for(const a of navMerc.children)a.hidden=false;navCat.replaceChildren();navV.replaceChildren();navCat.hidden=true;navV.hidden=true;
-  {const enlaceEntrar=document.getElementById('entrar-enlace');document.getElementById('nav-entrada').hidden=false;enlaceEntrar.href=RAIZ;enlaceEntrar.classList.toggle('actual',!enPortada||menuEntrada);if(enPortada)navMerc.hidden=!menuEntrada;} // Entrar es el primer nivel en todas las vistas; en la portada, encendido muestra las secciones (3-dic-2026, pedido del dueño)
+  document.getElementById('nav-entrada').hidden=!(enPortada&&!menuEntrada);if(enPortada)navMerc.hidden=!menuEntrada; // Entrar no es un nivel: solo vive en la portada, con la imagen (3-dic-2026, pedido del dueño)
   document.querySelector('nav[aria-label="Mercados"]').after(relojEntrada);
   relojEntrada.hidden=true; // la hora solo aparece en la página del grupo (reloj de la vista), no en la portada ni en la elección
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
@@ -2641,8 +2641,8 @@ async function ruta() {
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');
     if(mu.nivel==='lista')fija(NOMBRE_MODO[mu.modo],RAIZ+'mercado/'+mu.grupo+'/'+mu.rama+'/');
     if(mu.nivel==='todas')fija(nombreTodas(mu.grupo),RAIZ+'mercado/'+mu.grupo+'/');
-    if(mu.nivel==='mercado'){botonNav(navCat,'Mareas',RAIZ+'mercado/mareas/',false);for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor SOX',RAIZ+'mercado/fondos/monitor-sox/',false);} // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026), los conjuntos de nivel Mercado (Fear) y la puerta clara al Monitor (3-dic-2026, pedido del dueño)
-    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos'){for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);botonNav(navCat,'Monitor SOX',RAIZ+'mercado/fondos/monitor-sox/',false);}}
+    if(mu.nivel==='mercado'){botonNav(navCat,'Mareas',RAIZ+'mercado/mareas/',false);botonNav(navCat,'Monitor SOX',RAIZ+'mercado/fondos/monitor-sox/',false);for(const g of GRUPOS_MERCADO)botonNav(navCat,g[1],RAIZ+'mercado/'+g[0]+'/',false);botonNav(navCat,'Todos',RAIZ+urlMaestro(),false);for(const k of CLAVES_CONJUNTO)if(CONJUNTOS[k].menu==='mercado')botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);} // orden definitivo de Mercado: Mareas, Monitor SOX, grupos, Todos, Fear (3-dic-2026, pedido del dueño) // el botón maestro «Todos» junto a los grupos (megareto, módulo 2, 30-nov-2026), los conjuntos de nivel Mercado (Fear) y la puerta clara al Monitor (3-dic-2026, pedido del dueño)
+    if(mu.nivel==='grupo'){for(const r2 of RAMAS)botonNav(navCat,r2[1],RAIZ+'mercado/'+mu.grupo+'/'+r2[0]+'/',false);botonNav(navCat,nombreTodas(mu.grupo),RAIZ+urlTodas(mu.grupo),false);if(mu.grupo==='fondos'){for(const k of CLAVES_CONJUNTO_FONDOS)botonNav(navCat,CONJUNTOS[k].nombre,RAIZ+urlConjunto(k),false);} // orden definitivo de Mercado: Mareas, Monitor SOX, grupos, Todos, Fear (3-dic-2026, pedido del dueño)}
     if(mu.nivel==='rama')for(const md of MODOS)botonNav(navCat,md[1],RAIZ+urlLista(mu.grupo,mu.rama+'-'+md[0]),false);}
   document.getElementById('mercado-enlace').classList.toggle('actual',Boolean(mu)); // Mercado elegido queda encendido en amarillo; su enlace sigue llevando a los grupos
   contraerNavegacion(navMerc,mercado||esBusqueda||Boolean(mu),RAIZ,Boolean(mu)); // soltar el botón vuelve a la portada con dirección limpia (sin #)
@@ -2702,15 +2702,15 @@ document.querySelector('.tit-link').addEventListener('click', (ev) => {
   elBuscarGlobal.value = '';
   pintarBusquedaGlobal();
   if (enMercado() || enMonitor() || location.pathname.replace(/index\.html$/, '') !== RAIZ) return; // desde Mercado lo resuelve el manejador de enlaces limpios; fuera de la portada (p. ej. Superficie) el enlace navega solo
-  ev.preventDefault(); // el logo lleva a la portada sin # y sin recargar
+  ev.preventDefault(); // el encabezado hace las veces de Entrar: vuelve a la portada con su imagen, sin # y sin recargar
   if (location.hash) { history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; }
+  menuEntrada = false;
   ruta();
 });
-document.getElementById('entrar-enlace').addEventListener('click', (ev) => { // Entrar es el primer nivel: en la portada abre y cierra la navegación; en cualquier otra vista vuelve a la portada con su imagen (3-dic-2026, pedido del dueño)
+document.getElementById('entrar-enlace').addEventListener('click', (ev) => { // Entrar abre la navegación desde la portada; volver a la imagen se hace con el encabezado (3-dic-2026, pedido del dueño)
   ev.preventDefault();
-  if (location.pathname.replace(/index\.html$/, '') === RAIZ && (!location.hash || location.hash === '#/')) { menuEntrada = !menuEntrada; ruta(); return; }
-  menuEntrada = false;
-  history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; window.scrollTo(0, 0); ruta();
+  menuEntrada = true;
+  ruta();
 });
 window.addEventListener('popstate', () => { if (location.pathname !== rutaPrevia || indicadorDeRuta()) { rutaPrevia = location.pathname; ruta(); } }); // atrás y adelante entre vistas de Mercado
 document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin recargar el documento
@@ -2722,7 +2722,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   if (/^mercado\/(fondos\/monitor-sox\/|mareas\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
-  if (u.pathname === RAIZ) menuEntrada = true; // soltar una sección encendida vuelve a la navegación de entrada, no a la imagen
+  if (u.pathname === RAIZ) menuEntrada = !a.closest('.tit-link'); // soltar un nivel vuelve a la navegación de entrada; el encabezado, a la imagen
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
   window.scrollTo(0, 0); ruta();
 });

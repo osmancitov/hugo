@@ -45,7 +45,7 @@ document.getElementById('portada-observatorio').hidden = (function(){
 <nav class="mercados entrada" id="nav-entrada" aria-label="Entrada"><a href="./" id="entrar-enlace">Entrar</a></nav>
 <nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
 <script>// Sin salto en la primera pintada: la portada solo muestra Entrar; el resto de vistas, las secciones.
-(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');const ne=document.getElementById('nav-entrada');ne.hidden=false;ne.firstElementChild.classList.toggle('actual',!enPortada||window.__menuInicial);document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
+(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');document.getElementById('nav-entrada').hidden=!enPortada||window.__menuInicial;document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
 </script>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
@@ -63,6 +63,6 @@ document.getElementById('portada-observatorio').hidden = (function(){
 <script>
 
 </script>
-<script type="module" src="app/observatorio.mjs?v=c6414fc394"></script>
+<script type="module" src="app/observatorio.mjs?v=bce0d420a5"></script>
 </body>
 </html>
