@@ -1,6 +1,6 @@
 # Noticias archivadas de un activo
 
-Página `noticias/<CODIGO>.html` (hoy GME, LLY y WDC), enlazada como «Noticias ↗» en la ficha del activo (`CON_NOTICIAS` en `index.html`).
+Página `mercado/noticias/<CODIGO>.html` (hoy GME, LLY y WDC), enlazada como «Noticias ↗» en la ficha del activo (`CON_NOTICIAS` en `index.html`).
 
 El retorno «← Mercado · COD» abre la vista integrada `/mercado/<mercado>/<COD>/` y baja al encabezado «la lista» de esa vista (activo marcado, compañeros a la vista) y lo sostiene 6 s o hasta que el usuario mueva la página; si no quedara estable, la alternativa pedida es volver a la entrada del Observatorio. Las páginas de noticias llevan solo el enlace de regreso, el título y las noticias; la procedencia y los límites de cada carga viven aquí y en `registros/noticias/`. La ficha sale del catálogo, no de la lista: el enlace sigue funcionando cuando el activo sale de los activos de la lista (26-nov-2026, pedido del dueño). La ruta antigua `#/a/<mercado>/<COD>` abre esa misma vista integrada, para los enlaces ya publicados (p. ej. `cuenta/estado-de-cuenta.md`).
 
@@ -53,7 +53,7 @@ Las 6 de GuruFocus llevan año en su propia página (2026). El resto sigue `infe
 1. Reunir las nuevas en un archivo JSON con la misma forma que usa la recuperación: lista de `{medio, "fecha_local_utc-4", titular, url, mensaje_ts?}`.
 2. `node app/generar-noticias.mjs GME --agregar nuevas.json`
 3. Se descartan las filas sin titular, fecha válida o enlace, y las repetidas (mismo enlace o mismo titular). Se conserva lo anterior, se reordena y se regenera la página.
-4. Subir `registros/noticias/GME.json` y `noticias/GME.html`.
+4. Subir `registros/noticias/GME.json` y `mercado/noticias/GME.html`.
 
 Las filas nuevas entran con `anio_estado: inferido`; si se verifica el año contra la fuente, se anota `anio` y `anio_fuente`.
 

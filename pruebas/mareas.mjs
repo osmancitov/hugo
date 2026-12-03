@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cicloDelDia, lecturaMarea, cierresProximos, instanteLocal, TRAMOS, tramoEn } from '../mareas/mareas.mjs';
+import { cicloDelDia, lecturaMarea, cierresProximos, instanteLocal, TRAMOS, tramoEn } from '../mercado/mareas/mareas.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00, con lectura del registro', () => {
   assert.equal(TRAMOS.length, 8);

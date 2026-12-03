@@ -2,7 +2,7 @@
 // El modelo distingue dos clases de puntos de inflexión: los internos y programados (aperturas
 // y cierres de los mercados, dibujados en el reloj) y los externos (la narrativa, que llega sin
 // horario; su efecto se lee en «La marea de hoy»).
-import { estadoBolsa, textoCorto, FERIADOS, CIERRE_ANTICIPADO } from '../app/modulos/bolsa-nyse.mjs';
+import { estadoBolsa, textoCorto, FERIADOS, CIERRE_ANTICIPADO } from '../../app/modulos/bolsa-nyse.mjs';
 
 const MERCADOS = [
   { nombre: 'Tokio', tz: 'Asia/Tokyo', abre: [9, 0], cierra: [15, 0], banda: 'asia' },

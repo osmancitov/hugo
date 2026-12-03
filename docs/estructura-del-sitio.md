@@ -7,10 +7,11 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 
 ## Cada sección en un solo lugar
 
-- Las secciones del sitio son Mercado, Cimiento y Mareas. El menú principal lleva solo esas tres.
-- Lo que pertenece a una sección vive dentro de ella, no repetido en el menú principal. El Monitor del SOX es del conjunto SOX: cuelga de él en `/mercado/sox/monitor/` y se alcanza desde Mercado → Fondos → SOX → Monitor.
+- Las secciones del sitio son Mercado y Cimiento. El menú principal lleva solo esas dos.
+- Lo que pertenece a una sección vive dentro de ella, no repetido en el menú principal. Mareas es del Mercado: `/mercado/mareas/`. El Monitor del SOX es del conjunto SOX: `/mercado/sox/monitor/`, alcanzado desde Mercado → Fondos → SOX → Monitor. Las noticias de un activo son de Mercado: `/mercado/noticias/<CODIGO>.html`.
 - Un conjunto o grupo de Mercado (SOX, QQQ, Fondos, Temáticos…) no aparece como entrada del menú principal ni como directorio suelto en la raíz.
-- La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `noticias/`, `registros/`, `docs/`, `pruebas/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación.
+- La URL y la estructura de carpetas del repo coinciden: una página se mueve moviendo su directorio real, no solo los enlaces. Las páginas reales bajo `mercado/` se versionan (`.gitignore` las exceptúa de las rutas generadas).
+- La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `registros/`, `docs/`, `pruebas/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación.
 
 ## Gráficas: sin desplazamiento, al ancho de la pantalla
 
@@ -21,4 +22,4 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 ## La comprobación automática
 
 - Corre con `node --test pruebas/estructura-sitio.mjs` tras la generación, en el flujo de publicación (`.github/workflows/pages.yml`).
-- Detecta hoy: una entrada duplicada en un menú, un conjunto de Mercado repetido en el menú principal, un directorio de página fuera de su sección, una gráfica sin desplazamiento horizontal y el Monitor fuera de `/mercado/sox/monitor/`.
+- Detecta hoy: una entrada duplicada o fuera de lugar en el menú principal (solo Mercado y Cimiento), un directorio de página fuera de su sección, una página sin su carpeta real coincidiendo con la URL, una gráfica que desborda a 390 px (ancho mínimo en vez de ancho completo) y el Monitor o Mareas fuera de su sitio.

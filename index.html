@@ -368,7 +368,7 @@ document.getElementById('portada-observatorio').hidden = (function(){
 })();
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
-<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a><a href="mareas/" id="mareas-enlace">Mareas</a></nav>
+<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
 <section id="busqueda-global" hidden aria-label="Búsqueda global de activos">
@@ -1675,7 +1675,7 @@ function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectur
     // luego Stock Analysis, TipRanks, TradingView y Binance, y Oficial de último (su web).
     if (e.edgar) enlacesMeta.push(['Gobierno ↗', e.edgar]);
     for (const par of fichasExternas(e)) enlacesMeta.push(par);
-    if (CON_NOTICIAS.has(e.codigo)) enlacesMeta.push(['Noticias ↗', `noticias/${e.codigo}.html`]); // página de noticias del activo (26-nov-2026, pedido del dueño); se generan con app/generar-noticias.mjs
+    if (CON_NOTICIAS.has(e.codigo)) enlacesMeta.push(['Noticias ↗', `mercado/noticias/${e.codigo}.html`]); // página de noticias del activo (26-nov-2026, pedido del dueño); se generan con app/generar-noticias.mjs
     if (e.web) enlacesMeta.push(['Oficial ↗', e.web]);
     for (const [rotulo, destino] of enlacesMeta) {
       const a = document.createElement('a');

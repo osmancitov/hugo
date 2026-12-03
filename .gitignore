@@ -9,7 +9,13 @@ node_modules/
 /superficie.html
 
 # Direcciones limpias de Mercado: se generan desde index.html al publicar Pages.
-/mercado/
+# Las páginas reales bajo mercado/ sí se versionan: la carpeta del repo coincide con la URL (3-dic-2026).
+/mercado/*
+!/mercado/mareas/
+!/mercado/noticias/
+!/mercado/sox/
+/mercado/sox/*
+!/mercado/sox/monitor/
 /app/observatorio.css
 /app/observatorio.mjs
 
