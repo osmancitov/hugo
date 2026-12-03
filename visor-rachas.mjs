@@ -198,7 +198,7 @@ export function montarRachas(contenedor, catalogo, consulta, mercado = null, bus
     finCarga();
     const v=ultimo.ventanaPorMercado[clase]||ultimo.ventanaPorMercado.stock||ultimo.ventanaPorMercado.cripto;
     estado.textContent=partes.fecha===null?'No hay datos comparables.':resumenLista(v.inicio,v.fin,partes.comparables.length,todos.length);
-    if (partes.fecha!==null && partes.fecha < ultimo.corte-DIA) estado.textContent+=' El registro está atrasado respecto al último día cerrado en UTC.';
+    if (partes.fecha!==null && partes.fecha < ultimo.corte-DIA) estado.textContent+=' El registro está atrasado respecto al último día cerrado.';
     fuente.textContent=textoFuente(ultimo.origen);
     fuente.hidden=!fuente.textContent;
     const caja=texto('div','','rachas-tabla-caja'); const tabla=document.createElement('table'); tabla.className='rachas-tabla';
@@ -223,7 +223,7 @@ export function montarRachas(contenedor, catalogo, consulta, mercado = null, bus
     const incidencias=partes.atrasados.concat(partes.errores).filter(coincide);
     if(incidencias.length) {
       const det=document.createElement('details'); det.className='rachas-incidencias'; det.append(texto('summary',`${partes.atrasados.length} atrasados · ${partes.errores.length} sin lectura válida (fuera del orden)`));
-      const ul=document.createElement('ul'); for(const x of incidencias) ul.append(texto('li',x.activo.codigo+' · '+x.activo.clase+': '+(x.datos?'última vela '+fecha(x.datos.fecha)+' UTC':x.error))); det.append(ul); cuerpo.append(det);
+      const ul=document.createElement('ul'); for(const x of incidencias) ul.append(texto('li',x.activo.codigo+' · '+x.activo.clase+': '+(x.datos?'última vela '+fecha(x.datos.fecha):x.error))); det.append(ul); cuerpo.append(det);
     }
   }
   selector.onchange=()=>{clase=selector.value;pintar();}; clasificar.onchange=()=>{orden=clasificar.value;pintar();};
