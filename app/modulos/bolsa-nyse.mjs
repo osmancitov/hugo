@@ -1,7 +1,7 @@
 // Estado de la bolsa de Nueva York (sesión regular 9:30 a 16:00, hora de Nueva York) y próxima apertura / cierre, mostrados en UTC-4.
 // Calendario: feriados y cierres anticipados de 2026 a 2028 según https://www.nyse.com/trade/hours-calendars (cierre anticipado a las 13:00).
 // Solo lunes a viernes: sábados y domingos no hay sesión regular. Fuera de 2026-2028 no hay calendario cargado y no se afirma nada.
-const FERIADOS = {
+export const FERIADOS = {
   '2026-01-01': 'Año Nuevo', '2026-01-19': 'Día de Martin Luther King Jr.', '2026-02-16': 'Día de los Presidentes', '2026-04-03': 'Viernes Santo',
   '2026-05-25': 'Día de los Caídos', '2026-06-19': 'Juneteenth', '2026-07-03': 'Día de la Independencia (observado)', '2026-09-07': 'Día del Trabajo',
   '2026-11-26': 'Acción de Gracias', '2026-12-25': 'Navidad',
@@ -11,7 +11,7 @@ const FERIADOS = {
   '2028-01-17': 'Día de Martin Luther King Jr.', '2028-02-21': 'Día de los Presidentes', '2028-04-14': 'Viernes Santo', '2028-05-29': 'Día de los Caídos',
   '2028-06-19': 'Juneteenth', '2028-07-04': 'Día de la Independencia', '2028-09-04': 'Día del Trabajo', '2028-11-23': 'Acción de Gracias', '2028-12-25': 'Navidad',
 };
-const CIERRE_ANTICIPADO = new Set(['2026-11-27', '2026-12-24', '2027-11-26', '2028-07-03', '2028-11-24']);
+export const CIERRE_ANTICIPADO = new Set(['2026-11-27', '2026-12-24', '2027-11-26', '2028-07-03', '2028-11-24']);
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fmtNY = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });

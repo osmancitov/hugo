@@ -1,0 +1,374 @@
+// Mareas: el reloj diario de las bolsas y la lectura de la marea de SOXL, todo en UTC-4.
+// El modelo distingue dos clases de puntos de inflexión: los internos y programados (aperturas
+// y cierres de los mercados, dibujados en el reloj) y los externos (la narrativa, que llega sin
+// horario; su efecto se lee en «La marea de hoy»).
+import { estadoBolsa, textoCorto, FERIADOS, CIERRE_ANTICIPADO } from '../app/modulos/bolsa-nyse.mjs';
+
+const MERCADOS = [
+  { nombre: 'Tokio', tz: 'Asia/Tokyo', abre: [9, 0], cierra: [15, 0], banda: 'asia' },
+  { nombre: 'Seúl', tz: 'Asia/Seoul', abre: [9, 0], cierra: [15, 30], banda: 'asia' },
+  { nombre: 'Taiwán', tz: 'Asia/Taipei', abre: [9, 0], cierra: [13, 30], banda: 'asia' },
+  { nombre: 'Hong Kong', tz: 'Asia/Hong_Kong', abre: [9, 30], cierra: [16, 0], banda: 'asia' },
+  { nombre: 'Shanghái', tz: 'Asia/Shanghai', abre: [9, 30], cierra: [15, 0], banda: 'asia' },
+  { nombre: 'Londres', tz: 'Europe/London', abre: [8, 0], cierra: [16, 30], banda: 'europa' },
+  { nombre: 'Fráncfort y Ámsterdam', tz: 'Europe/Berlin', abre: [9, 0], cierra: [17, 30], banda: 'europa' },
+];
+const NY = { nombre: 'Nueva York', tz: 'America/New_York', abre: [9, 30], cierra: [16, 0], banda: 'ny' };
+const ANFITRIONES = ['https://data-api.binance.vision', 'https://api.binance.com'];
+
+const formatos = new Map();
+function partes(tz, t) {
+  if (!formatos.has(tz)) formatos.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }));
+  const o = {};
+  for (const p of formatos.get(tz).formatToParts(new Date(t))) o[p.type] = p.value;
+  return o;
+}
+
+// Instante UTC (ms) de una hora local en tz; el cambio de horario lo resuelve Intl.
+export function instanteLocal(tz, y, m, d, h, mi) {
+  for (let desf = -12; desf <= 14; desf++) {
+    const t = Date.UTC(y, m - 1, d, h + desf, mi), p = partes(tz, t);
+    if (+p.year === y && +p.month === m && +p.day === d && +p.hour === h && +p.minute === mi) return t;
+  }
+  return null;
+}
+
+const esDiaDeSemana = (y, m, d) => { const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w >= 1 && w <= 5; };
+const clave = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+const dos = (n) => String(n).padStart(2, '0');
+const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' a. m.' : ' p. m.'); };
+const numero = (x) => x.toFixed(2).replace('.', ',');
+
+// Sesión regular de Nueva York de una fecha de calendario; null si no hay (fin de semana o feriado).
+function sesionNY(y, m, d) {
+  if (!esDiaDeSemana(y, m, d)) return null;
+  const c = clave(y, m, d);
+  if (FERIADOS[c]) return null;
+  const anticipado = CIERRE_ANTICIPADO.has(c);
+  const abre = instanteLocal(NY.tz, y, m, d, 9, 30), cierra = instanteLocal(NY.tz, y, m, d, anticipado ? 13 : 16, 0);
+  return abre && cierra ? { abre, cierra, anticipado } : null;
+}
+
+function unionNombres(nombres, banda) {
+  if (banda === 'europa' && nombres.length > 1) return 'Europa';
+  if (nombres.length === 1) return nombres[0];
+  return nombres.slice(0, -1).join(', ') + ' y ' + nombres[nombres.length - 1];
+}
+
+// El ciclo de un día con sesión, en posiciones 0-24 del día UTC-4 que contiene la sesión de Nueva York.
+// ahora: instante (ms). Devuelve { inicio, esHoy, puntos, bandas } con puntos { t, pos, tipo, texto, banda }.
+export function cicloDelDia(ahora) {
+  const f = new Date(ahora - 4 * 3600000);
+  const y0 = f.getUTCFullYear(), m0 = f.getUTCMonth() + 1, d0 = f.getUTCDate();
+  let canon = null, esHoy = false; // fecha UTC-4 del día del ciclo
+  for (let k = 0; k >= -6 && !canon; k--) {
+    const g = new Date(Date.UTC(y0, m0 - 1, d0 + k));
+    if (sesionNY(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate())) { canon = g; esHoy = k === 0; }
+  }
+  if (!canon) { for (let k = 1; k <= 6 && !canon; k++) { const g = new Date(Date.UTC(y0, m0 - 1, d0 + k)); if (sesionNY(g.getUTCFullYear(), g.getUTCMonth() + 1, g.getUTCDate())) canon = g; } }
+  const inicio = Date.UTC(canon.getUTCFullYear(), canon.getUTCMonth(), canon.getUTCDate(), 4, 0);
+  const fin = inicio + 86400000;
+  const crudos = []; // { t, tipo, nombre, banda }
+  const dentro = (t) => t >= inicio && t < fin;
+  for (let k = -1; k <= 1; k++) {
+    const g = new Date(Date.UTC(canon.getUTCFullYear(), canon.getUTCMonth(), canon.getUTCDate() + k));
+    const y = g.getUTCFullYear(), m = g.getUTCMonth() + 1, d = g.getUTCDate();
+    const ny = sesionNY(y, m, d);
+    if (ny) {
+      if (dentro(ny.abre)) crudos.push({ t: ny.abre, tipo: 'abre', nombre: NY.nombre, banda: 'ny' });
+      if (dentro(ny.cierra)) crudos.push({ t: ny.cierra, tipo: 'cierra', nombre: NY.nombre, banda: 'ny' });
+      const pre = instanteLocal(NY.tz, y, m, d, 4, 0);
+      if (pre && dentro(pre)) crudos.push({ t: pre, tipo: 'abre', nombre: 'el premercado', banda: 'pre' });
+      const datos = instanteLocal(NY.tz, y, m, d, 8, 30);
+      if (datos && dentro(datos)) crudos.push({ t: datos, tipo: 'dato', nombre: 'datos de EE. UU.', banda: 'ny' });
+      const fed = instanteLocal(NY.tz, y, m, d, 14, 0);
+      if (fed && dentro(fed)) crudos.push({ t: fed, tipo: 'dato', nombre: 'la Fed, si hay reunión', banda: 'ny' });
+      const ext = instanteLocal(NY.tz, y, m, d, 20, 0);
+      if (ext && dentro(ext)) crudos.push({ t: ext, tipo: 'cierra', nombre: 'el extendido', banda: 'ext' });
+    }
+    if (!esDiaDeSemana(y, m, d)) continue;
+    for (const mc of MERCADOS) {
+      const abre = instanteLocal(mc.tz, y, m, d, mc.abre[0], mc.abre[1]);
+      const cierra = instanteLocal(mc.tz, y, m, d, mc.cierra[0], mc.cierra[1]);
+      if (abre && dentro(abre)) crudos.push({ t: abre, tipo: 'abre', nombre: mc.nombre, banda: mc.banda });
+      if (cierra && dentro(cierra)) crudos.push({ t: cierra, tipo: 'cierra', nombre: mc.nombre, banda: mc.banda });
+    }
+  }
+  crudos.sort((a, b) => a.t - b.t);
+  const grupos = new Map(); // media hora redondeada -> evento combinado
+  for (const e of crudos) {
+    const c = Math.round(e.t / 1800000) * 1800000, id = c + '';
+    if (!grupos.has(id)) grupos.set(id, { t: c, abre: [], cierra: [], dato: [], bandas: new Set() });
+    const g = grupos.get(id);
+    if (!g[e.tipo].includes(e.nombre)) g[e.tipo].push(e.nombre);
+    g.bandas.add(e.banda);
+  }
+  const puntos = [...grupos.values()].sort((a, b) => a.t - b.t).map((g) => {
+    const partesTexto = [];
+    if (g.abre.length) partesTexto.push((g.abre.length > 1 ? 'abren ' : 'abre ') + unionNombres(g.abre, g.abre.length > 1 ? [...g.bandas].find((b) => b === 'europa') : null));
+    if (g.cierra.length) partesTexto.push((g.cierra.length > 1 ? 'cierran ' : 'cierra ') + unionNombres(g.cierra, g.cierra.length > 1 ? [...g.bandas].find((b) => b === 'europa') : null));
+    for (const n of g.dato) partesTexto.push(n);
+    return { t: g.t, pos: (g.t - inicio) / 3600000, tipo: g.abre.length && !g.cierra.length ? 'abre' : (g.cierra.length && !g.abre.length ? 'cierra' : 'otro'), texto: partesTexto.join(' · '), banda: [...g.bandas][0] };
+  });
+  const bandas = [];
+  const asiaA = Math.min(...puntos.filter((p) => p.banda === 'asia' && p.tipo !== 'cierra').map((p) => p.pos));
+  const asiaC = Math.max(...puntos.filter((p) => p.banda === 'asia' && p.tipo === 'cierra').map((p) => p.pos));
+  if (isFinite(asiaA)) bandas.push({ id: 'asia', nombre: 'Asia', desde: asiaA, hasta: 24 }, { id: 'asia', nombre: 'Asia', desde: 0, hasta: isFinite(asiaC) ? asiaC : 4 });
+  const euA = Math.min(...puntos.filter((p) => p.banda === 'europa' && p.tipo === 'abre').map((p) => p.pos));
+  const euC = Math.max(...puntos.filter((p) => p.banda === 'europa' && p.tipo === 'cierra').map((p) => p.pos));
+  if (isFinite(euA) && isFinite(euC)) bandas.push({ id: 'europa', nombre: 'Europa', desde: euA, hasta: euC });
+  const nyA = puntos.find((p) => p.texto === 'abre Nueva York'), nyC = puntos.find((p) => p.texto === 'cierra Nueva York');
+  const pre = puntos.find((p) => p.texto === 'abre el premercado'), ext = puntos.find((p) => p.texto === 'cierra el extendido');
+  if (pre && nyA) bandas.push({ id: 'pre', nombre: 'Premercado', desde: pre.pos, hasta: nyA.pos });
+  if (nyA && nyC) bandas.push({ id: 'ny', nombre: 'Nueva York', desde: nyA.pos, hasta: nyC.pos });
+  if (nyC && ext) bandas.push({ id: 'ext', nombre: 'Extendido', desde: nyC.pos, hasta: ext.pos });
+  return { inicio, esHoy, puntos, bandas };
+}
+
+// Lectura de la marea de hoy según el modelo: expansión de más de 5 % sin narrativa nueva se devuelve;
+// con narrativa nueva en la misma dirección, la expansión sigue. Los números vienen del registro de 63 días.
+export function lecturaMarea({ apertura, actual, cierreAyer, horas }) {
+  const mov = (actual / apertura - 1) * 100;
+  const h = Math.max(1, Math.round(horas));
+  const lineas = [];
+  const signo = mov >= 0 ? '+' : '−';
+  lineas.push('SOXL abrió hoy en ' + numero(apertura) + ' y está en ' + numero(actual) + ': ' + signo + Math.abs(mov).toFixed(1).replace('.', ',') + ' % en ' + h + (h === 1 ? ' hora.' : ' horas.') + ' La zona de partida, el cierre de ayer, es ' + numero(cierreAyer) + '.');
+  let estado;
+  if (mov >= 5) {
+    estado = 'expansión al alza';
+    lineas.push('La regla del modelo: una expansión de más de 5 % sin narrativa nueva se devuelve; si la narrativa sigue alimentando, la expansión continúa. En el registro de 63 días, 7 de 16 subidas de más de 5 % sin narrativa se devolvieron más de 5 % al día siguiente.');
+    lineas.push('La pregunta de ahora: ¿hay narrativa nueva detrás de esta subida?');
+  } else if (mov <= -5) {
+    estado = 'expansión a la baja';
+    lineas.push('La regla del modelo: la contracción vuelve a la zona de antes de la narrativa. En el registro de 63 días, tras 17 caídas de más de 5 % la mediana del día siguiente fue −1,8 %.');
+    lineas.push('La pregunta de ahora: ¿hay narrativa nueva detrás de esta caída?');
+  } else {
+    estado = 'calma';
+    lineas.push('Movimiento dentro de la calma: el registro solo habla de expansiones de más de 5 %.');
+  }
+  lineas.push('Esta lectura describe el registro; no predice ni recomienda.');
+  return { estado, mov, lineas };
+}
+
+// Feriados y cierres anticipados de Nueva York en los próximos `dias` días, desde el calendario cargado (2026-2028).
+export function cierresProximos(ahora, dias = 40) {
+  const f = new Date(ahora - 4 * 3600000), salida = [];
+  for (let k = 1; k <= dias; k++) {
+    const g = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate() + k));
+    const y = g.getUTCFullYear(), m = g.getUTCMonth() + 1, d = g.getUTCDate(), c = clave(y, m, d);
+    if (!esDiaDeSemana(y, m, d)) continue;
+    if (FERIADOS[c]) salida.push({ t: Date.UTC(y, m - 1, d, 4), texto: 'Nueva York cerrada, ' + FERIADOS[c].toLowerCase() });
+    else if (CIERRE_ANTICIPADO.has(c)) {
+      const cierra = instanteLocal(NY.tz, y, m, d, 13, 0);
+      if (cierra) salida.push({ t: Date.UTC(y, m - 1, d, 4), texto: 'Nueva York cierra temprano, ' + horaCorta(cierra) });
+    }
+  }
+  return salida;
+}
+
+// Fechas de la temporada con hora, cargadas a mano. `cargado` dice cuándo se cargaron.
+const EVENTOS_TEMPORADA = {
+  cargado: '3 de diciembre de 2026',
+  lista: [
+    { t: 'vie 4 dic', texto: 'empleo de EE. UU., 9:30 a. m.' },
+    { t: 'mié 9 dic', texto: 'decisión de la Fed, 3:00 p. m., rueda de prensa 3:30 p. m.' },
+    { t: 'mié 9 dic', texto: 'resultados de Broadcom al cierre' },
+    { t: 'jue 10 dic', texto: 'inflación de EE. UU. (IPC), 9:30 a. m.' },
+    { t: 'jue 17 dic', texto: 'resultados de Micron al cierre' },
+    { t: 'mié 30 dic', texto: 'minutas de la Fed, 3:00 p. m.' },
+  ],
+};
+
+async function trae(ruta) {
+  for (const h of ANFITRIONES) {
+    try { const r = await fetch(h + ruta); if (r.ok) return await r.json(); } catch { /* sigue el siguiente */ }
+  }
+  return null;
+}
+
+/* ---------- dibujo ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+const MARGEN = 64, ANCHO = 1728, PASO = (ANCHO - 2 * MARGEN) / 24;
+const X = (pos) => MARGEN + pos * PASO;
+function el(nombre, atributos, texto) {
+  const e = document.createElementNS(NS, nombre);
+  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+function ejeHoras(svg, yLinea, yTexto) {
+  svg.append(el('line', { x1: MARGEN, y1: yLinea, x2: ANCHO - MARGEN, y2: yLinea, stroke: '#2a3140', 'stroke-width': 1 }));
+  for (let h = 0; h <= 24; h++) {
+    svg.append(el('line', { x1: X(h), y1: yLinea, x2: X(h), y2: yLinea + (h % 2 === 0 ? 7 : 4), stroke: '#2a3140', 'stroke-width': 1 }));
+    if (h % 2 === 0) {
+      const etiqueta = h === 0 || h === 24 ? '12 a. m.' : (h < 12 ? h + ' a. m.' : (h === 12 ? '12 p. m.' : (h - 12) + ' p. m.'));
+      svg.append(el('text', { x: X(h), y: yTexto, 'text-anchor': 'middle', fill: '#9aa0ac', 'font-size': 13 }, etiqueta));
+    }
+  }
+}
+
+function dibujaReloj(cont, ciclo, ahora) {
+  cont.textContent = '';
+  const ALTO = 372, Y_ALTA = 78, Y_BAJA = 196, Y_EJE = 316;
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'Reloj de 24 horas con las aperturas y cierres de los mercados' });
+  svg.style.width = '100%';
+  const COLORES = { asia: '#1a2233', europa: '#1f2a3f', pre: '#273350', ny: '#31405f', ext: '#1f2a3f' };
+  for (const b of ciclo.bandas) svg.append(el('rect', { x: X(b.desde), y: 20, width: X(b.hasta) - X(b.desde), height: Y_EJE - 20, fill: COLORES[b.id], opacity: 0.5 }));
+  ejeHoras(svg, Y_EJE, 336);
+  // La ola: un vértice por hora crítica, alternando cresta y valle.
+  const ys = ciclo.puntos.map((_, i) => (i % 2 === 0 ? Y_ALTA : Y_BAJA));
+  let d = 'M ' + X(0) + ' ' + ys[0];
+  ciclo.puntos.forEach((p, i) => { d += ' L ' + X(p.pos).toFixed(1) + ' ' + ys[i]; });
+  d += ' L ' + X(24) + ' ' + ys[ys.length - 1];
+  svg.append(el('path', { d, fill: 'none', stroke: '#9aa0ac', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  // Marcas: triángulo arriba = abre, triángulo abajo = cierra, círculo = dato u otro.
+  ciclo.puntos.forEach((p, i) => {
+    const x = X(p.pos), y = ys[i];
+    if (p.tipo === 'abre') svg.append(el('path', { d: 'M ' + (x - 6) + ' ' + (y + 5) + ' L ' + (x + 6) + ' ' + (y + 5) + ' L ' + x + ' ' + (y - 6) + ' Z', fill: '#7fb069' }));
+    else if (p.tipo === 'cierra') svg.append(el('path', { d: 'M ' + (x - 6) + ' ' + (y - 5) + ' L ' + (x + 6) + ' ' + (y - 5) + ' L ' + x + ' ' + (y + 6) + ' Z', fill: '#c46a5a' }));
+    else svg.append(el('circle', { cx: x, cy: y, r: 5, fill: '#c2a15a' }));
+  });
+  // Etiquetas: del lado del vértice, con filas escalonadas cuando se juntan.
+  const filas = { arriba: [46, 16], abajo: [230, 258, 286] };
+  const ocupado = { arriba: [-1e9, -1e9], abajo: [-1e9, -1e9, -1e9] };
+  ciclo.puntos.forEach((p, i) => {
+    const x = X(p.pos), y = ys[i], lado = i % 2 === 0 ? 'arriba' : 'abajo';
+    const ancho = Math.max(p.texto.length, 8) * 6.4 + 20;
+    let fila = 0;
+    while (fila < filas[lado].length - 1 && x - ocupado[lado][fila] < ancho) fila++;
+    ocupado[lado][fila] = x + ancho / 2;
+    const yE = filas[lado][fila];
+    const t = el('text', { x, y: yE, 'text-anchor': 'middle', 'font-size': 13, fill: '#e8eaed' });
+    t.append(el('tspan', { x, dy: 0, 'font-weight': 'bold', fill: '#c2a15a' }, horaCorta(p.t)));
+    t.append(el('tspan', { x, dy: 16, fill: '#9aa0ac' }, p.texto));
+    svg.append(el('line', { x1: x, y1: lado === 'arriba' ? yE + 20 : yE - 32, x2: x, y2: y + (lado === 'arriba' ? -10 : 10), stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(t);
+  });
+  if (ciclo.esHoy) {
+    const pos = (ahora - ciclo.inicio) / 3600000;
+    if (pos >= 0 && pos <= 24) {
+      svg.append(el('line', { id: 'linea-ahora', x1: X(pos), y1: 20, x2: X(pos), y2: Y_EJE, stroke: '#c2a15a', 'stroke-width': 2 }));
+      svg.append(el('text', { id: 'reloj-ahora', x: Math.min(Math.max(X(pos), MARGEN + 40), ANCHO - MARGEN - 40), y: 14, 'text-anchor': 'middle', fill: '#c2a15a', 'font-size': 14, 'font-weight': 'bold' }, 'ahora, ' + horaCorta(ahora)));
+    }
+  }
+  cont.append(svg);
+  const leyenda = document.createElement('p');
+  leyenda.className = 'leyenda';
+  leyenda.innerHTML = '<span class="m arriba"></span>abre&nbsp;&nbsp;<span class="m abajo"></span>cierra&nbsp;&nbsp;<span class="m dato"></span>dato de EE. UU. o la Fed, los días que toca&nbsp;&nbsp;·&nbsp;&nbsp;<span class="b asia"></span>Asia&nbsp;<span class="b europa"></span>Europa&nbsp;<span class="b pre"></span>Premercado&nbsp;<span class="b ny"></span>Nueva York&nbsp;<span class="b ext"></span>Extendido';
+  cont.append(leyenda);
+}
+
+function dibujaMarea(cont, ciclo, k15, inicioHoy) {
+  cont.textContent = '';
+  const ALTO = 420, Y_TOPE = 30, Y_FONDO = 330;
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'Curva del precio de SOXL durante el día' });
+  svg.style.width = '100%';
+  const velas = k15.map((k) => ({ t: k[0], c: +k[4] })).filter((v) => v.t >= inicioHoy - 86400000 && v.t < inicioHoy + 86400000);
+  const hoy = velas.filter((v) => v.t >= inicioHoy);
+  const ayer = velas.filter((v) => v.t < inicioHoy);
+  if (!hoy.length) return null;
+  const precios = velas.map((v) => v.c);
+  let min = Math.min(...precios), max = Math.max(...precios);
+  const margenP = Math.max((max - min) * 0.08, 0.05);
+  min -= margenP; max += margenP;
+  const Y = (p) => Y_FONDO - ((p - min) / (max - min)) * (Y_FONDO - Y_TOPE);
+  for (let i = 0; i <= 4; i++) {
+    const p = min + ((max - min) * i) / 4, y = Y(p);
+    svg.append(el('line', { x1: MARGEN, y1: y, x2: ANCHO - MARGEN, y2: y, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('text', { x: MARGEN - 8, y: y + 4, 'text-anchor': 'end', fill: '#9aa0ac', 'font-size': 13 }, numero(p)));
+  }
+  for (const p of ciclo.puntos) {
+    if (p.texto !== 'abre Nueva York' && p.texto !== 'cierra Nueva York') continue;
+    svg.append(el('line', { x1: X(p.pos), y1: Y_TOPE, x2: X(p.pos), y2: Y_FONDO, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: 0.55 }));
+  }
+  const trazo = (vs, atributos) => {
+    if (vs.length < 2) return;
+    const d = vs.map((v, i) => (i ? 'L ' : 'M ') + X((v.t - inicioHoy) / 3600000).toFixed(1) + ' ' + Y(v.c).toFixed(1)).join(' ');
+    svg.append(el('path', { d, fill: 'none', ...atributos }));
+  };
+  if (ayer.length) {
+    const ultima = ayer[ayer.length - 1];
+    svg.append(el('line', { x1: X(0), y1: Y(ultima.c), x2: ANCHO - MARGEN, y2: Y(ultima.c), stroke: '#e8eaed', 'stroke-width': 1, 'stroke-dasharray': '2 5', opacity: 0.5 }));
+    svg.append(el('text', { x: ANCHO - MARGEN + 0, y: Y(ultima.c) - 6, 'text-anchor': 'end', fill: '#9aa0ac', 'font-size': 12 }, 'cierre de ayer'));
+  }
+  trazo(ayer.map((v) => ({ t: v.t, c: v.c })), { stroke: '#9aa0ac', 'stroke-width': 1.5, opacity: 0.45 });
+  trazo(hoy, { stroke: '#c2a15a', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
+  const ultimaHoy = hoy[hoy.length - 1];
+  svg.append(el('circle', { cx: X((ultimaHoy.t - inicioHoy) / 3600000), cy: Y(ultimaHoy.c), r: 5, fill: '#c2a15a' }));
+  svg.append(el('text', { x: Math.min(X((ultimaHoy.t - inicioHoy) / 3600000) + 10, ANCHO - MARGEN - 60), y: Y(ultimaHoy.c) + 4, fill: '#e8eaed', 'font-size': 15, 'font-weight': 'bold' }, numero(ultimaHoy.c)));
+  ejeHoras(svg, 356, 376);
+  cont.append(svg);
+  return { hoy, ultima: ultimaHoy };
+}
+
+async function pintar() {
+  const ahora = Date.now();
+  const ciclo = cicloDelDia(ahora);
+  const f = new Date(ahora - 4 * 3600000);
+  const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
+  const e = estadoBolsa(ahora);
+  document.getElementById('estado').textContent =
+    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e)) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.');
+  dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
+  const cajaMarea = document.getElementById('marea'), cajaLectura = document.getElementById('lectura');
+  const [k15, k1d] = await Promise.all([
+    trae('/api/v3/klines?symbol=SOXLBUSDT&interval=15m&limit=96'),
+    trae('/api/v3/klines?symbol=SOXLBUSDT&interval=1d&limit=2'),
+  ]);
+  if (!k15 || !k1d || k1d.length < 2) {
+    cajaMarea.innerHTML = '<p class="aviso">No se pudo cargar el precio ahora.</p>';
+    cajaLectura.textContent = '';
+  } else {
+    const dibujo = dibujaMarea(cajaMarea, ciclo, k15, inicioHoy);
+    const apertura = +k1d[1][1], cierreAyer = +k1d[0][4];
+    const actual = dibujo ? dibujo.ultima.c : +k15[k15.length - 1][4];
+    const lectura = lecturaMarea({ apertura, actual, cierreAyer, horas: (ahora - inicioHoy) / 3600000 });
+    cajaLectura.innerHTML = '';
+    const titulo = document.createElement('p');
+    titulo.className = 'estado-marea';
+    titulo.textContent = 'La marea ahora: ' + lectura.estado;
+    cajaLectura.append(titulo);
+    for (const l of lectura.lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
+  }
+  const cajaEventos = document.getElementById('eventos');
+  cajaEventos.innerHTML = '';
+  const h3a = document.createElement('h3');
+  h3a.textContent = 'Nueva York';
+  cajaEventos.append(h3a);
+  const ul = document.createElement('ul');
+  const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  for (const c of cierresProximos(ahora)) {
+    const g = new Date(c.t);
+    const li = document.createElement('li');
+    li.textContent = DIAS[g.getUTCDay()] + ' ' + g.getUTCDate() + ' ' + MESES[g.getUTCMonth()] + ': ' + c.texto;
+    ul.append(li);
+  }
+  cajaEventos.append(ul);
+  const h3b = document.createElement('h3');
+  h3b.textContent = 'Datos, Fed y resultados';
+  cajaEventos.append(h3b);
+  const ul2 = document.createElement('ul');
+  for (const ev of EVENTOS_TEMPORADA.lista) { const li = document.createElement('li'); li.textContent = ev.t + ': ' + ev.texto; ul2.append(li); }
+  cajaEventos.append(ul2);
+  const nota = document.createElement('p');
+  nota.className = 'nota';
+  nota.textContent = 'Lista cargada el ' + EVENTOS_TEMPORADA.cargado + '. Los feriados salen solos del calendario cargado hasta 2028. Cuando Estados Unidos y Europa adelanten sus relojes en marzo, las horas del reloj se ajustan solas; Asia no cambia.';
+  cajaEventos.append(nota);
+}
+
+if (typeof document !== 'undefined') {
+  pintar();
+  setInterval(() => {
+    const ahora = Date.now(), ciclo = cicloDelDia(ahora);
+    if (ciclo.esHoy) {
+      const linea = document.getElementById('linea-ahora'), texto = document.getElementById('reloj-ahora');
+      const pos = (ahora - ciclo.inicio) / 3600000;
+      if (linea && texto && pos >= 0 && pos <= 24) {
+        linea.setAttribute('x1', X(pos)); linea.setAttribute('x2', X(pos));
+        texto.setAttribute('x', Math.min(Math.max(X(pos), MARGEN + 40), ANCHO - MARGEN - 40));
+        texto.textContent = 'ahora, ' + horaCorta(ahora);
+      }
+    }
+  }, 30000);
+  setInterval(pintar, 5 * 60000);
+}

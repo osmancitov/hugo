@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080604">
+<title>Mareas · Observatorio Bursátil</title>
+<meta name="description" content="El reloj diario de las bolsas, la lectura de la marea de SOXL y las fechas de la temporada.">
+<link rel="icon" type="image/png" href="../identidad/icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../app/observatorio.css">
+<style>
+/* Mareas — solo lo propio de esta página; lo común viene de app/observatorio.css */
+main h2 { margin: 1.8rem 0 .5rem; font-size: 1.15rem; letter-spacing: .03em; }
+.bajada { color: var(--tenue); font-size: .92rem; margin: 0 0 .8rem; max-width: 62ch; }
+.estado { font-size: .95rem; margin: 0 0 .6rem; }
+.lienzo { background: var(--panel); border: 1px solid var(--borde); border-radius: 6px; padding: .8rem .6rem .4rem; overflow-x: auto; }
+.lienzo svg { min-width: 860px; display: block; }
+.leyenda { color: var(--tenue); font-size: .82rem; margin: .5rem 0 0; }
+.leyenda .m { display: inline-block; width: 0; height: 0; margin: 0 .3rem 0 .1rem; vertical-align: middle; }
+.leyenda .m.arriba { border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid #7fb069; }
+.leyenda .m.abajo { border-left: 6px solid transparent; border-right: 6px solid transparent; border-top: 8px solid #c46a5a; }
+.leyenda .m.dato { width: 9px; height: 9px; border-radius: 50%; background: var(--oro); }
+.leyenda .b { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin: 0 .25rem 0 .5rem; vertical-align: middle; opacity: .7; }
+.leyenda .b.asia { background: #1a2233; } .leyenda .b.europa { background: #1f2a3f; } .leyenda .b.pre { background: #273350; } .leyenda .b.ny { background: #31405f; } .leyenda .b.ext { background: #1f2a3f; }
+.lectura { border-left: 3px solid var(--oro); padding: .2rem 0 .2rem 1rem; margin: 1rem 0 0; max-width: 68ch; }
+.lectura p { margin: 0 0 .55rem; font-size: .95rem; }
+.lectura .estado-marea { font-family: 'Cinzel', 'Lora', serif; color: var(--oro); font-size: 1.05rem; }
+.aviso { color: var(--tenue); padding: 1rem; }
+#eventos h3 { margin: 1.1rem 0 .35rem; font-size: 1rem; }
+#eventos ul { margin: 0 0 0 1.2rem; padding: 0; }
+#eventos li { margin: .18rem 0; font-size: .95rem; }
+.nota { color: var(--tenue); font-size: .85rem; margin-top: .7rem; max-width: 68ch; }
+.pie { color: var(--tenue); font-size: .82rem; margin-top: 2.2rem; border-top: 1px solid var(--borde); padding-top: .8rem; max-width: 68ch; }
+</style>
+</head>
+<body>
+<header class="cabecera">
+<a class="tit-link" href="../"><img class="avatar" src="../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
+</header>
+<nav class="mercados" aria-label="Secciones"><a href="../mercado/">Mercado</a><a href="../cimiento/">Cimiento</a><a class="actual" href="./" aria-current="page">Mareas</a></nav>
+<main>
+<h2>El reloj de las mareas</h2>
+<p class="bajada">Las horas críticas del día en UTC-4. Los vértices de la ola son los puntos de inflexión internos del modelo: cada apertura suma un estímulo y cada cierre lo quita. La narrativa, el otro punto de inflexión, llega sin horario.</p>
+<p id="estado" class="estado"></p>
+<div id="reloj" class="lienzo"></div>
+<h2>La marea de hoy</h2>
+<p class="bajada">El precio de SOXL sobre el mismo reloj, con la lectura del modelo: expansión de más de 5 % sin narrativa nueva se devuelve; con narrativa que la alimente, sigue.</p>
+<div id="marea" class="lienzo"><p class="aviso">Cargando el precio…</p></div>
+<div id="lectura" class="lectura"></div>
+<h2>La semana y el mes</h2>
+<div id="eventos"></div>
+<p class="pie">El precio dibujado viene del mercado de referencia de SOXL y puede diferir del de Nueva York fuera de su horario regular. Las lecturas describen el registro; no predicen ni recomiendan.</p>
+</main>
+<script type="module" src="mareas.mjs?v=1"></script>
+</body>
+</html>
