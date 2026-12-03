@@ -39,7 +39,11 @@ document.getElementById('portada-observatorio').hidden = (function(){
 })();
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
+<nav class="mercados entrada" id="nav-entrada" aria-label="Entrada"><a href="./" id="entrar-enlace">Entrar</a></nav>
 <nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
+<script>// Sin salto en la primera pintada: la portada solo muestra Entrar; el resto de vistas, las secciones.
+(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');document.getElementById('nav-entrada').hidden=!enPortada;document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada;})();
+</script>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
 <section id="busqueda-global" hidden aria-label="Búsqueda global de activos">
@@ -56,6 +60,6 @@ document.getElementById('portada-observatorio').hidden = (function(){
 <script>
 
 </script>
-<script type="module" src="app/observatorio.mjs?v=2ef54afd78"></script>
+<script type="module" src="app/observatorio.mjs?v=8294935c1a"></script>
 </body>
 </html>

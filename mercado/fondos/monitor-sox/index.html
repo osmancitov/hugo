@@ -44,8 +44,8 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <header class="cabecera">
 <a class="tit-link" href="../../../"><img class="avatar" src="../../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
-<nav class="mercados" aria-label="Secciones"><a href="../../">Mercado</a><a href="../../../cimiento/">Cimiento</a></nav>
-<nav class="mercados categorias" aria-label="Ubicación"><a href="../">Fondos</a><a class="actual" href="./" aria-current="page">Monitor SOX</a></nav>
+<nav class="mercados" aria-label="Secciones"><a class="actual" data-fija="1" href="../../../">Mercado</a></nav>
+<nav class="mercados categorias" aria-label="Ubicación"><a class="actual" data-fija="1" href="../../">Fondos</a><a class="actual" href="../">Monitor SOX</a></nav>
 <main>
 <p id="estado" class="estado"></p>
 <p id="tramo-actual" class="estado"></p>
@@ -71,7 +71,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-cociente-2d" class="lienzo"></div>
 <h3>60 días</h3>
 <div id="g-cociente-historia" class="lienzo"></div>
-<h2>SOXL y SOXS</h2>
+<h2>SOXL &amp; SOXS</h2>
 <p class="bajada">Los dos en base 100 al inicio de la ventana: la distancia entre las líneas es el desempate entre los dos.</p>
 <h3>1 día</h3>
 <div id="g-juntos" class="lienzo"></div>

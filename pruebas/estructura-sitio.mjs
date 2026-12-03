@@ -21,14 +21,20 @@ const cssDe = (html) => html.slice(html.indexOf('<style>'), html.indexOf('</styl
 const PAGINAS = ['index.html', 'mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html'];
 
 test('menú principal: solo las secciones (Mercado y Cimiento), sin duplicados', () => {
-  for (const f of PAGINAS) {
-    const et = etiquetasNav(leer(f));
-    assert.deepEqual(et, ['Mercado', 'Cimiento'], `${f}: el menú principal lleva solo las secciones`);
+  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Cimiento'], 'index.html: el menú principal lleva solo las secciones');
+  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html']) {
+    assert.deepEqual(etiquetasNav(leer(f)), ['Mercado'], `${f}: dentro de Mercado el menú se pliega a la rama elegida`);
   }
   for (const k of Object.keys(CONJUNTOS)) {
     assert.ok(!etiquetasNav(leer('index.html')).includes(CONJUNTOS[k].nombre),
       `«${CONJUNTOS[k].nombre}» vive en Mercado y no puede repetirse en el menú principal`);
   }
+});
+
+test('la portada se abre con un solo botón: Entrar', () => {
+  const h = leer('index.html');
+  assert.ok(h.includes('id="entrar-enlace">Entrar</a>'), 'la portada ofrece el botón Entrar');
+  assert.ok(h.includes('menuEntrada = !menuEntrada'), 'Entrar encendido vuelve a la imagen');
 });
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {
@@ -50,8 +56,8 @@ test('la carpeta del repo coincide con la URL', () => {
     assert.ok(!existe(r), `queda una copia de ${r}/ en la raíz`);
   }
   const monitor = leer('mercado/fondos/monitor-sox/index.html');
-  assert.ok(monitor.includes('href="../">Fondos</a>') && monitor.includes('Monitor SOX</a>'),
-    'el Monitor no muestra su ubicación (Mercado → Fondos → Monitor SOX)');
+  assert.ok(monitor.includes('href="../../">Fondos</a>') && monitor.includes('Monitor SOX</a>') && !monitor.includes('Cimiento</a>'),
+    'el Monitor no muestra su ubicación (Mercado → Fondos → Monitor SOX), con el menú plegado como el resto del sitio');
   assert.match(monitor, /src="\.\/monitor-sox\.mjs/, 'el Monitor carga su módulo de la misma carpeta');
   const mareas = leer('mercado/mareas/index.html');
   assert.match(mareas, /src="mareas\.mjs/, 'Mareas carga su módulo de la misma carpeta');

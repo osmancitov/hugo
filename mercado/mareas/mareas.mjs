@@ -158,7 +158,7 @@ export function lecturaMarea({ apertura, actual, cierreAyer, horas }) {
   const h = Math.max(1, Math.round(horas));
   const lineas = [];
   const signo = mov >= 0 ? '+' : '−';
-  lineas.push('SOXL abrió hoy en ' + numero(apertura) + ' y está en ' + numero(actual) + ': ' + signo + Math.abs(mov).toFixed(1).replace('.', ',') + ' % en ' + h + (h === 1 ? ' hora.' : ' horas.') + ' La zona de partida, el cierre de ayer, es ' + numero(cierreAyer) + '.');
+  lineas.push('El SOX abrió hoy en ' + numero(apertura) + ' y está en ' + numero(actual) + ': ' + signo + Math.abs(mov).toFixed(1).replace('.', ',') + ' % en ' + h + (h === 1 ? ' hora.' : ' horas.') + ' La zona de partida, el cierre de ayer, es ' + numero(cierreAyer) + '.');
   let estado;
   if (mov >= 5) {
     estado = 'expansión al alza';
@@ -314,7 +314,7 @@ function dibujaTabla(cont, ahora) {
 function dibujaMarea(cont, ciclo, k15, inicioHoy) {
   cont.textContent = '';
   const ALTO = 420, Y_TOPE = 30, Y_FONDO = 330;
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'Curva del precio de SOXL durante el día' });
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'La marea del SOX, hora a hora' });
   svg.style.width = '100%';
   const velas = k15.map((k) => ({ t: k[0], c: +k[4] })).filter((v) => v.t >= inicioHoy - 86400000 && v.t < inicioHoy + 86400000);
   const hoy = velas.filter((v) => v.t >= inicioHoy);
@@ -365,7 +365,7 @@ function dibujaComparada(cont, ciclo, k15, inicioHoy, ahora, cierreAyer) {
   const margenP = Math.max((max - min) * 0.08, 0.05);
   min -= margenP; max += margenP;
   const Y = (p) => Y_FONDO - ((p - min) / (max - min)) * (Y_FONDO - Y_TOPE);
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'Curva de SOXL de hoy sobre las franjas de apertura y cierre de los mercados' });
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'La marea del SOX sobre las franjas del reloj' });
   svg.style.width = '100%';
   for (const b of ciclo.bandas) {
     svg.append(el('rect', { x: X(b.desde), y: Y_TOPE, width: X(b.hasta) - X(b.desde), height: Y_FONDO - Y_TOPE, fill: COLORES[b.id], opacity: 0.55 }));
@@ -404,13 +404,16 @@ async function pintaRegistro() {
     const det = document.createElement('details');
     det.className = 'entrada';
     const res = document.createElement('summary');
-    const h3 = document.createElement('h3');
-    h3.textContent = e.titulo;
     const fecha = document.createElement('p');
     fecha.className = 'fecha';
-    fecha.textContent = e.fecha + ' · ' + e.tramo + (e.franja ? ' · Franja ' + e.franja : '');
-    res.append(h3, fecha);
+    fecha.textContent = e.fecha + ' · ' + e.tramo; // fecha y rango cortos, sin año ni UTC (3-dic-2026, pedido del dueño)
+    const h3 = document.createElement('h3');
+    h3.textContent = e.franja;
+    const desenlace = document.createElement('p');
+    desenlace.textContent = e.desenlace;
+    res.append(fecha, h3, desenlace);
     det.append(res);
+    if (e.titulo) { const p = document.createElement('p'); const em = document.createElement('em'); em.textContent = e.titulo; p.append(em); det.append(p); }
     for (const [rotulo, valor] of [['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso]]) {
       if (!valor) continue;
       const p = document.createElement('p');
@@ -430,29 +433,30 @@ async function pintar() {
   const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
   const e = estadoBolsa(ahora);
   document.getElementById('estado').textContent =
-    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e)) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.') + ' Tramo actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
+    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e).replace(' (UTC-4)', '')) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.') + ' Tramo actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
   dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
   dibujaTabla(document.getElementById('tabla-tramos'), ahora);
-  const cajaMarea = document.getElementById('marea'), cajaLectura = document.getElementById('lectura');
+  const cajaMarea = document.getElementById('marea');
   const [k15, k1d] = await Promise.all([
     trae('/api/v3/klines?symbol=SOXLBUSDT&interval=15m&limit=96'),
     trae('/api/v3/klines?symbol=SOXLBUSDT&interval=1d&limit=2'),
   ]);
   if (!k15 || !k1d || k1d.length < 2) {
     cajaMarea.innerHTML = '<p class="aviso">No se pudo cargar el precio ahora.</p>';
-    cajaLectura.textContent = '';
     document.getElementById('comparada').textContent = '';
+    document.getElementById('lectura').textContent = '';
   } else {
     const dibujo = dibujaMarea(cajaMarea, ciclo, k15, inicioHoy);
     const apertura = +k1d[1][1], cierreAyer = +k1d[0][4];
     dibujaComparada(document.getElementById('comparada'), ciclo, k15, inicioHoy, ahora, cierreAyer);
     const actual = dibujo ? dibujo.ultima.c : +k15[k15.length - 1][4];
     const lectura = lecturaMarea({ apertura, actual, cierreAyer, horas: (ahora - inicioHoy) / 3600000 });
+    const cajaLectura = document.getElementById('lectura'); // la lectura va después de las dos gráficas, seguidas (3-dic-2026, pedido del dueño)
     cajaLectura.innerHTML = '';
-    const titulo = document.createElement('p');
-    titulo.className = 'estado-marea';
-    titulo.textContent = 'La marea ahora: ' + lectura.estado;
-    cajaLectura.append(titulo);
+    const tituloLectura = document.createElement('p');
+    tituloLectura.className = 'estado-marea';
+    tituloLectura.textContent = 'La marea ahora: ' + lectura.estado;
+    cajaLectura.append(tituloLectura);
     for (const l of lectura.lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
   }
   pintaRegistro();

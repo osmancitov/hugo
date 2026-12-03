@@ -1,9 +1,10 @@
 [
   {
-    "fecha": "3 de diciembre de 2026",
+    "fecha": "3 dic",
+    "tramo": "ayer 9 p. m. a hoy 4 a. m.",
+    "franja": "Franja alcista",
+    "desenlace": "Quedó marcada a la baja",
     "titulo": "La expansión que se agotó en la madrugada",
-    "tramo": "2-dic 9:00 p. m. a 3-dic 4:00 a. m. (UTC-4)",
-    "franja": "alcista; quedó marcada a la baja",
     "visto": "SOXL subió cerca de 8 % en 8 horas desde las 9:00 p. m., hasta la zona de 44.",
     "modelo": "El modelo avisa que una expansión de más de 5 % sin narrativa nueva tiende a devolverse: el dinero que la alimenta se agota. La narrativa venía del repunte de NVIDIA y de la escasez de memoria, y durante la madrugada no llegó noticia nueva.",
     "paso": "Hacia las 3:00 a. m. el precio marcó su máximo en la zona de 44 y retrocedió a la zona de 43 en una hora: la expansión se agotó y la franja quedó marcada a la baja."
