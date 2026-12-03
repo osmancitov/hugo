@@ -300,17 +300,16 @@ function dibujaTabla(cont, ahora) {
   tabla.innerHTML = '<caption>Los tramos en el registro de 60 días (4-oct al 2-dic-2026).</caption>' +
     '<thead><tr><th>Tramo</th><th>Horario</th><th>Típico</th><th>En alza</th><th>Recorrido</th><th>Cambios</th></tr></thead>';
   const cuerpo = document.createElement('tbody');
-  // Cada valor frente al promedio de las franjas: Típico en puntos sobre el promedio, el resto en veces el promedio.
-  const prom = {};
-  for (const k of ['mediana', 'sube', 'tamano', 'giro']) prom[k] = TRAMOS.reduce((a, t) => a + t[k], 0) / TRAMOS.length;
+  // Cada valor en puntos porcentuales por encima del mínimo de su columna (el mínimo vale +0).
+  const base = {};
+  for (const k of ['mediana', 'sube', 'tamano', 'giro']) base[k] = Math.min(...TRAMOS.map((t) => t[k]));
   const horaExacta = (h) => { const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60); return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' a. m.' : ' p. m.'); };
-  const difSigno = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(2).replace('.', ',');
-  const razon = (x) => '×' + x.toFixed(2).replace('.', ',');
+  const mas = (x, d) => '+' + Math.max(0, x).toFixed(d).replace('.', ',');
   for (const t of TRAMOS) {
     const tr = document.createElement('tr');
     if (t === actual) tr.className = 'actual';
-    const celdas = [CORTO[t.nombre] || t.nombre, horaExacta(t.desde) + '\n' + horaExacta(t.hasta), difSigno(t.mediana - prom.mediana), razon(t.sube / prom.sube), razon(t.tamano / prom.tamano), razon(t.giro / prom.giro)];
-    celdas.forEach((c, i) => { const td = document.createElement('td'); if (i === 1) td.className = 'hora'; td.textContent = c; tr.append(td); });
+    const celdas = [CORTO[t.nombre] || t.nombre, horaExacta(t.desde) + '\n' + horaExacta(t.hasta), mas(t.mediana - base.mediana, 2), mas(t.sube - base.sube, 0), mas(t.tamano - base.tamano, 2), mas(t.giro - base.giro, 0)];
+    celdas.forEach((c, i) => { const td = document.createElement('td'); if (i === 1) td.className = 'hora'; else if (i > 1) td.className = 'num'; td.textContent = c; tr.append(td); });
     cuerpo.append(tr);
   }
   tabla.append(cuerpo);
