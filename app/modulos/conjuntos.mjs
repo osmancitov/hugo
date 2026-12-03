@@ -12,7 +12,7 @@ export const CONJUNTOS = {
     menu: 'fondos',
     grupo: 'Empresas', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Empresas del índice de semiconductores (SOX) con bStock en Binance',
-    codigos: ['AMD', 'AVGO', 'MU', 'NVDA', 'INTC', 'QCOM', 'AMAT', 'MRVL', 'TSM', 'SKHY', 'ALAB', 'ASML', 'CRDO', 'CBRS', 'ARM'],
+    codigos: ['AMD', 'AVGO', 'MU', 'NVDA', 'INTC', 'QCOM', 'AMAT', 'MRVL', 'TSM', 'SKHY', 'ALAB', 'ASML', 'CRDO', 'CBRS', 'ARM', 'SOXX'],
   },
   qqq: {
     nombre: 'QQQ',

@@ -15,7 +15,7 @@ test('cada código de conjunto está en el catálogo de stocks, sin repetidos; S
     assert.equal(new Set(cods).size, cods.length, k + ' sin repetidos');
     for (const c of cods) assert.ok(stock.has(c), `${k}: ${c} está en el catálogo de stocks`);
   }
-  assert.equal(CONJUNTOS.sox.codigos.length, 15);
+  assert.equal(CONJUNTOS.sox.codigos.length, 16); // las 15 empresas del índice y SOXX, el fondo del mismo tema (dueño, 2-dic-2026)
   assert.equal(CONJUNTOS.sox.nombre, 'SOX'); // el nombre del índice
   assert.equal(CONJUNTOS.qqq.codigos.length, 36);
   assert.deepEqual(CONJUNTOS.fear.codigos, ['UVXY']); // un solo activo: el fondo que sube cuando sube el miedo
