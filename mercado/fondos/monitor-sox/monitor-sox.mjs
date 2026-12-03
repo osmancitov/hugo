@@ -284,11 +284,6 @@ async function pintar() {
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   dibujaGrafica(document.getElementById('g-suma-dia'), { t0, t1, series: [{ datos: suma, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   dibujaGrafica(document.getElementById('g-cociente-dia'), { t0, t1, series: [{ datos: cociente, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
-  dibujaGrafica(document.getElementById('g-juntos'), {
-    t0, t1, tramos: true,
-    series: [{ datos: normaliza100(serieL), color: '#7fb069' }, { datos: normaliza100(serieS), color: '#c46a5a' }],
-    formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000,
-  });
   // Precios reales superpuestos en una sola escala, sin normalizar.
   dibujaGrafica(document.getElementById('g-precios'), {
     t0, t1, tramos: true,
@@ -304,11 +299,6 @@ async function pintar() {
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     dibujaGrafica(document.getElementById('g-suma-2d'), { t0: t02, t1: t12, series: [{ datos: suma2, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 21600000, tramos: true });
     dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: diaHora, pasoX: 21600000, tramos: true });
-    dibujaGrafica(document.getElementById('g-juntos-2d'), {
-      t0: t02, t1: t12, tramos: true,
-      series: [{ datos: normaliza100(serieL2), color: '#7fb069' }, { datos: normaliza100(serieS2), color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 21600000,
-    });
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
