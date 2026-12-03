@@ -4,19 +4,39 @@ Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y v
 
 ## Rendimiento de la cuenta
 
-## Día: 1 dic → 2 dic
+## Día: 2 dic → 3 dic
 
-219,71 USD → 216,45 USD. Variación: −1,48%.
+216,45 USD → 206,17 USD. Variación: −4,75%.
 
-## Semana: 25 nov → 2 dic
+## Semana: 26 nov → 3 dic
 
-235,59 USD → 216,45 USD. Variación: −8,12%.
+235,59 USD → 206,17 USD. Variación: −12,49%.
 
-## Mes: 2 nov → 2 dic
+## Mes: 3 nov → 3 dic
 
-306,55 USD → 216,45 USD. Variación: −29,39%.
+303,14 USD → 206,17 USD. Variación: −31,99%.
 
 ## Historial de movimientos
+
+## 3 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/)
+
++2,60 USD. +1,28 %. Saldo: 206,17 USD. Compra: 4,915 * 40,47 = 198,91 USD. Venta: 4,915 * 41,00 = 201,52 USD.
+
+## 3 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/)
+
+−4,57 USD. −2,20 %. Saldo: 203,57 USD. Compra: 4,762 * 42,73 = 203,48 USD. Venta: 4,762 * 41,77 = 198,91 USD.
+
+## 3 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
+
++5,95 USD. +2,94 %. Saldo: 208,14 USD. Compra: 4,58 * 43,14 = 197,58 USD. Venta: 4,58 * 44,44 = 203,54 USD.
+
+## 3 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
+
++1,10 USD. +0,55 %. Saldo: 202,19 USD. Compra: 4,58 * 42,91 = 196,53 USD. Venta: 4,58 * 43,15 = 197,63 USD.
+
+## 3 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
+
+−15,36 USD. −7,10 %. Saldo: 201,09 USD. Compra: 4,64 * 45,65 = 211,82 USD. Venta: 4,64 * 42,34 = 196,46 USD.
 
 ## 2 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 
