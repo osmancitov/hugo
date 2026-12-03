@@ -289,6 +289,12 @@ async function pintar() {
     series: [{ datos: normaliza100(serieL), color: '#7fb069' }, { datos: normaliza100(serieS), color: '#c46a5a' }],
     formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000,
   });
+  // Precios reales superpuestos en una sola escala, sin normalizar.
+  dibujaGrafica(document.getElementById('g-precios'), {
+    t0, t1, tramos: true,
+    series: [{ datos: serieL, color: '#7fb069' }, { datos: serieS, color: '#c46a5a' }],
+    formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000,
+  });
 
   // Las mismas tres con ventana de 2 días.
   if (puntos2.length > puntos.length) {
@@ -302,6 +308,11 @@ async function pintar() {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: normaliza100(serieL2), color: '#7fb069' }, { datos: normaliza100(serieS2), color: '#c46a5a' }],
       formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 21600000,
+    });
+    dibujaGrafica(document.getElementById('g-precios-2d'), {
+      t0: t02, t1: t12, tramos: true,
+      series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
+      formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 21600000,
     });
   }
 }
