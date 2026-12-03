@@ -317,7 +317,7 @@ async function pintaRegistro() {
     fecha.className = 'fecha';
     fecha.textContent = e.fecha + ' · ' + e.tramo;
     art.append(h3, fecha);
-    for (const [rotulo, valor] of [['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso], ['Su hipótesis', e.hipotesis]]) {
+    for (const [rotulo, valor] of [['Franja', e.franja], ['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso]]) {
       if (!valor) continue;
       const p = document.createElement('p');
       const b = document.createElement('strong');

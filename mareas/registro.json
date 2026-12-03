@@ -3,9 +3,9 @@
     "fecha": "3 de diciembre de 2026",
     "titulo": "La expansión que se agotó en la madrugada",
     "tramo": "2-dic 9:00 p. m. a 3-dic 4:00 a. m. (UTC-4)",
-    "visto": "A las 9:00 p. m., con Asia ya abierta, la expectativa era que la franja hasta las 3:00 a. m. fuera a la baja. El mercado hizo lo contrario: SOXL subió cerca de 8 % en 8 horas, hasta la zona de 44.",
-    "modelo": "El modelo avisa que una expansión de más de 5 % sin narrativa nueva tiende a devolverse. La narrativa venía del repunte de NVIDIA y de la escasez de memoria, pero durante la madrugada no llegó noticia nueva que la alimentara.",
-    "paso": "Hacia las 3:00 a. m. el precio marcó su máximo en la zona de 44 y retrocedió a la zona de 43 en una hora: la expansión se agotó y la franja quedó marcada a la baja.",
-    "hipotesis": "El mercado se mantiene en una franja, alcista o bajista, entre un punto de inflexión y el siguiente, hasta que algo la cambia. Dos cosas la cambian: la narrativa que llega de afuera y las aperturas y cierres de los mercados, cuando quienes estaban comprando dejan de comprar. A veces la franja es plana, con una oscilación interna arriba y abajo; y cuando todos los mercados están cerrados una orden pequeña mueve mucho el precio, porque el libro está delgado."
+    "franja": "alcista; quedó marcada a la baja",
+    "visto": "SOXL subió cerca de 8 % en 8 horas desde las 9:00 p. m., hasta la zona de 44.",
+    "modelo": "El modelo avisa que una expansión de más de 5 % sin narrativa nueva tiende a devolverse: el dinero que la alimenta se agota. La narrativa venía del repunte de NVIDIA y de la escasez de memoria, y durante la madrugada no llegó noticia nueva.",
+    "paso": "Hacia las 3:00 a. m. el precio marcó su máximo en la zona de 44 y retrocedió a la zona de 43 en una hora: la expansión se agotó y la franja quedó marcada a la baja."
   }
 ]
