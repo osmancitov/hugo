@@ -26,11 +26,10 @@ const hora = horaSuperficie, pct = porcentajeSuperficie;
 export function montarRelojObservatorio(contenedor, { ahora = Date.now, programar = setTimeout, cancelar = clearTimeout } = {}) {
   const caja = crear('div', 'superficie-reloj');
   const titulo = crear('p', 'superficie-reloj-titulo');
-  const linea = crear('p', 'superficie-reloj-hora', 'UTC');
   const tiempo = crear('time');
-  tiempo.title = 'Hora del dispositivo expresada en UTC, no una cotización en vivo';
+  tiempo.title = 'Hora del reloj, no una cotización en vivo';
   titulo.append(document.createTextNode('Reloj del observatorio: '), tiempo);
-  caja.append(titulo, linea); contenedor.append(caja);
+  caja.append(titulo); contenedor.append(caja);
   let temporizador = null, vivo = true;
   const actualizar = () => {
     if (!vivo) return;
@@ -125,7 +124,7 @@ export function montarSuperficie(contenedor, lecturas, parsear, { alSeleccionar 
   const etiquetaLectura = crear('label', '', crestas ? '' : 'Franja '), elegirLectura = crear('select'); elegirLectura.setAttribute('aria-label', 'Lectura');
   // «Elegir» no fija franja: resalta todas a la vez (decisión del usuario, 22-nov-2026).
   const elegirTodas = crear('option', '', 'Elegir'); elegirTodas.value = -1; elegirLectura.append(elegirTodas);
-  barras.forEach((b, i) => { const o = crear('option', '', `${horaVista(b.generada)} UTC`); o.value = i; elegirLectura.append(o); });
+  barras.forEach((b, i) => { const o = crear('option', '', horaVista(b.generada)); o.value = i; elegirLectura.append(o); });
   elegirLectura.selectedIndex = 0;
   const pasosLectura = montarPasos(elegirLectura, 'Lectura', (i) => seleccionar(i - 1, activo), { repetir: true, ciclar: true, ...(crestas ? { simbolos: ['‹', '›'], clase: 'pasos-tiempo', ocultarSelector: true, vertical: true } : {}) });
   etiquetaLectura.append(pasosLectura.grupo);
