@@ -23,8 +23,8 @@ test('fuera de 2026 a 2028 no afirma nada', () => {
 });
 test('texto corto junto al reloj', () => {
   const c = (s) => textoCorto(estadoBolsa(Date.parse(s)));
-  assert.equal(c('2026-11-28T21:00:00Z'), 'Bolsa cerrada · lun 30: 10:30 a. m.–5:00 p. m. (UTC-4)');
-  assert.equal(c('2026-11-30T16:00:00Z'), 'Bolsa abierta · cierra 5:00 p. m. (UTC-4)');
-  assert.equal(c('2026-11-26T15:00:00Z'), 'Bolsa cerrada · vie 27: 10:30 a. m.–2:00 p. m. (UTC-4) · cierre anticipado');
+  assert.equal(c('2026-11-28T21:00:00Z'), 'Bolsa cerrada · lun 30: 10:30 a. m.–5:00 p. m.');
+  assert.equal(c('2026-11-30T16:00:00Z'), 'Bolsa abierta · cierra 5:00 p. m.');
+  assert.equal(c('2026-11-26T15:00:00Z'), 'Bolsa cerrada · vie 27: 10:30 a. m.–2:00 p. m. · cierre anticipado');
   assert.equal(c('2029-01-02T15:00:00Z'), 'Bolsa: sin calendario cargado');
 });
