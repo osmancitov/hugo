@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080604">
-<title>Monitor del SOX · Observatorio Bursátil</title>
+<title>Monitor SOX · Observatorio Bursátil</title>
 <meta name="description" content="SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 1 día, 2 días y 60 días.">
 <link rel="icon" type="image/png" href="../../../identidad/icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -44,28 +44,26 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <a class="tit-link" href="../../../"><img class="avatar" src="../../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
 <nav class="mercados" aria-label="Secciones"><a href="../../">Mercado</a><a href="../../../cimiento/">Cimiento</a></nav>
-<nav class="mercados categorias" aria-label="Ubicación"><a href="../">Fondos</a><a class="actual" href="./" aria-current="page">Monitor del SOX</a></nav>
+<nav class="mercados categorias" aria-label="Ubicación"><a href="../">Fondos</a><a class="actual" href="./" aria-current="page">Monitor SOX</a></nav>
 <main>
-<h2>Monitor del SOX</h2>
-<p class="bajada">SOXL y SOXS multiplican por tres la marcha diaria del mismo índice de semiconductores, uno al alza y otro a la baja. La suma y el cociente son activos virtuales: no se compran ni se venden; se calculan del precio de ambos. Cuando los dos caen a la vez, la suma lo registra.</p>
 <p id="estado" class="estado"></p>
+<p id="tramo-actual" class="estado"></p>
 <div id="stats"></div>
 <div id="lectura" class="lectura"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
-<h2>La suma</h2>
-<p class="bajada">SOXL + SOXS. Los puntos de oro marcan los días en que los dos cayeron juntos.</p>
+<h2>SOXL + SOXS</h2>
+<p class="bajada">Los puntos de oro marcan los días en que los dos cayeron juntos.</p>
 <h3>1 día</h3>
 <div id="g-suma-dia" class="lienzo"></div>
 <h3>2 días</h3>
 <div id="g-suma-2d" class="lienzo"></div>
 <h3>60 días</h3>
 <div id="g-suma-historia" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#c2a15a"></span>SOXL + SOXS <span class="p"></span>día de caída doble</p>
 <h3>Los días en que cayeron juntos</h3>
 <ul id="caidas-dobles"></ul>
 <p id="total-caidas"></p>
-<h2>El cociente</h2>
-<p class="bajada">SOXL / SOXS. Sube cuando SOXL le gana terreno a SOXS: es la franja del modelo en un solo número.</p>
+<h2>SOXL / SOXS</h2>
+<p class="bajada">Sube cuando SOXL le gana terreno a SOXS: la franja del modelo en un solo número.</p>
 <h3>1 día</h3>
 <div id="g-cociente-dia" class="lienzo"></div>
 <h3>2 días</h3>
@@ -79,8 +77,8 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <h3>2 días</h3>
 <div id="g-juntos-2d" class="lienzo"></div>
-<p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro son días UTC. La página se actualiza sola cada minuto.</p>
+<p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro empiezan a las 8:00 p. m. La página se actualiza sola cada minuto.</p>
 </main>
-<script type="module" src="./monitor-sox.mjs?v=6"></script>
+<script type="module" src="./monitor-sox.mjs?v=7"></script>
 </body>
 </html>

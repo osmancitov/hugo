@@ -8,7 +8,7 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 ## Cada sección en un solo lugar
 
 - Las secciones del sitio son Mercado y Cimiento. El menú principal lleva solo esas dos.
-- Lo que pertenece a una sección vive dentro de ella, no repetido en el menú principal. Mareas es del Mercado: `/mercado/mareas/`, enlazada desde la vista Mercado. El Monitor del SOX cuelga de Fondos: `/mercado/fondos/monitor-sox/`, alcanzado desde Mercado → Fondos → Monitor del SOX.
+- Lo que pertenece a una sección vive dentro de ella, no repetido en el menú principal. Mareas es del Mercado: `/mercado/mareas/`, enlazada desde la vista Mercado. El Monitor SOX cuelga de Fondos: `/mercado/fondos/monitor-sox/`, alcanzado desde Mercado → Fondos → Monitor SOX.
 - Un conjunto o grupo de Mercado (SOX, QQQ, Fondos, Temáticos…) no aparece como entrada del menú principal ni como directorio suelto en la raíz.
 - La URL y la estructura de carpetas del repo coinciden: una página se mueve moviendo su directorio real, no solo los enlaces. Las páginas reales bajo `mercado/` se versionan (`.gitignore` las exceptúa de las rutas generadas).
 - La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `registros/`, `docs/`, `pruebas/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación.

@@ -135,7 +135,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   console.log(`Rutas de Mercado: ${paginas.size} entradas${omitidos.length ? '; omitidos por código no apto: ' + omitidos.join(', ') : ''}`);
 }
 
-// El Monitor del SOX (estructura del sitio, 3-dic-2026): cada sección vive en un solo lugar.
+// El Monitor SOX (estructura del sitio, 3-dic-2026): cada sección vive en un solo lugar.
 // El Monitor cuelga de Fondos, sin «del» en la dirección: /mercado/fondos/monitor-sox/.
 // Es una página estática propia (no la envoltura de la SPA): mismo css, su módulo versionado
 // app/monitor-sox.mjs y las rutas con base absoluta, porque la genera este despliegue.

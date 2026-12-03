@@ -50,8 +50,8 @@ test('la carpeta del repo coincide con la URL', () => {
     assert.ok(!existe(r), `queda una copia de ${r}/ en la raíz`);
   }
   const monitor = leer('mercado/fondos/monitor-sox/index.html');
-  assert.ok(monitor.includes('href="../">Fondos</a>') && monitor.includes('Monitor del SOX</a>'),
-    'el Monitor no muestra su ubicación (Mercado → Fondos → Monitor del SOX)');
+  assert.ok(monitor.includes('href="../">Fondos</a>') && monitor.includes('Monitor SOX</a>'),
+    'el Monitor no muestra su ubicación (Mercado → Fondos → Monitor SOX)');
   assert.match(monitor, /src="\.\/monitor-sox\.mjs/, 'el Monitor carga su módulo de la misma carpeta');
   const mareas = leer('mercado/mareas/index.html');
   assert.match(mareas, /src="mareas\.mjs/, 'Mareas carga su módulo de la misma carpeta');

@@ -1,4 +1,4 @@
-// Monitor del SOX: SOXL y SOXS (bull y bear por tres del mismo índice de semiconductores)
+// Monitor SOX: SOXL y SOXS (bull y bear por tres del mismo índice de semiconductores)
 // y los activos virtuales que los relacionan: la suma (SOXL + SOXS) y el cociente (SOXL / SOXS).
 // Velas de 15 minutos del mercado de referencia (ventana móvil de 24 horas) y velas diarias
 // (historia de 60 días), todo en UTC-4. Documentación del registro; no predice ni recomienda.
@@ -25,7 +25,6 @@ export function tramoEn(horaUTC4) {
   return TRAMOS[0];
 }
 
-const fmtHoraTramo = (h) => { const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60); return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' a. m.' : ' p. m.'); };
 const dos = (n) => String(n).padStart(2, '0');
 const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' a. m.' : ' p. m.'); };
 const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
@@ -202,7 +201,8 @@ async function pintar() {
     return;
   }
   const tramo = tramoEn(horaUTC4(ahora));
-  estado.textContent = 'Actualizado a las ' + horaCorta(ahora) + ' (UTC-4) · Tramo actual: ' + tramo.nombre + ', de ' + fmtHoraTramo(tramo.desde) + ' a ' + fmtHoraTramo(tramo.hasta);
+  estado.textContent = 'Actualizado a las ' + horaCorta(ahora);
+  document.getElementById('tramo-actual').textContent = 'Tramo actual: ' + tramo.nombre;
 
   const ultimo = puntos[puntos.length - 1], primero = puntos[0];
   const suma = serieSuma(puntos), cociente = serieCociente(puntos);
@@ -231,7 +231,7 @@ async function pintar() {
     t.className = 'doble-titulo';
     t.textContent = 'Caída doble en curso';
     const d = document.createElement('p');
-    d.textContent = 'Desde las 8:00 p. m. de ayer (apertura del día UTC), SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.' + (juntos.length ? '' : ' En ' + (diarias.length - 1) + ' días cerrados del registro no había pasado ni una vez.');
+    d.textContent = 'Desde las 8:00 p. m. de ayer, SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.' + (juntos.length ? '' : ' En ' + (diarias.length - 1) + ' días cerrados del registro no había pasado ni una vez.');
     cajaDoble.append(t, d);
   } else {
     cajaDoble.hidden = true;
@@ -240,7 +240,7 @@ async function pintar() {
   const lineas = [];
   lineas.push('En la ventana de 24 horas, SOXL ' + porcentaje(cambioL) + ' y SOXS ' + porcentaje(cambioS) + '.');
   if (hoyDoble) {
-    lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde la apertura UTC.');
+    lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde las 8:00 p. m. de ayer.');
   }
   if (juntos.length) {
     const u = juntos[juntos.length - 1];
