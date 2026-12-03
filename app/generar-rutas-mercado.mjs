@@ -97,7 +97,7 @@ export function generar(raiz, { escribir = true } = {}) {
   const nomClaveMaestro = nombreClaveTodos; // misma fuente que la página (nucleo-regla.mjs)
   const descMaestro = 'Los 21 promedios: los «Todos» de cada lista y cada grupo';
   hacer(urlMaestro(), 'Todos · Mercado · Observatorio Bursátil', descMaestro);
-  for (const g of GRUPOS) for (const c of CLAVES_TODOS_MAESTRO) hacer(urlMaestro(g, c), `${nombres[g]} · ${nomClaveMaestro(g, c)} · Todos · Mercado · Observatorio Bursátil`, descMaestro);
+  for (const g of GRUPOS) for (const c of CLAVES_TODOS_MAESTRO) hacer(urlMaestro(g, c), c === 'todas' ? `${nombres[g]} · Todos · Mercado · Observatorio Bursátil` : `${nombres[g]} · ${nomClaveMaestro(g, c)} · Todos · Mercado · Observatorio Bursátil`, descMaestro); // con «todas» el nombre de la clave repite el del maestro: la página tampoco lo muestra
   // Indicadores: /mercado/indicador/<código>/. (La Superficie 3D y las tablas de barras se retiraron
   // el 29-nov-2026: la una quedó obsoleta frente al Relieve del día y las otras solo se alcanzaban desde ella.)
   const indicadores = new Set();

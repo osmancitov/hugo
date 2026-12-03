@@ -24,13 +24,14 @@ export const NOMBRES_RAMA = Object.fromEntries(RAMAS);
 export const NOMBRES_MODO = Object.fromEntries(MODOS);
 export const nombreRamaModo = (rama, modo) => NOMBRES_RAMA[rama] + ' · ' + NOMBRES_MODO[modo]; // «Potencia · Líderes»
 export const nombreClaveTodos = (grupo, clave) => (clave === 'todas' ? nombreTodas(grupo) : nombreRamaModo(...clave.split('-'))); // la entrada del maestro
-// Botón maestro «Todos» (megareto del 30-nov-2026, módulo 2): junto a Empresas, Fondos y Cripto en el menú Mercado.
-// Su página junta los 21 «Todos»: los de las seis listas y el de «todas», por grupo. Dirección: mercado/todos/
-// y la de cada uno: mercado/todos/<grupo>/<clave>/. Una sola fuente para las 7 claves (todos-series.mjs la reusa).
-export const CLAVES_TODOS_MAESTRO = [...LISTAS.map((l) => l.clave), 'todas'];
-// La página del botón maestro es una LISTA de 21 activos sintéticos (corrección del dueño, 30-nov-2026, mensaje
-// de las 20:57): no un índice de enlaces. Cada activo es el «Todos» de una lista de un grupo; su identidad es
-// todos:<grupo>:<clave>, una sola fuente para la página, el monitor, el relieve y las pruebas.
+// Botón maestro «Todos»: junto a Mareas y Monitor SOX en el menú Mercado. Su página junta los 3 «Todos»,
+// uno por grupo: el de «todas», el mercado entero (simplificación del dueño, 3-dic-2026: cumplida la
+// comparación de listas, quedan solo los de cada mercado). Dirección: mercado/todos/ y la de cada uno:
+// mercado/todos/<grupo>/todas/. Una sola fuente para la clave (todos-series.mjs la reusa).
+export const CLAVES_TODOS_MAESTRO = ['todas'];
+// La página del botón maestro es una LISTA de 3 activos sintéticos: no un índice de enlaces. Cada activo es
+// el «Todos» de un grupo; su identidad es todos:<grupo>:todas, una sola fuente para la página, el monitor,
+// el relieve y las pruebas.
 export const GRUPOS_TODOS_MAESTRO = ['empresas', 'fondos', 'cripto'];
 export const idTodosMaestro = (grupo, clave) => 'todos:' + grupo + ':' + clave;
 export const IDS_TODOS_MAESTRO = GRUPOS_TODOS_MAESTRO.flatMap((g) => CLAVES_TODOS_MAESTRO.map((c) => idTodosMaestro(g, c)));
@@ -41,7 +42,7 @@ export const partesTodosMaestro = (id) => { const p = String(id).split(':'); ret
 export const rutaMercado = (ruta) => {
   const s = String(ruta);
   if (/^mercado\/?$/.test(s)) return { nivel: 'mercado' };
-  let m = s.match(/^mercado\/todos(?:\/(empresas|fondos|cripto)\/([a-z-]+))?\/?$/); // el botón maestro «Todos» y la página de cada uno de los 21
+  let m = s.match(/^mercado\/todos(?:\/(empresas|fondos|cripto)\/([a-z-]+))?\/?$/); // el botón maestro «Todos» y la página de cada uno de los 3
   if (m && (!m[1] || CLAVES_TODOS_MAESTRO.includes(m[2]))) return { nivel: 'maestro', grupo: m[1] || null, clave: m[2] || null };
   m = s.match(new RegExp('^mercado/(' + CLAVES_CONJUNTO.join('|') + ')(?:/([^/]+))?/?$')); // grupos de conjunto fijo (SOX, QQQ, Fear): una sola página, sin ramas ni modos
   if (m) return { nivel: 'conjunto', grupo: m[1], codigo: m[2] ? decodeURIComponent(m[2]) : null };
@@ -58,11 +59,11 @@ export const rutaMercado = (ruta) => {
 export const urlLista = (grupo, clave, codigo = null) => `mercado/${grupo}/${clave.replace('-', '/')}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlConjunto = (clave, codigo = null) => `mercado/${clave}/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
 export const urlTodas = (grupo, codigo = null) => `mercado/${grupo}/todas/${codigo ? encodeURIComponent(codigo) + '/' : ''}`;
-export const urlMaestro = (grupo = null, clave = null) => `mercado/todos/${grupo ? grupo + '/' + clave + '/' : ''}`; // la página del botón maestro y la de cada uno de los 21
+export const urlMaestro = (grupo = null, clave = null) => `mercado/todos/${grupo ? grupo + '/' + clave + '/' : ''}`; // la página del botón maestro y la de cada uno de los 3
 // El nombre visible del eslabón final sigue al grupo: «Todas» las empresas, «Todos» los fondos y los cripto (dueño, 30-nov-2026).
 export const nombreTodas = (grupo) => (grupo === 'empresas' ? 'Todas' : 'Todos');
 // La lista de la dirección actual; en páginas sin lista (elección, Cimiento, portada) queda la de siempre.
-export const listaDeRuta = (ruta) => { const rm = rutaMercado(ruta); return rm && rm.nivel !== 'maestro' && rm.clave ? rm.clave : 'campana-lideres'; }; // la clave del maestro no es una lista: en la página de los 21 el valor es Campaña
+export const listaDeRuta = (ruta) => { const rm = rutaMercado(ruta); return rm && rm.nivel !== 'maestro' && rm.clave ? rm.clave : 'campana-lideres'; }; // la clave del maestro no es una lista: en su página el valor es Campaña
 // Archivo con la lista vigente de un mercado: Campaña Líderes es el núcleo, Constancia Medianos su archivo de siempre y las otras cuatro viven en registros/listas/.
 export const archivoActualLista = (clave, mercado) => (clave === 'campana-lideres' ? `registros/nucleo/${mercado}/actual_nucleo` : clave === 'constancia-medianos' ? `registros/constancia/${mercado}/actual_constancia` : `registros/listas/${clave}/${mercado}/actual`);
 // Valor de una ventana según la lista (clave de LISTAS) y si entra: Líderes, valor >= 1 (sin bajas y con alzas no tiene límite y cuenta, como en el núcleo); Medianos, cerca de 1.

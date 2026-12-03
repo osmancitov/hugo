@@ -1,5 +1,5 @@
-// Series diarias de los 21 «Todos» (megareto, módulo 1): miembros por grupo y lista, promedio por día con la
-// regla del visor, forma del archivo e idempotencia por cierre.
+// Series diarias de los 3 «Todos» (simplificación del dueño, 3-dic-2026): miembros por grupo, promedio por
+// día con la regla del visor, forma del archivo e idempotencia por cierre.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -54,8 +54,8 @@ function raizPrueba() {
 
 test('los 21 Todos: 7 claves por cada uno de los 3 grupos', () => {
   assert.deepEqual(GRUPOS_TODOS, ['empresas', 'fondos', 'cripto']);
-  assert.deepEqual(CLAVES_TODOS, ['campana-lideres', 'campana-medianos', 'potencia-lideres', 'potencia-medianos', 'constancia-lideres', 'constancia-medianos', 'todas']);
-  assert.equal(GRUPOS_TODOS.length * CLAVES_TODOS.length, 21);
+  assert.deepEqual(CLAVES_TODOS, ['todas']);
+  assert.equal(GRUPOS_TODOS.length * CLAVES_TODOS.length, 3);
   assert.ok(DIAS_SERIE_TODOS >= 90, 'la serie cubre la ventana más larga del visor');
 });
 

@@ -1,11 +1,11 @@
 import { CODIGOS_FUERA_DE_FONDOS } from './conjuntos.mjs';
-// Series diarias de los 21 «Todos» (megareto del 30-nov-2026, módulo 1): 7 por grupo (empresas, fondos, cripto):
-// las seis listas del menú Mercado y «todas», el catálogo entero del grupo. La variación de cada día es el
-// promedio simple de las variaciones de los miembros vigentes de la lista que tienen vela ese día: la misma
-// regla con la que el visor arma a «Todos» en el navegador (todos-promedio.mjs), calculada en el cierre para
-// que el ranking, los horizontes y la variación no la recalculen. Un archivo por grupo y lista:
-// registros/todos/<grupo>/<clave>.json. Lo corre .github/todos-diaria.mjs tras las Listas; idempotente por
-// cierre: con el archivo del cierre ya escrito (y válido) no se reescribe.
+// Series diarias de los 3 «Todos», uno por grupo (empresas, fondos, cripto): «todas», el catálogo entero
+// del grupo (simplificación del dueño, 3-dic-2026). La variación de cada día es el promedio simple de las
+// variaciones de los miembros vigentes que tienen vela ese día: la misma regla con la que el visor arma a
+// «Todos» en el navegador (todos-promedio.mjs), calculada en el cierre para que el ranking, los horizontes
+// y la variación no la recalculen. Un archivo por grupo: registros/todos/<grupo>/todas.json. Lo corre
+// .github/todos-diaria.mjs tras las Listas; idempotente por cierre: con el archivo del cierre ya escrito
+// (y válido) no se reescribe.
 import fs from 'node:fs';
 import path from 'node:path';
 import { leerNucleo, retornos, DIA } from './nucleo.mjs';
@@ -14,7 +14,7 @@ import { leerLista } from './listas.mjs';
 import { CLAVES_TODOS_MAESTRO } from './nucleo-regla.mjs';
 
 export const GRUPOS_TODOS = ['empresas', 'fondos', 'cripto'];
-export const CLAVES_TODOS = CLAVES_TODOS_MAESTRO; // una sola fuente (nucleo-regla.mjs): las seis listas y «todas»
+export const CLAVES_TODOS = CLAVES_TODOS_MAESTRO; // una sola fuente (nucleo-regla.mjs): «todas»
 export const DIAS_SERIE_TODOS = 120; // cubre con margen las ventanas del visor (30, 60 y 90 días); el piso del registro es 2026-08
 export const dirTodos = (raiz, grupo) => path.join(raiz, 'todos', grupo);
 const mercadoDeGrupo = (grupo) => (grupo === 'cripto' ? 'cripto' : 'stock');

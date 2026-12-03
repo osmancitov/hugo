@@ -448,9 +448,9 @@ const NOMBRE_VALOR = { campana: 'Campaña', potencia: 'Potencia', constancia: 'C
 const NOMBRE_MODO = Object.fromEntries(MODOS);
 const nombreListaDe = (v, m) => nombreRamaModo(v, m); // «Potencia · Líderes»: el nombre de cada una de las seis listas, en el orden del menú (dueño, 1-dic-2026)
 const nombreClaveMaestro = nombreClaveTodos; // la entrada del maestro: «Potencia · Líderes», «Todas»… (misma fuente)
-// Los 21 activos del maestro (corrección del dueño, 30-nov-2026, mensaje de las 20:57): la página del botón es una
+// Los 3 activos del maestro (simplificación del dueño, 3-dic-2026): la página del botón es una
 // vista con 21 activos — cada «Todos» es un activo — no un índice de enlaces. Sus datos salen de los registros
-// precalculados del módulo 1 (registros/todos/<grupo>/<clave>.json), sin recalcular en el navegador.
+// precalculados (registros/todos/<grupo>/todas.json), sin recalcular en el navegador.
 const nombreActivoMaestro = (id) => { const p = partesTodosMaestro(id); return p ? Object.fromEntries(GRUPOS_MERCADO)[p.grupo] + ' · ' + nombreClaveMaestro(p.grupo, p.clave) : id; };
 const entradaTodosMaestro = (id) => { const p = partesTodosMaestro(id); return { clase: 'todos', codigo: CODIGO_TODOS, nombre: nombreActivoMaestro(id), tipo: p.grupo === 'cripto' ? 'cripto' : p.grupo === 'empresas' ? 'empresa' : 'fondo ETF', sintetico: true, maestro: true }; };
 const cacheRegTodos = new Map();
@@ -482,7 +482,7 @@ const tituloMercado = (rm) => { // el título de cada página de Mercado, desde 
   const g = rm.grupo ? Object.fromEntries(GRUPOS_MERCADO)[rm.grupo] : null, cod = rm.codigo ? rm.codigo + ' · ' : '';
   if (rm.nivel === 'conjunto') return cod + CONJUNTOS[rm.grupo].nombre + ' · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'mercado') return 'Mercado · Observatorio Bursátil';
-  if (rm.nivel === 'maestro') return (rm.grupo ? g + ' · ' + nombreClaveMaestro(rm.grupo, rm.clave) + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
+  if (rm.nivel === 'maestro') return (rm.grupo ? g + ' · ' : '') + 'Todos · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'grupo') return g + ' · Mercado · Observatorio Bursátil';
   if (rm.nivel === 'rama') return g + ' · ' + NOMBRE_VALOR[rm.rama] + ' · Observatorio Bursátil';
   return cod + g + ' · ' + (rm.nivel === 'todas' ? nombreTodas(rm.grupo) : nombreListaDe(rm.rama, rm.modo)) + ' · Observatorio Bursátil';
@@ -905,7 +905,7 @@ function parsearFusion(t,ids=null,base=null,sinteticos=null){
       for(const [idT,mset] of sinteticos){if(!ids.has(idT))continue;let suma=0,n=0;
         for(const mid of mset){const a=vivos.get(mid);if(!a||!(ref.get(mid)>0))continue;suma+=a.ultimoN/ref.get(mid)-1;n++;}
         if(n){const v=100*(1+suma/n);activos.set(idT,{ultimo:String(v),ultimoN:v,aperturaN:100,sintetico:true});}}
-      suben=0;bajan=0;for(const a of activos.values()){if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}consultados=activos.size; // en el maestro los activos son los 21: el balance es el de ellos
+      suben=0;bajan=0;for(const a of activos.values()){if(a.ultimoN>=a.aperturaN)suben++;else bajan++;}consultados=activos.size; // en el maestro los activos son los 3: el balance es el de ellos
     }
   }
   return {...bs,activos,suben,bajan,conDato:suben+bajan,consultados};
@@ -997,7 +997,7 @@ async function vistaRelieve(en, puente) {
     const aplicarFiltro = async () => {
       const este = ++turno;
       try {
-        if (PAGINA_FIJA?.maestro) { // los 21 «Todos»: una curva por activo, cada una promedio de los miembros de su lista
+        if (PAGINA_FIJA?.maestro) { // los 3 «Todos»: una curva por activo, cada una promedio de los miembros de su grupo
           const mm = await miembrosMaestro();
           filtro = { codigos: new Set(IDS_TODOS_MAESTRO), sinteticos: new Map(IDS_TODOS_MAESTRO.map((id) => [id, new Set(mm.get(id).miembros.map((c) => mm.get(id).mercado + ':' + c))])), nota: null };
           if (este === turno && cuerpo.isConnected && registroActual) await mostrar(registroActual);
@@ -1646,7 +1646,7 @@ function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectur
     p.textContent = 'Promedio simple de las variaciones diarias de los ' + (n || 'activos') + (n ? ' activos' : '') + ' de ' + nombreLista() + '. Cada día cuenta solo los que tienen vela y suma a los demás cuando aparecen.';
     fichaT.append(h, p); en.append(fichaT); return;
   }
-  if (clase === 'todos') { // un «Todos» del maestro (corrección del dueño, 30-nov-2026): ficha sin enlaces externos, como la del promedio de la lista
+  if (clase === 'todos') { // un «Todos» del maestro: ficha sin enlaces externos, como la del promedio de la lista
     const pm = partesTodosMaestro('todos:' + codigo); if (!pm) return;
     const idM = 'todos:' + codigo, nM = MIEMBROS_MAESTRO?.get(idM)?.miembros.length || 0;
     const fichaM = document.createElement('div'); fichaM.className = 'ficha';
@@ -1706,9 +1706,9 @@ function contraerNavegacion(nav, seleccion, volver, conservarMercado=false) {
     if(a.classList.contains('actual')&&!a.dataset.fija){a.href=volver;a.title='Cambiar selección';}
   }
 }
-// Botón maestro «Todos» (megareto del 30-nov-2026): su página es la lista de los 21 «Todos» como activos — tabla
-// en vivo de 5 segundos, ranking, relieve y selección por fila — no un índice de enlaces (corrección del dueño,
-// 30-nov-2026, mensaje de las 20:57). Los datos salen de los registros precalculados del módulo 1.
+// Botón maestro «Todos»: su página es la lista de los 3 «Todos» como activos — tabla en vivo de 5 segundos,
+// ranking, relieve y selección por fila — no un índice de enlaces (simplificación del dueño, 3-dic-2026).
+// Los datos salen de los registros precalculados (registros/todos/<grupo>/todas.json).
 function vistaMaestro(mu) {
   CONJUNTO_FIJO = IDS_TODOS_MAESTRO;
   PAGINA_FIJA = { nombre: 'Todos', maestro: true, url: (id) => { const p = id ? partesTodosMaestro(id) : null; return RAIZ + (p ? urlMaestro(p.grupo, p.clave) : urlMaestro()); } };
@@ -1737,7 +1737,7 @@ function vistaCapitalizacion(lista) {
 const campanaDatos={};
 async function cargarCampana(n){
   await cargarNucleoTodo(); // sin núcleo no hay selección: error visible, nunca la lista anterior; se pide siempre, porque cada lista tiene el suyo
-  if(PAGINA_FIJA?.maestro){ // el maestro: la carrera la corren los 21 «Todos» sobre sus series precalculadas (registros/todos/), en el calendario de la carrera real
+  if(PAGINA_FIJA?.maestro){ // el maestro: la carrera la corren los 3 «Todos» sobre sus series precalculadas (registros/todos/), en el calendario de la carrera real
     const kmae='maestro|'+n;
     if(campanaDatos[kmae])return campanaDatos[kmae];
     const leerM=async a=>{const r=await fetch('registros/categorias/'+a,{cache:'no-cache'});if(!r.ok)throw Error('No se pudo leer '+a);return r.json();};

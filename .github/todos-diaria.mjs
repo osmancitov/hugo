@@ -1,6 +1,6 @@
-// Paso diario de las series de los 21 «Todos» (megareto del 30-nov-2026, módulo 1): tras las Listas, promedia
-// las variaciones diarias de los miembros de cada lista por grupo (7 por grupo: las seis listas y «todas») y
-// las guarda en registros/todos/<grupo>/<clave>.json, con la misma regla del visor (todos-promedio.mjs), y lo
+// Paso diario de las series de los 3 «Todos» (simplificación del dueño, 3-dic-2026): tras las Listas, promedia
+// las variaciones diarias de los miembros de cada grupo («todas»: el catálogo entero del grupo) y
+// las guarda en registros/todos/<grupo>/todas.json, con la misma regla del visor (todos-promedio.mjs), y lo
 // sube en un commit (autor y committer Osmancito). Debe correr después del núcleo, la constancia y las Listas,
 // que arman los miembros. Idempotente por cierre: ya escrito el cierre, no cambia nada.
 import { execFileSync } from 'node:child_process';
