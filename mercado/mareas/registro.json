@@ -1,6 +1,15 @@
 [
   {
     "fecha": "3 dic",
+    "tramo": "hoy 10 a. m. a 5 p. m.",
+    "franja": "Franja alcista",
+    "desenlace": "Sigue arriba, sin devolver",
+    "titulo": "La apertura de Nueva York llevó la marea a la zona de 48",
+    "visto": "SOXL pasó de 42,3 a las 10:00 a. m. a un máximo de 48,1 a las 12:45 p. m. (+13,7 %) y se sostuvo entre 46 y 48 hasta el cierre: 47,6 a las 5:15 p. m.",
+    "modelo": "Una expansión de más de 5 % sin narrativa nueva tiende a devolverse. Para el corte de las 9:00 p. m., mirar si la noche de Asia entrega parte de la zona de 48 o la sostiene."
+  },
+  {
+    "fecha": "3 dic",
     "tramo": "ayer 9 p. m. a hoy 4 a. m.",
     "franja": "Franja alcista",
     "desenlace": "Quedó marcada a la baja",
