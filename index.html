@@ -98,8 +98,8 @@ a:hover { text-decoration: underline; }
 .camp-fila .nom { min-width: 4em; }
 .camp-fila .cap { margin-left: auto; }
 .camp-sub { color: var(--tenue); font-size: .85rem; margin: .1rem 0 .6rem; }
-.camp-caja { margin: .6rem 0 1rem; }
-.camp-svg { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; }
+.camp-caja { margin: .6rem 0 1rem; overflow-x: auto; } /* todas las gráficas llevan el patrón del Monitor: ancho propio, la caja desliza (estructura del sitio, 3-dic-2026) */
+.camp-svg { width: 100%; min-width: 860px; height: auto; display: block; background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; }
 .camp-rej { stroke: var(--borde); stroke-width: 1; }
 .camp-dia { stroke: var(--borde); stroke-width: 1; stroke-opacity: .5; }
 .camp-eje { fill: var(--tenue); font-size: 11px; }
@@ -190,6 +190,7 @@ a.activo-fila:hover { background: var(--panel); text-decoration: none; }
 .ficha .lectura { color: var(--tenue); font-size: .9rem; margin-top: .15rem; font-style: italic; }
 
 .lienzo-caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; padding: .4rem; overflow-x: auto; }
+.lienzo-caja > svg { min-width: 860px; } /* el lienzo conserva su ancho y la caja desliza; los canvas bit mapa quedan al ancho por su naturaleza interactiva */
 canvas { display: block; width: 100%; height: auto; margin: 0 auto; }
 .pie-grafica { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .6rem; flex-wrap: wrap; }
 .controles-grafica { display: flex; gap: .5rem; flex-wrap: wrap; }
@@ -367,7 +368,7 @@ document.getElementById('portada-observatorio').hidden = (function(){
 })();
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
-<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a><a href="mareas/" id="mareas-enlace">Mareas</a><a href="sox/" id="sox-enlace">SOX</a></nav>
+<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a><a href="mareas/" id="mareas-enlace">Mareas</a></nav>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
 <section id="busqueda-global" hidden aria-label="Búsqueda global de activos">
@@ -2627,6 +2628,7 @@ async function ruta() {
   if(mu){navCat.hidden=false; // la cadena de botones encendidos: Mercado (en la barra de arriba) → grupo → análisis → modo; cada eslabón encendido vuelve a su nivel
     const fija=(titulo,href)=>{const a=botonNav(navCat,titulo,href,true);a.dataset.fija='1';a.title='Cambiar selección';};
     if(mu.nivel==='conjunto'){if(CONJUNTOS[mu.grupo].menu==='fondos'){fija('Fondos',RAIZ+'mercado/');fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/fondos/');}else fija(CONJUNTOS[mu.grupo].nombre,RAIZ+'mercado/');} // la cadena del conjunto: Mercado → (Fondos →) el grupo
+    if(mu.nivel==='conjunto'&&mu.grupo==='sox')botonNav(navCat,'Monitor',RAIZ+'mercado/sox/monitor/',false); // el Monitor vive dentro del conjunto SOX, no en el menú principal (estructura del sitio, 3-dic-2026)
     else if(mu.grupo&&mu.nivel!=='maestro')fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo],RAIZ+'mercado/');
     if(mu.nivel==='maestro'){fija('Todos',RAIZ+'mercado/');if(mu.grupo)fija(Object.fromEntries(GRUPOS_MERCADO)[mu.grupo]+' · '+nombreClaveMaestro(mu.grupo,mu.clave),RAIZ+urlMaestro());} // la cadena del maestro: Mercado → Todos → la entrada elegida
     if(mu.nivel==='rama'||mu.nivel==='lista')fija(NOMBRE_VALOR[mu.rama],RAIZ+'mercado/'+mu.grupo+'/');

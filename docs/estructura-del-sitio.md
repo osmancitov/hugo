@@ -1,0 +1,24 @@
+---
+id: estructura-del-sitio
+---
+# Estructura del sitio
+
+Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misión (docs/mision.md). La prueba `pruebas/estructura-sitio.mjs` la vigila en cada despliegue: si falla, el sitio no se publica.
+
+## Cada sección en un solo lugar
+
+- Las secciones del sitio son Mercado, Cimiento y Mareas. El menú principal lleva solo esas tres.
+- Lo que pertenece a una sección vive dentro de ella, no repetido en el menú principal. El Monitor del SOX es del conjunto SOX: cuelga de él en `/mercado/sox/monitor/` y se alcanza desde Mercado → Fondos → SOX → Monitor.
+- Un conjunto o grupo de Mercado (SOX, QQQ, Fondos, Temáticos…) no aparece como entrada del menú principal ni como directorio suelto en la raíz.
+- La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `noticias/`, `registros/`, `docs/`, `pruebas/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación.
+
+## Gráficas: el patrón del Monitor
+
+- Toda gráfica del sitio conserva su ancho propio (mínimo 860 px) y su caja desliza en horizontal (`overflow-x: auto`). Ninguna gráfica desborda la página ni se encoge hasta volverse ilegible.
+- Contenedores cubiertos: `.lienzo` (páginas estáticas), `.camp-caja` (Campaña) y `.lienzo-caja` (lienzos de la SPA).
+- Excepción: los canvas de mapa de bits e interactivos (barras, superficie 3D) van al ancho de la caja por su naturaleza.
+
+## La comprobación automática
+
+- Corre con `node --test pruebas/estructura-sitio.mjs` tras la generación, en el flujo de publicación (`.github/workflows/pages.yml`).
+- Detecta hoy: una entrada duplicada en un menú, un conjunto de Mercado repetido en el menú principal, un directorio de página fuera de su sección, una gráfica sin desplazamiento horizontal y el Monitor fuera de `/mercado/sox/monitor/`.

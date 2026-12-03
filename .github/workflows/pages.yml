@@ -32,6 +32,8 @@ jobs:
           node cimiento/historial/generar.mjs
           node app/generar-colores-iceberg.mjs
           node app/generar-rutas-mercado.mjs
+      - name: Comprobar la estructura del sitio
+        run: node --test pruebas/estructura-sitio.mjs
       - name: Preparar Pages
         uses: actions/configure-pages@v6
       - name: Empaquetar el sitio estático

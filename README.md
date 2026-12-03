@@ -5,6 +5,7 @@
 Visor público de mercado (Pages), con sus registros, la lectura horaria y la puesta al día diaria que corren en GitHub Actions. El nombre «hugo» queda solo en la URL y en el nombre de este repositorio.
 
 ## Documentación (empieza aquí)
+- [docs/mision.md](docs/mision.md): **la misión**. Para qué existe el Observatorio y el criterio de cada cambio.
 - [docs/construccion.md](docs/construccion.md): **la explicación principal**. Cómo se construye y cómo funciona el Observatorio, de cero y en orden, para alguien que no conoce nada. Lo demás es referencia de apoyo.
 - [docs/arquitectura.md](docs/arquitectura.md): qué es, flujo de punta a punta, mapa de carpetas y módulos.
 - [docs/datos.md](docs/datos.md): cada carpeta de `registros/`, su formato, quién la escribe y quién la lee.
@@ -12,6 +13,7 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 - [docs/visor.md](docs/visor.md): rutas, Campaña (regla y campo), nombres con lectura latina y pruebas.
 - [docs/reconstruir.md](docs/reconstruir.md): pasos para levantar un Observatorio nuevo desde cero.
 - [docs/decisiones.md](docs/decisiones.md): reglas fijadas por el dueño y su origen.
+- [docs/estructura-del-sitio.md](docs/estructura-del-sitio.md): regla de orden del sitio (cada sección en un solo lugar, gráficas con el patrón del Monitor) y la comprobación que la vigila en cada publicación.
 - [docs/noticias.md](docs/noticias.md): páginas de noticias archivadas por activo (ventana de 30 días), su retorno a Mercado y los límites de cada carga.
 
 ## Proyecto Cimiento
