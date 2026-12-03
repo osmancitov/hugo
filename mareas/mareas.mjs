@@ -275,7 +275,7 @@ function dibujaReloj(cont, ciclo, ahora) {
   const horaAhora = ((ahora - 4 * 3600000) / 3600000) % 24;
   const actual = tramoEn(horaAhora);
   TRAMOS.forEach((t, i) => {
-    const segs = t.hasta <= 24 ? [[t.desde, t.hasta]] : [[t.desde, 24], [0, t.hasta - 24]];
+    const segs = t.desde >= 24 ? [[t.desde - 24, t.hasta - 24]] : (t.hasta <= 24 ? [[t.desde, t.hasta]] : [[t.desde, 24], [0, t.hasta - 24]]);
     const esActual = ciclo.esHoy && t === actual;
     for (const [a, b] of segs) {
       svg.append(el('rect', { x: X(a) + 1, y: 350, width: X(b) - X(a) - 2, height: 20, rx: 3, fill: esActual ? '#3a3325' : (i % 2 ? '#151b29' : '#10151f'), stroke: esActual ? '#c2a15a' : '#2a3140', 'stroke-width': 1 }));
