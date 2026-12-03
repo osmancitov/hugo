@@ -434,6 +434,17 @@ async function pintaRegistro() {
   }
 }
 
+// Estado de la bolsa apilado, un dato por línea, horas completas (3-dic-2026, pedido del dueño).
+function fraseBolsa(e, esHoy) {
+  if (e.sinCalendario) return 'Nueva York: sin calendario cargado.';
+  const NOM = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+  const dia = (t) => { const g = new Date(t - 4 * 3600000); return NOM[g.getUTCDay()] + ' ' + g.getUTCDate(); };
+  const l = e.abierta ? ['Bolsa abierta.', 'Cierra a las ' + horaCorta(e.cierra) + '.'] : ['Bolsa cerrada.', dia(e.abre) + ', de ' + horaCorta(e.abre) + ' a ' + horaCorta(e.cierra) + '.'];
+  if (e.anticipado) l.push('Cierre anticipado.');
+  if (!esHoy) l.push('El reloj muestra el último día con sesión.');
+  return l.join('\n');
+}
+
 async function pintar() {
   const ahora = Date.now();
   const ciclo = cicloDelDia(ahora);
@@ -441,7 +452,7 @@ async function pintar() {
   const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
   const e = estadoBolsa(ahora);
   document.getElementById('estado').textContent =
-    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e).replace(' (UTC-4)', '')) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.') + ' Franja actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
+    fraseBolsa(e, ciclo.esHoy) + '\nFranja actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
   dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
   dibujaTabla(document.getElementById('tabla-tramos'), ahora);
   const cajaMarea = document.getElementById('marea');
