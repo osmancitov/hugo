@@ -137,11 +137,11 @@ export function lecturaMarea({ apertura, actual, cierreAyer, horas }) {
   if (mov >= 5) {
     estado = 'expansión al alza';
     lineas.push('La regla del modelo: una expansión de más de 5 % sin narrativa nueva se devuelve; si la narrativa sigue alimentando, la expansión continúa. En el registro de 63 días, 7 de 16 subidas de más de 5 % sin narrativa se devolvieron más de 5 % al día siguiente.');
-    lineas.push('La pregunta de ahora: ¿hay narrativa nueva detrás de esta subida?');
+    lineas.push('La hipótesis de saturación: subió lo que podía con el dinero disponible; solo una noticia nueva la extiende. La pregunta de ahora: ¿hay narrativa nueva detrás de esta subida?');
   } else if (mov <= -5) {
     estado = 'expansión a la baja';
     lineas.push('La regla del modelo: la contracción vuelve a la zona de antes de la narrativa. En el registro de 63 días, tras 17 caídas de más de 5 % la mediana del día siguiente fue −1,8 %.');
-    lineas.push('La pregunta de ahora: ¿hay narrativa nueva detrás de esta caída?');
+    lineas.push('La hipótesis de saturación: cayó lo que podía con el dinero disponible; solo una noticia nueva la empuja más. La pregunta de ahora: ¿hay narrativa nueva detrás de esta caída?');
   } else {
     estado = 'calma';
     lineas.push('Movimiento dentro de la calma: el registro solo habla de expansiones de más de 5 %.');
@@ -170,6 +170,7 @@ export function cierresProximos(ahora, dias = 40) {
 const EVENTOS_TEMPORADA = {
   cargado: '3 de diciembre de 2026',
   lista: [
+    { t: 'jue 3 dic', texto: 'testimonio de Huang en el Senado de EE. UU., 11:00 a. m.' },
     { t: 'vie 4 dic', texto: 'empleo de EE. UU., 9:30 a. m.' },
     { t: 'mié 9 dic', texto: 'decisión de la Fed, 3:00 p. m., rueda de prensa 3:30 p. m.' },
     { t: 'mié 9 dic', texto: 'resultados de Broadcom al cierre' },
