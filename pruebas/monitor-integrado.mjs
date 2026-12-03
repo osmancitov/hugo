@@ -89,3 +89,8 @@ test('Posiciones usa la página de lista con sus activos como conjunto fijo, sin
   assert.ok(html.includes("activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null") && html.includes('activos:activosMon'), 'el conjunto fijo pasa sus activos al monitor');
   assert.ok(mod.includes('activosFijos ? { nucleo: activosFijos.stock }'));
 });
+test('conjuntos, «Todas» y Posiciones también eligen día: la jornada se arma de las velas diarias guardadas', () => {
+  assert.ok(mod.includes("if (lista === 'posiciones')"), 'rama del día cerrado sin jornadas de lista');
+  assert.ok(mod.includes('registros/velas-24h/'), 'la misma fuente de velas del historial de las listas');
+  assert.ok(mod.includes("campo.min = '2026-08-01'"), 'el campo queda habilitado con el piso de las velas');
+});

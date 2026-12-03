@@ -567,6 +567,54 @@ function enlaceFicha(mercado, codigo, texto) {
   return a;
 }
 
+async function pintarJornadaConjunto(iso, caja) {
+  // El día cerrado de un conjunto, de «Todas» o de Posiciones: los activos de la página con su vela diaria guardada
+  // (velas-24h, la fuente de siempre del historial). Sin Av.: estos grupos no corren campañas. Sin vela ese día, la fila no sale.
+  const mes = iso.slice(2, 4) + iso.slice(5, 7), d0 = Date.parse(iso + 'T00:00:00Z');
+  const filas = [];
+  await Promise.all([...estado.values()].map(async (a) => {
+    const mercado = a.id.startsWith('cripto:') ? 'cripto' : 'stock';
+    try {
+      const velas = await traerJSON(`registros/velas-24h/${mercado}/${a.codigo}/${mes}_${a.codigo}`);
+      const v = velas.find((x) => Number(x[0]) === d0);
+      if (!v) return;
+      const o = Number(v[1]), h = Number(v[2]), l = Number(v[3]), c = Number(v[4]);
+      if (!(o > 0 && c > 0)) return;
+      filas.push({ mercado, codigo: a.codigo, nombre: a.nombre, grupo: a.grupo, cierre: c, variacion: (c / o - 1) * 100, minimo: (l / o - 1) * 100, maximo: (h / o - 1) * 100 });
+    } catch (e) { /* sin archivo de velas de ese mes */ }
+  }));
+  if (diaHistorial !== iso) return; // el usuario cambió de día mientras cargaba
+  caja.textContent = '';
+  if (!filas.length) { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = 'Sin velas guardadas de este día para esta lista.'; caja.appendChild(d); return; }
+  for (const g of ['Empresas', 'Fondos', 'Cripto']) {
+    const gf = filas.filter((f) => f.grupo === g);
+    if (!gf.length) continue;
+    if (grupoFiltro && g.toLowerCase() !== grupoFiltro) continue;
+    gf.sort((x, y) => y.variacion - x.variacion);
+    const sec = document.createElement('section');
+    const tabla = document.createElement('table');
+    const cab = document.createElement('tr');
+    for (const t of ['Activo', 'Mín', 'Máx', 'Cierre', 'Día']) { const th = document.createElement('th'); th.textContent = t; cab.appendChild(th); }
+    tabla.appendChild(cab);
+    for (const f of gf) {
+      const tr = document.createElement('tr');
+      const td1 = document.createElement('td');
+      const c = enlaceFicha(f.mercado, f.codigo, f.codigo); c.className = 'codigo';
+      td1.appendChild(c);
+      const nm = document.createElement('span'); nm.className = 'nombre'; nm.textContent = ' ' + f.nombre; td1.appendChild(nm);
+      const vMn = fmtVariacion(f.minimo), vMx = fmtVariacion(f.maximo);
+      const tdMn = document.createElement('td'); tdMn.className = 'var ' + vMn.clase; tdMn.textContent = vMn.texto;
+      const tdMx = document.createElement('td'); tdMx.className = 'var ' + vMx.clase; tdMx.textContent = vMx.texto;
+      const td3 = document.createElement('td'); td3.className = 'precio'; td3.textContent = fmtPrecio(f.cierre);
+      const v = fmtVariacion(f.variacion);
+      const td4 = document.createElement('td'); td4.className = 'var ' + v.clase; td4.textContent = v.texto;
+      tr.append(td1, tdMn, tdMx, td3, td4); tabla.appendChild(tr);
+    }
+    sec.appendChild(tabla);
+    caja.appendChild(sec);
+  }
+}
+
 async function mostrarHistorial(iso) {
   const caja = $('historia');
   diaHistorial = iso;
@@ -578,6 +626,7 @@ async function mostrarHistorial(iso) {
   caja.style.display = '';
   caja.textContent = 'Cargando ' + fechaLegibleUTC(iso) + '…';
   try {
+    if (lista === 'posiciones') { await pintarJornadaConjunto(iso, caja); return; } // conjuntos, «Todas» y Posiciones: sin jornadas de lista; el día se arma de las velas diarias
     const idx = await traerJSON(dirHist('stock') + '/indice');
     if (iso < idx.desde || iso > idx.hasta) throw new Error('Sin historial para ' + fechaLegibleUTC(iso) + ' (hay del ' + fechaLegibleUTC(idx.desde) + ' al ' + fechaLegibleUTC(idx.hasta) + ').');
     if (!catalogosHist) {
@@ -665,7 +714,9 @@ function volverEnVivo() {
 (async function iniciarHistorial() {
   const diaInicial = opcionesDia;
   const campo = $('fecha');
-  try {
+  if (lista === 'posiciones') {
+    campo.min = '2026-08-01'; // sin índice de jornadas: el día se arma de las velas diarias, guardadas desde el 1-ago-2026
+  } else try {
     const idx = await traerJSON(dirHist('stock') + '/indice');
     campo.min = idx.desde;
   } catch (e) { campo.disabled = true; campo.title = 'Historial no disponible'; }
