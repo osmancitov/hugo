@@ -286,7 +286,6 @@ a.tit-link:hover { text-decoration: none; }
 .mercado-reloj .superficie-reloj-titulo { display: inline; margin: 0 .5rem 0 0; }
 .mercado-reloj .superficie-reloj-hora { display: none; }
 .mercado-reloj .superficie-reloj-titulo time { color: var(--texto); white-space: nowrap; }
-.mercado-reloj .superficie-reloj-titulo time::after { content: ' UTC'; }
 .superficie-reloj { margin: .8rem 0 1rem; border-left: 2px solid var(--oro); padding-left: .8rem; }
 .superficie-reloj-titulo { color: var(--oro); font-size: .8rem; margin: 0 0 .3rem; }
 .superficie-reloj-hora { color: var(--texto); font-size: .9rem; line-height: 1.6; margin: 0; }
@@ -1181,7 +1180,7 @@ function graficoIndicador(ctx, puntos, e, hasta) {
   const fecha = `${uf.getUTCDate()} ${MESES_ES[uf.getUTCMonth()]} ${uf.getUTCFullYear()}`;
   ctx.fillStyle = TICK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '13px ' + FUENTE;
-  ctx.fillText(e.fuente ? `Datos al ${fecha} (UTC) · Fuente: ${e.fuente}` : `Datos al ${fecha} (UTC)`, LW / 2, ALTO - 13);
+  ctx.fillText(e.fuente ? `Datos al ${fecha} · Fuente: ${e.fuente}` : `Datos al ${fecha}`, LW / 2, ALTO - 13);
 }
 
 // El mismo índice en pantalla vertical, con el patrón de radiografiaVertical: los días
@@ -1352,7 +1351,7 @@ function graficoIndicadorVertical(ctx, puntos, e, alto, hasta) {
   const fecha = `${uf.getUTCDate()} ${MESES_ES[uf.getUTCMonth()]} ${uf.getUTCFullYear()}`;
   ctx.fillStyle = TICK; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.font = '18px ' + FUENTE;
-  ctx.fillText(e.fuente ? `Datos al ${fecha} (UTC) · Fuente: ${e.fuente}` : `Datos al ${fecha} (UTC)`, w / 2, alto - 13);
+  ctx.fillText(e.fuente ? `Datos al ${fecha} · Fuente: ${e.fuente}` : `Datos al ${fecha}`, w / 2, alto - 13);
 }
 
 // El iceberg en vertical: días de arriba abajo, verde a la derecha del cero y rojo a la
@@ -1480,7 +1479,7 @@ function vistaIndicador(codigo, en = null, rotulo = null, limpio = false, ndias 
     const nota = document.createElement('span');
     nota.className = 'nota';
     const origen = 'los registros publicados';
-    nota.append(`Trazada en vivo desde ${origen} · datos al ${fecha} (UTC)${e.notaDias ? ' · ' + e.notaDias : ''}${e.fuente ? ' · Fuente: ' : ''}`);
+    nota.append(`Trazada en vivo desde ${origen} · datos al ${fecha}${e.notaDias ? ' · ' + e.notaDias : ''}${e.fuente ? ' · Fuente: ' : ''}`);
     if (!e.fuente) { /* sin fuente a la vista */ }
     else if (e.fuenteUrl) {
       const enlace = document.createElement('a');
