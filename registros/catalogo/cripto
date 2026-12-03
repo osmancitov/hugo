@@ -1,6 +1,6 @@
 {
  "mercado": "cripto",
- "generado": "2026-12-02",
+ "generado": "2026-12-03",
  "activos": [
   {
    "codigo": "0G",
@@ -2757,6 +2757,13 @@
     "2609",
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "MON",
+   "nombre": "Monad",
+   "meses": [
     "2612"
    ]
   },
