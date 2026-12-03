@@ -65,8 +65,7 @@ table.tramos td.hora { font-family: ui-monospace, Menlo, Consolas, monospace; wh
 <p class="bajar"><button type="button" id="bajar-reloj">Descargar gráfica</button></p>
 <p id="estado" class="estado" hidden></p>
 <h2 id="titulo-marea">La marea del SOX</h2>
-<div id="marea" class="lienzo"><p class="aviso">Cargando el precio…</p></div>
-<h2>La marea comparada</h2>
+<div id="marea" class="lienzo" hidden></div>
 <div id="comparada" class="lienzo"></div>
 <div id="lectura" class="lectura"></div>
 <h2 id="titulo-registro">SOX bull and bear</h2>
@@ -82,6 +81,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="mareas.mjs?v=22"></script>
+<script type="module" src="mareas.mjs?v=23"></script>
 </body>
 </html>
