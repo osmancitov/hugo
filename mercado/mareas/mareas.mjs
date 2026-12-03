@@ -471,7 +471,7 @@ async function pintar() {
     document.getElementById('lectura').textContent = '';
   } else {
     const dibujo = dibujaMarea(cajaMarea, ciclo, k15, inicioHoy);
-    const apertura = +k1d[1][1], cierreAyer = +k1d[0][4];
+    const apertura = +k1d[1][1], antes = k15.filter((k) => k[0] < inicioHoy), cierreAyer = antes.length ? +antes[antes.length - 1][4] : +k1d[0][4]; // el mismo cierre de ayer que dibuja la marea del SOX
     dibujaComparada(document.getElementById('comparada'), ciclo, k15, inicioHoy, ahora, cierreAyer);
     const actual = dibujo ? dibujo.ultima.c : +k15[k15.length - 1][4];
     const lectura = lecturaMarea({ apertura, actual, cierreAyer, horas: (ahora - inicioHoy) / 3600000 });
