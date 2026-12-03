@@ -284,7 +284,7 @@ function dibujaReloj(cont, ciclo, ahora) {
   cont.append(svg);
   const leyenda = document.createElement('p');
   leyenda.className = 'leyenda';
-  leyenda.innerHTML = '<span class="m arriba"></span>abre&nbsp;&nbsp;<span class="m abajo"></span>cierra&nbsp;&nbsp;<span class="m dato"></span>Datos de EE. UU. y Fed&nbsp;&nbsp;·&nbsp;&nbsp;<span class="b asia"></span>Asia&nbsp;<span class="b europa"></span>Europa&nbsp;<span class="b pre"></span>Premercado&nbsp;<span class="b ny"></span>Nueva York&nbsp;<span class="b ext"></span>Extendido';
+  leyenda.innerHTML = '<span class="m arriba"></span>abre&nbsp;&nbsp;<span class="m abajo"></span>cierra&nbsp;&nbsp;<span class="m dato"></span>anuncios del gobierno&nbsp;&nbsp;·&nbsp;&nbsp;<span class="b asia"></span>Asia&nbsp;<span class="b europa"></span>Europa&nbsp;<span class="b pre"></span>Premercado&nbsp;<span class="b ny"></span>Nueva York&nbsp;<span class="b ext"></span>Extendido';
   cont.append(leyenda);
 }
 
