@@ -48,8 +48,8 @@ test('lectura: calma y expansión a la baja', () => {
 test('cierres próximos: diciembre 2026 trae el cierre temprano del 24 y Navidad', () => {
   const lista = cierresProximos(Date.UTC(2026, 11, 3, 12, 0));
   assert.ok(lista.find((c) => c.texto.includes('cierra temprano') && c.texto.includes('2:00 p. m.')));
-  assert.ok(lista.find((c) => c.texto.includes('navidad')));
-  assert.ok(lista.find((c) => c.texto.includes('año nuevo')));
+  assert.ok(lista.find((c) => c.texto.includes('Navidad')));
+  assert.ok(lista.find((c) => c.texto.includes('Año Nuevo')));
 });
 
 test('instanteLocal resuelve el desfase de cada mercado', () => {

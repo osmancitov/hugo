@@ -157,7 +157,7 @@ export function cierresProximos(ahora, dias = 40) {
     const g = new Date(Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate() + k));
     const y = g.getUTCFullYear(), m = g.getUTCMonth() + 1, d = g.getUTCDate(), c = clave(y, m, d);
     if (!esDiaDeSemana(y, m, d)) continue;
-    if (FERIADOS[c]) salida.push({ t: Date.UTC(y, m - 1, d, 4), texto: 'Nueva York cerrada, ' + FERIADOS[c].toLowerCase() });
+    if (FERIADOS[c]) salida.push({ t: Date.UTC(y, m - 1, d, 4), texto: 'Nueva York cerrada: ' + FERIADOS[c] });
     else if (CIERRE_ANTICIPADO.has(c)) {
       const cierra = instanteLocal(NY.tz, y, m, d, 13, 0);
       if (cierra) salida.push({ t: Date.UTC(y, m - 1, d, 4), texto: 'Nueva York cierra temprano, ' + horaCorta(cierra) });
