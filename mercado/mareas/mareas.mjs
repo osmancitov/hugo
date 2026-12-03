@@ -433,7 +433,7 @@ async function pintar() {
   const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
   const e = estadoBolsa(ahora);
   document.getElementById('estado').textContent =
-    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e).replace(' (UTC-4)', '')) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.') + ' Tramo actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
+    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e).replace(' (UTC-4)', '')) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.') + ' Franja actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
   dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
   dibujaTabla(document.getElementById('tabla-tramos'), ahora);
   const cajaMarea = document.getElementById('marea');
