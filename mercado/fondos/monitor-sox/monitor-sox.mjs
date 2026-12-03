@@ -202,7 +202,7 @@ async function pintar() {
   }
   const tramo = tramoEn(horaUTC4(ahora));
   estado.textContent = 'Actualizado a las ' + horaCorta(ahora);
-  document.getElementById('tramo-actual').textContent = 'Tramo actual: ' + tramo.nombre;
+  document.getElementById('tramo-actual').textContent = 'Franja actual: ' + tramo.nombre;
 
   const ultimo = puntos[puntos.length - 1], primero = puntos[0];
   const suma = serieSuma(puntos), cociente = serieCociente(puntos);
