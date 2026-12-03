@@ -189,7 +189,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <a class="tit-link" href="${base}"><img class="avatar" src="${base}identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
 <nav class="mercados" aria-label="Secciones"><a href="${base}mercado/">Mercado</a><a href="${base}cimiento/">Cimiento</a><a href="${base}mareas/">Mareas</a></nav>
-<nav class="categorias" aria-label="Ubicación"><a href="${base}mercado/fondos/">Fondos</a><a href="${base}mercado/sox/">SOX</a><a class="actual" href="./" aria-current="page">Monitor</a></nav>
+<nav class="mercados categorias" aria-label="Ubicación"><a href="${base}mercado/fondos/">Fondos</a><a href="${base}mercado/sox/">SOX</a><a class="actual" href="./" aria-current="page">Monitor</a></nav>
 <main>
 <h2>Monitor del SOX</h2>
 <p class="bajada">SOXL y SOXS multiplican por tres la marcha diaria del mismo índice de semiconductores, uno al alza (bull) y otro a la baja (bear). La suma (SOXL + SOXS) y el cociente (SOXL / SOXS) son activos virtuales: no se compran ni se venden; se calculan vela a vela para leer la relación entre los dos. Lo normal es que uno suba cuando el otro baja; cuando los dos caen a la vez, la suma lo registra.</p>
