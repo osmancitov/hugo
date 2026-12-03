@@ -297,7 +297,7 @@ function dibujaTabla(cont, ahora) {
   const tabla = document.createElement('table');
   tabla.className = 'tramos';
   const fmtPct = (x) => (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
-  tabla.innerHTML = '<caption>Los tramos en 60 días del registro (4-oct al 2-dic-2026): «Típico» es la mediana del tramo, «En alza» las veces que sube, «Recorrido» su tamaño típico y «Cambios» las veces que gira al empezar.</caption>' +
+  tabla.innerHTML = '<caption>Los tramos en el registro de 60 días (4-oct al 2-dic-2026).</caption>' +
     '<thead><tr><th>Tramo</th><th>Horario</th><th>Típico</th><th>En alza</th><th>Recorrido</th><th>Cambios</th></tr></thead>';
   const cuerpo = document.createElement('tbody');
   for (const t of TRAMOS) {
@@ -357,7 +357,7 @@ function dibujaMarea(cont, ciclo, k15, inicioHoy) {
 // La marea comparada: la curva de SOXL de hoy sobre las franjas de sesiones del reloj, con el cierre de ayer como referencia.
 function dibujaComparada(cont, ciclo, k15, inicioHoy, ahora, cierreAyer) {
   cont.textContent = '';
-  const ALTO = 420, Y_TOPE = 30, Y_FONDO = 330;
+  const ALTO = 560, Y_TOPE = 44, Y_FONDO = 470;
   const hoy = k15.map((k) => ({ t: k[0], c: +k[4] })).filter((v) => v.t >= inicioHoy && v.t < inicioHoy + 86400000);
   if (!hoy.length) return null;
   const precios = hoy.map((v) => v.c).concat([cierreAyer]);
@@ -384,7 +384,7 @@ function dibujaComparada(cont, ciclo, k15, inicioHoy, ahora, cierreAyer) {
   const u = pts[pts.length - 1], ult = hoy[hoy.length - 1];
   svg.append(el('circle', { cx: u.x, cy: u.y, r: 4, fill: '#c2a15a' }));
   svg.append(el('text', { x: u.x, y: u.y - 10, 'text-anchor': 'end', fill: '#c2a15a', 'font-size': 14, 'font-weight': 'bold' }, ult.c.toFixed(2).replace('.', ',')));
-  ejeHoras(svg, 356, 376);
+  ejeHoras(svg, 500, 522);
   if (ciclo.esHoy) {
     const pos = (ahora - ciclo.inicio) / 3600000;
     if (pos >= 0 && pos <= 24) svg.append(el('line', { x1: X(pos), y1: Y_TOPE, x2: X(pos), y2: Y_FONDO, stroke: '#c2a15a', 'stroke-width': 1.5 }));
@@ -401,23 +401,25 @@ async function pintaRegistro() {
   caja.innerHTML = '';
   if (!datos || !datos.length) { caja.hidden = true; document.getElementById('titulo-registro').hidden = true; return; }
   for (const e of datos) {
-    const art = document.createElement('article');
-    art.className = 'entrada';
+    const det = document.createElement('details');
+    det.className = 'entrada';
+    const res = document.createElement('summary');
     const h3 = document.createElement('h3');
     h3.textContent = e.titulo;
     const fecha = document.createElement('p');
     fecha.className = 'fecha';
-    fecha.textContent = e.fecha + ' · ' + e.tramo;
-    art.append(h3, fecha);
-    for (const [rotulo, valor] of [['Franja', e.franja], ['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso]]) {
+    fecha.textContent = e.fecha + ' · ' + e.tramo + (e.franja ? ' · Franja ' + e.franja : '');
+    res.append(h3, fecha);
+    det.append(res);
+    for (const [rotulo, valor] of [['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso]]) {
       if (!valor) continue;
       const p = document.createElement('p');
       const b = document.createElement('strong');
       b.textContent = rotulo + '. ';
       p.append(b, valor);
-      art.append(p);
+      det.append(p);
     }
-    caja.append(art);
+    caja.append(det);
   }
 }
 

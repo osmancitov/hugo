@@ -31,6 +31,8 @@ main h2 { margin: 1.8rem 0 .5rem; font-size: 1.15rem; letter-spacing: .03em; }
 #eventos ul { margin: 0 0 0 1.2rem; padding: 0; }
 #eventos li { margin: .18rem 0; font-size: .95rem; }
 #registro .entrada { border-top: 1px solid var(--borde); padding: .8rem 0 .4rem; max-width: 68ch; }
+#registro .entrada summary { cursor: pointer; }
+#registro .entrada summary h3 { display: inline; }
 #registro .entrada h3 { font-size: 1rem; margin: 0 0 .15rem; }
 #registro .entrada .fecha { color: var(--tenue); font-size: .82rem; margin: 0 0 .5rem; }
 #registro .entrada p { margin: 0 0 .45rem; font-size: .93rem; }
@@ -45,10 +47,10 @@ table.tramos tr.actual td { color: var(--oro); }
 </head>
 <body>
 <header class="cabecera">
-<a class="tit-link" href="../../"><img class="avatar" src="../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
+<a class="tit-link" href="../../"><img class="avatar" src="../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
 <nav class="mercados" aria-label="Secciones"><a href="../">Mercado</a><a href="../../cimiento/">Cimiento</a></nav>
-<nav class="mercados categorias" aria-label="Ubicación"><a href="../">Mercado</a><a class="actual" href="./" aria-current="page">Mareas</a></nav>
+<nav class="mercados categorias" aria-label="Ubicación"><a class="actual" href="./" aria-current="page">Mareas</a></nav>
 <main>
 <h2>El reloj de las mareas</h2>
 <p id="estado" class="estado"></p>
@@ -64,6 +66,6 @@ table.tramos tr.actual td { color: var(--oro); }
 <div id="eventos"></div>
 <div id="tabla-tramos"></div>
 </main>
-<script type="module" src="mareas.mjs?v=11"></script>
+<script type="module" src="mareas.mjs?v=12"></script>
 </body>
 </html>

@@ -58,6 +58,22 @@ test('la carpeta del repo coincide con la URL', () => {
   assert.match(mareas, /src="mareas\.mjs/, 'Mareas carga su módulo de la misma carpeta');
 });
 
+test('las imágenes del encabezado existen: nada de logos rotos', () => {
+  for (const f of PAGINAS) {
+    const html = leer(f);
+    for (const x of html.matchAll(/<img [^>]*src="([^"]+)"/g)) {
+      const src = x[1];
+      if (/^(https?:|data:|\/)/.test(src)) continue;
+      assert.ok(existe(path.join(path.dirname(f), src)), `${f}: imagen rota ${src}`);
+    }
+    for (const x of html.matchAll(/<link [^>]*rel="icon"[^>]*href="([^"]+)"/g)) {
+      const src = x[1];
+      if (/^(https?:|data:|\/)/.test(src)) continue;
+      assert.ok(existe(path.join(path.dirname(f), src)), `${f}: favicon roto ${src}`);
+    }
+  }
+});
+
 test('gráficas: un solo contenedor (.lienzo), sin desbordar a 390px, al ancho de la pantalla', () => {
   const indice = leer('index.html');
   const css = cssDe(indice);
