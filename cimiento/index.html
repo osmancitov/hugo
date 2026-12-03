@@ -35,14 +35,17 @@
 document.getElementById('portada-observatorio').hidden = (function(){
   const raiz = location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/, '').replace(/[^\/]*$/, '');
   const enRaiz = location.pathname === raiz || location.pathname === raiz + 'index.html';
-  return !(enRaiz && (!location.hash || location.hash === '#/'));
+  const enPortada = enRaiz && (!location.hash || location.hash === '#/');
+  const quiereMenu = sessionStorage.getItem('menu') === '1'; sessionStorage.removeItem('menu'); // volver de un nivel interior aterriza en la navegación; Entrar aterriza en la imagen (3-dic-2026)
+  window.__menuInicial = enPortada && quiereMenu;
+  return !enPortada || window.__menuInicial;
 })();
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
 <nav class="mercados entrada" id="nav-entrada" aria-label="Entrada"><a href="./" id="entrar-enlace">Entrar</a></nav>
 <nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
 <script>// Sin salto en la primera pintada: la portada solo muestra Entrar; el resto de vistas, las secciones.
-(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');const ne=document.getElementById('nav-entrada');ne.hidden=false;ne.firstElementChild.classList.toggle('actual',!enPortada);document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada;})();
+(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');const ne=document.getElementById('nav-entrada');ne.hidden=false;ne.firstElementChild.classList.toggle('actual',!enPortada||window.__menuInicial);document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
 </script>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
@@ -60,6 +63,6 @@ document.getElementById('portada-observatorio').hidden = (function(){
 <script>
 
 </script>
-<script type="module" src="app/observatorio.mjs?v=620fd67e1f"></script>
+<script type="module" src="app/observatorio.mjs?v=c6414fc394"></script>
 </body>
 </html>

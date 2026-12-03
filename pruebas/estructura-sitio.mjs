@@ -37,6 +37,9 @@ test('la portada se abre con un solo botón: Entrar', () => {
   assert.ok(h.includes('menuEntrada = !menuEntrada'), 'Entrar encendido vuelve a la imagen');
   for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html'])
     assert.ok(leer(f).includes('>Entrar</a>'), `${f}: Entrar queda como primer nivel encendido en todas las vistas`);
+  assert.ok(h.includes("sessionStorage.getItem('menu')"), 'volver de un nivel interior aterriza en la navegación de entrada');
+  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html'])
+    assert.ok(leer(f).includes("sessionStorage.setItem('menu'"), `${f}: los niveles encendidos marcan el regreso a la navegación`);
 });
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {

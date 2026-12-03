@@ -66,6 +66,12 @@ table.tramos tr.actual td { color: var(--oro); }
 <div id="eventos"></div>
 <div id="tabla-tramos"></div>
 </main>
+<script>// Volver desde un nivel encendido: a la navegación de entrada; Entrar: a la imagen (3-dic-2026, pedido del dueño).
+for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', () => {
+  const raiz = '/' + location.pathname.split('/')[1] + '/';
+  if (new URL(a.href, location.href).pathname === raiz && a.textContent !== 'Entrar') sessionStorage.setItem('menu', '1');
+  else sessionStorage.removeItem('menu');
+});</script>
 <script type="module" src="mareas.mjs?v=13"></script>
 </body>
 </html>
