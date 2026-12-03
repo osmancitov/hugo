@@ -230,7 +230,7 @@ function dibujaReloj(cont, ciclo, ahora) {
     else svg.append(el('circle', { cx: x, cy: y, r: 5, fill: '#c2a15a' }));
   });
   // Etiquetas: del lado del vértice, con filas escalonadas cuando se juntan.
-  const filas = { arriba: [46, 16], abajo: [230, 258, 286] };
+  const filas = { arriba: [56, 32, 8], abajo: [230, 258, 286] };
   const ocupado = { arriba: [-1e9, -1e9], abajo: [-1e9, -1e9, -1e9] };
   ciclo.puntos.forEach((p, i) => {
     const x = X(p.pos), y = ys[i], lado = i % 2 === 0 ? 'arriba' : 'abajo';
@@ -249,7 +249,7 @@ function dibujaReloj(cont, ciclo, ahora) {
     const pos = (ahora - ciclo.inicio) / 3600000;
     if (pos >= 0 && pos <= 24) {
       svg.append(el('line', { id: 'linea-ahora', x1: X(pos), y1: 20, x2: X(pos), y2: Y_EJE, stroke: '#c2a15a', 'stroke-width': 2 }));
-      svg.append(el('text', { id: 'reloj-ahora', x: Math.min(Math.max(X(pos), MARGEN + 40), ANCHO - MARGEN - 40), y: 14, 'text-anchor': 'middle', fill: '#c2a15a', 'font-size': 14, 'font-weight': 'bold' }, 'ahora, ' + horaCorta(ahora)));
+      svg.append(el('text', { id: 'reloj-ahora', x: ANCHO - MARGEN, y: 14, 'text-anchor': 'end', fill: '#c2a15a', 'font-size': 14, 'font-weight': 'bold' }, 'ahora, ' + horaCorta(ahora)));
     }
   }
   cont.append(svg);
@@ -395,7 +395,7 @@ if (typeof document !== 'undefined') {
       const pos = (ahora - ciclo.inicio) / 3600000;
       if (linea && texto && pos >= 0 && pos <= 24) {
         linea.setAttribute('x1', X(pos)); linea.setAttribute('x2', X(pos));
-        texto.setAttribute('x', Math.min(Math.max(X(pos), MARGEN + 40), ANCHO - MARGEN - 40));
+        texto.setAttribute('x', ANCHO - MARGEN);
         texto.textContent = 'ahora, ' + horaCorta(ahora);
       }
     }
