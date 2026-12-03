@@ -431,9 +431,9 @@ async function pintaRegistro() {
       p.append(b, valor);
       det.append(p);
     }
-    if (i < 6) caja.append(det);
+    if (i < 3) caja.append(det);
     else {
-      if (!resto) { resto = document.createElement('details'); resto.className = 'anteriores'; const s = document.createElement('summary'); s.textContent = 'Ver anteriores'; resto.append(s); caja.append(resto); }
+      if (!resto) { resto = document.createElement('details'); resto.className = 'anteriores'; const s = document.createElement('summary'); s.textContent = 'Ver más'; resto.append(s); caja.append(resto); }
       resto.append(det);
     }
   }
