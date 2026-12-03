@@ -502,8 +502,11 @@ async function pintar() {
   h3b.textContent = 'Datos, Fed y resultados';
   cajaEventos.append(h3b);
   const ul2 = document.createElement('ul');
-  const hoyN = f.getUTCMonth() * 100 + f.getUTCDate();
-  const vigentes = EVENTOS_TEMPORADA.lista.filter((ev) => { const m = ev.t.match(/(\d+) (\S+)$/), mi = m ? MESES.indexOf(m[2]) : -1; if (mi < 0) return true; const n = mi * 100 + +m[1]; return n >= hoyN || hoyN - n > 600; });
+  const hoyF = f.getUTCFullYear() * 10000 + f.getUTCMonth() * 100 + f.getUTCDate();
+  // El año de cada fecha sale de `cargado`: la primera vez que ese día llega a partir de la carga.
+  const mc = EVENTOS_TEMPORADA.cargado.match(/(\d+) de (\S+) de (\d{4})/);
+  const cargadoMD = mc ? ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'].indexOf(mc[2]) * 100 + +mc[1] : 0;
+  const vigentes = EVENTOS_TEMPORADA.lista.filter((ev) => { const m = ev.t.match(/(\d+) (\S+)$/), mi = m ? MESES.indexOf(m[2]) : -1; if (mi < 0 || !mc) return true; const md = mi * 100 + +m[1]; return (+mc[3] + (md < cargadoMD ? 1 : 0)) * 10000 + md >= hoyF; });
   for (const ev of vigentes) { const li = document.createElement('li'); li.textContent = ev.t + ': ' + ev.texto; ul2.append(li); }
   cajaEventos.append(ul2);
 }
