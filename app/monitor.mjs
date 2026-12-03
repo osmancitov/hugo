@@ -422,7 +422,7 @@ function pintarBarras() {
       return [a.precio, ref];
     });
     const c = contar(pares);
-    const periodo = v.origen === 'base' ? '00:00 UTC → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
+    const periodo = v.origen === 'base' ? '00:00 → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
     const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
     const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
     const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
@@ -431,7 +431,7 @@ function pintarBarras() {
     sec.append(det);
     return sec;
   });
-  const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Actualizado ' + hora + ' UTC';
+  const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Actualizado ' + hora;
   caja.replaceChildren(...nodos, fuente);
 }
 
