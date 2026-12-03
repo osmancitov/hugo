@@ -169,7 +169,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 .stat-cambio.sube { color: #7fb069; }
 .stat-cambio.baja { color: #c46a5a; }
 .lienzo { background: var(--panel); border: 1px solid var(--borde); border-radius: 6px; padding: .8rem .6rem .4rem; overflow-x: auto; }
-.lienzo svg { min-width: 860px; display: block; }
+.lienzo svg { width: 100%; display: block; }
 .leyenda { color: var(--tenue); font-size: .82rem; margin: .5rem 0 0; }
 .leyenda .l { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin: 0 .3rem 0 .6rem; vertical-align: middle; }
 .leyenda .p { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--oro); margin: 0 .3rem 0 .6rem; vertical-align: middle; }
@@ -217,7 +217,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p class="bajada">Los dos en base 100 al inicio de la ventana de 24 horas: la distancia entre las líneas es el desempate entre bull y bear.</p>
 <div id="g-juntos" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<p class="pie">Los precios vienen del mercado de referencia de SOXL y SOXS y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro son días UTC. La página se actualiza sola cada 5 minutos. Las lecturas describen el registro; no predicen ni recomiendan.</p>
+<p class="pie">Los precios vienen del mercado de referencia de SOXL y SOXS y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro son días UTC. La página se actualiza sola cada minuto. Las lecturas describen el registro; no predicen ni recomiendan.</p>
 </main>
 <script type="module" src="${base}app/monitor-sox.mjs?v=3"></script>
 </body>

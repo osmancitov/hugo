@@ -83,7 +83,7 @@ export function cayeronJuntos(diarias) {
 
 async function trae(ruta) {
   for (const h of ANFITRIONES) {
-    try { const r = await fetch(h + ruta); if (r.ok) return await r.json(); } catch { /* sigue el siguiente */ }
+    try { const r = await fetch(h + ruta, { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch { /* sigue el siguiente */ }
   }
   return null;
 }
@@ -293,5 +293,5 @@ async function pintar() {
 
 if (typeof document !== 'undefined') {
   pintar();
-  setInterval(pintar, 5 * 60000);
+  setInterval(pintar, 60000); // repinta cada minuto: la vela en curso se actualiza en vivo (3-dic-2026)
 }

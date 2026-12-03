@@ -98,8 +98,8 @@ a:hover { text-decoration: underline; }
 .camp-fila .nom { min-width: 4em; }
 .camp-fila .cap { margin-left: auto; }
 .camp-sub { color: var(--tenue); font-size: .85rem; margin: .1rem 0 .6rem; }
-.camp-caja { margin: .6rem 0 1rem; overflow-x: auto; } /* todas las gráficas llevan el patrón del Monitor: ancho propio, la caja desliza (estructura del sitio, 3-dic-2026) */
-.camp-svg { width: 100%; min-width: 860px; height: auto; display: block; background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; }
+.camp-caja { margin: .6rem 0 1rem; } /* sin desplazamiento: la gráfica se aplasta al ancho de la pantalla (estructura del sitio, 3-dic-2026) */
+.camp-svg { width: 100%; height: auto; display: block; background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; }
 .camp-rej { stroke: var(--borde); stroke-width: 1; }
 .camp-dia { stroke: var(--borde); stroke-width: 1; stroke-opacity: .5; }
 .camp-eje { fill: var(--tenue); font-size: 11px; }
@@ -190,7 +190,7 @@ a.activo-fila:hover { background: var(--panel); text-decoration: none; }
 .ficha .lectura { color: var(--tenue); font-size: .9rem; margin-top: .15rem; font-style: italic; }
 
 .lienzo-caja { background: var(--panel); border: 1px solid var(--borde); border-radius: 4px; padding: .4rem; overflow-x: auto; }
-.lienzo-caja > svg { min-width: 860px; } /* el lienzo conserva su ancho y la caja desliza; los canvas bit mapa quedan al ancho por su naturaleza interactiva */
+.lienzo-caja > svg { width: 100%; } /* sin desplazamiento: la gráfica se aplasta al ancho de la pantalla (3-dic-2026) */
 canvas { display: block; width: 100%; height: auto; margin: 0 auto; }
 .pie-grafica { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .6rem; flex-wrap: wrap; }
 .controles-grafica { display: flex; gap: .5rem; flex-wrap: wrap; }

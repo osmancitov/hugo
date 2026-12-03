@@ -12,11 +12,11 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 - Un conjunto o grupo de Mercado (SOX, QQQ, Fondos, Temáticos…) no aparece como entrada del menú principal ni como directorio suelto en la raíz.
 - La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `noticias/`, `registros/`, `docs/`, `pruebas/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación.
 
-## Gráficas: el patrón del Monitor
+## Gráficas: sin desplazamiento, al ancho de la pantalla
 
-- Toda gráfica del sitio conserva su ancho propio (mínimo 860 px) y su caja desliza en horizontal (`overflow-x: auto`). Ninguna gráfica desborda la página ni se encoge hasta volverse ilegible.
-- Contenedores cubiertos: `.lienzo` (páginas estáticas), `.camp-caja` (Campaña) y `.lienzo-caja` (lienzos de la SPA).
-- Excepción: los canvas de mapa de bits e interactivos (barras, superficie 3D) van al ancho de la caja por su naturaleza.
+- Toda gráfica del sitio se aplasta al ancho de la pantalla (`width: 100%`, sin `min-width`): en el teléfono el desplazamiento horizontal es un fastidio. Ninguna gráfica desborda la página a 390 px y debe seguir siendo legible; en computadora se ve al ancho de su caja.
+- Contenedores cubiertos: `.lienzo` (páginas estáticas), `.camp-svg` (Campaña) y `.lienzo-caja` (lienzos de la SPA). Los canvas de mapa de bits (barras, superficie 3D) ya van al ancho por su naturaleza.
+- (Criterio anterior, del mismo día por la mañana: ancho propio con desplazamiento horizontal. Lo reemplazó el dueño.)
 
 ## La comprobación automática
 

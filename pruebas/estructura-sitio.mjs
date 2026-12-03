@@ -58,21 +58,21 @@ test('el Monitor del SOX vive solo dentro de su conjunto', () => {
     'el Monitor no muestra su ubicación (Fondos → SOX)');
 });
 
-test('gráficas: patrón del Monitor, ancho propio y la caja desliza', () => {
+test('gráficas: sin desbordar a 390px, aplastadas al ancho de la pantalla', () => {
   const css = cssDe(leer('index.html'));
-  assert.match(css, /\.camp-caja \{[^}]*overflow-x: auto/, 'las gráficas de Campaña deben deslizar');
-  assert.match(css, /\.camp-svg \{[^}]*min-width: 860px/, 'las gráficas de Campaña conservan su ancho');
-  assert.match(css, /\.lienzo-caja \{[^}]*overflow-x: auto/, 'los lienzos deben deslizar');
-  assert.match(css, /\.lienzo-caja > svg \{[^}]*min-width: 860px/, 'los lienzos conservan su ancho');
+  assert.doesNotMatch(css, /\.camp-svg \{[^}]*min-width/, 'las gráficas de Campaña no llevan ancho mínimo');
+  assert.match(css, /\.camp-svg \{[^}]*width: 100%/, 'las gráficas de Campaña van al ancho de su caja');
+  assert.doesNotMatch(css, /\.lienzo-caja > svg \{[^}]*min-width/, 'los lienzos no llevan ancho mínimo');
+  assert.match(css, /\.lienzo-caja > svg \{[^}]*width: 100%/, 'los lienzos van al ancho de su caja');
   for (const f of ['mareas/index.html']) {
     const p = leer(f);
     if (!p.includes('class="lienzo"')) continue;
     const c = cssDe(p);
-    assert.match(c, /\.lienzo \{[^}]*overflow-x: auto/, `${f}: las gráficas deben deslizar`);
-    assert.match(c, /\.lienzo svg \{[^}]*min-width/, `${f}: las gráficas conservan su ancho`);
+    assert.doesNotMatch(c, /\.lienzo svg \{[^}]*min-width/, `${f}: las gráficas no llevan ancho mínimo`);
+    assert.match(c, /\.lienzo svg \{[^}]*width: 100%/, `${f}: las gráficas van al ancho de su caja`);
   }
   const { paginas } = generar(raiz, { escribir: false });
   const monitor = paginas.get('mercado/sox/monitor/');
-  assert.match(monitor, /\.lienzo \{[^}]*overflow-x: auto/, 'Monitor: las gráficas deben deslizar');
-  assert.match(monitor, /\.lienzo svg \{[^}]*min-width/, 'Monitor: las gráficas conservan su ancho');
+  assert.doesNotMatch(monitor, /\.lienzo svg \{[^}]*min-width/, 'Monitor: las gráficas no llevan ancho mínimo');
+  assert.match(monitor, /\.lienzo svg \{[^}]*width: 100%/, 'Monitor: las gráficas van al ancho de su caja');
 });
