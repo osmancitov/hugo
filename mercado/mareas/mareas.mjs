@@ -439,7 +439,7 @@ function fraseBolsa(e, esHoy) {
   if (e.sinCalendario) return 'Nueva York: sin calendario cargado.';
   const NOM = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
   const dia = (t) => { const g = new Date(t - 4 * 3600000); return NOM[g.getUTCDay()] + ' ' + g.getUTCDate(); };
-  const l = e.abierta ? ['Bolsa abierta.', 'Cierra a las ' + horaCorta(e.cierra) + '.'] : ['Bolsa cerrada.', dia(e.abre) + ', de ' + horaCorta(e.abre) + ' a ' + horaCorta(e.cierra) + '.'];
+  const l = e.abierta ? ['Bolsa abierta.', 'Cierra a las ' + horaCorta(e.cierra)] : ['Bolsa cerrada.', dia(e.abre) + ', de ' + horaCorta(e.abre) + ' a ' + horaCorta(e.cierra)];
   if (e.anticipado) l.push('Cierre anticipado.');
   if (!esHoy) l.push('El reloj muestra el último día con sesión.');
   return l.join('\n');
