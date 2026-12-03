@@ -15,7 +15,7 @@
 /* Mareas — solo lo propio de esta página; lo común viene de app/observatorio.css */
 main h2 { margin: 1.8rem 0 .5rem; font-size: 1.15rem; letter-spacing: .03em; }
 .bajada { color: var(--tenue); font-size: .92rem; margin: 0 0 .8rem; max-width: 62ch; }
-.estado { font-size: .95rem; margin: .5rem 0 0; padding: 0; text-align: left; font-style: normal; }
+.estado { white-space: pre-line; line-height: 1.5; font-size: .95rem; margin: .5rem 0 0; padding: 0; text-align: left; font-style: normal; }
 .leyenda { color: var(--tenue); font-size: .82rem; margin: .5rem 0 0; }
 .leyenda .m { display: inline-block; width: 0; height: 0; margin: 0 .3rem 0 .1rem; vertical-align: middle; }
 .leyenda .m.arriba { border-left: 6px solid transparent; border-right: 6px solid transparent; border-bottom: 8px solid #7fb069; }
@@ -76,6 +76,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="mareas.mjs?v=16"></script>
+<script type="module" src="mareas.mjs?v=17"></script>
 </body>
 </html>
