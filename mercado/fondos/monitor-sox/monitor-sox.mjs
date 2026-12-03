@@ -245,8 +245,6 @@ async function pintar() {
   if (juntos.length) {
     const u = juntos[juntos.length - 1];
     lineas.push('En ' + (diarias.length - 1) + ' días del registro, los dos cayeron juntos ' + juntos.length + (juntos.length === 1 ? ' vez' : ' veces') + '. La última: ' + fechaCorta(u.t) + ' (SOXL ' + porcentaje(u.cambioL) + ', SOXS ' + porcentaje(u.cambioS) + ').');
-  } else {
-    lineas.push('En ' + (diarias.length - 1) + ' días del registro no hubo un día en que los dos cerraran a la baja.');
   }
   if (Math.abs(cambioCoc) < 0.3) lineas.push('El cociente apenas se mueve: bull y bear van parejos en la ventana.');
   else lineas.push('El cociente ' + (cambioCoc >= 0 ? 'sube' : 'baja') + ' ' + Math.abs(cambioCoc).toFixed(1).replace('.', ',') + ' % en 24 horas: ' + (cambioCoc >= 0 ? 'SOXL le gana terreno a SOXS.' : 'SOXS le gana terreno a SOXL.'));
