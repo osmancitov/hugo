@@ -16,6 +16,32 @@ const MERCADOS = [
 const NY = { nombre: 'Nueva York', tz: 'America/New_York', abre: [9, 30], cierra: [16, 0], banda: 'ny' };
 const ANFITRIONES = ['https://data-api.binance.vision', 'https://api.binance.com'];
 
+// Los tramos del día, entre punto de inflexión y punto de inflexión (horas del ciclo, UTC-4; 24+ = madrugada).
+// Lectura del registro: 60 días de velas de 15 minutos de SOXL, del 4-oct al 2-dic-2026. Documentación, no predicción.
+// mediana y tamano en %; sube = % de tramos en alza; giro = % de veces que la dirección cambia al empezar el tramo.
+export const TRAMOS = [
+  { nombre: 'Asia', desde: 20, hasta: 25.5, mediana: -0.41, sube: 42, tamano: 1.75, giro: 54 },
+  { nombre: 'Cierre de Asia', desde: 25.5, hasta: 28, mediana: -0.10, sube: 48, tamano: 0.89, giro: 48 },
+  { nombre: 'Europa', desde: 28, hasta: 29, mediana: 0.11, sube: 53, tamano: 1.01, giro: 53 },
+  { nombre: 'Premercado', desde: 29, hasta: 33.5, mediana: -0.37, sube: 42, tamano: 2.02, giro: 48 },
+  { nombre: 'Datos', desde: 33.5, hasta: 34.5, mediana: -0.30, sube: 38, tamano: 1.05, giro: 55 },
+  { nombre: 'Nueva York, mañana', desde: 34.5, hasta: 36.5, mediana: -0.20, sube: 47, tamano: 1.48, giro: 42 },
+  { nombre: 'Nueva York, tarde', desde: 36.5, hasta: 41, mediana: -0.09, sube: 48, tamano: 1.73, giro: 55 },
+  { nombre: 'Extendido', desde: 41, hasta: 44, mediana: -0.14, sube: 45, tamano: 1.55, giro: 47 },
+];
+
+// El tramo de una hora UTC-4 (0-24); la noche de Asia cruza medianoche.
+export function tramoEn(horaUTC4) {
+  const h = horaUTC4 < 20 ? horaUTC4 + 24 : horaUTC4;
+  for (let i = TRAMOS.length - 1; i >= 0; i--) if (h >= TRAMOS[i].desde) return TRAMOS[i];
+  return TRAMOS[0];
+}
+
+function fmtHoraTramo(h) {
+  const hh = h % 24, H = Math.floor(hh), M = Math.round((hh - H) * 60);
+  return (H % 12 || 12) + ':' + dos(M) + (H < 12 ? ' a. m.' : ' p. m.');
+}
+
 const formatos = new Map();
 function partes(tz, t) {
   if (!formatos.has(tz)) formatos.set(tz, new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }));
@@ -210,7 +236,7 @@ function ejeHoras(svg, yLinea, yTexto) {
 
 function dibujaReloj(cont, ciclo, ahora) {
   cont.textContent = '';
-  const ALTO = 372, Y_ALTA = 78, Y_BAJA = 196, Y_EJE = 316;
+  const ALTO = 398, Y_ALTA = 78, Y_BAJA = 196, Y_EJE = 316;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'Reloj de 24 horas con las aperturas y cierres de los mercados' });
   svg.style.width = '100%';
   const COLORES = { asia: '#1a2233', europa: '#1f2a3f', pre: '#273350', ny: '#31405f', ext: '#1f2a3f' };
@@ -245,6 +271,17 @@ function dibujaReloj(cont, ciclo, ahora) {
     svg.append(el('line', { x1: x, y1: lado === 'arriba' ? yE + 20 : yE - 32, x2: x, y2: y + (lado === 'arriba' ? -10 : 10), stroke: '#2a3140', 'stroke-width': 1 }));
     svg.append(t);
   });
+  // La tira de tramos bajo el eje; el tramo actual se marca en oro.
+  const horaAhora = ((ahora - 4 * 3600000) / 3600000) % 24;
+  const actual = tramoEn(horaAhora);
+  TRAMOS.forEach((t, i) => {
+    const segs = t.hasta <= 24 ? [[t.desde, t.hasta]] : [[t.desde, 24], [0, t.hasta - 24]];
+    const esActual = ciclo.esHoy && t === actual;
+    for (const [a, b] of segs) {
+      svg.append(el('rect', { x: X(a) + 1, y: 350, width: X(b) - X(a) - 2, height: 20, rx: 3, fill: esActual ? '#3a3325' : (i % 2 ? '#151b29' : '#10151f'), stroke: esActual ? '#c2a15a' : '#2a3140', 'stroke-width': 1 }));
+      if (b - a >= 0.9) svg.append(el('text', { x: (X(a) + X(b)) / 2, y: 364, 'text-anchor': 'middle', 'font-size': 11.5, fill: esActual ? '#c2a15a' : '#9aa0ac' }, t.nombre));
+    }
+  });
   if (ciclo.esHoy) {
     const pos = (ahora - ciclo.inicio) / 3600000;
     if (pos >= 0 && pos <= 24) {
@@ -257,6 +294,22 @@ function dibujaReloj(cont, ciclo, ahora) {
   leyenda.className = 'leyenda';
   leyenda.innerHTML = '<span class="m arriba"></span>abre&nbsp;&nbsp;<span class="m abajo"></span>cierra&nbsp;&nbsp;<span class="m dato"></span>dato de EE. UU. o la Fed, los días que toca&nbsp;&nbsp;·&nbsp;&nbsp;<span class="b asia"></span>Asia&nbsp;<span class="b europa"></span>Europa&nbsp;<span class="b pre"></span>Premercado&nbsp;<span class="b ny"></span>Nueva York&nbsp;<span class="b ext"></span>Extendido';
   cont.append(leyenda);
+  // Los tramos en el registro: 60 días de velas de 15 minutos de SOXL, del 4-oct al 2-dic-2026.
+  const tabla = document.createElement('table');
+  tabla.className = 'tramos';
+  const fmtPct = (x) => (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
+  tabla.innerHTML = '<caption>Los tramos en el registro: 60 días, del 4-oct al 2-dic-2026. Documentación, no predicción. «Sube» es la proporción de tramos en alza, «tamaño» el movimiento típico y «giro» cuántas veces cambia la dirección al empezar el tramo.</caption>' +
+    '<thead><tr><th>Tramo</th><th>Horario</th><th>Mediana</th><th>Sube</th><th>Tamaño</th><th>Giro</th></tr></thead>';
+  const cuerpo = document.createElement('tbody');
+  for (const t of TRAMOS) {
+    const tr = document.createElement('tr');
+    if (t === actual) tr.className = 'actual';
+    const celdas = [t.nombre, fmtHoraTramo(t.desde) + ' a ' + fmtHoraTramo(t.hasta), fmtPct(t.mediana), t.sube + ' %', fmtPct(t.tamano).replace('+', ''), t.giro + ' %'];
+    for (const c of celdas) { const td = document.createElement('td'); td.textContent = c; tr.append(td); }
+    cuerpo.append(tr);
+  }
+  tabla.append(cuerpo);
+  cont.append(tabla);
 }
 
 function dibujaMarea(cont, ciclo, k15, inicioHoy) {
@@ -337,7 +390,7 @@ async function pintar() {
   const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
   const e = estadoBolsa(ahora);
   document.getElementById('estado').textContent =
-    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e)) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.');
+    (e.sinCalendario ? 'Nueva York: sin calendario cargado.' : textoCorto(e)) + (ciclo.esHoy ? '' : ' El reloj muestra el último día con sesión.') + ' Tramo actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.';
   dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
   const cajaMarea = document.getElementById('marea'), cajaLectura = document.getElementById('lectura');
   const [k15, k1d] = await Promise.all([

@@ -1,6 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cicloDelDia, lecturaMarea, cierresProximos, instanteLocal } from '../mareas/mareas.mjs';
+import { cicloDelDia, lecturaMarea, cierresProximos, instanteLocal, TRAMOS, tramoEn } from '../mareas/mareas.mjs';
+
+test('tramos: ocho, continuos de 20:00 a 20:00, con lectura del registro', () => {
+  assert.equal(TRAMOS.length, 8);
+  assert.equal(TRAMOS[0].desde, 20);
+  assert.equal(TRAMOS[TRAMOS.length - 1].hasta, 44);
+  for (let i = 1; i < TRAMOS.length; i++) assert.equal(TRAMOS[i].desde, TRAMOS[i - 1].hasta);
+  for (const t of TRAMOS) {
+    assert.ok(t.nombre && Number.isFinite(t.mediana) && t.sube >= 0 && t.sube <= 100 && t.tamano > 0 && t.giro >= 0 && t.giro <= 100, t.nombre);
+  }
+});
+
+test('tramoEn: la noche de Asia cruza medianoche', () => {
+  assert.equal(tramoEn(21).nombre, 'Asia');
+  assert.equal(tramoEn(0.5).nombre, 'Asia');
+  assert.equal(tramoEn(2).nombre, 'Cierre de Asia');
+  assert.equal(tramoEn(11).nombre, 'Nueva York, mañana');
+  assert.equal(tramoEn(18).nombre, 'Extendido');
+});
 
 test('reloj en invierno: Nueva York abre 10:30 y Tokio abre 20:00 UTC-4', () => {
   const { puntos, esHoy } = cicloDelDia(Date.UTC(2026, 11, 3, 12, 0)); // jueves 3-dic-2026
