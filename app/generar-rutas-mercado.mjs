@@ -1,6 +1,6 @@
 // Direcciones limpias de Mercado para GitHub Pages (que no reescribe rutas): al publicar se generan, a partir de
 // index.html (la única fuente), una entrada mínima por dirección: mercado/<grupo>/<rama>/<modo>/[<CÓDIGO>/] y
-// mercado/<grupo>/todas/[<CÓDIGO>/]. Las páginas reales (mercado/mareas/, mercado/fondos/monitor-sox/, mercado/noticias/)
+// mercado/<grupo>/todas/[<CÓDIGO>/]. Las páginas reales (mercado/mareas/, mercado/fondos/monitor-sox/)
 // se versionan en su carpeta: la URL coincide con la estructura del repo (3-dic-2026). Todas dan 200 real y cargan los mismos app/observatorio.css y
 // app/observatorio.mjs, que también se derivan de index.html (estilos y script de la página). No se versiona nada de esto:
 // .gitignore lo excluye y el flujo de Pages lo regenera en cada publicación.

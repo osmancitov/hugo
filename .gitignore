@@ -12,7 +12,6 @@ node_modules/
 # Las páginas reales bajo mercado/ sí se versionan: la carpeta del repo coincide con la URL (3-dic-2026).
 /mercado/*
 !/mercado/mareas/
-!/mercado/noticias/
 !/mercado/fondos/
 /mercado/fondos/*
 !/mercado/fondos/monitor-sox/

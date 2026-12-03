@@ -14,7 +14,6 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 - [docs/reconstruir.md](docs/reconstruir.md): pasos para levantar un Observatorio nuevo desde cero.
 - [docs/decisiones.md](docs/decisiones.md): reglas fijadas por el dueño y su origen.
 - [docs/estructura-del-sitio.md](docs/estructura-del-sitio.md): regla de orden del sitio (cada sección en un solo lugar, gráficas con el patrón del Monitor) y la comprobación que la vigila en cada publicación.
-- [docs/noticias.md](docs/noticias.md): páginas de noticias archivadas por activo (ventana de 30 días), su retorno a Mercado y los límites de cada carga.
 
 ## Proyecto Cimiento
 

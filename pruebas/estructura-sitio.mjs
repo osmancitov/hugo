@@ -43,11 +43,10 @@ test('cada página en su sección: la raíz solo lleva las secciones y los recur
 
 test('la carpeta del repo coincide con la URL', () => {
   for (const r of ['mercado/mareas/index.html', 'mercado/mareas/mareas.mjs',
-    'mercado/fondos/monitor-sox/index.html', 'mercado/fondos/monitor-sox/monitor-sox.mjs',
-    'mercado/noticias/GME.html']) {
+    'mercado/fondos/monitor-sox/index.html', 'mercado/fondos/monitor-sox/monitor-sox.mjs']) {
     assert.ok(existe(r), `falta ${r}: la página vive en su carpeta real, no solo en enlaces`);
   }
-  for (const r of ['mareas', 'sox', 'noticias']) {
+  for (const r of ['mareas', 'sox']) {
     assert.ok(!existe(r), `queda una copia de ${r}/ en la raíz`);
   }
   const monitor = leer('mercado/fondos/monitor-sox/index.html');

@@ -549,7 +549,6 @@ for (const e of STOCKS) TODOS.push(e);
 // TradingView con su ticker bursátil (BRKB se escribe BRK.B; TradingView resuelve la plaza) y en
 // Binance con su par bStock CODIGO + B + USDT, el mismo que registra Hugo.
 // La web oficial (solo empresas; los fondos no llevan enlace Oficial) sale del campo web del catálogo.
-const CON_NOTICIAS = new Set(['GME', 'LLY', 'WDC']); // activos con página noticias/<CODIGO>.html
 function fichasExternas(e) {
   const enlaces = [];
   if (e.ficha) {
@@ -1630,7 +1629,7 @@ let limpiarGrafica = () => {};
 
 /* ---------- vista de activo ---------- */
 function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectura y enlaces. Sus gráficas son las de la página de Mercado
-  if (codigo === CODIGO_TODOS) { // «Todos», el activo promedio de la lista: sin enlaces externos (no hay noticias, registros ni mercado de un promedio)
+  if (codigo === CODIGO_TODOS) { // «Todos», el activo promedio de la lista: sin enlaces externos (no hay registro ni mercado de un promedio)
     const fichaT = document.createElement('div'); fichaT.className = 'ficha';
     const h = document.createElement('h2'); h.innerHTML = '<span class="cod"></span> <span class="nom"></span>';
     h.querySelector('.cod').textContent = CODIGO_TODOS; h.querySelector('.nom').textContent = 'promedio de la lista';
@@ -1674,7 +1673,6 @@ function vistaActivo(clase, codigo, en) { // la ficha del activo: nombre, lectur
     // luego Stock Analysis, TipRanks, TradingView y Binance, y Oficial de último (su web).
     if (e.edgar) enlacesMeta.push(['Gobierno ↗', e.edgar]);
     for (const par of fichasExternas(e)) enlacesMeta.push(par);
-    if (CON_NOTICIAS.has(e.codigo)) enlacesMeta.push(['Noticias ↗', `mercado/noticias/${e.codigo}.html`]); // página de noticias del activo (26-nov-2026, pedido del dueño); se generan con app/generar-noticias.mjs
     if (e.web) enlacesMeta.push(['Oficial ↗', e.web]);
     for (const [rotulo, destino] of enlacesMeta) {
       const a = document.createElement('a');
@@ -2554,8 +2552,7 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   montarMonitorLista(cMon,PAGINA_FIJA?.conjunto?null:grupo2,(id)=>elegido(id,'mon')).then(()=>marcarMonitor?.(sel||null)); // la fila de la tabla en vivo elige en el sitio, sin saltar, en TODAS las páginas (30-nov-2026, pedido del dueño: en campaña medianos y otros grupos no podía); y marca la elección con la que se entró
   puente.alCampana(dias);
   pintarFicha();
-  // Entrar a Mercado con un activo en la ruta (el retorno «← Mercado · COD» de las páginas de noticias,
-  // 26-nov-2026, pedido del dueño): lleva al encabezado «la lista» (con el activo marcado y sus compañeros a la vista; corrección del 26-nov-2026: antes iba a la ficha, al final) y lo sostiene
+  // Entrar a Mercado con un activo en la ruta: lleva al encabezado «la lista» (con el activo marcado y sus compañeros a la vista; corrección del 26-nov-2026: antes iba a la ficha, al final) y lo sostiene
   // mientras cargan los bloques de arriba, que la empujan. La ficha sale del catálogo: no depende de la lista.
   if(sel){const tA0=performance.now();let anclajeFicha=true;const finAnclajeFicha=()=>{anclajeFicha=false;};
     for(const ev of ['wheel','touchstart','keydown'])window.addEventListener(ev,finAnclajeFicha,{once:true,passive:true});
@@ -2705,7 +2702,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
   if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'cimiento') && !u.pathname.startsWith(RAIZ + 'cimiento/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash))) || u.hash) return;
-  if (/^mercado\/(fondos\/monitor-sox\/|mareas\/|noticias\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas, noticias) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
+  if (/^mercado\/(fondos\/monitor-sox\/|mareas\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;
   history.pushState(null, '', u.pathname + u.search); rutaPrevia = location.pathname;
