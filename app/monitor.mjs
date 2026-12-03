@@ -3,6 +3,7 @@
 import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
 import { CODIGO_TODOS } from './modulos/todos-promedio.mjs';
 import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
+import { CODIGOS_FUERA_DE_FONDOS } from './modulos/conjuntos.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 const CSS = `
   .monitor-lista {
@@ -172,6 +173,7 @@ async function cargarTodo() {
   const sobra = (grupo) => flujoGlobal && grupoFiltro && grupo.toLowerCase() !== grupoFiltro; // «Todos» solo sigue el grupo de la página
   for (const codigo of nucStock.nucleo) {
     const info = infoStock.get(codigo) || {};
+    if (!soloFijos && CODIGOS_FUERA_DE_FONDOS.has(codigo)) continue; // los de un conjunto de nivel Mercado (UVXY) no son del grupo Fondos
     if (sobra(soloFijos ? (grupoFijo || 'Empresas') : info.tipo === 'empresa' ? 'Empresas' : 'Fondos')) continue;
     estado.set('stock:' + codigo, {
       id: 'stock:' + codigo,
@@ -590,6 +592,7 @@ async function mostrarHistorial(iso) {
     const grupos = { Empresas: [], Fondos: [], Cripto: [] };
     for (const mercado of ['stock', 'cripto']) {
       for (const [codigo, ap, apertura, cierre, variacion, minimo, maximo] of datos[mercado].activos) {
+        if (mercado === 'stock' && !soloFijos && CODIGOS_FUERA_DE_FONDOS.has(codigo)) continue; // igual que en la tabla en vivo
         const info = catalogosHist[mercado].get(codigo) || {};
         const g = mercado === 'cripto' ? 'Cripto' : soloFijos ? (grupoFijo || 'Empresas') : info.tipo === 'empresa' ? 'Empresas' : 'Fondos';
         grupos[g].push({ mercado, codigo, nombre: info.nombre || codigo, ap, cierre, variacion, minimo, maximo });

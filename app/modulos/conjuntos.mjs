@@ -26,7 +26,14 @@ export const CONJUNTOS = {
     menu: 'fondos',
     grupo: 'Fondos', // los activos del conjunto se rotulan así en las tablas del módulo
     descripcion: 'Fondos sin apalancamiento: replican su índice uno a uno',
-    codigos: ['SPY', 'DRAM', 'EWY', 'KSTR', 'SMH', 'QQQ', 'ARTY', 'EWJ', 'EWT', 'EWZ', 'EWZS', 'IBIT', 'IGV', 'IWM', 'SOXX'],
+    codigos: ['SPY', 'DRAM', 'EWY', 'KSTR', 'SMH', 'QQQ', 'EWJ', 'EWT', 'EWZ', 'EWZS', 'IWM', 'SOXX'],
+  },
+  tematicos: {
+    nombre: 'Temáticos',
+    menu: 'fondos',
+    grupo: 'Fondos', // los activos del conjunto se rotulan así en las tablas del módulo
+    descripcion: 'Fondos de un tema: inteligencia artificial, bitcoin y software',
+    codigos: ['ARTY', 'IBIT', 'IGV'],
   },
   alcistas: {
     nombre: 'Alcistas apalancados',

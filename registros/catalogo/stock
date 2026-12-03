@@ -207,6 +207,7 @@
   {
    "codigo": "ARTY",
    "nombre": "iShares Future AI & Tech ETF",
+   "tipo": "fondo ETF",
    "meses": [
     "2611",
     "2612"
@@ -890,6 +891,7 @@
   {
    "codigo": "IBIT",
    "nombre": "iShares Bitcoin Trust",
+   "tipo": "fondo ETF",
    "meses": [
     "2611",
     "2612"
@@ -916,6 +918,7 @@
   {
    "codigo": "IGV",
    "nombre": "iShares Expanded Tech-Software Sector ETF",
+   "tipo": "fondo ETF",
    "meses": [
     "2611",
     "2612"
@@ -1673,6 +1676,7 @@
   {
    "codigo": "SOXX",
    "nombre": "iShares Semiconductor ETF",
+   "tipo": "fondo ETF",
    "meses": [
     "2611",
     "2612"
