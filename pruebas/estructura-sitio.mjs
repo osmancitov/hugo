@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 import { CONJUNTOS } from '../app/modulos/conjuntos.mjs';
 
 const raiz = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
@@ -19,6 +20,10 @@ const etiquetasNav = (html) => {
 };
 const cssDe = (html) => html.slice(html.indexOf('<style>'), html.indexOf('</style>'));
 const PAGINAS = ['index.html', 'mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html'];
+
+test('el módulo extraído de la portada no tiene errores de sintaxis', () => { // un «//» que se traga una llave rompe el sitio entero y ninguna otra prueba lo ve (3-dic-2026)
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(raiz, 'app/observatorio.mjs')], { stdio: 'pipe' }), 'app/observatorio.mjs debe parsear completo');
+});
 
 test('menú principal: solo las secciones (Mercado y Cimiento), sin duplicados', () => {
   assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Cimiento'], 'index.html: el menú principal lleva solo las secciones');
