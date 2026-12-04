@@ -1,6 +1,15 @@
 [
   {
     "fecha": "4 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja alcista",
+    "desenlace": "Cayó a 37 y rebotó a 40, cierra en 38,2",
+    "titulo": "La apertura de Nueva York rompió el 39 y el rebote a 41 no se sostuvo",
+    "visto": "SOXL cayó de 39,4 a las 10:00 am a un mínimo de 37,1 a las 11:15 am (−5,9 %). Rebotó a 40,8 a las 12:45 pm, se movió entre 39 y 40,6 hasta las 3:45 pm y volvió a bajar: 38,2 a las 5:15 pm.",
+    "modelo": "El 39 no aguantó en la apertura y la zona de 37 frenó la caída; el rebote a 41 se devolvió. Para el corte de las 9:00 pm, mirar si la noche de Asia defiende el 38 o rompe el 37."
+  },
+  {
+    "fecha": "4 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja alcista",
     "desenlace": "Lateral en 40 y 41, con un pico y caída a las 9:30 am",
