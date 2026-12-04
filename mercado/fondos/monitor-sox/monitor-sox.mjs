@@ -239,6 +239,31 @@ function pintaErosion(caja, puntos, diarias, ahora) {
   caja.append(tablaEros('Erosi\u00f3n', filas));
 }
 
+// Tres lecturas del mismo par, cada curva con su propio mínimo y máximo de la ventana, de -100 % a +100 %.
+// normal: centro = (mín + máx) / 2. log: centro = raíz(mín x máx), distancia en logaritmos.
+function curvaPct(datos, modo) {
+  let min = Infinity, max = -Infinity;
+  for (const p of datos) { if (p.v < min) min = p.v; if (p.v > max) max = p.v; }
+  const normal = modo === 'normal';
+  const m = normal ? (min + max) / 2 : Math.sqrt(min * max);
+  const h = normal ? (max - min) / 2 : Math.log(Math.sqrt(max / min));
+  return datos.map((p) => {
+    const d = h > 0 ? (normal ? (p.v - m) / h : Math.log(p.v / m) / h) : 0;
+    return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
+  });
+}
+function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
+  const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
+  const base = { t0, t1, tramos: true, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 } };
+  const verde = '#7fb069', rojo = '#c46a5a';
+  const inv = (s) => s.map((p) => ({ t: p.t, v: -p.v }));
+  const nL = curvaPct(serieL, 'normal'), nS = curvaPct(serieS, 'normal');
+  const lL = curvaPct(serieL, 'log'), lS = curvaPct(serieS, 'log');
+  dibujaGrafica(document.getElementById('g-mn-' + sufijo), { ...base, series: [{ datos: nL, color: verde }, { datos: nS, color: rojo }] });
+  dibujaGrafica(document.getElementById('g-le-' + sufijo), { ...base, series: [{ datos: lL, color: verde }, { datos: lS, color: rojo }] });
+  dibujaGrafica(document.getElementById('g-li-' + sufijo), { ...base, series: [{ datos: lL, color: verde }, { datos: inv(lS), color: rojo }] });
+}
+
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
@@ -347,11 +372,7 @@ async function pintar() {
     formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 35, max: 50, paso: 1 },
   });
 
-  dibujaGrafica(document.getElementById('g-base-dia'), {
-    t0, t1, tramos: true,
-    series: [{ datos: normaliza100(serieL), color: '#7fb069' }, { datos: normaliza100(serieS), color: '#c46a5a' }],
-    formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 90, max: 110, paso: 2 },
-  });
+  graficasEspejo('dia', t0, t1, serieL, serieS, horaCorta, 7200000);
 
   // Las mismas tres con ventana de 3 días.
   if (puntos2.length > puntos.length) {
@@ -366,11 +387,7 @@ async function pintar() {
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
       formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 35, max: 50, paso: 1 },
     });
-    dibujaGrafica(document.getElementById('g-base-2d'), {
-      t0: t02, t1: t12, tramos: true,
-      series: [{ datos: normaliza100(serieL2), color: '#7fb069' }, { datos: normaliza100(serieS2), color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 80, max: 120, paso: 5 },
-    });
+    graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
   }
 }
 
