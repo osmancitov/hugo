@@ -253,9 +253,19 @@ function curvaPct(datos, modo) {
     return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
   });
 }
+// Un mes en velas de 1 hora (una sola consulta por moneda, se refresca cada 10 minutos).
+let cacheMes = { t: 0, pts: [] };
+async function pintaMes() {
+if (Date.now() - cacheMes.t > 600000) {
+const [a, b] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1h&limit=744'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1h&limit=744')]);
+const pts = a && b ? alinearVelas(a, b) : [];
+if (pts.length > 100) cacheMes = { t: Date.now(), pts };
+}
+if (cacheMes.pts.length > 100) espejoMovil('1m', cacheMes.pts, fechaCorta, 432000000, 24, 3600000);
+}
 // Espejo logarítmico con ventana móvil: cada punto se escala contra el mínimo y el máximo de sus 24 h anteriores.
-function espejoMovil(sufijo, pts, etiquetaX, pasoX) {
-const N = 96;
+function espejoMovil(sufijo, pts, etiquetaX, pasoX, N = 96, dt = 900000) {
+
 const curva = (k) => pts.map((p, i) => {
 if (i < N - 1) return null;
 let mn = Infinity, mx = -Infinity;
@@ -266,7 +276,7 @@ return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
 }).filter(Boolean);
 const lL = curva('l'), lS = curva('s');
 const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
-dibujaGrafica(document.getElementById('g-le-' + sufijo), { t0: lL[0].t, t1: lL[lL.length - 1].t + 900000, tramos: true, centro: 0, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
+dibujaGrafica(document.getElementById('g-le-' + sufijo), { t0: lL[0].t, t1: lL[lL.length - 1].t + dt, tramos: dt < 3600000, centro: 0, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
 }
 function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
   const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
@@ -442,7 +452,7 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
-    if (p7.length > 480) { const q7 = p7.slice(-672); graficasEspejo('7d', q7[0].t, q7[q7.length - 1].t + 900000, q7.map((p) => ({ t: p.t, v: p.l })), q7.map((p) => ({ t: p.t, v: p.s })), dH, 86400000); }
+    pintaMes();
     if (p7.length > 700) { espejoMovil('7m', p7.slice(-767), dH, 86400000); }
   }
 }
