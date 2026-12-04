@@ -253,6 +253,15 @@ function curvaPct(datos, modo) {
     return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
   });
 }
+// Desde una hora fija hasta ahora: se normaliza solo con el máximo y el mínimo de ese tramo y crece con el tiempo.
+function desdeHora(pts, tIni, etiquetaLarga) {
+const q = pts.filter((p) => p.t >= tIni);
+if (q.length < 4) return;
+const span = q[q.length - 1].t - q[0].t + 900000, H = 3600000;
+const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
+const lL = curvaPct(q.map((p) => ({ t: p.t, v: p.l })), 'log'), lS = curvaPct(q.map((p) => ({ t: p.t, v: p.s })), 'log');
+dibujaGrafica(document.getElementById('g-le-hoy'), { t0: q[0].t, t1: q[0].t + span, tramos: span <= 100 * H, centro: 0, formatoY: pc, etiquetaX: span > 30 * H ? etiquetaLarga : horaCorta, pasoX: span <= 10 * H ? H : span <= 30 * H ? 2 * H : span <= 84 * H ? 6 * H : 12 * H, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
+}
 // Un mes en velas de 1 hora (una sola consulta por moneda, se refresca cada 10 minutos).
 let cacheMes = { t: 0, pts: [] };
 async function pintaMes() {
@@ -453,6 +462,7 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
     pintaMes();
+    desdeHora(p7, Date.UTC(2026, 11, 4, 4, 30), dH);
     if (p7.length > 700) { espejoMovil('7m', p7.slice(-767), dH, 86400000); }
   }
 }
