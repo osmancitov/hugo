@@ -219,7 +219,7 @@ function tablaEros(titulo, filas) {
   const t = document.createElement('p'); t.className = 'erosion-titulo'; t.textContent = titulo;
   const tabla = document.createElement('table');
   const cab = tabla.createTHead().insertRow();
-  for (const x of ['', 'SOXL sola', 'SOXS sola']) { const th = document.createElement('th'); th.textContent = x; cab.append(th); }
+  for (const x of ['', 'SOXL', 'SOXS']) { const th = document.createElement('th'); th.textContent = x; cab.append(th); }
   const cuerpo = tabla.createTBody();
   for (const [nombre, e] of filas) {
     const fila = cuerpo.insertRow(), p = porPata(e);
@@ -232,25 +232,11 @@ function tablaEros(titulo, filas) {
 function pintaErosion(caja, puntos, diarias, ahora) {
   const filas = [];
   const v = puntos.slice(-96);
-  if (v.length === 96) filas.push(['\u00daltimas 24 horas', erosionPct(v[95], v[0])]);
-  if (diarias.length > 6) {
-    const d = diarias[diarias.length - 1], r = diarias[diarias.length - 6];
-    filas.push(['5 d\u00edas', erosionPct({ l: d.cierreL, s: d.cierreS }, { l: r.cierreL, s: r.cierreS })]);
-  }
+  if (v.length === 96) filas.push(['24 horas', erosionPct(v[95], v[0])]);
   caja.hidden = !filas.length;
   caja.innerHTML = '';
   if (!filas.length) return;
-  caja.append(tablaEros('Margen de operaci\u00f3n: erosi\u00f3n', filas));
-  if (v.length === 96) {
-    let abierta = 0, cerrada = 0;
-    for (let i = 1; i < v.length; i++) {
-      const paso = Math.log(raizPar(v[i].l, v[i].s) / raizPar(v[i - 1].l, v[i - 1].s));
-      if (enSesion(v[i].t)) abierta += paso; else cerrada += paso;
-    }
-    const ref = tablaEros('Horario de bolsa, 24 horas', [['Bolsa abierta', (Math.exp(abierta) - 1) * 100], ['Bolsa cerrada (ruido)', (Math.exp(cerrada) - 1) * 100]]);
-    ref.className = 'erosion-ref';
-    caja.append(ref);
-  }
+  caja.append(tablaEros('Erosi\u00f3n', filas));
 }
 
 async function pintar() {
