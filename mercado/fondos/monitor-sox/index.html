@@ -67,20 +67,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="stats"></div>
 <div id="lectura" class="lectura"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
-<h2>Precio combinado</h2>
-<h3>1 día</h3>
-<div id="g-producto-dia" class="lienzo"></div>
-<h3>3 días</h3>
-<div id="g-producto-2d" class="lienzo"></div>
-<h3>60 días</h3>
-<div id="g-producto-historia" class="lienzo"></div>
-<h2>SOXL / SOXS</h2>
-<h3>1 día</h3>
-<div id="g-cociente-dia" class="lienzo"></div>
-<h3>3 días</h3>
-<div id="g-cociente-2d" class="lienzo"></div>
-<h3>60 días</h3>
-<div id="g-cociente-historia" class="lienzo"></div>
 <h2>Precio directo</h2>
 <h3>1 día</h3>
 <div id="g-precios" class="lienzo"></div>
@@ -95,13 +81,13 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h3>3 días</h3>
 <div id="g-le-2d" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<div id="erosion" class="erosion" hidden></div>
 <h2>Rango y erosión</h2>
 <p class="leyenda"><span class="l" style="background:#3d6fb6"></span>Rango <span class="l" style="background:#d9534f"></span>Erosión del corto <span class="l" style="background:#7fdc5a"></span>Erosión del largo</p>
 <h3>1 día</h3>
 <div id="g-fr-dia" class="lienzo"></div>
 <h3>3 días</h3>
 <div id="g-fr-2d" class="lienzo"></div>
+<div id="erosion" class="erosion" hidden></div>
 <p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro empiezan a las 8:00 pm. La página se actualiza sola cada minuto.</p>
 </main>
 <script>// Volver desde un nivel encendido aterriza en la navegación de entrada; el encabezado lleva a la portada (3-dic-2026, pedido del dueño).
@@ -110,6 +96,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=28"></script>
+<script type="module" src="./monitor-sox.mjs?v=29"></script>
 </body>
 </html>
