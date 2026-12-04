@@ -154,7 +154,7 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
     svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': mayor ? 12 : 10, fill: mayor ? '#b4bac6' : '#7d8494' }, formatoY(v)));
   }
 
-  if (centro !== null && centro >= min && centro <= max) svg.append(el('line', { x1: ML, y1: Y(centro), x2: ANCHO - MR, y2: Y(centro), stroke: '#8a93a8', 'stroke-width': 1.8 }));
+  if (centro !== null && centro >= min && centro <= max) svg.append(el('line', { x1: ML, y1: Y(centro), x2: ANCHO - MR, y2: Y(centro), stroke: '#d9b24c', 'stroke-width': 1.8 }));
   const primera = Math.ceil(t0 / pasoX) * pasoX;
   for (let t = primera; t <= t1; t += pasoX) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
@@ -280,9 +280,9 @@ svg.style.width = '100%';
 const t0 = datos[0].t, t1 = datos[datos.length - 1].t + 900000;
 const X = (t) => ML + ((t - t0) / (t1 - t0)) * (ANCHO - ML - MR);
 const mx = Math.max(...datos.map((p) => p.r));
-const ticks = [1, 2, 5, 10, 20, 50];
-const tope = Math.log10(1 + Math.max(mx, 10) * 1.1);
-const f = (v) => Math.log10(1 + v);
+const ticks = [5, 10, 20, 30, 40, 50];
+const tope = Math.max(mx, 10) * 1.1;
+const f = (v) => v;
   const Y = (h) => MT + (1 - (h + tope) / (2 * tope)) * (ALTO - MT - MB);
 for (const g of [0, ...ticks.filter((v) => f(v) <= tope)]) {
 for (const s of (g ? [1, -1] : [1])) {
@@ -298,7 +298,7 @@ const poli = (k, col) => {
 let s = '';
 datos.forEach((p, i) => { s += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + Y(f(p[k])).toFixed(1); });
 for (let i = datos.length - 1; i >= 0; i--) s += ' L ' + X(datos[i].t).toFixed(1) + ' ' + Y(-f(datos[i][k])).toFixed(1);
-svg.append(el('path', { d: s + ' Z', fill: col }));
+svg.append(el('path', { d: s + ' Z', fill: col, 'fill-opacity': col === '#3d6fb6' ? 1 : 0.5 }));
 };
 poli('r', '#3d6fb6'); poli('eS', '#d9534f'); poli('eL', '#7fdc5a');
 const ahora = Date.now();
@@ -413,17 +413,11 @@ async function pintar() {
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   const pcD = puntos.map((p) => Math.sqrt(p.l * p.s)), propLD = puntos.map((p, i) => ({ t: p.t, v: p.l / pcD[i] })), propSD = puntos.map((p, i) => ({ t: p.t, v: p.s / pcD[i] })), difD = puntos.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pcD[i] }));
   // Precios reales superpuestos en una sola escala, sin normalizar.
-  dibujaGrafica(document.getElementById('g-precios'), {
-    t0, t1, tramos: true,
-    series: [{ datos: serieL, color: '#7fb069' }, { datos: serieS, color: '#c46a5a' }],
-    formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 35, max: 50, paso: 1 },
-  });
-
   graficasEspejo('dia', t0, t1, serieL, serieS, horaCorta, 7200000);
   const dH = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=384'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=384')]);
-  const p3 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [];
-if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); franjas(document.getElementById('g-fr-2d'), p3, Math.min(288, p3.length - 96), dH, 43200000); acumulada(document.getElementById('g-acum'), p3); }
+  const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
+const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
+if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
 
   // Las mismas tres con ventana de 3 días.
   if (puntos2.length > puntos.length) {
@@ -432,12 +426,8 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     const suma2 = serieSuma(puntos2), cociente2 = serieCociente(puntos2);
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
-    dibujaGrafica(document.getElementById('g-precios-2d'), {
-      t0: t02, t1: t12, tramos: true,
-      series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 35, max: 50, paso: 1 },
-    });
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
+    if (p7.length > 480) { const q7 = p7.slice(-672); graficasEspejo('7d', q7[0].t, q7[q7.length - 1].t + 900000, q7.map((p) => ({ t: p.t, v: p.l })), q7.map((p) => ({ t: p.t, v: p.s })), dH, 86400000); }
   }
 }
 
