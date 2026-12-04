@@ -67,27 +67,30 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="stats"></div>
 <div id="lectura" class="lectura"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
-<h2>SOXL + SOXS</h2>
-<h3>1 día</h3>
-<div id="g-suma-dia" class="lienzo"></div>
-<h3>3 días</h3>
-<div id="g-suma-2d" class="lienzo"></div>
-<h3>60 días</h3>
-<div id="g-suma-historia" class="lienzo"></div>
-<h2>SOXL − SOXS</h2>
-<h3>1 día</h3>
-<div id="g-resta-dia" class="lienzo"></div>
-<h3>3 días</h3>
-<div id="g-resta-2d" class="lienzo"></div>
-<h3>60 días</h3>
-<div id="g-resta-historia" class="lienzo"></div>
-<h2>√(SOXL × SOXS)</h2>
+<h2>Precio combinado</h2>
 <h3>1 día</h3>
 <div id="g-producto-dia" class="lienzo"></div>
 <h3>3 días</h3>
 <div id="g-producto-2d" class="lienzo"></div>
 <h3>60 días</h3>
 <div id="g-producto-historia" class="lienzo"></div>
+<h2>Largo y corto sobre el precio combinado</h2>
+<h3>1 día</h3>
+<div id="g-prop-dia" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h3>3 días</h3>
+<div id="g-prop-2d" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h3>60 días</h3>
+<div id="g-prop-historia" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h2>Diferencia sobre el precio combinado</h2>
+<h3>1 día</h3>
+<div id="g-dif-dia" class="lienzo"></div>
+<h3>3 días</h3>
+<div id="g-dif-2d" class="lienzo"></div>
+<h3>60 días</h3>
+<div id="g-dif-historia" class="lienzo"></div>
 <h2>SOXL / SOXS</h2>
 <h3>1 día</h3>
 <div id="g-cociente-dia" class="lienzo"></div>
@@ -133,6 +136,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=22"></script>
+<script type="module" src="./monitor-sox.mjs?v=23"></script>
 </body>
 </html>
