@@ -361,6 +361,12 @@ async function pintar() {
     formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 35, max: 50, paso: 1 },
   });
 
+  dibujaGrafica(document.getElementById('g-base-dia'), {
+    t0, t1, tramos: true,
+    series: [{ datos: normaliza100(serieL), color: '#7fb069' }, { datos: normaliza100(serieS), color: '#c46a5a' }],
+    formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 90, max: 110, paso: 1 },
+  });
+
   // Las mismas tres con ventana de 3 días.
   if (puntos2.length > puntos.length) {
     const t02 = puntos2[0].t, t12 = puntos2[puntos2.length - 1].t + 900000;
@@ -373,6 +379,11 @@ async function pintar() {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
       formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 35, max: 50, paso: 1 },
+    });
+    dibujaGrafica(document.getElementById('g-base-2d'), {
+      t0: t02, t1: t12, tramos: true,
+      series: [{ datos: normaliza100(serieL2), color: '#7fb069' }, { datos: normaliza100(serieS2), color: '#c46a5a' }],
+      formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 90, max: 110, paso: 1 },
     });
   }
 }
