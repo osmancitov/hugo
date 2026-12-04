@@ -65,7 +65,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p id="estado" class="estado"></p>
 <p id="tramo-actual" class="estado"></p>
 <div id="stats"></div>
-<div id="lectura" class="lectura"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
 <h2>Precio directo</h2>
 <h3>1 día</h3>
@@ -82,7 +81,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-le-2d" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <h2>Rango y erosión</h2>
-<p class="leyenda"><span class="l" style="background:#3d6fb6"></span>Rango L <span class="l" style="background:#a077d6"></span>Rango S <span class="l" style="background:#d9534f"></span>Erosión S <span class="l" style="background:#7fdc5a"></span>Erosión L</p>
+<p class="leyenda"><span class="l" style="background:#3d6fb6"></span>Rango <span class="l" style="background:#d9534f"></span>Erosión S <span class="l" style="background:#7fdc5a"></span>Erosión L</p>
 <h3>1 día</h3>
 <div id="g-fr-dia" class="lienzo"></div>
 <h3>3 días</h3>
@@ -96,6 +95,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=30"></script>
+<script type="module" src="./monitor-sox.mjs?v=31"></script>
 </body>
 </html>
