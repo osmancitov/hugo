@@ -325,10 +325,6 @@ async function pintar() {
   if (hoyDoble) {
     lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde las 8:00 pm de ayer.');
   }
-  if (juntos.length) {
-    const u = juntos[juntos.length - 1];
-    lineas.push('En ' + (diarias.length - 1) + ' días del registro, los dos cayeron juntos ' + juntos.length + (juntos.length === 1 ? ' vez' : ' veces') + '. La última: ' + fechaCorta(u.t) + ' (SOXL ' + porcentaje(u.cambioL) + ', SOXS ' + porcentaje(u.cambioS) + ').');
-  }
   if (Math.abs(cambioCoc) < 0.3) lineas.push('El cociente apenas se mueve: bull y bear van parejos en la ventana.');
   else lineas.push('El cociente ' + (cambioCoc >= 0 ? 'sube' : 'baja') + ' ' + Math.abs(cambioCoc).toFixed(1).replace('.', ',') + ' % en 24 horas: ' + (cambioCoc >= 0 ? 'SOXL le gana terreno a SOXS.' : 'SOXS le gana terreno a SOXL.'));
   cajaLectura.innerHTML = '';
