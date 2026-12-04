@@ -207,80 +207,50 @@ const hora12 = (h, m) => (h % 12 || 12) + ':' + dos(m) + (h < 12 ? ' am' : ' pm'
 // Instante UTC (ms) de una hora local (UTC-4) del día local de `t`, con desfase de días.
 const localA = (t, dias, h, m) => { const f = new Date(t - 4 * 3600000); return Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate() + dias, h + 4, m); };
 
-// Referencia aparte: solo la sesión de NY (10:30 am a 5:00 pm, lunes a viernes, hora local UTC-4), con los precios
-// de Binance dentro de ese horario. Lo de fuera de horario es mercado delgado: ruido, no erosión.
-const esHabil = (t, d) => { const w = new Date(localA(t, -d, 12, 0) - 4 * 3600000).getUTCDay(); return w !== 0 && w !== 6; };
-function referenciaNY(caja, puntos, ahora, pc) {
-  const ult = puntos[puntos.length - 1];
-  const precioEn = (T) => puntos.find((q) => q.t === T - 900000) || null;
-  let d0 = -1, ny = null;
-  for (let d = 0; d < 8 && !ny; d++) {
-    if (!esHabil(ahora, d)) continue;
-    const ap = localA(ahora, -d, 10, 30), ci = localA(ahora, -d, 17, 0);
-    if (ap <= ahora) { d0 = d; ny = { T: Math.min(ahora, ci), ap }; }
+// Referencia aparte: de lo que cae en las últimas 24 horas, cuánto ocurre con la bolsa abierta (lunes a viernes,
+// 10:30 am a 5:00 pm, hora local UTC-4) y cuánto con la bolsa cerrada (mercado delgado: ruido).
+const enSesion = (t) => {
+  const f = new Date(t - 4 * 3600000), w = f.getUTCDay(), m = f.getUTCHours() * 60 + f.getUTCMinutes();
+  return w !== 0 && w !== 6 && m >= 630 && m + 15 <= 1020;
+};
+const pcEros = (x) => (x >= 0 ? '+' : '\u2212') + Math.abs(x).toFixed(2).replace('.', ',') + ' %';
+function tablaEros(titulo, filas) {
+  const caja = document.createElement('div');
+  const t = document.createElement('p'); t.className = 'erosion-titulo'; t.textContent = titulo;
+  const tabla = document.createElement('table');
+  const cab = tabla.createTHead().insertRow();
+  for (const x of ['', 'SOXL sola', 'SOXS sola']) { const th = document.createElement('th'); th.textContent = x; cab.append(th); }
+  const cuerpo = tabla.createTBody();
+  for (const [nombre, e] of filas) {
+    const fila = cuerpo.insertRow(), p = porPata(e);
+    [nombre, pcEros(p.SOXL), pcEros(p.SOXS)].forEach((x, i) => { const c = fila.insertCell(); c.textContent = x; if (i > 0) c.className = 'num'; });
   }
-  if (!ny) return;
-  const pNY = ny.T >= ahora ? ult : precioEn(ny.T);
-  let cPrev = null;
-  for (let d = d0 + 1; d < d0 + 8 && !cPrev; d++) if (esHabil(ahora, d)) cPrev = precioEn(localA(ahora, -d, 17, 0));
-  const pAp = precioEn(ny.ap);
-  if (!pNY) return;
-  const lineas = [];
-  if (cPrev) lineas.push(['Del cierre previo al último de NY', erosionPct(pNY, cPrev)]);
-  if (pAp) lineas.push(['De la apertura al último de NY', erosionPct(pNY, pAp)]);
-  if (ny.T < ahora) lineas.push(['Fuera de horario de NY (ruido de Binance)', erosionPct(ult, pNY)]);
-  if (!lineas.length) return;
-  const caja2 = document.createElement('div'); caja2.className = 'erosion-ref';
-  const t = document.createElement('p'); t.className = 'erosion-titulo'; t.textContent = 'Referencia: solo bolsa NY';
-  caja2.append(t);
-  for (const [n, e] of lineas) {
-    const p = document.createElement('p'); p.className = 'erosion-linea';
-    const a = document.createElement('span'); a.textContent = n;
-    const b = document.createElement('span'); b.className = 'num'; b.textContent = pc(e);
-    p.append(a, b); caja2.append(p);
-  }
-  caja.append(caja2);
+  caja.append(t, tabla);
+  return caja;
 }
 
-function pintaErosion(caja, puntos2, diarias, ahora) {
-  const ult = puntos2[puntos2.length - 1];
-  const precioEn = (T) => { const p = puntos2.find((q) => q.t === T - 900000); return p || null; };
-  let apT = localA(ahora, 0, 10, 30); if (apT > ahora) apT -= 86400000;
-  const ciT = localA(apT + 4 * 3600000 - 4 * 3600000, -1, 17, 0);
+function pintaErosion(caja, puntos, diarias, ahora) {
   const filas = [];
-  const ap = precioEn(apT), ci = precioEn(ciT);
-  if (ci) filas.push({ nombre: 'Desde el cierre previo (' + hora12(17, 0) + ')', e: erosionPct(ult, ci) });
-  if (ap) filas.push({ nombre: 'Desde la apertura (' + hora12(10, 30) + ')', e: erosionPct(ult, ap) });
+  const v = puntos.slice(-96);
+  if (v.length === 96) filas.push(['\u00daltimas 24 horas', erosionPct(v[95], v[0])]);
   if (diarias.length > 6) {
     const d = diarias[diarias.length - 1], r = diarias[diarias.length - 6];
-    filas.push({ nombre: 'Acumulada en 5 días', e: erosionPct({ l: d.cierreL, s: d.cierreS }, { l: r.cierreL, s: r.cierreS }) });
+    filas.push(['5 d\u00edas', erosionPct({ l: d.cierreL, s: d.cierreS }, { l: r.cierreL, s: r.cierreS })]);
   }
   caja.hidden = !filas.length;
   caja.innerHTML = '';
   if (!filas.length) return;
-  const pc = (x) => (x >= 0 ? '+' : '\u2212') + Math.abs(x).toFixed(2).replace('.', ',') + ' %';
-  const titulo = document.createElement('p'); titulo.className = 'erosion-titulo'; titulo.textContent = 'Margen de operación en Binance: erosión por tener SOXL y SOXS a la vez';
-  const tabla = document.createElement('table');
-  const cab = tabla.createTHead().insertRow();
-  for (const t of ['', 'Los dos', 'SOXL sola', 'SOXS sola', 'Comisiones']) { const th = document.createElement('th'); th.textContent = t; cab.append(th); }
-  const cuerpo = tabla.createTBody();
-  const tope = Math.max(0.5, ...filas.map((f) => Math.abs(f.e) * 1.1));
-  for (const f of filas) {
-    const fila = cuerpo.insertRow();
-    const pata = porPata(f.e);
-    const celdas = [f.nombre, pc(f.e), pc(pata.SOXL), pc(pata.SOXS), f.e < 0 ? (Math.abs(f.e) / COMISION).toFixed(1).replace('.', ',') + ' \u00d7' : '0'];
-    celdas.forEach((t, i) => { const c = fila.insertCell(); c.textContent = t; if (i > 0) c.className = 'num'; });
-    const barra = document.createElement('div'); barra.className = 'erosion-barra';
-    const relleno = document.createElement('div'); relleno.className = 'erosion-relleno';
-    relleno.style.width = (f.e < 0 ? Math.min(100, Math.abs(f.e) / tope * 100) : 0) + '%';
-    const marca = document.createElement('div'); marca.className = 'erosion-marca'; marca.style.left = (COMISION / tope * 100) + '%';
-    barra.append(relleno, marca);
-    fila.cells[0].append(barra);
+  caja.append(tablaEros('Margen de operaci\u00f3n: erosi\u00f3n', filas));
+  if (v.length === 96) {
+    let abierta = 0, cerrada = 0;
+    for (let i = 1; i < v.length; i++) {
+      const paso = Math.log(raizPar(v[i].l, v[i].s) / raizPar(v[i - 1].l, v[i - 1].s));
+      if (enSesion(v[i].t)) abierta += paso; else cerrada += paso;
+    }
+    const ref = tablaEros('Horario de bolsa, 24 horas', [['Bolsa abierta', (Math.exp(abierta) - 1) * 100], ['Bolsa cerrada (ruido)', (Math.exp(cerrada) - 1) * 100]]);
+    ref.className = 'erosion-ref';
+    caja.append(ref);
   }
-  const nota = document.createElement('p'); nota.className = 'erosion-nota';
-  nota.textContent = 'La raya dorada marca una comisión de entrada y salida: 0,20 %. Un fondo solo: SOXL \u2248 2/3 del par, SOXS \u2248 4/3.';
-  caja.append(titulo, tabla, nota);
-  referenciaNY(caja, puntos2, ahora, pc);
 }
 
 async function pintar() {
