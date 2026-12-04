@@ -314,7 +314,7 @@ async function pintar() {
     t.className = 'doble-titulo';
     t.textContent = 'Caída doble en curso';
     const d = document.createElement('p');
-    d.textContent = 'Desde las 8:00 pm de ayer, SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.' + (juntos.length ? '' : ' En ' + (diarias.length - 1) + ' días cerrados del registro no había pasado ni una vez.');
+    d.textContent = 'Desde las 8:00 pm de ayer, SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.';
     cajaDoble.append(t, d);
   } else {
     cajaDoble.hidden = true;
