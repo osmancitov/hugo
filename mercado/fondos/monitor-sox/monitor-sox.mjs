@@ -217,7 +217,7 @@ const enSesion = (t) => {
 const pcEros = (x) => (x >= 0 ? '+' : '\u2212') + Math.abs(x).toFixed(2).replace('.', ',') + ' %';
 function tablaEros(titulo, filas) {
   const caja = document.createElement('div');
-  const t = document.createElement('p'); t.className = 'erosion-titulo'; t.textContent = titulo;
+  const t = document.createElement('p'); t.className = 'erosion-titulo'; t.textContent = titulo; t.hidden = !titulo;
   const tabla = document.createElement('table');
   const cab = tabla.createTHead().insertRow();
   for (const x of ['', 'SOXL', 'SOXS']) { const th = document.createElement('th'); th.textContent = x; cab.append(th); }
@@ -233,11 +233,11 @@ function tablaEros(titulo, filas) {
 function pintaErosion(caja, puntos, diarias, ahora) {
   const filas = [];
   const v = puntos.slice(-96);
-  if (v.length === 96) { const p = porPata(erosionPct(v[95], v[0])), rg = (k) => { const w = v.map((q) => q[k]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; }; filas.push(['Rango 24 h', numero(rg('l'), 1) + ' %', numero(rg('s'), 1) + ' %', true], ['Erosión 24 h', pcEros(p.SOXL), pcEros(p.SOXS), false]); }
+  if (v.length === 96) { const p = porPata(erosionPct(v[95], v[0])), rg = (k) => { const w = v.map((q) => q[k]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; }; filas.push(['Erosión 24 h', pcEros(p.SOXL), pcEros(p.SOXS), false], ['Rango 24 h', numero(rg('l'), 1) + ' %', numero(rg('s'), 1) + ' %', false]); }
   caja.hidden = !filas.length;
   caja.innerHTML = '';
   if (!filas.length) return;
-  caja.append(tablaEros('24 horas', filas));
+  caja.append(tablaEros('', filas));
 }
 
 // Tres lecturas del mismo par, cada curva con su propio mínimo y máximo de la ventana, de -100 % a +100 %.
@@ -269,7 +269,7 @@ for (let i = N; i < pts.length; i++) {
 const a = pts[i - N], b = pts[i], v = pts.slice(i - N + 1, i + 1);
 const m = (Math.log(b.l / a.l) + Math.log(b.s / a.s)) / 3;
 const rg = (x) => { const w = v.map((p) => p[x]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; };
-d.push({ t: b.t, rl: rg('l'), rs: rg('s'), r: Math.max(rg('l'), rg('s')), eL: Math.abs(Math.exp(m) - 1) * 100, eS: Math.abs(Math.exp(2 * m) - 1) * 100 });
+d.push({ t: b.t, rl: rg('l'), rs: rg('s'), r: (rg('l') + rg('s')) / 2, eL: Math.abs(Math.exp(m) - 1) * 100, eS: Math.abs(Math.exp(2 * m) - 1) * 100 });
 }
 const datos = d.slice(-nVent);
 if (!datos.length) return;
@@ -280,13 +280,14 @@ svg.style.width = '100%';
 const t0 = datos[0].t, t1 = datos[datos.length - 1].t + 900000;
 const X = (t) => ML + ((t - t0) / (t1 - t0)) * (ANCHO - ML - MR);
 const mx = Math.max(...datos.map((p) => p.r));
-const paso = mx > 40 ? 20 : mx > 20 ? 10 : 5;
-const tope = Math.ceil(mx / paso) * paso;
-const Y = (h) => MT + (0.5 - h / tope) * (ALTO - MT - MB);
-for (let g = 0; g <= tope; g += paso) {
+const ticks = [1, 2, 5, 10, 20, 50];
+const tope = Math.log10(1 + Math.max(mx, 10) * 1.1);
+const f = (v) => Math.log10(1 + v);
+  const Y = (h) => MT + (1 - (h + tope) / (2 * tope)) * (ALTO - MT - MB);
+for (const g of [0, ...ticks.filter((v) => f(v) <= tope)]) {
 for (const s of (g ? [1, -1] : [1])) {
-svg.append(el('line', { x1: ML, y1: Y(s * g / 2), x2: ANCHO - MR, y2: Y(s * g / 2), stroke: g ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
-svg.append(el('text', { x: ML - 8, y: Y(s * g / 2) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#b4bac6' }, g + ' %'));
+svg.append(el('line', { x1: ML, y1: Y(s * f(g)), x2: ANCHO - MR, y2: Y(s * f(g)), stroke: g ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
+svg.append(el('text', { x: ML - 8, y: Y(s * f(g)) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#b4bac6' }, g + ' %'));
 }
 }
 for (let t = Math.ceil(t0 / pasoX) * pasoX; t <= t1; t += pasoX) {
@@ -295,15 +296,11 @@ svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'fo
 }
 const poli = (k, col) => {
 let s = '';
-datos.forEach((p, i) => { s += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + Y(p[k] / 2).toFixed(1); });
-for (let i = datos.length - 1; i >= 0; i--) s += ' L ' + X(datos[i].t).toFixed(1) + ' ' + Y(-datos[i][k] / 2).toFixed(1);
+datos.forEach((p, i) => { s += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + Y(f(p[k])).toFixed(1); });
+for (let i = datos.length - 1; i >= 0; i--) s += ' L ' + X(datos[i].t).toFixed(1) + ' ' + Y(-f(datos[i][k])).toFixed(1);
 svg.append(el('path', { d: s + ' Z', fill: col }));
 };
-  const tira = (val, col) => { let i = 0; while (i < datos.length - 1) { let j = i; const c = col(datos[i]); while (j < datos.length - 1 && col(datos[j]) === c) j++; let s = ''; for (let k = i; k <= j; k++) s += (k > i ? ' L ' : 'M ') + X(datos[k].t).toFixed(1) + ' ' + Y(val(datos[k]) / 2).toFixed(1); for (let k = j; k >= i; k--) s += ' L ' + X(datos[k].t).toFixed(1) + ' ' + Y(-val(datos[k]) / 2).toFixed(1); svg.append(el('path', { d: s + ' Z', fill: c })); i = j; } };
-  const AZ = '#3d6fb6', VI = '#a077d6';
-  tira((p) => Math.max(p.rl, p.rs), (p) => (p.rl >= p.rs ? AZ : VI));
-  tira((p) => Math.min(p.rl, p.rs), (p) => (p.rl >= p.rs ? VI : AZ));
-  poli('eS', '#d9534f'); poli('eL', '#7fdc5a');
+poli('r', '#3d6fb6'); poli('eS', '#d9534f'); poli('eL', '#7fdc5a');
 const ahora = Date.now();
 if (ahora >= t0 && ahora <= t1) svg.append(el('line', { x1: X(ahora), y1: MT, x2: X(ahora), y2: ALTO - MB, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.8 }));
 cont.append(svg);
@@ -311,7 +308,6 @@ cont.append(svg);
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
-  const cajaLectura = document.getElementById('lectura');
   const [kL, kS, dL, dS] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
@@ -363,16 +359,6 @@ async function pintar() {
     cajaDoble.hidden = true;
     cajaDoble.innerHTML = '';
   }
-  const lineas = [];
-  lineas.push('En la ventana de 24 horas, SOXL ' + porcentaje(cambioL) + ' y SOXS ' + porcentaje(cambioS) + '.');
-  if (hoyDoble) {
-    lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde las 8:00 pm de ayer.');
-  }
-  if (Math.abs(cambioCoc) < 0.3) lineas.push('El cociente apenas se mueve: bull y bear van parejos en la ventana.');
-  else lineas.push('El cociente ' + (cambioCoc >= 0 ? 'sube' : 'baja') + ' ' + Math.abs(cambioCoc).toFixed(1).replace('.', ',') + ' % en 24 horas: ' + (cambioCoc >= 0 ? 'SOXL le gana terreno a SOXS.' : 'SOXS le gana terreno a SOXL.'));
-  cajaLectura.innerHTML = '';
-  for (const l of lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
-
   // Historia diaria: la suma con los días de caída doble marcados en oro, y el cociente.
   // Ventana de 24 horas, velas de 15 minutos, con los tramos sombreados.
   const t0 = puntos[0].t, t1 = puntos[puntos.length - 1].t + 900000;
