@@ -76,6 +76,9 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h3>7 días</h3>
 <div id="g-le-7d" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h3>7 días, ventana 24 h</h3>
+<div id="g-le-7m" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <h2>Rango y erosión</h2>
 <p class="leyenda"><span class="l" style="background:#3d6fb6"></span>Rango <span class="l" style="background:#d9534f"></span>Erosión S <span class="l" style="background:#7fdc5a"></span>Erosión L</p>
 <div id="g-fr-dia" class="lienzo"></div>
@@ -91,6 +94,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=33"></script>
+<script type="module" src="./monitor-sox.mjs?v=34"></script>
 </body>
 </html>
