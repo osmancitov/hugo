@@ -253,6 +253,21 @@ function curvaPct(datos, modo) {
     return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
   });
 }
+// Espejo logarítmico con ventana móvil: cada punto se escala contra el mínimo y el máximo de sus 24 h anteriores.
+function espejoMovil(sufijo, pts, etiquetaX, pasoX) {
+const N = 96;
+const curva = (k) => pts.map((p, i) => {
+if (i < N - 1) return null;
+let mn = Infinity, mx = -Infinity;
+for (let j = i - N + 1; j <= i; j++) { const v = pts[j][k]; if (v < mn) mn = v; if (v > mx) mx = v; }
+const h = Math.log(Math.sqrt(mx / mn));
+const d = h > 0 ? Math.log(p[k] / Math.sqrt(mn * mx)) / h : 0;
+return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
+}).filter(Boolean);
+const lL = curva('l'), lS = curva('s');
+const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
+dibujaGrafica(document.getElementById('g-le-' + sufijo), { t0: lL[0].t, t1: lL[lL.length - 1].t + 900000, tramos: true, centro: 0, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
+}
 function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
   const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
   const base = { t0, t1, tramos: true, centro: 0, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 } };
@@ -428,6 +443,7 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
     if (p7.length > 480) { const q7 = p7.slice(-672); graficasEspejo('7d', q7[0].t, q7[q7.length - 1].t + 900000, q7.map((p) => ({ t: p.t, v: p.l })), q7.map((p) => ({ t: p.t, v: p.s })), dH, 86400000); }
+    if (p7.length > 700) { espejoMovil('7m', p7.slice(-767), dH, 86400000); }
   }
 }
 
