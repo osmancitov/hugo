@@ -222,9 +222,9 @@ function tablaEros(titulo, filas) {
   const cab = tabla.createTHead().insertRow();
   for (const x of ['', 'SOXL', 'SOXS']) { const th = document.createElement('th'); th.textContent = x; cab.append(th); }
   const cuerpo = tabla.createTBody();
-  for (const [nombre, e] of filas) {
-    const fila = cuerpo.insertRow(), p = porPata(e);
-    [nombre, pcEros(p.SOXL), pcEros(p.SOXS)].forEach((x, i) => { const c = fila.insertCell(); c.textContent = x; if (i > 0) c.className = 'num'; });
+  for (const [nombre, a, b, grande] of filas) {
+    const fila = cuerpo.insertRow();
+    [nombre, a, b].forEach((x, i) => { const c = fila.insertCell(); c.textContent = x; if (i > 0) c.className = 'num'; if (grande) c.style.fontSize = '1.2rem'; });
   }
   caja.append(t, tabla);
   return caja;
@@ -233,11 +233,11 @@ function tablaEros(titulo, filas) {
 function pintaErosion(caja, puntos, diarias, ahora) {
   const filas = [];
   const v = puntos.slice(-96);
-  if (v.length === 96) filas.push(['24 horas', erosionPct(v[95], v[0])]);
+  if (v.length === 96) { const p = porPata(erosionPct(v[95], v[0])), rg = (k) => { const w = v.map((q) => q[k]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; }; filas.push(['Rango 24 h', numero(rg('l'), 1) + ' %', numero(rg('s'), 1) + ' %', true], ['Erosión 24 h', pcEros(p.SOXL), pcEros(p.SOXS), false]); }
   caja.hidden = !filas.length;
   caja.innerHTML = '';
   if (!filas.length) return;
-  caja.append(tablaEros('Erosi\u00f3n', filas));
+  caja.append(tablaEros('24 horas', filas));
 }
 
 // Tres lecturas del mismo par, cada curva con su propio mínimo y máximo de la ventana, de -100 % a +100 %.
@@ -335,7 +335,6 @@ async function pintar() {
   pintaStats(cajaStats, [
     { nombre: 'SOXL', valor: numero(ultimo.l), cambio: cambioL },
     { nombre: 'SOXS', valor: numero(ultimo.s), cambio: cambioS },
-    { nombre: 'SOXL + SOXS', valor: numero(suma[suma.length - 1].v), cambio: cambioSuma },
     { nombre: 'SOXL / SOXS', valor: numero(cociente[cociente.length - 1].v, 3), cambio: cambioCoc },
   ]);
 
@@ -371,29 +370,10 @@ async function pintar() {
   for (const l of lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
 
   // Historia diaria: la suma con los días de caída doble marcados en oro, y el cociente.
-  if (diarias.length > 2) {
-    const t0d = diarias[0].t, t1d = diarias[diarias.length - 1].t + 86400000;
-    const pcd = diarias.map((d) => Math.sqrt(d.cierreL * d.cierreS)), propLd = diarias.map((d, i) => ({ t: d.t, v: d.cierreL / pcd[i] })), propSd = diarias.map((d, i) => ({ t: d.t, v: d.cierreS / pcd[i] }));
-    const cocienteDiario = diarias.map((d) => ({ t: d.t, v: d.cierreL / d.cierreS }));
-    dibujaGrafica(document.getElementById('g-cociente-historia'), {
-      t0: t0d, t1: t1d, series: [{ datos: cocienteDiario, color: '#7f9fc4' }],
-      centro: 1, formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
-    });
-    const difDiaria = diarias.map((d, i) => ({ t: d.t, v: (d.cierreL - d.cierreS) / pcd[i] }));
-    const productoDiario = diarias.map((d) => ({ t: d.t, v: Math.sqrt(d.cierreL * d.cierreS) }));
-    dibujaGrafica(document.getElementById('g-producto-historia'), {
-      t0: t0d, t1: t1d, series: [{ datos: productoDiario, color: '#6fb5a8' }],
-      formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
-    });
-  }
-
   // Ventana de 24 horas, velas de 15 minutos, con los tramos sombreados.
   const t0 = puntos[0].t, t1 = puntos[puntos.length - 1].t + 900000;
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   const pcD = puntos.map((p) => Math.sqrt(p.l * p.s)), propLD = puntos.map((p, i) => ({ t: p.t, v: p.l / pcD[i] })), propSD = puntos.map((p, i) => ({ t: p.t, v: p.s / pcD[i] })), difD = puntos.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pcD[i] }));
-  dibujaGrafica(document.getElementById('g-cociente-dia'), { t0, t1, series: [{ datos: cociente, color: '#7f9fc4' }], centro: 1, formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
-  const producto = puntos.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
-  dibujaGrafica(document.getElementById('g-producto-dia'), { t0, t1, series: [{ datos: producto, color: '#6fb5a8' }], formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   // Precios reales superpuestos en una sola escala, sin normalizar.
   dibujaGrafica(document.getElementById('g-precios'), {
     t0, t1, tramos: true,
@@ -414,9 +394,6 @@ async function pintar() {
     const suma2 = serieSuma(puntos2), cociente2 = serieCociente(puntos2);
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
-    dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], centro: 1, formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
-    const producto2 = puntos2.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
-    dibujaGrafica(document.getElementById('g-producto-2d'), { t0: t02, t1: t12, series: [{ datos: producto2, color: '#6fb5a8' }], formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
