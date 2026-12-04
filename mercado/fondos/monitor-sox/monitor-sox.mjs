@@ -257,9 +257,7 @@ function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
   const base = { t0, t1, tramos: true, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 } };
   const verde = '#7fb069', rojo = '#c46a5a';
   const inv = (s) => s.map((p) => ({ t: p.t, v: -p.v }));
-  const nL = curvaPct(serieL, 'normal'), nS = curvaPct(serieS, 'normal');
   const lL = curvaPct(serieL, 'log'), lS = curvaPct(serieS, 'log');
-  dibujaGrafica(document.getElementById('g-mn-' + sufijo), { ...base, series: [{ datos: nL, color: verde }, { datos: nS, color: rojo }] });
   dibujaGrafica(document.getElementById('g-le-' + sufijo), { ...base, series: [{ datos: lL, color: verde }, { datos: lS, color: rojo }] });
   dibujaGrafica(document.getElementById('g-li-' + sufijo), { ...base, series: [{ datos: lL, color: verde }, { datos: inv(lS), color: rojo }] });
 }
