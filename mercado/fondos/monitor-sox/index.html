@@ -88,9 +88,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-producto-2d" class="lienzo"></div>
 <h3>60 días</h3>
 <div id="g-producto-historia" class="lienzo"></div>
-<h3>Los días en que cayeron juntos</h3>
-<ul id="caidas-dobles"></ul>
-<p id="total-caidas"></p>
 <h2>SOXL / SOXS</h2>
 <h3>1 día</h3>
 <div id="g-cociente-dia" class="lienzo"></div>
@@ -135,6 +132,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=19"></script>
+<script type="module" src="./monitor-sox.mjs?v=20"></script>
 </body>
 </html>
