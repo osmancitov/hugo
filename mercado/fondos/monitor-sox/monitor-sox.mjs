@@ -261,6 +261,48 @@ function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
 
 }
 
+// Franjas centradas en 0: rango 24 h (azul) y erosión del corto (roja) y del largo (verde), grosor lineal.
+function franjas(cont, pts, nVent, etiquetaX, pasoX) {
+const N = 96, d = [];
+for (let i = N; i < pts.length; i++) {
+const a = pts[i - N], b = pts[i], v = pts.slice(i - N + 1, i + 1);
+const m = (Math.log(b.l / a.l) + Math.log(b.s / a.s)) / 3;
+const rg = (x) => { const w = v.map((p) => p[x]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; };
+d.push({ t: b.t, r: (rg('l') + rg('s')) / 2, eL: Math.abs(Math.exp(m) - 1) * 100, eS: Math.abs(Math.exp(2 * m) - 1) * 100 });
+}
+const datos = d.slice(-nVent);
+if (!datos.length) return;
+cont.textContent = '';
+const ANCHO = 1200, ALTO = 320, ML = 70, MR = 26, MT = 18, MB = 34;
+const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
+svg.style.width = '100%';
+const t0 = datos[0].t, t1 = datos[datos.length - 1].t + 900000;
+const X = (t) => ML + ((t - t0) / (t1 - t0)) * (ANCHO - ML - MR);
+const mx = Math.max(...datos.map((p) => p.r));
+const paso = mx > 40 ? 20 : mx > 20 ? 10 : 5;
+const tope = Math.ceil(mx / paso) * paso;
+const Y = (h) => MT + (0.5 - h / tope) * (ALTO - MT - MB);
+for (let g = 0; g <= tope; g += paso) {
+for (const s of (g ? [1, -1] : [1])) {
+svg.append(el('line', { x1: ML, y1: Y(s * g / 2), x2: ANCHO - MR, y2: Y(s * g / 2), stroke: g ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
+svg.append(el('text', { x: ML - 8, y: Y(s * g / 2) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#b4bac6' }, g + ' %'));
+}
+}
+for (let t = Math.ceil(t0 / pasoX) * pasoX; t <= t1; t += pasoX) {
+svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
+svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, etiquetaX(t)));
+}
+const poli = (k, col) => {
+let s = '';
+datos.forEach((p, i) => { s += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + Y(p[k] / 2).toFixed(1); });
+for (let i = datos.length - 1; i >= 0; i--) s += ' L ' + X(datos[i].t).toFixed(1) + ' ' + Y(-datos[i][k] / 2).toFixed(1);
+svg.append(el('path', { d: s + ' Z', fill: col }));
+};
+poli('r', '#3d6fb6'); poli('eS', '#d9534f'); poli('eL', '#7fdc5a');
+const ahora = Date.now();
+if (ahora >= t0 && ahora <= t1) svg.append(el('line', { x1: X(ahora), y1: MT, x2: X(ahora), y2: ALTO - MB, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.8 }));
+cont.append(svg);
+}
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
@@ -370,6 +412,10 @@ async function pintar() {
   });
 
   graficasEspejo('dia', t0, t1, serieL, serieS, horaCorta, 7200000);
+  const dH = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
+  const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=384'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=384')]);
+  const p3 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [];
+  if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); franjas(document.getElementById('g-fr-2d'), p3, Math.min(288, p3.length - 96), dH, 43200000); }
 
   // Las mismas tres con ventana de 3 días.
   if (puntos2.length > puntos.length) {
