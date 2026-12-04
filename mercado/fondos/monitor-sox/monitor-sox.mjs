@@ -364,7 +364,7 @@ async function pintar() {
   dibujaGrafica(document.getElementById('g-base-dia'), {
     t0, t1, tramos: true,
     series: [{ datos: normaliza100(serieL), color: '#7fb069' }, { datos: normaliza100(serieS), color: '#c46a5a' }],
-    formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 90, max: 110, paso: 1 },
+    formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 90, max: 110, paso: 2 },
   });
 
   // Las mismas tres con ventana de 3 días.
@@ -383,7 +383,7 @@ async function pintar() {
     dibujaGrafica(document.getElementById('g-base-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: normaliza100(serieL2), color: '#7fb069' }, { datos: normaliza100(serieS2), color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 90, max: 110, paso: 1 },
+      formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 80, max: 120, paso: 5 },
     });
   }
 }
