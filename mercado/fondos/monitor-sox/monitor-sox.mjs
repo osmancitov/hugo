@@ -333,22 +333,22 @@ async function pintar() {
   // Historia diaria: la suma con los días de caída doble marcados en oro, y el cociente.
   if (diarias.length > 2) {
     const t0d = diarias[0].t, t1d = diarias[diarias.length - 1].t + 86400000;
-    const sumaDiaria = diarias.map((d) => ({ t: d.t, v: d.cierreL + d.cierreS }));
+    const pcd = diarias.map((d) => Math.sqrt(d.cierreL * d.cierreS)), propLd = diarias.map((d, i) => ({ t: d.t, v: d.cierreL / pcd[i] })), propSd = diarias.map((d, i) => ({ t: d.t, v: d.cierreS / pcd[i] }));
     const cocienteDiario = diarias.map((d) => ({ t: d.t, v: d.cierreL / d.cierreS }));
-    dibujaGrafica(document.getElementById('g-suma-historia'), {
-      t0: t0d, t1: t1d, series: [{ datos: sumaDiaria, color: '#c2a15a' }],
-      formatoY: (v) => numero(v, 0), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
-      marcas: juntos.map((j) => j.t), alto: 340,
+    dibujaGrafica(document.getElementById('g-prop-historia'), {
+      t0: t0d, t1: t1d, series: [{ datos: propLd, color: '#7fb069' }, { datos: propSd, color: '#c46a5a' }],
+      formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
+      alto: 300,
     });
     dibujaGrafica(document.getElementById('g-cociente-historia'), {
       t0: t0d, t1: t1d, series: [{ datos: cocienteDiario, color: '#7f9fc4' }],
       formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
     });
-    const restaDiaria = diarias.map((d) => ({ t: d.t, v: d.cierreL - d.cierreS }));
+    const difDiaria = diarias.map((d, i) => ({ t: d.t, v: (d.cierreL - d.cierreS) / pcd[i] }));
     const productoDiario = diarias.map((d) => ({ t: d.t, v: Math.sqrt(d.cierreL * d.cierreS) }));
-    dibujaGrafica(document.getElementById('g-resta-historia'), {
-      t0: t0d, t1: t1d, series: [{ datos: restaDiaria, color: '#b58bb5' }],
-      formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
+    dibujaGrafica(document.getElementById('g-dif-historia'), {
+      t0: t0d, t1: t1d, series: [{ datos: difDiaria, color: '#b58bb5' }],
+      formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
     });
     dibujaGrafica(document.getElementById('g-producto-historia'), {
       t0: t0d, t1: t1d, series: [{ datos: productoDiario, color: '#6fb5a8' }],
@@ -359,10 +359,11 @@ async function pintar() {
   // Ventana de 24 horas, velas de 15 minutos, con los tramos sombreados.
   const t0 = puntos[0].t, t1 = puntos[puntos.length - 1].t + 900000;
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
-  dibujaGrafica(document.getElementById('g-suma-dia'), { t0, t1, series: [{ datos: suma, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
+  const pcD = puntos.map((p) => Math.sqrt(p.l * p.s)), propLD = puntos.map((p, i) => ({ t: p.t, v: p.l / pcD[i] })), propSD = puntos.map((p, i) => ({ t: p.t, v: p.s / pcD[i] })), difD = puntos.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pcD[i] }));
+  dibujaGrafica(document.getElementById('g-prop-dia'), { t0, t1, series: [{ datos: propLD, color: '#7fb069' }, { datos: propSD, color: '#c46a5a' }], formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   dibujaGrafica(document.getElementById('g-cociente-dia'), { t0, t1, series: [{ datos: cociente, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
-  const resta = puntos.map((p) => ({ t: p.t, v: p.l - p.s })), producto = puntos.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
-  dibujaGrafica(document.getElementById('g-resta-dia'), { t0, t1, series: [{ datos: resta, color: '#b58bb5' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
+  const producto = puntos.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
+  dibujaGrafica(document.getElementById('g-dif-dia'), { t0, t1, series: [{ datos: difD, color: '#b58bb5' }], formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   dibujaGrafica(document.getElementById('g-producto-dia'), { t0, t1, series: [{ datos: producto, color: '#6fb5a8' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   // Precios reales superpuestos en una sola escala, sin normalizar.
   dibujaGrafica(document.getElementById('g-precios'), {
@@ -379,10 +380,11 @@ async function pintar() {
     const diaHora = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
     const suma2 = serieSuma(puntos2), cociente2 = serieCociente(puntos2);
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
-    dibujaGrafica(document.getElementById('g-suma-2d'), { t0: t02, t1: t12, series: [{ datos: suma2, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
+    dibujaGrafica(document.getElementById('g-prop-2d'), { t0: t02, t1: t12, series: [{ datos: propL2, color: '#7fb069' }, { datos: propS2, color: '#c46a5a' }], formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
-    const resta2 = puntos2.map((p) => ({ t: p.t, v: p.l - p.s })), producto2 = puntos2.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
-    dibujaGrafica(document.getElementById('g-resta-2d'), { t0: t02, t1: t12, series: [{ datos: resta2, color: '#b58bb5' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    const producto2 = puntos2.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
+    dibujaGrafica(document.getElementById('g-dif-2d'), { t0: t02, t1: t12, series: [{ datos: dif2, color: '#b58bb5' }], formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-producto-2d'), { t0: t02, t1: t12, series: [{ datos: producto2, color: '#6fb5a8' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
