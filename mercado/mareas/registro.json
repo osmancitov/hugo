@@ -1,6 +1,15 @@
 [
   {
     "fecha": "4 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja alcista",
+    "desenlace": "Lateral en 40 y 41, con un pico y caída a las 9:30 am",
+    "titulo": "Seis horas de calma en la zona de 40 y un tirón que no se sostuvo",
+    "visto": "SOXL se movió entre 40,0 y 41,4 desde las 4:00 am hasta las 9:15 am (4:00 am: 40,3). A las 9:30 am subió a 42,3 y en 15 minutos cayó a 39,3 (mínimo del tramo, −7,1 %); a las 10:00 am estaba en 40,0.",
+    "modelo": "La zona de 40 sostuvo toda la madrugada y el tirón de las 9:30 am no tuvo narrativa nueva, así que se devolvió. Para el corte de las 10:30 am, la apertura de Nueva York: mirar si 39 aguanta o se rompe."
+  },
+  {
+    "fecha": "4 dic",
     "tramo": "ayer 9 pm a hoy 4 am",
     "franja": "Franja alcista",
     "desenlace": "Devolvió la zona de 48 y más",
