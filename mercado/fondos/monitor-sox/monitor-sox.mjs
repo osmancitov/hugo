@@ -99,7 +99,7 @@ function el(nombre, atributos, texto) {
 // Gráfica de líneas sobre [t0, t1]. etiquetaX(t) pone las marcas del eje; pasoX su distancia.
 // marcas: instantes que se señalan con un punto oro (los días en que cayeron juntos).
 // tramos: sombrea los tramos del día al fondo (gráficas de 24 horas).
-function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marcas = [], tramos = false, alto = 300, fijo = null }) {
+function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marcas = [], tramos = false, alto = 300, fijo = null, centro = null }) {
   cont.textContent = '';
   const ANCHO = 1200, ALTO = alto, ML = 70, MR = 26, MT = tramos ? 34 : 18, MB = 34;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
@@ -119,7 +119,7 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
     min = lo; max = hi;
   } else {
     const crudo = ((max - min) || 1) / 5, mag = Math.pow(10, Math.floor(Math.log10(crudo)));
-    paso = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= crudo);
+    paso = Math.max(0.1, [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= crudo));
     min = Math.floor(min / paso) * paso; max = Math.ceil(max / paso) * paso;
   }
   const Y = (v) => MT + (1 - (v - min) / (max - min)) * (ALTO - MT - MB);
@@ -154,6 +154,7 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
     svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': mayor ? 12 : 10, fill: mayor ? '#b4bac6' : '#7d8494' }, formatoY(v)));
   }
 
+  if (centro !== null && centro >= min && centro <= max) svg.append(el('line', { x1: ML, y1: Y(centro), x2: ANCHO - MR, y2: Y(centro), stroke: '#8a93a8', 'stroke-width': 1.8 }));
   const primera = Math.ceil(t0 / pasoX) * pasoX;
   for (let t = primera; t <= t1; t += pasoX) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
@@ -254,7 +255,7 @@ function curvaPct(datos, modo) {
 }
 function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
   const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
-  const base = { t0, t1, tramos: true, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 } };
+  const base = { t0, t1, tramos: true, centro: 0, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 } };
   const verde = '#7fb069', rojo = '#c46a5a';
   const lL = curvaPct(serieL, 'log'), lS = curvaPct(serieS, 'log');
   dibujaGrafica(document.getElementById('g-le-' + sufijo), { ...base, series: [{ datos: lL, color: verde }, { datos: lS, color: rojo }] });
@@ -374,21 +375,12 @@ async function pintar() {
     const t0d = diarias[0].t, t1d = diarias[diarias.length - 1].t + 86400000;
     const pcd = diarias.map((d) => Math.sqrt(d.cierreL * d.cierreS)), propLd = diarias.map((d, i) => ({ t: d.t, v: d.cierreL / pcd[i] })), propSd = diarias.map((d, i) => ({ t: d.t, v: d.cierreS / pcd[i] }));
     const cocienteDiario = diarias.map((d) => ({ t: d.t, v: d.cierreL / d.cierreS }));
-    dibujaGrafica(document.getElementById('g-prop-historia'), {
-      t0: t0d, t1: t1d, series: [{ datos: propLd, color: '#7fb069' }, { datos: propSd, color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
-      alto: 300,
-    });
     dibujaGrafica(document.getElementById('g-cociente-historia'), {
       t0: t0d, t1: t1d, series: [{ datos: cocienteDiario, color: '#7f9fc4' }],
-      formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
+      centro: 1, formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
     });
     const difDiaria = diarias.map((d, i) => ({ t: d.t, v: (d.cierreL - d.cierreS) / pcd[i] }));
     const productoDiario = diarias.map((d) => ({ t: d.t, v: Math.sqrt(d.cierreL * d.cierreS) }));
-    dibujaGrafica(document.getElementById('g-dif-historia'), {
-      t0: t0d, t1: t1d, series: [{ datos: difDiaria, color: '#b58bb5' }],
-      formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
-    });
     dibujaGrafica(document.getElementById('g-producto-historia'), {
       t0: t0d, t1: t1d, series: [{ datos: productoDiario, color: '#6fb5a8' }],
       formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
@@ -399,16 +391,14 @@ async function pintar() {
   const t0 = puntos[0].t, t1 = puntos[puntos.length - 1].t + 900000;
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   const pcD = puntos.map((p) => Math.sqrt(p.l * p.s)), propLD = puntos.map((p, i) => ({ t: p.t, v: p.l / pcD[i] })), propSD = puntos.map((p, i) => ({ t: p.t, v: p.s / pcD[i] })), difD = puntos.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pcD[i] }));
-  dibujaGrafica(document.getElementById('g-prop-dia'), { t0, t1, series: [{ datos: propLD, color: '#7fb069' }, { datos: propSD, color: '#c46a5a' }], formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
-  dibujaGrafica(document.getElementById('g-cociente-dia'), { t0, t1, series: [{ datos: cociente, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
+  dibujaGrafica(document.getElementById('g-cociente-dia'), { t0, t1, series: [{ datos: cociente, color: '#7f9fc4' }], centro: 1, formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   const producto = puntos.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
-  dibujaGrafica(document.getElementById('g-dif-dia'), { t0, t1, series: [{ datos: difD, color: '#b58bb5' }], formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
-  dibujaGrafica(document.getElementById('g-producto-dia'), { t0, t1, series: [{ datos: producto, color: '#6fb5a8' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
+  dibujaGrafica(document.getElementById('g-producto-dia'), { t0, t1, series: [{ datos: producto, color: '#6fb5a8' }], formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   // Precios reales superpuestos en una sola escala, sin normalizar.
   dibujaGrafica(document.getElementById('g-precios'), {
     t0, t1, tramos: true,
     series: [{ datos: serieL, color: '#7fb069' }, { datos: serieS, color: '#c46a5a' }],
-    formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 35, max: 50, paso: 1 },
+    formatoY: (v) => numero(v, 1), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 35, max: 50, paso: 1 },
   });
 
   graficasEspejo('dia', t0, t1, serieL, serieS, horaCorta, 7200000);
@@ -424,15 +414,13 @@ async function pintar() {
     const suma2 = serieSuma(puntos2), cociente2 = serieCociente(puntos2);
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
-    dibujaGrafica(document.getElementById('g-prop-2d'), { t0: t02, t1: t12, series: [{ datos: propL2, color: '#7fb069' }, { datos: propS2, color: '#c46a5a' }], formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
-    dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], centro: 1, formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     const producto2 = puntos2.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
-    dibujaGrafica(document.getElementById('g-dif-2d'), { t0: t02, t1: t12, series: [{ datos: dif2, color: '#b58bb5' }], formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
-    dibujaGrafica(document.getElementById('g-producto-2d'), { t0: t02, t1: t12, series: [{ datos: producto2, color: '#6fb5a8' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    dibujaGrafica(document.getElementById('g-producto-2d'), { t0: t02, t1: t12, series: [{ datos: producto2, color: '#6fb5a8' }], formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 35, max: 50, paso: 1 },
+      formatoY: (v) => numero(v, 1), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 35, max: 50, paso: 1 },
     });
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
   }
