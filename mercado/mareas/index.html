@@ -50,7 +50,7 @@ table.tramos td { padding: .14rem .35rem .14rem 0; border-bottom: 1px solid #1a2
 table.tramos tr.actual td { color: var(--oro); }
 .nota-tabla { color: var(--tenue); font-size: .78rem; margin: .6rem 0 0; }
 table.tramos td.hora { font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre; text-align: right; line-height: 1.25; padding-right: .7rem; }
-@media (max-width: 520px) { table.tramos { font-size: .62rem; width: 100%; } table.tramos th, table.tramos td { padding-right: .16rem; } table.tramos td.hora, table.tramos th:nth-child(n+3) { padding-right: .16rem; } }
+@media (max-width: 520px) { table.tramos { font-size: .7rem; width: 100%; } table.tramos th, table.tramos td { padding-right: .16rem; } table.tramos td.hora, table.tramos th:nth-child(n+3) { padding-right: .16rem; } }
 </style>
 </head>
 <body>
@@ -81,6 +81,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="mareas.mjs?v=23"></script>
+<script type="module" src="mareas.mjs?v=24"></script>
 </body>
 </html>
