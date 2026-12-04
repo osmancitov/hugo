@@ -154,7 +154,7 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
     svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': mayor ? 12 : 10, fill: mayor ? '#b4bac6' : '#7d8494' }, formatoY(v)));
   }
 
-  if (centro !== null && centro >= min && centro <= max) svg.append(el('line', { x1: ML, y1: Y(centro), x2: ANCHO - MR, y2: Y(centro), stroke: '#d9b24c', 'stroke-width': 1.8 }));
+  if (centro !== null && centro >= min && centro <= max) svg.append(el('line', { x1: ML, y1: Y(centro), x2: ANCHO - MR, y2: Y(centro), stroke: '#9aa0ac', 'stroke-width': 1.3 }));
   const primera = Math.ceil(t0 / pasoX) * pasoX;
   for (let t = primera; t <= t1; t += pasoX) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
@@ -253,15 +253,47 @@ function curvaPct(datos, modo) {
     return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
   });
 }
-// Desde la compra (SOXL 42.52, SOXS 43.15 = cero): -100/+100 con la mayor desviación del tramo, crece con el tiempo.
-function desdeHora(pts, tIni, etiquetaLarga) {
-const q = pts.filter((p) => p.t >= tIni);
+// Desde las 12 am del 4-dic (SOXL 42.52, SOXS 43.15 = cero fijo): -100/+100 con la mayor desviacion desde ese inicio, crece con el tiempo y no se reinicia.
+// Velas de 15 minutos desde una hora fija hasta ahora (varias consultas si el tramo supera 1000 velas).
+async function velasDesde(t0) {
+let a = [], b = [], t = t0;
+for (let k = 0; k < 8; k++) {
+const [x, y] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=1000&startTime=' + t), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=1000&startTime=' + t)]);
+if (!x || !y || !x.length) break;
+a = a.concat(x); b = b.concat(y);
+if (x.length < 1000) break;
+t = x[x.length - 1][0] + 900000;
+}
+return a.length ? alinearVelas(a, b) : [];
+}
+async function desdeHora(pts, tIni, etiquetaLarga) {
+const q = await velasDesde(tIni);
 if (q.length < 4) return;
 const span = q[q.length - 1].t - q[0].t + 900000, H = 3600000;
 const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
 const ref = { l: 42.52, s: 43.15 }, esc = (k) => { let m = 0; for (const p of q) m = Math.max(m, Math.abs(Math.log(p[k] / ref[k]))); return q.map((p) => ({ t: p.t, v: m > 0 ? Math.max(-100, Math.min(100, Math.log(p[k] / ref[k]) / m * 100)) : 0 })); };
 const lL = esc('l'), lS = esc('s');
 dibujaGrafica(document.getElementById('g-le-hoy'), { t0: q[0].t, t1: q[0].t + span, tramos: span <= 100 * H, centro: 0, formatoY: pc, etiquetaX: span > 30 * H ? etiquetaLarga : horaCorta, pasoX: span <= 10 * H ? H : span <= 30 * H ? 2 * H : span <= 84 * H ? 6 * H : 12 * H, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
+}
+// Un mes en franjas de color: verde cuando SOXL esta arriba de su centro de 24 h, rojo cuando esta abajo.
+function polaridad(cont, pts, N = 24) {
+const d = [];
+for (let i = N - 1; i < pts.length; i++) { let mn = Infinity, mx = -Infinity; for (let j = i - N + 1; j <= i; j++) { const v = pts[j].l; if (v < mn) mn = v; if (v > mx) mx = v; } d.push({ t: pts[i].t, up: pts[i].l >= Math.sqrt(mn * mx) }); }
+if (!d.length) return;
+cont.textContent = '';
+const ANCHO = 1200, ML = 70, MR = 26, t0 = d[0].t, t1 = d[d.length - 1].t + 3600000;
+const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' 84', role: 'img' });
+svg.style.width = '100%';
+const X = (t) => ML + ((t - t0) / (t1 - t0)) * (ANCHO - ML - MR);
+let a = 0;
+for (let i = 1; i <= d.length; i++) {
+if (i === d.length || d[i].up !== d[a].up) { const x0 = X(d[a].t), x1 = X(i === d.length ? t1 : d[i].t); svg.append(el('rect', { x: x0, y: 8, width: Math.max(x1 - x0, 0.6), height: 44, fill: d[a].up ? '#7fb069' : '#c46a5a', opacity: 0.85 })); a = i; }
+}
+for (let t = Math.ceil(t0 / 432000000) * 432000000; t <= t1; t += 432000000) {
+svg.append(el('line', { x1: X(t), y1: 52, x2: X(t), y2: 58, stroke: '#2a3140', 'stroke-width': 1 }));
+svg.append(el('text', { x: X(t), y: 74, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, fechaCorta(t)));
+}
+cont.append(svg);
 }
 // Un mes en velas de 1 hora (una sola consulta por moneda, se refresca cada 10 minutos).
 let cacheMes = { t: 0, pts: [] };
@@ -271,7 +303,7 @@ const [a, b] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL 
 const pts = a && b ? alinearVelas(a, b) : [];
 if (pts.length > 100) cacheMes = { t: Date.now(), pts };
 }
-if (cacheMes.pts.length > 100) espejoMovil('1m', cacheMes.pts, fechaCorta, 432000000, 24, 3600000);
+if (cacheMes.pts.length > 100) polaridad(document.getElementById('g-le-1m'), cacheMes.pts);
 }
 // Espejo logarítmico con ventana móvil: cada punto se escala contra el mínimo y el máximo de sus 24 h anteriores.
 function espejoMovil(sufijo, pts, etiquetaX, pasoX, N = 96, dt = 900000) {
@@ -463,7 +495,7 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
     pintaMes();
-    desdeHora(p7, Date.UTC(2026, 11, 4, 4, 30), dH);
+    desdeHora(p7, Date.UTC(2026, 11, 4, 4, 0), dH);
     if (p7.length > 700) { espejoMovil('7m', p7.slice(-767), dH, 86400000); }
   }
 }
