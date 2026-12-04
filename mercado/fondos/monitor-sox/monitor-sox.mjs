@@ -289,7 +289,7 @@ let a = 0;
 for (let i = 1; i <= d.length; i++) {
 if (i === d.length || d[i].up !== d[a].up) { const x0 = X(d[a].t), x1 = X(i === d.length ? t1 : d[i].t), w = Math.max(x1 - x0, 0.6); svg.append(el('rect', { x: x0, y: 8, width: w, height: 44, fill: d[a].up ? '#7fb069' : '#c46a5a', opacity: 0.85 })); svg.append(el('rect', { x: x0, y: 52, width: w, height: 44, fill: d[a].up ? '#c46a5a' : '#7fb069', opacity: 0.85 })); a = i; }
 }
-for (let t = Math.ceil((t0 - 14400000) / 86400000) * 86400000 + 14400000; t <= t1; t += 86400000) svg.append(el('line', { x1: X(t), y1: 8, x2: X(t), y2: 96, stroke: '#e6e8ee', 'stroke-width': 0.6, opacity: 0.22 }));
+for (let t = Math.ceil((t0 - 14400000) / 86400000) * 86400000 + 14400000; t <= t1; t += 86400000) svg.append(el('line', { x1: X(t), y1: 8, x2: X(t), y2: 96, stroke: '#f2f4f8', 'stroke-width': 0.9, opacity: 0.8 }));
 for (let t = Math.ceil(t0 / 432000000) * 432000000; t <= t1; t += 432000000) {
 svg.append(el('line', { x1: X(t), y1: 96, x2: X(t), y2: 102, stroke: '#2a3140', 'stroke-width': 1 }));
 svg.append(el('text', { x: X(t), y: 118, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, fechaCorta(t)));
