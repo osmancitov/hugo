@@ -253,13 +253,14 @@ function curvaPct(datos, modo) {
     return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
   });
 }
-// Desde una hora fija hasta ahora: se normaliza solo con el máximo y el mínimo de ese tramo y crece con el tiempo.
+// Desde la compra (SOXL 42.52, SOXS 43.15 = cero): -100/+100 con la mayor desviación del tramo, crece con el tiempo.
 function desdeHora(pts, tIni, etiquetaLarga) {
 const q = pts.filter((p) => p.t >= tIni);
 if (q.length < 4) return;
 const span = q[q.length - 1].t - q[0].t + 900000, H = 3600000;
 const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
-const lL = curvaPct(q.map((p) => ({ t: p.t, v: p.l })), 'log'), lS = curvaPct(q.map((p) => ({ t: p.t, v: p.s })), 'log');
+const ref = { l: 42.52, s: 43.15 }, esc = (k) => { let m = 0; for (const p of q) m = Math.max(m, Math.abs(Math.log(p[k] / ref[k]))); return q.map((p) => ({ t: p.t, v: m > 0 ? Math.max(-100, Math.min(100, Math.log(p[k] / ref[k]) / m * 100)) : 0 })); };
+const lL = esc('l'), lS = esc('s');
 dibujaGrafica(document.getElementById('g-le-hoy'), { t0: q[0].t, t1: q[0].t + span, tramos: span <= 100 * H, centro: 0, formatoY: pc, etiquetaX: span > 30 * H ? etiquetaLarga : horaCorta, pasoX: span <= 10 * H ? H : span <= 30 * H ? 2 * H : span <= 84 * H ? 6 * H : 12 * H, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
 }
 // Un mes en velas de 1 hora (una sola consulta por moneda, se refresca cada 10 minutos).
