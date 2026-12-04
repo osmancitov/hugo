@@ -348,16 +348,16 @@ async function pintar() {
       t0: t0d, t1: t1d, series: [{ datos: cocienteDiario, color: '#7f9fc4' }],
       formatoY: (v) => numero(v, 2), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
     });
-    const lista = document.getElementById('caidas-dobles');
-    lista.innerHTML = '';
-    for (const j of juntos.slice().reverse()) {
-      const li = document.createElement('li');
-      li.textContent = fechaCorta(j.t) + ': SOXL ' + porcentaje(j.cambioL) + ' y SOXS ' + porcentaje(j.cambioS) + (j.cambioSuma == null ? '' : '; la suma ' + porcentaje(j.cambioSuma));
-      lista.append(li);
-    }
-    document.getElementById('total-caidas').textContent = juntos.length
-      ? juntos.length + (juntos.length === 1 ? ' día en ' : ' días en ') + (diarias.length - 1) + ' del registro, del más reciente al más antiguo.'
-      : 'Ninguno en ' + (diarias.length - 1) + ' días del registro.';
+    const restaDiaria = diarias.map((d) => ({ t: d.t, v: d.cierreL - d.cierreS }));
+    const productoDiario = diarias.map((d) => ({ t: d.t, v: Math.sqrt(d.cierreL * d.cierreS) }));
+    dibujaGrafica(document.getElementById('g-resta-historia'), {
+      t0: t0d, t1: t1d, series: [{ datos: restaDiaria, color: '#b58bb5' }],
+      formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
+    });
+    dibujaGrafica(document.getElementById('g-producto-historia'), {
+      t0: t0d, t1: t1d, series: [{ datos: productoDiario, color: '#6fb5a8' }],
+      formatoY: (v) => numero(v, 1), etiquetaX: fechaCorta, pasoX: 7 * 86400000,
+    });
   }
 
   // Ventana de 24 horas, velas de 15 minutos, con los tramos sombreados.
@@ -365,6 +365,9 @@ async function pintar() {
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   dibujaGrafica(document.getElementById('g-suma-dia'), { t0, t1, series: [{ datos: suma, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   dibujaGrafica(document.getElementById('g-cociente-dia'), { t0, t1, series: [{ datos: cociente, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
+  const resta = puntos.map((p) => ({ t: p.t, v: p.l - p.s })), producto = puntos.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
+  dibujaGrafica(document.getElementById('g-resta-dia'), { t0, t1, series: [{ datos: resta, color: '#b58bb5' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
+  dibujaGrafica(document.getElementById('g-producto-dia'), { t0, t1, series: [{ datos: producto, color: '#6fb5a8' }], formatoY: (v) => numero(v), etiquetaX: horaCorta, pasoX: 7200000, tramos: true });
   // Precios reales superpuestos en una sola escala, sin normalizar.
   dibujaGrafica(document.getElementById('g-precios'), {
     t0, t1, tramos: true,
@@ -382,6 +385,9 @@ async function pintar() {
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     dibujaGrafica(document.getElementById('g-suma-2d'), { t0: t02, t1: t12, series: [{ datos: suma2, color: '#c2a15a' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-cociente-2d'), { t0: t02, t1: t12, series: [{ datos: cociente2, color: '#7f9fc4' }], formatoY: (v) => numero(v, 3), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    const resta2 = puntos2.map((p) => ({ t: p.t, v: p.l - p.s })), producto2 = puntos2.map((p) => ({ t: p.t, v: Math.sqrt(p.l * p.s) }));
+    dibujaGrafica(document.getElementById('g-resta-2d'), { t0: t02, t1: t12, series: [{ datos: resta2, color: '#b58bb5' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
+    dibujaGrafica(document.getElementById('g-producto-2d'), { t0: t02, t1: t12, series: [{ datos: producto2, color: '#6fb5a8' }], formatoY: (v) => numero(v), etiquetaX: diaHora, pasoX: 43200000, tramos: true });
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
