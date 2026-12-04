@@ -297,7 +297,7 @@ function dibujaTabla(cont, ahora) {
   const tabla = document.createElement('table');
   tabla.className = 'tramos';
   const fmtPct = (x) => (x > 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
-  tabla.innerHTML = '<thead><tr><th>Tramo</th><th>Horario</th><th>Típico</th><th>En alza</th><th>Recorrido</th><th>Cambios</th></tr></thead>';
+  tabla.innerHTML = '<thead><tr><th>Tramo</th><th>Horario</th><th>Tip</th><th>Alza</th><th>Recor</th><th>Camb</th></tr></thead>';
   const cuerpo = document.createElement('tbody');
   // Cada valor en puntos porcentuales por encima del mínimo de su columna (el mínimo vale +0).
   const base = {};
