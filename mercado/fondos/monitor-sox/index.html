@@ -91,12 +91,26 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h3>3 días</h3>
 <div id="g-precios-2d" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
-<h2>Base 100</h2>
+<h2>Media normal</h2>
 <h3>1 día</h3>
-<div id="g-base-dia" class="lienzo"></div>
+<div id="g-mn-dia" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <h3>3 días</h3>
-<div id="g-base-2d" class="lienzo"></div>
+<div id="g-mn-2d" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h2>Logarítmica espejo</h2>
+<h3>1 día</h3>
+<div id="g-le-dia" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h3>3 días</h3>
+<div id="g-le-2d" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h2>Logarítmica espejo invertida</h2>
+<h3>1 día</h3>
+<div id="g-li-dia" class="lienzo"></div>
+<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+<h3>3 días</h3>
+<div id="g-li-2d" class="lienzo"></div>
 <p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
 <div id="erosion" class="erosion" hidden></div>
 <p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro empiezan a las 8:00 pm. La página se actualiza sola cada minuto.</p>
@@ -107,6 +121,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=18"></script>
+<script type="module" src="./monitor-sox.mjs?v=19"></script>
 </body>
 </html>
