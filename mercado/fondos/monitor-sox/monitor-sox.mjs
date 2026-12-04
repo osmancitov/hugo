@@ -269,7 +269,7 @@ for (let i = N; i < pts.length; i++) {
 const a = pts[i - N], b = pts[i], v = pts.slice(i - N + 1, i + 1);
 const m = (Math.log(b.l / a.l) + Math.log(b.s / a.s)) / 3;
 const rg = (x) => { const w = v.map((p) => p[x]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; };
-d.push({ t: b.t, r: (rg('l') + rg('s')) / 2, eL: Math.abs(Math.exp(m) - 1) * 100, eS: Math.abs(Math.exp(2 * m) - 1) * 100 });
+d.push({ t: b.t, rl: rg('l'), rs: rg('s'), r: Math.max(rg('l'), rg('s')), eL: Math.abs(Math.exp(m) - 1) * 100, eS: Math.abs(Math.exp(2 * m) - 1) * 100 });
 }
 const datos = d.slice(-nVent);
 if (!datos.length) return;
@@ -299,7 +299,11 @@ datos.forEach((p, i) => { s += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + Y(
 for (let i = datos.length - 1; i >= 0; i--) s += ' L ' + X(datos[i].t).toFixed(1) + ' ' + Y(-datos[i][k] / 2).toFixed(1);
 svg.append(el('path', { d: s + ' Z', fill: col }));
 };
-poli('r', '#3d6fb6'); poli('eS', '#d9534f'); poli('eL', '#7fdc5a');
+  const tira = (val, col) => { let i = 0; while (i < datos.length - 1) { let j = i; const c = col(datos[i]); while (j < datos.length - 1 && col(datos[j]) === c) j++; let s = ''; for (let k = i; k <= j; k++) s += (k > i ? ' L ' : 'M ') + X(datos[k].t).toFixed(1) + ' ' + Y(val(datos[k]) / 2).toFixed(1); for (let k = j; k >= i; k--) s += ' L ' + X(datos[k].t).toFixed(1) + ' ' + Y(-val(datos[k]) / 2).toFixed(1); svg.append(el('path', { d: s + ' Z', fill: c })); i = j; } };
+  const AZ = '#3d6fb6', VI = '#a077d6';
+  tira((p) => Math.max(p.rl, p.rs), (p) => (p.rl >= p.rs ? AZ : VI));
+  tira((p) => Math.min(p.rl, p.rs), (p) => (p.rl >= p.rs ? VI : AZ));
+  poli('eS', '#d9534f'); poli('eL', '#7fdc5a');
 const ahora = Date.now();
 if (ahora >= t0 && ahora <= t1) svg.append(el('line', { x1: X(ahora), y1: MT, x2: X(ahora), y2: ALTO - MB, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.8 }));
 cont.append(svg);
