@@ -99,7 +99,7 @@ function el(nombre, atributos, texto) {
 // Gráfica de líneas sobre [t0, t1]. etiquetaX(t) pone las marcas del eje; pasoX su distancia.
 // marcas: instantes que se señalan con un punto oro (los días en que cayeron juntos).
 // tramos: sombrea los tramos del día al fondo (gráficas de 24 horas).
-function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marcas = [], tramos = false, alto = 300 }) {
+function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marcas = [], tramos = false, alto = 300, fijo = null }) {
   cont.textContent = '';
   const ANCHO = 1200, ALTO = alto, ML = 70, MR = 26, MT = tramos ? 34 : 18, MB = 34;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
@@ -108,8 +108,20 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
   let min = Infinity, max = -Infinity;
   for (const s of series) for (const p of s.datos) { if (p.v < min) min = p.v; if (p.v > max) max = p.v; }
   if (!isFinite(min)) return;
-  const pad = (max - min) * 0.08 || 1;
-  min -= pad; max += pad;
+  // Escala medible: con `fijo` ({ min, max, paso }) el rango es fijo y solo se amplía si los datos se salen;
+  // sin él, el rango se redondea a un paso limpio. Hay una línea de referencia por paso.
+  let paso;
+  if (fijo) {
+    paso = fijo.paso;
+    let lo = fijo.min, hi = fijo.max;
+    while (min < lo) lo -= paso;
+    while (max > hi) hi += paso;
+    min = lo; max = hi;
+  } else {
+    const crudo = ((max - min) || 1) / 5, mag = Math.pow(10, Math.floor(Math.log10(crudo)));
+    paso = [1, 2, 5, 10].map((m) => m * mag).find((s) => s >= crudo);
+    min = Math.floor(min / paso) * paso; max = Math.ceil(max / paso) * paso;
+  }
   const Y = (v) => MT + (1 - (v - min) / (max - min)) * (ALTO - MT - MB);
 
   const ahora = Date.now();
@@ -134,9 +146,12 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
     }
   }
 
-  for (const v of [min + pad, (min + max) / 2, max - pad]) {
-    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#232a3a', 'stroke-width': 1 }));
-    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#9aa0ac' }, formatoY(v)));
+  const nLineas = Math.round((max - min) / paso);
+  for (let i = 0; i <= nLineas; i++) {
+    const v = min + i * paso;
+    const mayor = fijo ? Math.abs(v / 5 - Math.round(v / 5)) < 1e-9 : true;
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: mayor ? '#323b52' : '#232a3a', 'stroke-width': 1 }));
+    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': mayor ? 12 : 10, fill: mayor ? '#b4bac6' : '#7d8494' }, formatoY(v)));
   }
 
   const primera = Math.ceil(t0 / pasoX) * pasoX;
@@ -286,7 +301,7 @@ async function pintar() {
   dibujaGrafica(document.getElementById('g-precios'), {
     t0, t1, tramos: true,
     series: [{ datos: serieL, color: '#7fb069' }, { datos: serieS, color: '#c46a5a' }],
-    formatoY: (v) => numero(v, 2), etiquetaX: horaCorta, pasoX: 7200000,
+    formatoY: (v) => numero(v, 0), etiquetaX: horaCorta, pasoX: 7200000, fijo: { min: 35, max: 50, paso: 1 },
   });
 
   // Las mismas tres con ventana de 3 días.
@@ -300,7 +315,7 @@ async function pintar() {
     dibujaGrafica(document.getElementById('g-precios-2d'), {
       t0: t02, t1: t12, tramos: true,
       series: [{ datos: serieL2, color: '#7fb069' }, { datos: serieS2, color: '#c46a5a' }],
-      formatoY: (v) => numero(v, 2), etiquetaX: diaHora, pasoX: 43200000,
+      formatoY: (v) => numero(v, 0), etiquetaX: diaHora, pasoX: 43200000, fijo: { min: 35, max: 50, paso: 1 },
     });
   }
 }
