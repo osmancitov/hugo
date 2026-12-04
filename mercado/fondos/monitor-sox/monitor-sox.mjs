@@ -26,7 +26,7 @@ export function tramoEn(horaUTC4) {
 }
 
 const dos = (n) => String(n).padStart(2, '0');
-const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' a. m.' : ' p. m.'); };
+const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' am' : ' pm'); };
 const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
@@ -197,6 +197,56 @@ function pintaStats(cajaStats, items) {
   }
 }
 
+// Erosión: cuánto cae la raíz de SOXL x SOXS (el nivel "neutro" del par). Con ambos fondos, el vaivén
+// resta eso; un fondo solo pierde por vaivén aproximadamente 2/3 de eso (SOXL) o 4/3 de eso (SOXS).
+const COMISION = 0.20; // 0,10 % de entrada + 0,10 % de salida
+export const raizPar = (l, s) => Math.sqrt(l * s);
+export const erosionPct = (ahora, ref) => (raizPar(ahora.l, ahora.s) / raizPar(ref.l, ref.s) - 1) * 100;
+export const porPata = (e) => ({ SOXL: e * 2 / 3, SOXS: e * 4 / 3 });
+const hora12 = (h, m) => (h % 12 || 12) + ':' + dos(m) + (h < 12 ? ' am' : ' pm');
+// Instante UTC (ms) de una hora local (UTC-4) del día local de `t`, con desfase de días.
+const localA = (t, dias, h, m) => { const f = new Date(t - 4 * 3600000); return Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate() + dias, h + 4, m); };
+
+function pintaErosion(caja, puntos2, diarias, ahora) {
+  const ult = puntos2[puntos2.length - 1];
+  const precioEn = (T) => { const p = puntos2.find((q) => q.t === T - 900000); return p || null; };
+  let apT = localA(ahora, 0, 10, 30); if (apT > ahora) apT -= 86400000;
+  const ciT = localA(apT + 4 * 3600000 - 4 * 3600000, -1, 17, 0);
+  const filas = [];
+  const ap = precioEn(apT), ci = precioEn(ciT);
+  if (ci) filas.push({ nombre: 'Desde el cierre previo (' + hora12(17, 0) + ')', e: erosionPct(ult, ci) });
+  if (ap) filas.push({ nombre: 'Desde la apertura (' + hora12(10, 30) + ')', e: erosionPct(ult, ap) });
+  if (diarias.length > 6) {
+    const d = diarias[diarias.length - 1], r = diarias[diarias.length - 6];
+    filas.push({ nombre: 'Acumulada en 5 días', e: erosionPct({ l: d.cierreL, s: d.cierreS }, { l: r.cierreL, s: r.cierreS }) });
+  }
+  caja.hidden = !filas.length;
+  caja.innerHTML = '';
+  if (!filas.length) return;
+  const pc = (x) => (x >= 0 ? '+' : '\u2212') + Math.abs(x).toFixed(2).replace('.', ',') + ' %';
+  const titulo = document.createElement('p'); titulo.className = 'erosion-titulo'; titulo.textContent = 'Erosión por tener SOXL y SOXS a la vez';
+  const tabla = document.createElement('table');
+  const cab = tabla.createTHead().insertRow();
+  for (const t of ['', 'Los dos', 'SOXL sola', 'SOXS sola', 'Comisiones']) { const th = document.createElement('th'); th.textContent = t; cab.append(th); }
+  const cuerpo = tabla.createTBody();
+  const tope = Math.max(0.5, ...filas.map((f) => Math.abs(f.e) * 1.1));
+  for (const f of filas) {
+    const fila = cuerpo.insertRow();
+    const pata = porPata(f.e);
+    const celdas = [f.nombre, pc(f.e), pc(pata.SOXL), pc(pata.SOXS), f.e < 0 ? (Math.abs(f.e) / COMISION).toFixed(1).replace('.', ',') + ' \u00d7' : '0'];
+    celdas.forEach((t, i) => { const c = fila.insertCell(); c.textContent = t; if (i > 0) c.className = 'num'; });
+    const barra = document.createElement('div'); barra.className = 'erosion-barra';
+    const relleno = document.createElement('div'); relleno.className = 'erosion-relleno';
+    relleno.style.width = (f.e < 0 ? Math.min(100, Math.abs(f.e) / tope * 100) : 0) + '%';
+    const marca = document.createElement('div'); marca.className = 'erosion-marca'; marca.style.left = (COMISION / tope * 100) + '%';
+    barra.append(relleno, marca);
+    fila.cells[0].append(barra);
+  }
+  const nota = document.createElement('p'); nota.className = 'erosion-nota';
+  nota.textContent = 'La raya dorada marca una comisión de entrada y salida: 0,20 %. Un fondo solo: SOXL \u2248 2/3 del par, SOXS \u2248 4/3.';
+  caja.append(titulo, tabla, nota);
+}
+
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
@@ -232,8 +282,9 @@ async function pintar() {
     { nombre: 'SOXL / SOXS', valor: numero(cociente[cociente.length - 1].v, 3), cambio: cambioCoc },
   ]);
 
+  pintaErosion(document.getElementById('erosion'), puntos2, diarias, ahora);
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
-  // La jornada en curso (día UTC, desde las 8:00 p. m. de ayer): ¿están cayendo los dos a la vez?
+  // La jornada en curso (día UTC, desde las 8:00 pm de ayer): ¿están cayendo los dos a la vez?
   const hoy = diarias[diarias.length - 1];
   const hoyL = hoy ? (hoy.cierreL / hoy.aperturaL - 1) * 100 : 0;
   const hoyS = hoy ? (hoy.cierreS / hoy.aperturaS - 1) * 100 : 0;
@@ -246,7 +297,7 @@ async function pintar() {
     t.className = 'doble-titulo';
     t.textContent = 'Caída doble en curso';
     const d = document.createElement('p');
-    d.textContent = 'Desde las 8:00 p. m. de ayer, SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.' + (juntos.length ? '' : ' En ' + (diarias.length - 1) + ' días cerrados del registro no había pasado ni una vez.');
+    d.textContent = 'Desde las 8:00 pm de ayer, SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ': los dos a la baja a la vez.' + (juntos.length ? '' : ' En ' + (diarias.length - 1) + ' días cerrados del registro no había pasado ni una vez.');
     cajaDoble.append(t, d);
   } else {
     cajaDoble.hidden = true;
@@ -255,7 +306,7 @@ async function pintar() {
   const lineas = [];
   lineas.push('En la ventana de 24 horas, SOXL ' + porcentaje(cambioL) + ' y SOXS ' + porcentaje(cambioS) + '.');
   if (hoyDoble) {
-    lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde las 8:00 p. m. de ayer.');
+    lineas.push('La jornada de hoy trae una caída doble: SOXL ' + porcentaje(hoyL) + ' y SOXS ' + porcentaje(hoyS) + ' desde las 8:00 pm de ayer.');
   }
   if (juntos.length) {
     const u = juntos[juntos.length - 1];
