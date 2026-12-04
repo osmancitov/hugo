@@ -48,6 +48,9 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 .erosion-relleno { height: 100%; background: #c46a5a; border-radius: 3px; }
 .erosion-marca { position: absolute; top: -3px; width: 2px; height: 11px; background: #c2a15a; }
 .erosion-nota { color: var(--tenue); font-size: .78rem; margin: .45rem 0 0; }
+.erosion-ref { margin-top: .6rem; padding-top: .45rem; border-top: 1px solid var(--borde); }
+.erosion-linea { display: flex; justify-content: space-between; gap: 1rem; margin: .15rem 0; font-size: .85rem; }
+.erosion-linea .num { font-family: ui-monospace, Menlo, monospace; }
 .pie { color: var(--tenue); font-size: .82rem; margin-top: 2.2rem; border-top: 1px solid var(--borde); padding-top: .8rem; max-width: 68ch; }
 </style>
 </head>
@@ -96,6 +99,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=13"></script>
+<script type="module" src="./monitor-sox.mjs?v=14"></script>
 </body>
 </html>
