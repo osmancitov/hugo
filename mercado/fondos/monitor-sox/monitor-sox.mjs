@@ -275,7 +275,7 @@ const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)
 const ref = { l: 42.52, s: 43.15 }, esc = (k) => { let m = 0; for (const p of q) m = Math.max(m, Math.abs(Math.log(p[k] / ref[k]))); return q.map((p) => ({ t: p.t, v: m > 0 ? Math.max(-100, Math.min(100, Math.log(p[k] / ref[k]) / m * 100)) : 0 })); };
 const lL = esc('l'), lS = esc('s');
 const mx = (k) => { let m = 0; for (const p of q) m = Math.max(m, Math.abs(Math.log(p[k] / ref[k]))); return m; };
-const cono = (f, M, serie, col) => { const lado = Math.sign(serie[serie.length - 1].v) || -1; return { color: col, datos: q.map((p) => { const m = (Math.log(p.l / q[0].l) + Math.log(p.s / q[0].s)) / 3; return { t: p.t, v: M > 0 ? lado * Math.min(100, Math.abs(f * m) / M * 100) : 0 }; }) }; };
+const cono = (f, M, serie, col) => { const lado = Math.sign(serie[serie.length - 1].v) || -1; return { color: col, datos: q.map((p) => { const m = (Math.log(p.l / q[0].l) + Math.log(p.s / q[0].s)) / 3; return { t: p.t, v: M > 0 ? Math.max(-100, Math.min(100, f * m / M * 100)) : 0 }; }) }; };
 const bandas = [cono(1, mx('l'), lL, '#7fb069'), cono(2, mx('s'), lS, '#c46a5a')];
 dibujaGrafica(document.getElementById('g-le-hoy'), { t0: q[0].t, t1: q[0].t + span, tramos: span <= 100 * H, centro: 0, bandas, formatoY: pc, etiquetaX: span > 30 * H ? etiquetaLarga : horaCorta, pasoX: span <= 10 * H ? H : span <= 30 * H ? 2 * H : span <= 84 * H ? 6 * H : 12 * H, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
 }
