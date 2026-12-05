@@ -456,6 +456,7 @@ async function pintar() {
     { nombre: 'SOXL', valor: numero(ultimo.l), cambio: cambioL },
     { nombre: 'SOXS', valor: numero(ultimo.s), cambio: cambioS },
     { nombre: 'SOXL / SOXS', valor: numero(cociente[cociente.length - 1].v, 3), cambio: cambioCoc },
+    { nombre: '√(SOXL × SOXS)', valor: numero(Math.sqrt(ultimo.l * ultimo.s)), cambio: (Math.sqrt(ultimo.l * ultimo.s) / Math.sqrt(primero.l * primero.s) - 1) * 100 },
   ]);
 
   pintaErosion(document.getElementById('erosion'), puntos2, diarias, ahora);
