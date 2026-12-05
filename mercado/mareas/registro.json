@@ -1,6 +1,15 @@
 [
   {
     "fecha": "5 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja alcista",
+    "desenlace": "Lateral en 38 y caída a 36,5 antes de las 10 am",
+    "titulo": "Cinco horas quietas en 38 y una caída a 36,5 en el último tramo",
+    "visto": "SOXL se movió entre 38,0 y 38,4 desde las 4:00 am hasta las 8:00 am (4:00 am: 38,1). A las 6:30 am tocó 37,2 y volvió a 38. Desde las 8:00 am bajó de 37,9 a un mínimo de 36,5 a las 9:15 am (−4,4 %) y a las 9:45 am estaba en 37,5.",
+    "modelo": "La zona de 38 sostuvo la madrugada y se perdió en la última hora antes de la apertura. Para el corte de las 10:30 am, la apertura de Nueva York: mirar si el 36,5 aguanta o se rompe."
+  },
+  {
+    "fecha": "5 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja alcista",
     "desenlace": "Mínimo en 35,4 y rebote a 38,9, cierra lateral en 38,2",
