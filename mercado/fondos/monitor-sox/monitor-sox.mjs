@@ -503,7 +503,7 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
     pintaMes();
     desdeHora(p7, Date.UTC(2026, 11, 4, 4, 0), dH);
-    if (p7.length > 700) { espejoMovil('7m', p7.slice(-767), dH, 86400000); }
+    
   }
 }
 
