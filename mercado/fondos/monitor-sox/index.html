@@ -66,21 +66,21 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p id="tramo-actual" class="estado"></p>
 <div id="stats"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
-<h2>SOXL &amp; SOXS</h2>
+<h2><span style="color:#7fb069">SOXL</span> &amp; <span style="color:#c46a5a">SOXS</span></h2>
 <h3>Desde las 12</h3>
 <div id="g-le-hoy" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+
 <h3>1 día</h3>
 <div id="g-le-dia" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+
 <h3>3 días</h3>
 <div id="g-le-2d" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+
 <h3>1 mes</h3>
 <div id="g-le-1m" class="lienzo"></div>
-<p class="leyenda"><span class="l" style="background:#7fb069"></span>SOXL <span class="l" style="background:#c46a5a"></span>SOXS</p>
+
 <h2>Rango y erosión</h2>
-<p class="leyenda"><span class="l" style="background:#3d6fb6"></span>Rango <span class="l" style="background:#d9534f"></span>Erosión S <span class="l" style="background:#7fdc5a"></span>Erosión L</p>
+
 <div id="g-fr-dia" class="lienzo"></div>
 <div id="erosion" class="erosion" hidden></div>
 <h2>Erosión acumulada</h2>
@@ -94,6 +94,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=45"></script>
+<script type="module" src="./monitor-sox.mjs?v=46"></script>
 </body>
 </html>
