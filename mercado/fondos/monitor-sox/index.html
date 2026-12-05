@@ -18,7 +18,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 .bajada { color: var(--tenue); font-size: .92rem; margin: 0 0 .8rem; max-width: 62ch; }
 .estado { font-size: .95rem; margin: 0 0 .15rem; padding: 0; text-align: left; font-style: normal; }
 #tramo-actual { margin-bottom: .9rem; }
-#stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .6rem; margin: .4rem 0 .2rem; }
+#stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: .6rem; margin: .4rem 0 .2rem; }
 .stat { background: var(--panel); border: 1px solid var(--borde); border-radius: 6px; padding: .55rem .7rem; }
 .stat p { margin: 0; }
 .stat-nombre { color: var(--tenue); font-size: .8rem; letter-spacing: .03em; }
@@ -97,6 +97,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=42"></script>
+<script type="module" src="./monitor-sox.mjs?v=43"></script>
 </body>
 </html>
