@@ -1,6 +1,15 @@
 [
   {
     "fecha": "5 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja alcista",
+    "desenlace": "Mínimo en 37,0 y rebote a 38,5, cierra en 37,6",
+    "titulo": "El 37 aguantó toda la tarde y el rebote a 38,5 se devolvió",
+    "visto": "SOXL abrió el tramo en 37,9 a las 10:00 am y bajó a un mínimo de 37,0 a las 12:15 pm (−2,4 %). Subió a 38,5 a las 2:00 pm y volvió a bajar: 37,6 a las 5:00 pm.",
+    "modelo": "La zona de 37 frenó la caída del mediodía y el 38,5 no se pudo pasar. Para el corte de las 9:00 pm, mirar si el 37 aguanta o se rompe."
+  },
+  {
+    "fecha": "5 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja alcista",
     "desenlace": "Lateral en 38 y caída a 36,5 antes de las 10 am",
