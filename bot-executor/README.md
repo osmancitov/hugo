@@ -10,8 +10,8 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 4. Monitorear: el mismo reporte en pantalla viva, refrescado en el segundo 00 de cada minuto, con una barra de texto de 20 caracteres que arranca vacía y se llena hasta el próximo refresco.
 5. Actualizar: busca la versión nueva por el commit exacto (sin caché de por medio) y la instala si el contenido es distinto; si no hay nada nuevo, solo muestra la marca de la copia. La anterior queda de respaldo.
 6. Sonido: beep de prueba (para futuras alarmas).
-7. Vender: pregunta cuál (1 Rojo, 2 Verde) y cuánto (1 Todo, 2 Cinco dólares), y vende a precio de mercado, contra dólares.
-8. Comprar: pregunta cuál (1 Rojo, 2 Verde) y cuánto (1 Todo el saldo, 2 Cinco dólares), y compra a precio de mercado.
+7. Vender: pregunta cuál (1 Verde, 2 Rojo) y cuánto (1 Todo, 2 Cinco dólares), y vende a precio de mercado, contra dólares.
+8. Comprar: pregunta cuál (1 Verde, 2 Rojo) y cuánto (1 Todo el saldo, 2 Cinco dólares), y compra a precio de mercado.
 9. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
 0. Salir.
 

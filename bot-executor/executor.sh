@@ -178,14 +178,14 @@ vender() {
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
   echo
-  echo "  1) Rojo"
-  echo "  2) Verde"
+  echo "  1) Verde"
+  echo "  2) Rojo"
   echo
   printf "executor: "
   read -r cual || return
   case "$cual" in
-    1) moneda="SOXSB" ;;
-    2) moneda="SOXLB" ;;
+    1) moneda="SOXLB" ;;
+    2) moneda="SOXSB" ;;
     *) echo "No pasó nada."; return ;;
   esac
   free=$(libre_de "$resp" "$moneda")
@@ -239,14 +239,14 @@ comprar() {
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
   usdt=$(libre_de "$resp" USDT)
   echo
-  echo "  1) Rojo"
-  echo "  2) Verde"
+  echo "  1) Verde"
+  echo "  2) Rojo"
   echo
   printf "executor: "
   read -r cual || return
   case "$cual" in
-    1) moneda="SOXSB" ;;
-    2) moneda="SOXLB" ;;
+    1) moneda="SOXLB" ;;
+    2) moneda="SOXSB" ;;
     *) echo "No pasó nada."; return ;;
   esac
   par="${moneda}USDT"; nombre="${moneda%B}"
