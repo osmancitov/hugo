@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:51 pm
+# Executor. Actualizado: 6 dic 2026, 6:54 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
-#   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
+#   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
-#   7) Vender  8) Comprar  9) Precios  0) Salir
+#   7) Vender  8) Comprar  9) Precios  (Esc o Ctrl+C para salir)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:51 pm"
+VERSION="Actualizado: 6 dic 2026, 6:54 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -341,6 +341,8 @@ comprar() {
 
 monitoreo() {
   alto=""
+  printf '\033[?25l'
+  trap 'printf "\033[?25h"' EXIT
   trap 'alto=1' INT
   while [ -z "$alto" ]; do
     clear
@@ -360,7 +362,8 @@ monitoreo() {
       printf '\n'
     fi
   done
-  trap - INT
+  trap - INT EXIT
+  printf '\033[?25h'
 }
 
 actualizar() {
@@ -405,19 +408,21 @@ sonido() {
 
 while true; do
   echo
-  echo "  1) Mostrar IP"
+  echo "  1) IP"
   echo "  2) Saldo"
-  echo "  3) Reporte actual"
+  echo "  3) Reporte"
   echo "  4) Monitorear"
   echo "  5) Actualizar"
   echo "  6) Sonido"
   echo "  7) Vender"
   echo "  8) Comprar"
   echo "  9) Precios"
-  echo "  0) Salir"
   echo
   printf "ejecutar: "
-  read -r eleccion || break
+  leer_opcion; rc=$?
+  if [ $rc -eq 2 ]; then echo; break; fi
+  if [ $rc -ne 0 ]; then break; fi
+  eleccion=$REPLY
   case "$eleccion" in
     1) echo; ip_publica ;;
     2) echo; saldo ;;
