@@ -126,6 +126,35 @@ monitoreo() {
   trap - INT
 }
 
+actualizar() {
+  url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh"
+  tmp=$(mktemp)
+  if ! curl -fsS --max-time 20 "$url" -o "$tmp" 2>/dev/null; then
+    echo "No pude descargar la versión nueva."
+    rm -f "$tmp"
+    return
+  fi
+  if ! bash -n "$tmp" 2>/dev/null; then
+    echo "La versión nueva vino con errores, no la instalé."
+    rm -f "$tmp"
+    return
+  fi
+  yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+  if cmp -s "$tmp" "$yo"; then
+    echo "Ya tienes la última versión."
+    rm -f "$tmp"
+    return
+  fi
+  cp "$yo" "$yo.respaldo"
+  mv "$tmp" "$yo"
+  chmod +x "$yo"
+  echo "Actualizado. La versión anterior quedó en executor.sh.respaldo"
+}
+
+fuente() {
+  echo "https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh"
+}
+
 sonido() {
   printf '\a'
   if command -v paplay >/dev/null 2>&1; then
@@ -140,7 +169,9 @@ while true; do
   echo "  2) Saldo"
   echo "  3) Reporte actual"
   echo "  4) Monitorear"
-  echo "  5) Sonido"
+  echo "  5) Actualizar"
+  echo "  6) Source code"
+  echo "  7) Sonido"
   echo "  0) Salir"
   echo
   printf "executor: "
@@ -150,7 +181,9 @@ while true; do
     2) echo; saldo ;;
     3) echo; reporte ;;
     4) monitoreo ;;
-    5) echo; sonido ;;
+    5) echo; actualizar ;;
+    6) echo; fuente ;;
+    7) echo; sonido ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
