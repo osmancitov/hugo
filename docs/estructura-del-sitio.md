@@ -12,7 +12,7 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 - Un conjunto o grupo de Mercado (SOX, QQQ, Fondos, Temáticos…) no aparece como entrada del menú principal ni como directorio suelto en la raíz.
 - Fear sigue el molde uniforme de las páginas de conjunto, sin excepciones propias: mismo Balance del mes, misma tabla en vivo y mismo relieve que el resto del sitio (decisión del usuario, 3-dic-2026).
 - La URL y la estructura de carpetas del repo coinciden: una página se mueve moviendo su directorio real, no solo los enlaces. Las páginas reales bajo `mercado/` se versionan (`.gitignore` las exceptúa de las rutas generadas).
-- La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `registros/`, `docs/`, `pruebas/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación.
+- La raíz solo admite las secciones y los recursos compartidos (`app/`, `identidad/`, `img/`, `registros/`, `docs/`, `pruebas/`, `bot-vigia/`). Una página nueva entra en su sección; un directorio nuevo en la raíz hace fallar la comprobación. `bot-vigia/` (6-dic-2026) no es página: guarda al bot Vigía, su documentación y sus archivos.
 
 ## Gráficas: sin desplazamiento, al ancho de la pantalla
 
