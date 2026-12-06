@@ -61,6 +61,9 @@ async function decidir() {
         grosor: +(grosor * 100).toFixed(2) + ' %',
         franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h))).toFixed(4),
         franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))).toFixed(4),
+        borde: pos === 1
+          ? (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))
+          : (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h)),
         ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
         minutosLeidos: minutos.length,
         ahora: new Date().toISOString(),
@@ -78,6 +81,7 @@ const TITULO = {
 
 const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');
 const comaPrecio = (x) => (+x).toFixed(8).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+const ndec = (x) => { const t = comaPrecio(x); const p = t.indexOf(','); return p < 0 ? 0 : t.length - p - 1; };
 const comaPct = (x) => x.toFixed(2).replace('.', ',') + ' %';
 
 function horaLocal(ms) {
@@ -106,6 +110,8 @@ function textoAviso(d, cuando, cambio) {
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
     `Cambio color: ${dist}`,
+    `Cc. verde: ${(d.borde * d.pRoja).toFixed(ndec(d.pVerde)).replace('.', ',')}`,
+    `Cc. rojo: ${(d.pVerde / d.borde).toFixed(ndec(d.pRoja)).replace('.', ',')}`,
   ].join('\n');
 }
 
