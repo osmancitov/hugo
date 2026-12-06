@@ -14,6 +14,7 @@ Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre u
 8. La razón sobre el borde alto cambia a SOXL (verde); bajo el borde bajo, a SOXS (roja). Dentro de la franja se mantiene la posición.
 9. Comisión: 0,2 % por cambio.
 10. Líneas de activación: grosor 3 % equivale a un rango de 15 h de ~8,3 % del eje, o sea máx y mín a ±4,15 % del eje. El monitor dibuja esas dos líneas.
+11. Líneas de tope: grosor 4 % equivale a un rango de 15 h de ~11 % del eje, o sea máx y mín a ±5,5 % del eje. El monitor dibuja esas dos líneas: donde el rango llega al tope y la franja deja de crecer.
 
 ## Qué hace, en palabras simples
 
@@ -22,13 +23,14 @@ Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últ
 ## Qué significa cada línea y color
 
 - Blanca: la razón SOXL / SOXS, con velas cerradas de 15 min.
-- Dorada: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h.
-- Verdes (dos): los bordes fijos por encima del eje, +1,5 % y +2 %. Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
-- Rojas (dos): los bordes fijos por debajo del eje, −1,5 % y −2 %. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
-- Tonos de blanco (dos): la franja variable, eje ± 36,25 % del semi-rango de 15 h. Cuando el grosor está entre 3 y 4 %, estos bordes son los que mandan.
-- Amarillas (dos): las líneas de activación, a ±4,15 % del eje. Marcan el rango de 15 h de 8,3 %, justo donde el grosor llega al piso de 3 %: si el máximo y el mínimo de la ventana tocaran esas líneas, el método estaría en el borde de apagarse.
+- Dorada brillante: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h.
+- Doradas apagadas (dos): la franja variable, eje ± 36,25 % del semi-rango de 15 h. Cuando el grosor está entre 3 y 4 %, estos bordes son los que mandan.
+- Verdes (cuatro, en dos parejas con los mismos tonos): la pareja interna son los bordes fijos sobre el eje, +1,5 % (verde vivo) y +2 % (verde puro); la pareja externa son la línea de activación a +4,15 % (verde vivo) y la línea de tope a +5,5 % (verde puro). Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
+- Rojas (cuatro, en dos parejas con los mismos tonos): lo mismo por debajo del eje, −1,5 % y −2 % por dentro, activación a −4,15 % y tope a −5,5 % por fuera. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
 
-La escala vertical mínima de cada gráfica es la de las líneas de activación; se abre solo lo necesario para que ninguna línea quede fuera.
+La activación marca el rango de 15 h de ~8,3 %, justo donde el grosor llega al piso de 3 %: si el máximo y el mínimo de la ventana tocaran esas líneas, el método estaría en el borde de apagarse. El tope marca el rango de ~11 %, donde el grosor llega a 4 % y la franja deja de crecer.
+
+La escala vertical mínima de cada gráfica es la de las líneas de tope; se abre solo lo necesario para que ninguna línea quede fuera.
 
 ## Resultados (historial completo)
 
@@ -61,5 +63,5 @@ El método de este documento se llama «Doble franja» y es la sección de abajo
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas fijas, la franja variable de 36,25 % y las líneas de activación a ±4,15 % del eje dibujados; la escala vertical mínima es la de esas líneas y se abre solo lo necesario para que nada quede fuera).
-- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con cuatro gráficas y sin texto explicativo: «6 horas», «15 horas», «1 día» y «Desde la compra», bajo el título único «Doble franja» (6-dic-2026: las tres gráficas viejas de franjas fijas salieron por obsoletas y las de franja variable quedaron como las únicas). Colores: franjas fijas en verdes sobre el eje (zona de la moneda verde) y en rojos bajo el eje (zona de la moneda roja), franja variable en tonos de blanco, líneas de activación en amarillos.
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas fijas, la franja variable de 36,25 %, las líneas de activación a ±4,15 % y las líneas de tope a ±5,5 % del eje dibujados; la escala vertical mínima es la de las líneas de tope y se abre solo lo necesario para que nada quede fuera).
+- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con cuatro gráficas y sin texto explicativo: «6 horas», «15 horas», «1 día» y «Desde la compra», bajo el título único «Doble franja» (6-dic-2026: las tres gráficas viejas de franjas fijas salieron por obsoletas y las de franja variable quedaron como las únicas). Colores (6-dic-2026): eje en dorado brillante con la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos, la interna (fijas ±1,5 en verde vivo / rojo vivo y ±2 en verde puro / rojo puro) y la externa (activación a ±4,15 % y tope a ±5,5 %, mismos colores).
