@@ -6,13 +6,13 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 1. Mostrar IP: la IP pública actual, para los permisos de la API key.
 2. Saldo: las monedas con saldo mayor a cero, de todas las billeteras.
-3. Reporte actual: estado del semáforo (verde, rojo o dormido), los precios de las monedas (verde 🟢 y rojo 🔴) y la razón con su eje y franja.
+3. Reporte actual: estado del semáforo (verde, rojo o dormido), los precios de las monedas (verde y rojo) y la razón con su eje y franja.
 4. Monitorear: el mismo reporte en pantalla viva, cada minuto.
 5. Actualizar: baja la versión nueva sin caché (parámetro único en la dirección y cabeceras no-cache) y la instala si el contenido es distinto; la anterior queda de respaldo.
 6. Sonido: beep de prueba (para futuras alarmas).
 7. Vender: vende toda la moneda que tenga a precio de mercado, contra dólares. La etiqueta del menú la nombra según lo que tenga: verde (SOXL) o rojo (SOXS); si no tiene ninguna, sale solo "Vender".
 8. Comprar: compra la otra moneda con todo el saldo en dólares, a precio de mercado. Igual: "Comprar verde" o "Comprar rojo"; sin monedas, pregunta cuál al entrar.
-9. Precios: solo los precios verde 🟢 y rojo 🔴 del momento (misma consulta del reporte; si falla, dice "no disponible").
+9. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
 0. Salir.
 
 ## Etapas
