@@ -6,7 +6,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 1. IP: solo la IP pública actual, sin etiqueta (para los permisos de la API key).
 2. Saldo: las monedas con saldo mayor a cero, de todas las billeteras.
-3. Reporte: solo el reporte, sin texto extra ni esperas (las consultas salen en paralelo) y vuelve al menú. El reporte es el estado del semáforo (verde, rojo o dormido), los precios de las monedas (Verde y Rojo), la razón con su eje y franja, el Cambio color y el estimado Cc. verde / Cc. rojo (el par de precios que tendrían A LA VEZ si la razón tocara el borde: las dos se mueven en espejo, la misma proporción en sentido contrario, relación medida en las velas; usa el mismo borde de la línea Cambio color).
+3. Reporte: solo el reporte, sin texto extra ni esperas (las consultas salen en paralelo) y vuelve al menú. El reporte es la zona del semáforo (Zona: verde, roja o dormido), los precios de las monedas (Verde y Rojo), la razón con su eje y franja, el Cambio color y el estimado Cc. verde / Cc. rojo (el par de precios que tendrían A LA VEZ si la razón tocara el borde: las dos se mueven en espejo, la misma proporción en sentido contrario, relación medida en las velas; usa el mismo borde de la línea Cambio color).
 4. Monitorear: el mismo reporte en pantalla viva. Ver abajo.
 5. Actualizar: instala la versión nueva del script. Ver abajo.
 6. Sonido: beep de prueba (para futuras alarmas).

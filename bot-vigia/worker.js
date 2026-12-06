@@ -74,9 +74,9 @@ async function decidir() {
 }
 
 const TITULO = {
-  verde: { emoji: ':large_green_circle:', cambio: 'Estado: cambia a verde', fijo: 'Estado: verde' },
-  roja: { emoji: ':red_circle:', cambio: 'Estado: cambia a roja', fijo: 'Estado: roja' },
-  dormido: { emoji: '💤', cambio: 'Estado: se durmió', fijo: 'Estado: dormido' },
+  verde: { emoji: ':large_green_circle:', cambio: 'Zona: cambia a verde', fijo: 'Zona: verde' },
+  roja: { emoji: ':red_circle:', cambio: 'Zona: cambia a roja', fijo: 'Zona: roja' },
+  dormido: { emoji: '💤', cambio: 'Zona: se durmió', fijo: 'Zona: dormido' },
 };
 
 const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');

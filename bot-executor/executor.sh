@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 7:28 pm
+# Executor. Actualizado: 6 dic 2026, 7:29 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 7:28 pm"
+VERSION="Actualizado: 6 dic 2026, 7:29 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -120,7 +120,7 @@ reporte() {
       print (estado == "verde" ? "\360\237\237\242" : (estado == "roja" ? "\360\237\224\264" : "\360\237\222\244"))
       print ""
       print hora
-      print "Estado: " estado
+      print "Zona: " estado
       pvf = fmts(pv); prf = fmts(pr)
       print "Verde: " (pvf == "" ? "no disponible" : pvf)
       print "Rojo: " (prf == "" ? "no disponible" : prf)
