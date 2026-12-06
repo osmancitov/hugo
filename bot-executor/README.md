@@ -1,38 +1,68 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo.
 
 ## Menú actual
 
 1. IP: solo la IP pública actual, sin etiqueta (para los permisos de la API key).
 2. Saldo: las monedas con saldo mayor a cero, de todas las billeteras.
 3. Reporte: solo el reporte, sin texto extra ni esperas (las consultas salen en paralelo) y vuelve al menú. El reporte es el estado del semáforo (verde, rojo o dormido), los precios de las monedas (P. verde y P. rojo) y la razón con su eje y franja.
-4. Monitorear: el mismo reporte en pantalla viva, refrescado en el segundo 00 de cada minuto, con una barra de texto de 20 caracteres que arranca vacía y se llena hasta el próximo refresco. El cursor se esconde mientras corre y se restaura siempre al salir (Ctrl+C u otra salida).
-5. Actualizar: busca la versión nueva por el commit exacto (sin caché de por medio) y la instala si el contenido es distinto; al actualizar muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión (antes seguía andando la vieja hasta salir y volver a entrar); si no hay nada nuevo muestra la marca de la copia. La anterior queda de respaldo, en silencio.
+4. Monitorear: el mismo reporte en pantalla viva. Ver abajo.
+5. Actualizar: instala la versión nueva del script. Ver abajo.
 6. Sonido: beep de prueba (para futuras alarmas).
-7. Vender: pregunta cuál (1 Verde, 2 Rojo) y cuánto (1 Todo, 2 Cinco dólares), y vende a precio de mercado, contra dólares.
-8. Comprar: pregunta cuál (1 Verde, 2 Rojo) y cuánto (1 Todo el saldo, 2 Cinco dólares), y compra a precio de mercado.
+7. Vender: submenú cuál (1 Verde, 2 Rojo), submenú cuánto (1 Todo, 2 Cinco dólares), resumen y confirmación. Vende a precio de mercado, contra dólares.
+8. Comprar: igual que Vender, con el saldo en dólares. Compra a precio de mercado.
 9. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
 
-En el menú principal, Esc sale del programa (Ctrl+C también, esté donde esté). En los submenús de Vender y Comprar, Esc vuelve al menú anterior (de monto a moneda, de moneda al principal, de la confirmación a monto) sin ejecutar nada.
+## Navegación
 
-## Etapas
+- El prompt de todos los menús y submenús es `ejecutar:`.
+- Esc en el menú principal sale del programa. Ctrl+C sale desde cualquier parte, esté donde esté.
+- En los submenús de Vender y Comprar, Esc vuelve al menú anterior sin ejecutar nada: de la confirmación al monto, del monto a la moneda, de la moneda al menú principal.
+- La lectura es tecla a tecla: un Esc solo se reconoce como tecla de salida y las flechas se ignoran, para no romper la elección por número.
 
-- Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.
-- Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, siempre a mercado y por el todo (toda la moneda o todo el saldo). Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto (qué, cantidad, valor estimado); solo se envía si él confirma con "y" (cualquier otra tecla cancela). Sin parciales ni órdenes límite por ahora (ampliable más adelante si él lo pide).
-- Etapa 3 (idea, NO autorizada): ejecución automática siguiendo al Vigía. Solo si él quiere.
+## Monitorear
+
+- El mismo reporte de la opción 3, en pantalla viva, refrescado en el segundo 00 de cada minuto.
+- Una barra de texto de 20 caracteres arranca vacía y se llena hasta el próximo refresco.
+- El cursor se esconde mientras corre y se restaura siempre al salir (Ctrl+C o cualquier otra salida, incluso si el proceso muere).
+- Ctrl+C vuelve al menú principal.
+
+## Vender y Comprar (etapa 2)
+
+- Manuales, siempre a mercado. Montos: todo (toda la moneda o todo el saldo) o el monto de prueba de 5 dólares.
+- Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto (qué, cantidad, valor estimado). Solo se envía si él confirma con "y"; cualquier otra tecla cancela.
+- La casa de cambio tiene un mínimo por orden; si el monto no llega, el script avisa de cuánto es el mínimo y no manda nada.
+- Sin parciales ni órdenes límite por ahora (ampliable más adelante si él lo pide).
+- No hay ejecución automática. La etapa 3 (automática siguiendo al Vigía) es solo una idea, NO autorizada.
+
+## Actualizar (opción 5)
+
+- El enlace raw de GitHub guarda caché de la rama main unos 5 minutos e ignora lo que se le agregue a la URL, así que "bajar lo último" podía traer una versión vieja. Por eso el script primero pregunta a la API de GitHub cuál es el commit exacto más reciente del archivo y baja el raw fijado a ese commit, que no cambia nunca.
+- Revisa la sintaxis de la versión nueva antes de instalarla; si viene con errores, no la instala.
+- Si el contenido es igual al de la copia local, solo muestra la marca de la copia y no toca nada.
+- Si instala, deja la versión anterior en `executor.sh.respaldo` (en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión. Antes seguía andando la vieja en memoria hasta salir y volver a entrar; esa fue la causa de que una vez "no se vieran los cambios" después de actualizar.
+- El encabezado del script lleva la marca `Actualizado: ...` (hora UTC-4 del commit); se sube con cada cambio y sirve para saber si la copia local es la última.
 
 ## Claves
 
 Viven solo en `keys/` junto al script en su Debian (`keys/.binance-api-key` y `keys/.binance-secret-key`). Nunca se imprimen, nunca entran al repo (`.gitignore`) ni al chat. La API key con permisos de lectura y trading, nunca de retiro. Si Vender o Comprar responde que la clave no tiene permiso para operar, hay que activarle trading (spot) en la casa de cambio, nunca retiro.
 
-## Actualizar y la marca de tiempo
+## Etapas
 
-La opción 5 baja el script desde el enlace raw del repo, revisa su sintaxis antes de instalarlo, deja la versión anterior en `executor.sh.respaldo` (en silencio) y muestra solo la marca de la versión nueva. El encabezado del script lleva la marca `Actualizado: ...` (hora UTC-4 del commit); se sube con cada cambio y sirve para saber si la copia local es la última.
+- Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.
+- Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, como se describe arriba.
+- Etapa 3 (idea, NO autorizada): ejecución automática siguiendo al Vigía. Solo si él quiere.
 
-## Estilo acordado
+## Estilo acordado (fijado por él)
 
-Textos cortos, sin la palabra "Binance" en la salida, prompt `ejecutar:`, `Cambio color` (sin "de"), decimales con coma.
+- Textos cortos. Etiquetas de menú de una palabra (IP, Reporte, Precios).
+- Prompt `ejecutar:`. Sin frases de pregunta en los menús.
+- Sin emojis en la salida, salvo el círculo del reporte (verde, rojo o dormido).
+- Sin la palabra "Binance" en la salida.
+- `Cambio color` (sin "de"), `P. verde` y `P. rojo`.
+- Decimales con coma. Hora en 12 horas (6:45 pm).
+- Los submenús tienen el mismo formato del menú principal: lista vertical numerada, aire arriba y abajo.
 
 ## Regla de oro
 
