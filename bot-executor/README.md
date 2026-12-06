@@ -17,7 +17,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 ## Etapas
 
 - Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.
-- Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, siempre a mercado y por el todo (toda la moneda o todo el saldo). Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto (qué, cantidad, valor estimado); solo se envía si él confirma con "sí". Sin parciales ni órdenes límite por ahora (ampliable más adelante si él lo pide).
+- Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, siempre a mercado y por el todo (toda la moneda o todo el saldo). Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto (qué, cantidad, valor estimado); solo se envía si él confirma con "y" (cualquier otra tecla cancela). Sin parciales ni órdenes límite por ahora (ampliable más adelante si él lo pide).
 - Etapa 3 (idea, NO autorizada): ejecución automática siguiendo al Vigía. Solo si él quiere.
 
 ## Claves

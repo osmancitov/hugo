@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 5:55 pm
+# Executor. Actualizado: 6 dic 2026, 5:57 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 5:55 pm"
+VERSION="Actualizado: 6 dic 2026, 5:57 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -176,12 +176,9 @@ vender() {
   if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
   echo "Vender: $(fmt "$qty") $nombre a precio de ahora (~$(fmt "$(awk -v q="$qty" -v p="$p" 'BEGIN { print q * p }')") USDT)."
-  printf "¿Confirmas? (sí/no): "
+  printf "¿Confirmas? (y/n): "
   read -r conf || return
-  case "$conf" in
-    sí|si|s|Sí|Si|SI|S) ;;
-    *) echo "No pasó nada."; return ;;
-  esac
+  if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
   r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
   if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
@@ -225,12 +222,9 @@ comprar() {
   p=$(precio_de "$par")
   if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
   echo "Comprar: $nombre con $(fmt "$monto") USDT (todo el saldo, ~$(fmt "$(awk -v m="$monto" -v p="$p" 'BEGIN { print m / p }')") $nombre ahora)."
-  printf "¿Confirmas? (sí/no): "
+  printf "¿Confirmas? (y/n): "
   read -r conf || return
-  case "$conf" in
-    sí|si|s|Sí|Si|SI|S) ;;
-    *) echo "No pasó nada."; return ;;
-  esac
+  if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
   r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
   if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
