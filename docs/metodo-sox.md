@@ -41,5 +41,5 @@ Suavizado, filtro de pendiente, salida a efectivo, cambio de ventana adaptable y
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: funciones `metodoEstudio` (franja de 36,25 % sola), `metodoPiso` (piso 3 %) y `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas dibujadas).
-- `mercado/fondos/monitor-sox/index.html`: las secciones.
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas, el rango de 15 h y la franja variable de 36,25 % dibujados).
+- `mercado/fondos/monitor-sox/index.html`: la sección «Dos franjas: ±1,5 % y ±2 %», única sección de método del Monitor (6-dic-2026: se quitaron la franja de 36,25 % sola, el piso 3 % sin tope y el mes en franjas de color).
