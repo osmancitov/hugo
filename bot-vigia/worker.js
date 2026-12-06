@@ -69,9 +69,9 @@ async function decidir() {
 }
 
 const TITULO = {
-  verde: { cambio: '🟢 Estado: cambia a verde', fijo: '🟢 Estado: acompaña verde' },
-  roja: { cambio: '🔴 Estado: cambia a roja', fijo: '🔴 Estado: acompaña roja' },
-  dormido: { cambio: '💤 Vigía: se durmió', fijo: '💤 Vigía: dormido' },
+  verde: { emoji: ':large_green_circle:', cambio: 'Estado: cambia a verde', fijo: 'Estado: acompaña verde' },
+  roja: { emoji: ':red_circle:', cambio: 'Estado: cambia a roja', fijo: 'Estado: acompaña roja' },
+  dormido: { emoji: '💤', cambio: 'Estado: se durmió', fijo: 'Estado: dormido' },
 };
 
 const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');
@@ -89,16 +89,18 @@ function horaLocal(ms) {
 // Un dato por línea (formato aprobado 6-dic-2026). `cambio` pone el título de aviso.
 function textoAviso(d, cuando, cambio) {
   let dist;
-  if (d.estado === 'verde') dist = comaPct(((d.razon - d.franjaBaja) / d.franjaBaja) * 100) + ' sobre la línea que la apagaría';
-  else if (d.estado === 'roja') dist = comaPct(((d.franjaAlta - d.razon) / d.franjaAlta) * 100) + ' sobre la línea que la apagaría';
+  if (d.estado === 'verde') dist = comaPct(((d.razon - d.franjaBaja) / d.franjaBaja) * 100);
+  else if (d.estado === 'roja') dist = comaPct(((d.franjaAlta - d.razon) / d.franjaAlta) * 100);
   else dist = 'falta ' + comaPct(PISO * 100 - parseFloat(d.grosor)) + ' de grosor para despertar';
+  const t = TITULO[d.estado];
   return [
-    TITULO[d.estado][cambio ? 'cambio' : 'fijo'],
+    t.emoji,
     '',
+    t[cambio ? 'cambio' : 'fijo'],
     `Razón: ${coma(d.razon, 3)}`,
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
-    `Distancia al cambio: ${dist}`,
+    `Cambio de color: ${dist}`,
     `Último cambio: ${horaLocal(cuando)}`,
   ].join('\n');
 }
