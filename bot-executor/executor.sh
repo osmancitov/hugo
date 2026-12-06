@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Executor, 6 dic 2026, 5:30 pm (UTC-4). Bot local de Osman, etapa 1 (solo lectura):
+# Executor. Actualizado: 6 dic 2026, 5:31 pm
+# Bot local de Osman, etapa 1 (solo lectura):
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   5) Actualizar   6) Source code   7) Sonido   0) Salir
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
@@ -7,7 +8,7 @@
 
 set -u
 
-VERSION="6 dic 2026, 5:30 pm"
+VERSION="Actualizado: 6 dic 2026, 5:31 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -168,7 +169,7 @@ sonido() {
 
 while true; do
   echo
-  echo "  Executor, $VERSION"
+  echo "  $VERSION"
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
   echo "  3) Reporte actual"
