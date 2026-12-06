@@ -76,9 +76,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h3>3 días</h3>
 <div id="g-le-2d" class="lienzo"></div>
 
-<h3>1 mes</h3>
-<div id="g-le-1m" class="lienzo"></div>
-
 <h2>Rango y erosión</h2>
 
 <div id="g-fr-dia" class="lienzo"></div>
@@ -86,22 +83,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h2>Erosión acumulada</h2>
 
 <div id="g-acum" class="lienzo"></div>
-<h2>Método de estudio: 15 h / 36,25 %</h2>
-<p id="met-estado" class="estado"></p>
-<h3>Desde las 12</h3>
-<div id="g-met-hoy" class="lienzo"></div>
-<h3>1 día</h3>
-<div id="g-met-dia" class="lienzo"></div>
-<h3>3 días</h3>
-<div id="g-met-3d" class="lienzo"></div>
-<h2>Con piso de grosor 3 %</h2>
-<p id="met-estado-p3" class="estado"></p>
-<h3>Desde las 12</h3>
-<div id="g-p3-hoy" class="lienzo"></div>
-<h3>1 día</h3>
-<div id="g-p3-dia" class="lienzo"></div>
-<h3>3 días</h3>
-<div id="g-p3-3d" class="lienzo"></div>
 <h2>Dos franjas: ±1,5 % y ±2 %</h2>
 <p id="met-estado-dbl" class="estado"></p>
 <h3>Desde las 12</h3>
@@ -122,6 +103,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=54"></script>
+<script type="module" src="./monitor-sox.mjs?v=55"></script>
 </body>
 </html>
