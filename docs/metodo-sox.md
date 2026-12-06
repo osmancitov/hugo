@@ -1,6 +1,6 @@
 # Método de estudio SOXL / SOXS
 
-Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre una sola historia (1-ago a 5-dic-2026); no es una predicción. Se muestra en el Monitor SOX, sección «Dos franjas: ±1,5 % y ±2 %». No cambia las señales ni las lecturas del resto del Monitor.
+Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre una sola historia (1-ago a 5-dic-2026); no es una predicción. Se muestra en el Monitor SOX, sección «Doble franja». No cambia las señales ni las lecturas del resto del Monitor.
 
 ## La regla
 
@@ -42,5 +42,5 @@ Suavizado, filtro de pendiente, salida a efectivo, cambio de ventana adaptable y
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas, el rango de 15 h, la franja variable de 36,25 % y las líneas de activación a ±4,15 % del eje dibujados; escala vertical mínima de ±5 % del eje).
-- `mercado/fondos/monitor-sox/index.html`: la sección «Dos franjas: ±1,5 % y ±2 %», única sección de método del Monitor (6-dic-2026: se quitaron la franja de 36,25 % sola, el piso 3 % sin tope y el mes en franjas de color).
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas fijas, la franja variable de 36,25 % y las líneas de activación a ±4,15 % del eje dibujados; la escala vertical mínima es la de esas líneas y se abre solo lo necesario para que nada quede fuera).
+- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con tres gráficas: «Doble franja, 6 horas», «Doble franja, 1 día» y «Doble franja, desde la compra» (6-dic-2026: las tres gráficas viejas de franjas fijas salieron por obsoletas y las de franja variable quedaron como las únicas).
