@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:45 pm
+# Executor. Actualizado: 6 dic 2026, 6:46 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:45 pm"
+VERSION="Actualizado: 6 dic 2026, 6:46 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -28,7 +28,7 @@ leer_claves() {
 ip_publica() {
   ip=$(curl -fsS --max-time 10 https://api.ipify.org 2>/dev/null) || ip=""
   if [ -n "$ip" ]; then
-    echo "IP pública actual: $ip"
+    echo "$ip"
   else
     echo "No pude leer la IP pública (sin internet o el servicio no responde)."
   fi
@@ -75,14 +75,21 @@ saldo() {
 
 reporte() {
   hora=$(date '+Hora: %-I:%M:%S %P')
-  soxl=$(curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" 2>/dev/null)
-  soxs=$(curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" 2>/dev/null)
+  tmpd=$(mktemp -d)
+  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null &
+  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null &
+  ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/precios" ) &
+  wait
+  soxl=$(cat "$tmpd/soxl" 2>/dev/null)
+  soxs=$(cat "$tmpd/soxs" 2>/dev/null)
+  pv=$(sed -n '1p' "$tmpd/precios" 2>/dev/null)
+  pr=$(sed -n '2p' "$tmpd/precios" 2>/dev/null)
+  rm -rf "$tmpd"
   if ! printf '%s' "$soxl" | grep -q '"status":"ok"' || ! printf '%s' "$soxs" | grep -q '"status":"ok"'; then
     echo "No salió el reporte (la fuente no respondió o no dio velas)."
     return
   fi
   velas() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
-  buscar_precios
   awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
     <(velas "$soxs") <(velas "$soxl") | sort -n | awk -v pv="$pv" -v pr="$pr" -v hora="$hora" '
     function fmts(x) { if (x == "") return ""; v = sprintf("%.8f", x); sub(/0+$/, "", v); sub(/\.$/, "", v); sub(/\./, ",", v); return v }
@@ -199,7 +206,7 @@ vender() {
     echo "  1) Verde"
     echo "  2) Rojo"
     echo
-    printf "executor: "
+    printf "ejecutar: "
     leer_opcion; rc=$?
     if [ $rc -eq 2 ]; then echo; return; fi
     if [ $rc -ne 0 ]; then return; fi
@@ -216,7 +223,7 @@ vender() {
       echo "  1) Todo"
       echo "  2) 5 USDT"
       echo
-      printf "executor: "
+      printf "ejecutar: "
       leer_opcion; rc=$?
       if [ $rc -eq 2 ]; then echo; break; fi
       if [ $rc -ne 0 ]; then return; fi
@@ -274,7 +281,7 @@ comprar() {
     echo "  1) Verde"
     echo "  2) Rojo"
     echo
-    printf "executor: "
+    printf "ejecutar: "
     leer_opcion; rc=$?
     if [ $rc -eq 2 ]; then echo; return; fi
     if [ $rc -ne 0 ]; then return; fi
@@ -289,7 +296,7 @@ comprar() {
       echo "  1) Todo"
       echo "  2) 5 USDT"
       echo
-      printf "executor: "
+      printf "ejecutar: "
       leer_opcion; rc=$?
       if [ $rc -eq 2 ]; then echo; break; fi
       if [ $rc -ne 0 ]; then return; fi
@@ -408,7 +415,7 @@ while true; do
   echo "  9) Precios"
   echo "  0) Salir"
   echo
-  printf "executor: "
+  printf "ejecutar: "
   read -r eleccion || break
   case "$eleccion" in
     1) echo; ip_publica ;;
