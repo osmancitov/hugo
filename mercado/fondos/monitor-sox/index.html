@@ -89,7 +89,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-dbl-hoy" class="lienzo"></div>
 <h3>1 día</h3>
 <div id="g-dbl-dia" class="lienzo"></div>
-<h3>Últimas 6 horas (escala abierta a las franjas)</h3>
+<h3>Últimas 6 horas</h3>
 <div id="g-dbl-6h" class="lienzo"></div>
 <h3>Franja variable de 36,25 % contra las fijas, 1 día</h3>
 <div id="g-dbl-v1d" class="lienzo"></div>
@@ -103,6 +103,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=55"></script>
+<script type="module" src="./monitor-sox.mjs?v=56"></script>
 </body>
 </html>
