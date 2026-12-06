@@ -131,7 +131,7 @@ while true; do
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
   echo "  3) Reporte actual"
-  echo "  4) Monitoreo"
+  echo "  4) Monitorear"
   echo "  0) Salir"
   echo
   printf "executor: "
