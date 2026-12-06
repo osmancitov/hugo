@@ -108,9 +108,9 @@ reporte() {
       print "Razón: " coma3
       print "Eje: " come3
       print "Franja activa: " comg " %"
-      if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "Cambio de color: " d " %" }
-      else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "Cambio de color: " d " %" }
-      else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "Cambio de color: falta " d " % de grosor para despertar" }
+      if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
+      else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
+      else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "Cambio color: falta " d " % de grosor para despertar" }
     }'
 }
 
