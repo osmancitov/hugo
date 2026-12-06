@@ -13,6 +13,7 @@ Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre u
 7. Entre 3 y 4 % de grosor manda la franja variable (cae entre ±1,5 y ±2 %).
 8. La razón sobre el borde alto cambia a SOXL (verde); bajo el borde bajo, a SOXS (roja). Dentro de la franja se mantiene la posición.
 9. Comisión: 0,2 % por cambio.
+10. Líneas de activación: grosor 3 % equivale a un rango de 15 h de ~8,3 % del eje, o sea máx y mín a ±4,15 % del eje. El monitor dibuja esas dos líneas.
 
 ## Resultados (historial completo)
 
@@ -41,5 +42,5 @@ Suavizado, filtro de pendiente, salida a efectivo, cambio de ventana adaptable y
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas, el rango de 15 h y la franja variable de 36,25 % dibujados).
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas, el rango de 15 h, la franja variable de 36,25 % y las líneas de activación a ±4,15 % del eje dibujados; escala vertical mínima de ±5 % del eje).
 - `mercado/fondos/monitor-sox/index.html`: la sección «Dos franjas: ±1,5 % y ±2 %», única sección de método del Monitor (6-dic-2026: se quitaron la franja de 36,25 % sola, el piso 3 % sin tope y el mes en franjas de color).
