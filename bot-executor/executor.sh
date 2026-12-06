@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Executor: bot local de Osman para su cuenta de Binance.
 # Etapa 1 (solo lectura):
-#   1) IP pública actual (para los permisos de la API key)
+#   1) IP (para los permisos de la API key)
 #   2) Saldo
 #   3) Reporte (la misma lectura que hace el vigía)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
@@ -128,7 +128,7 @@ monitoreo() {
 
 while true; do
   echo
-  echo "  1) IP pública actual"
+  echo "  1) IP"
   echo "  2) Saldo"
   echo "  3) Reporte"
   echo "  4) Monitoreo"
