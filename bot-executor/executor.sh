@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:24 pm
+# Executor. Actualizado: 6 dic 2026, 6:27 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:24 pm"
+VERSION="Actualizado: 6 dic 2026, 6:27 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -260,16 +260,20 @@ monitoreo() {
     date '+Hora: %-I:%M:%S %P'
     echo
     reporte
-    i=0
-    while [ -z "$alto" ] && [ $i -lt 20 ]; do
-      printf '\r  ['
-      printf '%*s' "$i" '' | tr ' ' '#'
-      printf '%*s' "$((20 - i))" '' | tr ' ' '-'
-      printf ']'
-      i=$((i + 1))
-      sleep 3
-    done
-    printf '\n'
+    espera=$(( (60 - $(date +'%-S')) % 60 ))
+    if [ $espera -gt 0 ]; then
+      paso=$(awk -v e="$espera" 'BEGIN { printf "%.3f", e / 20 }')
+      i=0
+      while [ -z "$alto" ] && [ $i -lt 20 ]; do
+        printf '\r  ['
+        printf '%*s' "$i" '' | tr ' ' '#'
+        printf '%*s' "$((20 - i))" '' | tr ' ' '-'
+        printf ']'
+        i=$((i + 1))
+        sleep "$paso"
+      done
+      printf '\n'
+    fi
   done
   trap - INT
 }
