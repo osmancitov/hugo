@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:14 pm
+# Executor. Actualizado: 6 dic 2026, 6:17 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:14 pm"
+VERSION="Actualizado: 6 dic 2026, 6:17 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -266,8 +266,13 @@ monitoreo() {
 }
 
 actualizar() {
-  url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh?sello=$(date +%s)"
   tmp=$(mktemp)
+  sha=$(curl -fsS --max-time 20 "https://api.github.com/repos/osmancitov/hugo/commits?path=bot-executor/executor.sh&per_page=1" 2>/dev/null | sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p' | head -1)
+  if [ -n "$sha" ]; then
+    url="https://raw.githubusercontent.com/osmancitov/hugo/$sha/bot-executor/executor.sh"
+  else
+    url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh?sello=$(date +%s)"
+  fi
   if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
     echo "No pude descargar la versión nueva."
     rm -f "$tmp"
