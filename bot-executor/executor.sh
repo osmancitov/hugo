@@ -2,7 +2,7 @@
 # Executor. Actualizado: 6 dic 2026, 5:43 pm
 # Bot local de Osman, etapa 1 (solo lectura):
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
-#   5) Actualizar   6) Source code   7) Sonido   0) Salir
+#   5) Actualizar   6) Sonido   0) Salir
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
@@ -155,10 +155,6 @@ actualizar() {
   echo "Actualizado. La versión anterior quedó en executor.sh.respaldo"
 }
 
-fuente() {
-  echo "https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh"
-}
-
 sonido() {
   printf '\a'
   if command -v paplay >/dev/null 2>&1; then
@@ -174,8 +170,7 @@ while true; do
   echo "  3) Reporte actual"
   echo "  4) Monitorear"
   echo "  5) Actualizar"
-  echo "  6) Source code"
-  echo "  7) Sonido"
+  echo "  6) Sonido"
   echo "  0) Salir"
   echo
   printf "executor: "
@@ -186,8 +181,7 @@ while true; do
     3) echo; reporte ;;
     4) monitoreo ;;
     5) echo; actualizar ;;
-    6) echo; fuente ;;
-    7) echo; sonido ;;
+    6) echo; sonido ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
