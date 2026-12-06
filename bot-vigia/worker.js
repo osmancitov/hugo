@@ -105,7 +105,7 @@ function textoAviso(d, cuando, cambio) {
     `Razón: ${coma(d.razon, 3)}`,
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
-    `Cambio de color: ${dist}`,
+    `Cambio color: ${dist}`,
   ].join('\n');
 }
 
