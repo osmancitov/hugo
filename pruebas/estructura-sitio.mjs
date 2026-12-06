@@ -52,7 +52,7 @@ test('Entrar solo vive en la portada; el encabezado hace las veces de Entrar', (
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {
   const permitidas = new Set(['cimiento', 'mercado', // secciones (mercado/ mezcla rutas generadas y páginas reales)
-    'app', 'identidad', 'registros', 'img', 'docs', 'pruebas', '.github', '.git']); // recursos compartidos, no páginas
+    'app', 'identidad', 'registros', 'img', 'docs', 'pruebas', '.github', '.git', 'bot-vigia']); // recursos compartidos, no páginas (bot-vigia: el bot Vigía, 6-dic-2026)
   for (const e of fs.readdirSync(raiz, { withFileTypes: true })) {
     if (!e.isDirectory()) continue;
     assert.ok(permitidas.has(e.name),
