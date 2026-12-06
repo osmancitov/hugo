@@ -31,7 +31,7 @@ const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-// Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Se dibujan siempre las dos franjas, ±1,5 % y ±2 % del eje. Solo lectura: no cambia otras gráficas.
+// Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Tres gráficas (6 horas, 1 día, desde la compra), cada una con las franjas fijas de ±1,5 % y ±2 %, la franja variable y las líneas de activación a ±4,15 % del eje. Solo lectura: no cambia otras gráficas.
 function metodoDoble(todas) {
   const N = 60, F = 0.3625, txt = document.getElementById('met-estado-dbl');
   const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
@@ -50,17 +50,15 @@ function metodoDoble(todas) {
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= F; baja = h > 0 && (lr[i] - c) / h <= -F; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r, c: eje, mx: Math.exp(mx), mn: Math.exp(mn), vu: Math.exp(c + F * h), vl: Math.exp(c - F * h), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985, a1: eje * 1.0415, a2: eje * 0.9585 });
+    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + F * h), vl: Math.exp(c - F * h), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985, a1: eje * 1.0415, a2: eje * 0.9585 });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso, modo) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const todos = v.flatMap((p) => modo === 'rango' ? [p.mx, p.mn, p.r, p.a1, p.a2] : modo === 'var' ? [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2] : [p.u2, p.l2, p.r, p.a1, p.a2]), lo = Math.min(...todos, ...v.map((p) => p.c * 0.95)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.05)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [...(modo === 'rango' ? [{ datos: ds('mx'), color: '#e0709a' }, { datos: ds('mn'), color: '#e0709a' }] : modo === 'var' ? [{ datos: ds('vu'), color: '#4cd37b' }, { datos: ds('vl'), color: '#4cd37b' }] : []), { datos: ds('a1'), color: '#f0a050' }, { datos: ds('a2'), color: '#f0a050' }, { datos: ds('u2'), color: '#8aa0c8' }, { datos: ds('l2'), color: '#8aa0c8' }, { datos: ds('u1'), color: '#c58cf0' }, { datos: ds('l1'), color: '#c58cf0' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-dbl-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000, 'rango');
-  pinta('g-dbl-dia', d.slice(-96), 7200000, 'rango');
-  pinta('g-dbl-6h', d.slice(-24), 3600000);
-  pinta('g-dbl-v1d', d.slice(-96), 7200000, 'var');
-  pinta('g-dbl-v6h', d.slice(-24), 3600000, 'var');
+  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2]), lo = Math.min(...todos, ...v.map((p) => p.c * 0.95)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.05)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ds('vu'), color: '#4cd37b' }, { datos: ds('vl'), color: '#4cd37b' }, { datos: ds('a1'), color: '#f0a050' }, { datos: ds('a2'), color: '#f0a050' }, { datos: ds('u2'), color: '#8aa0c8' }, { datos: ds('l2'), color: '#8aa0c8' }, { datos: ds('u1'), color: '#c58cf0' }, { datos: ds('l1'), color: '#c58cf0' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
+  pinta('g-dbl-v6h', d.slice(-24), 3600000);
+  pinta('g-dbl-v1d', d.slice(-96), 7200000);
+  pinta('g-dbl-vcompra', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
   const ahora = { apagado: 'apagado (franja fina, mantiene la posición)', fija: 'manda la franja fija de ±2 %', variable: 'manda la franja variable (entre ±1,5 y ±2 %)' }[modo];
-  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), máx y mín de 15 h (rosado, solo en las dos primeras gráficas), franja ±1,5 % (violeta), franja ±2 % (azul) y franja variable de 36,25 % (verde, solo en las dos últimas), líneas de activación a ±4,15 % del eje (naranja, rango de 15 h de 8,3 %), velas cerradas. Escala mínima ±5 % del eje. Ahora: ' + ahora + '. Grosor ahora: ' + numero(gro * 100, 1) + ' % del eje (umbral 3 %, tope 4 %); rango de 15 h: ' + numero(ran * 100, 1) + ' % del eje. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
+  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), franja ±1,5 % (violeta), franja ±2 % (azul), franja variable de 36,25 % (verde) y líneas de activación a ±4,15 % del eje (naranja, rango de 15 h de 8,3 %), velas cerradas. Escala mínima ±5 % del eje. Ahora: ' + ahora + '. Grosor ahora: ' + numero(gro * 100, 1) + ' % del eje (umbral 3 %, tope 4 %); rango de 15 h: ' + numero(ran * 100, 1) + ' % del eje. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
 }
 /* ---------- series ---------- */
 
