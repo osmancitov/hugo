@@ -15,6 +15,8 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 9. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
 0. Salir.
 
+En los submenús de Vender y Comprar, Esc vuelve al menú anterior (de monto a moneda, de moneda al principal, de la confirmación a monto) sin ejecutar nada. Ctrl+C siempre sale del programa, esté donde esté.
+
 ## Etapas
 
 - Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.

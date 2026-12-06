@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:40 pm
+# Executor. Actualizado: 6 dic 2026, 6:44 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:40 pm"
+VERSION="Actualizado: 6 dic 2026, 6:44 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -172,64 +172,95 @@ error_api() {
   esac
 }
 
+# Lee una línea tecla a tecla. Devuelve 0 con la línea en REPLY, 2 si se pulsó
+# Esc solo (vuelve al menú anterior), 1 si se cerró la entrada. Ctrl+C sale
+# del programa como siempre (sin trampa).
+leer_opcion() {
+  local c c2 linea=""
+  while :; do
+    IFS= read -rsn 1 c || return 1
+    if [ -z "$c" ]; then REPLY="$linea"; echo; return 0; fi
+    if [ "$c" = $'\e' ]; then
+      if IFS= read -rsn 1 -t 0.05 c2; then continue; fi
+      REPLY=""; return 2
+    fi
+    linea="$linea$c"
+    printf '%s' "$c"
+  done
+}
+
 vender() {
   leer_claves || return
   resp=$(activos)
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
-  echo
-  echo "  1) Verde"
-  echo "  2) Rojo"
-  echo
-  printf "executor: "
-  read -r cual || return
-  case "$cual" in
-    1) moneda="SOXLB" ;;
-    2) moneda="SOXSB" ;;
-    *) echo "No pasó nada."; return ;;
-  esac
-  free=$(libre_de "$resp" "$moneda")
-  if ! awk -v f="${free:-0}" 'BEGIN { exit !(f > 0) }'; then echo "No tienes esa moneda para vender."; return; fi
-  echo
-  echo "  1) Todo"
-  echo "  2) 5 USDT"
-  echo
-  printf "executor: "
-  read -r cuanto || return
-  case "$cuanto" in
-    1|2) ;;
-    *) echo "No pasó nada."; return ;;
-  esac
-  par="${moneda}USDT"; nombre="${moneda%B}"
-  info=$(reglas_de "$par")
-  step=$(printf '%s' "$info" | grep -o '"stepSize":"[^"]*"' | head -1 | cut -d'"' -f4)
-  mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
-  if [ -z "$step" ] || [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
-  p=$(precio_de "$par")
-  if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
-  if [ "$cuanto" = "1" ]; then
-    qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
-  else
-    qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5 / p) / s) * s; if (q > f) q = -1; printf "%.8f", q }')
-    if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5 USDT de esa moneda."; return; fi
-  fi
-  if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
-    echo "Muy poco para vender (el mínimo es $(fmt "$mnot") USDT)."
-    return
-  fi
-  prueba=$(orden "order/test" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
-  if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-  if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
-  echo "Vender: $(fmt "$qty") $nombre a precio de ahora (~$(fmt "$(awk -v q="$qty" -v p="$p" 'BEGIN { print q * p }')") USDT)."
-  printf "¿Confirmas? (y/n): "
-  read -r conf || return
-  if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
-  r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
-  if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-  if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
-  eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
-  cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-  echo "Vendido: $(fmt "${eq:-$qty}") $nombre por $(fmt "${cq:-0}") USDT."
+  while :; do
+    echo
+    echo "  1) Verde"
+    echo "  2) Rojo"
+    echo
+    printf "executor: "
+    leer_opcion; rc=$?
+    if [ $rc -eq 2 ]; then echo; return; fi
+    if [ $rc -ne 0 ]; then return; fi
+    cual=$REPLY
+    case "$cual" in
+      1) moneda="SOXLB" ;;
+      2) moneda="SOXSB" ;;
+      *) echo "No pasó nada."; return ;;
+    esac
+    free=$(libre_de "$resp" "$moneda")
+    if ! awk -v f="${free:-0}" 'BEGIN { exit !(f > 0) }'; then echo "No tienes esa moneda para vender."; return; fi
+    while :; do
+      echo
+      echo "  1) Todo"
+      echo "  2) 5 USDT"
+      echo
+      printf "executor: "
+      leer_opcion; rc=$?
+      if [ $rc -eq 2 ]; then echo; break; fi
+      if [ $rc -ne 0 ]; then return; fi
+      cuanto=$REPLY
+      case "$cuanto" in
+        1|2) ;;
+        *) echo "No pasó nada."; return ;;
+      esac
+      par="${moneda}USDT"; nombre="${moneda%B}"
+      info=$(reglas_de "$par")
+      step=$(printf '%s' "$info" | grep -o '"stepSize":"[^"]*"' | head -1 | cut -d'"' -f4)
+      mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+      if [ -z "$step" ] || [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
+      p=$(precio_de "$par")
+      if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
+      if [ "$cuanto" = "1" ]; then
+        qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
+      else
+        qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5 / p) / s) * s; if (q > f) q = -1; printf "%.8f", q }')
+        if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5 USDT de esa moneda."; return; fi
+      fi
+      if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
+        echo "Muy poco para vender (el mínimo es $(fmt "$mnot") USDT)."
+        return
+      fi
+      prueba=$(orden "order/test" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
+      if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+      if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
+      echo "Vender: $(fmt "$qty") $nombre a precio de ahora (~$(fmt "$(awk -v q="$qty" -v p="$p" 'BEGIN { print q * p }')") USDT)."
+      printf "¿Confirmas? (y/n): "
+      leer_opcion; rc=$?
+      if [ $rc -eq 2 ]; then echo; continue; fi
+      if [ $rc -ne 0 ]; then return; fi
+      conf=$REPLY
+      if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
+      r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
+      if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+      if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
+      eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
+      cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
+      echo "Vendido: $(fmt "${eq:-$qty}") $nombre por $(fmt "${cq:-0}") USDT."
+      return
+    done
+  done
 }
 
 comprar() {
@@ -238,52 +269,66 @@ comprar() {
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
   usdt=$(libre_de "$resp" USDT)
-  echo
-  echo "  1) Verde"
-  echo "  2) Rojo"
-  echo
-  printf "executor: "
-  read -r cual || return
-  case "$cual" in
-    1) moneda="SOXLB" ;;
-    2) moneda="SOXSB" ;;
-    *) echo "No pasó nada."; return ;;
-  esac
-  par="${moneda}USDT"; nombre="${moneda%B}"
-  info=$(reglas_de "$par")
-  mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
-  if [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
-  if ! awk -v u="${usdt:-0}" -v m="$mnot" 'BEGIN { exit !(u >= m) }'; then
-    echo "Muy poco para comprar (el mínimo es $(fmt "$mnot") USDT)."
-    return
-  fi
-  echo
-  echo "  1) Todo"
-  echo "  2) 5 USDT"
-  echo
-  printf "executor: "
-  read -r cuanto || return
-  case "$cuanto" in
-    1) monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }') ;;
-    2) monto="5.00" ;;
-    *) echo "No pasó nada."; return ;;
-  esac
-  prueba=$(orden "order/test" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
-  if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-  if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
-  p=$(precio_de "$par")
-  if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
-  if [ "$cuanto" = "1" ]; then detalle="todo el saldo, "; else detalle=""; fi
-  echo "Comprar: $nombre con $(fmt "$monto") USDT (${detalle}~$(fmt "$(awk -v m="$monto" -v p="$p" 'BEGIN { print m / p }')") $nombre ahora)."
-  printf "¿Confirmas? (y/n): "
-  read -r conf || return
-  if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
-  r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
-  if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-  if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
-  eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
-  cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-  echo "Comprado: $(fmt "${eq:-0}") $nombre por $(fmt "${cq:-$monto}") USDT."
+  while :; do
+    echo
+    echo "  1) Verde"
+    echo "  2) Rojo"
+    echo
+    printf "executor: "
+    leer_opcion; rc=$?
+    if [ $rc -eq 2 ]; then echo; return; fi
+    if [ $rc -ne 0 ]; then return; fi
+    cual=$REPLY
+    case "$cual" in
+      1) moneda="SOXLB" ;;
+      2) moneda="SOXSB" ;;
+      *) echo "No pasó nada."; return ;;
+    esac
+    while :; do
+      echo
+      echo "  1) Todo"
+      echo "  2) 5 USDT"
+      echo
+      printf "executor: "
+      leer_opcion; rc=$?
+      if [ $rc -eq 2 ]; then echo; break; fi
+      if [ $rc -ne 0 ]; then return; fi
+      cuanto=$REPLY
+      par="${moneda}USDT"; nombre="${moneda%B}"
+      info=$(reglas_de "$par")
+      mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+      if [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
+      case "$cuanto" in
+        1) monto=$(awk -v u="${usdt:-0}" 'BEGIN { printf "%.2f", int(u * 100) / 100 }') ;;
+        2) monto="5.00" ;;
+        *) echo "No pasó nada."; return ;;
+      esac
+      if ! awk -v mnt="$monto" -v m="$mnot" 'BEGIN { exit !(mnt >= m) }'; then
+        echo "Muy poco para comprar (el mínimo es $(fmt "$mnot") USDT)."
+        return
+      fi
+      prueba=$(orden "order/test" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
+      if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+      if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
+      p=$(precio_de "$par")
+      if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
+      if [ "$cuanto" = "1" ]; then detalle="todo el saldo, "; else detalle=""; fi
+      echo "Comprar: $nombre con $(fmt "$monto") USDT (${detalle}~$(fmt "$(awk -v m="$monto" -v p="$p" 'BEGIN { print m / p }')") $nombre ahora)."
+      printf "¿Confirmas? (y/n): "
+      leer_opcion; rc=$?
+      if [ $rc -eq 2 ]; then echo; continue; fi
+      if [ $rc -ne 0 ]; then return; fi
+      conf=$REPLY
+      if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
+      r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
+      if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+      if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
+      eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
+      cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
+      echo "Comprado: $(fmt "${eq:-0}") $nombre por $(fmt "${cq:-$monto}") USDT."
+      return
+    done
+  done
 }
 
 
