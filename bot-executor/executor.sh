@@ -126,12 +126,21 @@ monitoreo() {
   trap - INT
 }
 
+sonido() {
+  printf '\a'
+  if command -v paplay >/dev/null 2>&1; then
+    paplay /usr/share/sounds/freedesktop/stereo/bell.oga 2>/dev/null
+  fi
+  echo "Si no oíste nada, la terminal o el sistema no tienen sonido activado."
+}
+
 while true; do
   echo
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
   echo "  3) Reporte actual"
   echo "  4) Monitorear"
+  echo "  5) Sonido"
   echo "  0) Salir"
   echo
   printf "executor: "
@@ -141,6 +150,7 @@ while true; do
     2) echo; saldo ;;
     3) echo; reporte ;;
     4) monitoreo ;;
+    5) echo; sonido ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
