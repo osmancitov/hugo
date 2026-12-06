@@ -101,6 +101,8 @@ reporte() {
       coma3 = sprintf("%.3f", razon); sub(/\./, ",", coma3)
       come3 = sprintf("%.3f", eje); sub(/\./, ",", come3)
       comg = sprintf("%.2f", g * 100); sub(/\./, ",", comg)
+      print (estado == "verde" ? "\360\237\237\242" : (estado == "roja" ? "\360\237\224\264" : "\360\237\222\244"))
+      print ""
       print "Estado: " estado
       print "Razón: " coma3
       print "Eje: " come3
