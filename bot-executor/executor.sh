@@ -119,7 +119,8 @@ while true; do
   echo "  2) Saldo"
   echo "  3) Reporte del momento"
   echo "  0) Salir"
-  printf "Elige: "
+  echo
+  printf "Seleccione una opción: "
   read -r eleccion || break
   case "$eleccion" in
     1) echo; ip_publica ;;
