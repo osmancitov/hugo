@@ -62,27 +62,30 @@ function metodoDoble(todas) {
   const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
   if (!txt || pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
-  let pos = 1, desde = null, modo = '';
+  let pos = 1, desde = null, modo = '', gro = 0, ran = 0;
   for (let i = N - 1; i < pts.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]), antes = pos;
     const grosor = (Math.exp(c + F * h) - Math.exp(c - F * h)) / eje;
+    gro = grosor; ran = (Math.exp(mx) - Math.exp(mn)) / eje;
     let sube = false, baja = false;
     if (grosor < 0.03) modo = 'apagado';
     else if (grosor > 0.04) { modo = 'fija'; sube = r >= eje * 1.02; baja = r <= eje * 0.98; }
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= F; baja = h > 0 && (lr[i] - c) / h <= -F; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r, c: eje, mx: Math.exp(mx), mn: Math.exp(mn), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985 });
+    d.push({ t: pts[i].t, r, c: eje, mx: Math.exp(mx), mn: Math.exp(mn), vu: Math.exp(c + F * h), vl: Math.exp(c - F * h), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985 });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso, rango) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const todos = v.flatMap((p) => rango ? [p.mx, p.mn, p.r] : [p.u2, p.l2, p.r]), lo = Math.min(...todos), hi = Math.max(...todos), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [...(rango ? [{ datos: ds('mx'), color: '#e0709a' }, { datos: ds('mn'), color: '#e0709a' }] : []), { datos: ds('u2'), color: '#8aa0c8' }, { datos: ds('l2'), color: '#8aa0c8' }, { datos: ds('u1'), color: '#c58cf0' }, { datos: ds('l1'), color: '#c58cf0' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-dbl-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000, true);
-  pinta('g-dbl-dia', d.slice(-96), 7200000, true);
+  const pinta = (id, v, paso, modo) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const todos = v.flatMap((p) => modo === 'rango' ? [p.mx, p.mn, p.r] : modo === 'var' ? [p.vu, p.vl, p.u2, p.l2, p.r] : [p.u2, p.l2, p.r]), lo = Math.min(...todos), hi = Math.max(...todos), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [...(modo === 'rango' ? [{ datos: ds('mx'), color: '#e0709a' }, { datos: ds('mn'), color: '#e0709a' }] : modo === 'var' ? [{ datos: ds('vu'), color: '#4cd37b' }, { datos: ds('vl'), color: '#4cd37b' }] : []), { datos: ds('u2'), color: '#8aa0c8' }, { datos: ds('l2'), color: '#8aa0c8' }, { datos: ds('u1'), color: '#c58cf0' }, { datos: ds('l1'), color: '#c58cf0' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
+  pinta('g-dbl-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000, 'rango');
+  pinta('g-dbl-dia', d.slice(-96), 7200000, 'rango');
   pinta('g-dbl-6h', d.slice(-24), 3600000);
+  pinta('g-dbl-v1d', d.slice(-96), 7200000, 'var');
+  pinta('g-dbl-v6h', d.slice(-24), 3600000, 'var');
   const ahora = { apagado: 'apagado (franja fina, mantiene la posición)', fija: 'manda la franja fija de ±2 %', variable: 'manda la franja variable (entre ±1,5 y ±2 %)' }[modo];
-  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), máx y mín de 15 h (rosado, solo en las dos primeras gráficas), franja ±1,5 % (violeta) y franja ±2 % (azul), velas cerradas. Ahora: ' + ahora + '. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
+  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), máx y mín de 15 h (rosado, solo en las dos primeras gráficas), franja ±1,5 % (violeta), franja ±2 % (azul) y franja variable de 36,25 % (verde, solo en las dos últimas), velas cerradas. Ahora: ' + ahora + '. Grosor ahora: ' + numero(gro * 100, 1) + ' % del eje (umbral 3 %, tope 4 %); rango de 15 h: ' + numero(ran * 100, 1) + ' % del eje. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
 }
 // Método de estudio (5-dic-2026): ventana 15 h, franja 36,25 %, eje = raíz de máx × mín de la razón SOXL/SOXS. Gráfica extra, no cambia nada más.
 function metodoEstudio(todas) {
