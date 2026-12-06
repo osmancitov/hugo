@@ -69,8 +69,8 @@ async function decidir() {
 }
 
 const TITULO = {
-  verde: { emoji: ':large_green_circle:', cambio: 'Estado: cambia a verde', fijo: 'Estado: acompaña verde' },
-  roja: { emoji: ':red_circle:', cambio: 'Estado: cambia a roja', fijo: 'Estado: acompaña roja' },
+  verde: { emoji: ':large_green_circle:', cambio: 'Estado: cambia a verde', fijo: 'Estado: verde' },
+  roja: { emoji: ':red_circle:', cambio: 'Estado: cambia a roja', fijo: 'Estado: roja' },
   dormido: { emoji: '💤', cambio: 'Estado: se durmió', fijo: 'Estado: dormido' },
 };
 
@@ -101,7 +101,6 @@ function textoAviso(d, cuando, cambio) {
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
     `Cambio de color: ${dist}`,
-    `Último cambio: ${horaLocal(cuando)}`,
   ].join('\n');
 }
 
