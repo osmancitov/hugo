@@ -81,7 +81,7 @@ const TITULO = {
 
 const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');
 const comaPrecio = (x) => (+x).toFixed(8).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
-const ndec = (x) => { const t = comaPrecio(x); const p = t.indexOf(','); return p < 0 ? 0 : t.length - p - 1; };
+const coma2 = (x) => x.toFixed(2).replace('.', ',');
 const comaPct = (x) => x.toFixed(2).replace('.', ',') + ' %';
 
 function horaLocal(ms) {
@@ -104,14 +104,14 @@ function textoAviso(d, cuando, cambio) {
     t.emoji,
     `Hora: ${horaLocal(Date.now())}`,
     t[cambio ? 'cambio' : 'fijo'],
-    `P. verde: ${comaPrecio(d.pVerde)}`,
-    `P. rojo: ${comaPrecio(d.pRoja)}`,
+    `P. verde: ${coma2(d.pVerde)}`,
+    `P. rojo: ${coma2(d.pRoja)}`,
     `Razón: ${coma(d.razon, 3)}`,
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
     `Cambio color: ${dist}`,
-    `Cc. verde: ${(d.borde * d.pRoja).toFixed(ndec(d.pVerde)).replace('.', ',')}`,
-    `Cc. rojo: ${(d.pVerde / d.borde).toFixed(ndec(d.pRoja)).replace('.', ',')}`,
+    `Cc. verde: ${coma2(d.borde * d.pRoja)}`,
+    `Cc. rojo: ${coma2(d.pVerde / d.borde)}`,
   ].join('\n');
 }
 
