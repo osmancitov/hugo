@@ -122,8 +122,8 @@ reporte() {
       print hora
       print "Estado: " estado
       pvf = fmts(pv); prf = fmts(pr)
-      print "P. verde: " (pvf == "" ? "no disponible" : pvf)
-      print "P. rojo: " (prf == "" ? "no disponible" : prf)
+      print "Verde: " (pvf == "" ? "no disponible" : pvf)
+      print "Rojo: " (prf == "" ? "no disponible" : prf)
       print "Razón: " coma3
       print "Eje: " come3
       print "Franja activa: " comg " %"
@@ -151,8 +151,8 @@ buscar_precios() {
 }
 
 mostrar_precios() {
-  if [ -n "$pv" ]; then echo "P. verde: $(fmt "$pv")"; else echo "P. verde: no disponible"; fi
-  if [ -n "$pr" ]; then echo "P. rojo: $(fmt "$pr")"; else echo "P. rojo: no disponible"; fi
+  if [ -n "$pv" ]; then echo "Verde: $(fmt "$pv")"; else echo "Verde: no disponible"; fi
+  if [ -n "$pr" ]; then echo "Rojo: $(fmt "$pr")"; else echo "Rojo: no disponible"; fi
 }
 
 precio_de() {
