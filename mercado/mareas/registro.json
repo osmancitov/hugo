@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "6 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja alcista",
+    "desenlace": "Lateral entre 37,3 y 38,2, cierra en 37,6",
+    "titulo": "Noche lateral: techo en 38,2 y piso en 37,3, sin ruptura",
+    "visto": "SOXL abrió el tramo en 37,8 a las 5:00 pm, tocó 38,2 a las 6:15 pm y un mínimo de 37,3 a las 7:15 pm (−2,4 % desde el máximo). Desde ahí se movió poco y cerró a las 4:00 am en 37,6.",
+    "modelo": "El 38,2 fue techo y el 37,3 piso toda la noche. Para el corte de las 10:30 am, mirar si el 37,3 aguanta o se rompe."
+  },
+  {
     "fecha": "5 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
