@@ -3,7 +3,7 @@
 # Etapa 1 (solo lectura):
 #   1) IP pública actual (para los permisos de la API key)
 #   2) Saldo
-#   3) Reporte del momento (la misma lectura que hace el vigía)
+#   3) Reporte (la misma lectura que hace el vigía)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
@@ -113,11 +113,25 @@ reporte() {
     }'
 }
 
+monitoreo() {
+  alto=""
+  trap 'alto=1' INT
+  while [ -z "$alto" ]; do
+    clear
+    date '+Hora: %-I:%M:%S %P'
+    echo
+    reporte
+    sleep 60
+  done
+  trap - INT
+}
+
 while true; do
   echo
   echo "  1) IP pública actual"
   echo "  2) Saldo"
-  echo "  3) Reporte del momento"
+  echo "  3) Reporte"
+  echo "  4) Monitoreo"
   echo "  0) Salir"
   echo
   printf "executor: "
@@ -126,6 +140,7 @@ while true; do
     1) echo; ip_publica ;;
     2) echo; saldo ;;
     3) echo; reporte ;;
+    4) monitoreo ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
