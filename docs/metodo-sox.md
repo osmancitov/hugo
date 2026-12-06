@@ -55,6 +55,10 @@ Referencias con las mismas fricciones (1 vela de retraso, desliz 0,2 %): sin pis
 
 Suavizado, filtro de pendiente, salida a efectivo, cambio de ventana adaptable y una sola moneda. Ventana de 12 h con franja de 40 %: era la regla anterior de estudio. La ventana de 15 h es la zona estable.
 
+## El nombre y el otro método
+
+El método de este documento se llama «Doble franja» y es la sección de abajo del Monitor SOX. El método clásico de las gráficas de arriba (SOXL y SOXS en espejo) se llama «Espejo». Nombres fijados por el dueño el 6-dic-2026, sin la palabra «método».
+
 ## Dónde vive
 
 - `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas fijas, la franja variable de 36,25 % y las líneas de activación a ±4,15 % del eje dibujados; la escala vertical mínima es la de esas líneas y se abre solo lo necesario para que nada quede fuera).
