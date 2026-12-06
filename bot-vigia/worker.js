@@ -110,8 +110,8 @@ function textoAviso(d, cuando, cambio) {
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
     `Cambio color: ${dist}`,
-    `Cc. verde: ${coma2(d.borde * d.pRoja)}`,
-    `Cc. rojo: ${coma2(d.pVerde / d.borde)}`,
+    `Cc. verde: ${coma2(d.pVerde * Math.sqrt(d.borde / (d.pVerde / d.pRoja)))}`,
+    `Cc. rojo: ${coma2(d.pRoja / Math.sqrt(d.borde / (d.pVerde / d.pRoja)))}`,
   ].join('\n');
 }
 
