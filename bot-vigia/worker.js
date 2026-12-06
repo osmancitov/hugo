@@ -1,15 +1,18 @@
-// Vigía, paso 3 (6-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
-// minuto) y avisa por Slack solo cuando el estado cambia (verde, roja o dormido).
-// Misma decisión que vigia.mjs. La fuente original de precios bloquea las IPs de
-// la nube, así que la versión nube lee la misma pareja en otro espejo con los
-// mismos precios (diferencia menor a 0,1 %). Sin claves en el código: la dirección
-// del aviso vive como secreto de la nube (SLACK_WEBHOOK_URL) y el último estado
-// en un almacén de la nube (KV ESTADO). Visita manual: / devuelve el estado en
-// JSON sin avisar; /tick corre la misma revisión del cron (avisaría si cambiara).
-// Todo su mundo es esta carpeta: no lee ni toca nada del Observatorio.
+// Vigía, paso 4 (6-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
+// minuto) y mantiene UN mensaje en el canal que edita cada minuto con los datos
+// vivos; al cambiar de estado (verde, roja o dormido) suelta un mensaje nuevo que
+// pasa a ser el que edita. Misma decisión que vigia.mjs. La fuente original de
+// precios bloquea las IPs de la nube, así que la versión nube lee la misma pareja
+// en otro espejo con los mismos precios (diferencia menor a 0,1 %). Sin claves en
+// el código: el token del bot vive como secreto de la nube (SLACK_TOKEN) y el
+// estado (estado, msg_ts, cuando) en un almacén de la nube (KV ESTADO). Visita
+// manual: / devuelve el estado en JSON sin tocar Slack; /tick corre la misma
+// revisión del cron. Todo su mundo es esta carpeta: no lee ni toca nada del
+// Observatorio.
 
 const FUENTE = 'https://api.htx.com/market/history/kline';
 const SIMBOLOS = { verde: 'soxlusdt', roja: 'soxsusdt' };
+const CANAL = 'C0CQ2KEME2G';
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 const F = 0.3625;     // 36,25 % del semirrango
@@ -65,29 +68,94 @@ async function decidir() {
   return salida;
 }
 
-const AVISO = {
-  verde: 'Vigía: cambia a verde',
-  roja: 'Vigía: cambia a roja',
-  dormido: 'Vigía: se durmió',
+const TITULO = {
+  verde: { cambio: '🟢 Estado: cambia a verde', fijo: '🟢 Estado: acompaña verde' },
+  roja: { cambio: '🔴 Estado: cambia a roja', fijo: '🔴 Estado: acompaña roja' },
+  dormido: { cambio: '💤 Vigía: se durmió', fijo: '💤 Vigía: dormido' },
 };
+
+const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');
+const comaPct = (x) => x.toFixed(2).replace('.', ',') + ' %';
+
+function horaLocal(ms) {
+  const t = new Date(ms - 4 * 3600000); // hora de Caracas (UTC-4)
+  let h = t.getUTCHours();
+  const m = String(t.getUTCMinutes()).padStart(2, '0');
+  const ampm = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return `${h}:${m} ${ampm}`;
+}
+
+// Un dato por línea (formato aprobado 6-dic-2026). `cambio` pone el título de aviso.
+function textoAviso(d, cuando, cambio) {
+  let dist;
+  if (d.estado === 'verde') dist = comaPct(((d.razon - d.franjaBaja) / d.franjaBaja) * 100) + ' sobre la línea que la apagaría';
+  else if (d.estado === 'roja') dist = comaPct(((d.franjaAlta - d.razon) / d.franjaAlta) * 100) + ' sobre la línea que la apagaría';
+  else dist = 'falta ' + comaPct(PISO * 100 - parseFloat(d.grosor)) + ' de grosor para despertar';
+  return [
+    TITULO[d.estado][cambio ? 'cambio' : 'fijo'],
+    '',
+    `Razón: ${coma(d.razon, 3)}`,
+    `Eje: ${coma(d.eje, 3)}`,
+    `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
+    `Distancia al cambio: ${dist}`,
+    `Último cambio: ${horaLocal(cuando)}`,
+  ].join('\n');
+}
+
+async function slack(env, metodo, cuerpo) {
+  const r = await fetch(`https://slack.com/api/${metodo}`, {
+    method: 'POST',
+    headers: { authorization: `Bearer ${env.SLACK_TOKEN}`, 'content-type': 'application/json' },
+    body: JSON.stringify(cuerpo),
+  });
+  return r.json();
+}
 
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
-  const antes = await env.ESTADO.get('estado');
-  if (antes !== d.estado) {
-    await env.ESTADO.put('estado', d.estado);
-    await fetch(env.SLACK_WEBHOOK_URL, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text: AVISO[d.estado] }),
-    });
+  const [antes, msgTs, cuandoTxt] = await Promise.all([
+    env.ESTADO.get('estado'), env.ESTADO.get('msg_ts'), env.ESTADO.get('cuando'),
+  ]);
+  const cambio = antes !== d.estado;
+  const cuando = cambio ? Date.now() : (cuandoTxt ? +cuandoTxt : (d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : Date.now()));
+  const fijo = textoAviso(d, cuando, true);    // "cambia a ...": nace y nunca se edita
+  const vivo = textoAviso(d, cuando, false);   // "acompaña ...": el que se edita cada minuto
+  if (cambio) {
+    await slack(env, 'chat.postMessage', { channel: CANAL, text: fijo });
+    const r = await slack(env, 'chat.postMessage', { channel: CANAL, text: vivo });
+    if (r.ok) {
+      await Promise.all([
+        env.ESTADO.put('estado', d.estado),
+        env.ESTADO.put('msg_ts', r.ts),
+        env.ESTADO.put('cuando', String(cuando)),
+      ]);
+    }
+    return { ...d, slack: r.ok ? 'aviso nuevo + acompanante' : r.error };
   }
-  return d;
+  if (!msgTs) {
+    const r = await slack(env, 'chat.postMessage', { channel: CANAL, text: vivo });
+    if (r.ok) {
+      await Promise.all([
+        env.ESTADO.put('estado', d.estado),
+        env.ESTADO.put('msg_ts', r.ts),
+        env.ESTADO.put('cuando', String(cuando)),
+      ]);
+    }
+    return { ...d, slack: r.ok ? 'acompanante inicial' : r.error };
+  }
+  const r = await slack(env, 'chat.update', { channel: CANAL, ts: msgTs, text: vivo });
+  if (!r.ok && (r.error === 'message_not_found' || r.error === 'channel_not_found')) {
+    const r2 = await slack(env, 'chat.postMessage', { channel: CANAL, text: vivo });
+    if (r2.ok) await env.ESTADO.put('msg_ts', r2.ts);
+    return { ...d, slack: r2.ok ? 'acompanante repuesto' : r2.error };
+  }
+  return { ...d, slack: r.ok ? 'editado' : r.error };
 }
 
 export default {
-  // Visita manual: responde el estado actual en JSON (no avisa ni guarda).
+  // Visita manual: responde el estado actual en JSON (no toca Slack ni KV).
   async fetch(request, env) {
     try {
       if (new URL(request.url).pathname === '/tick') {
@@ -100,7 +168,7 @@ export default {
       return Response.json({ estado: 'sin datos', detalle: String(e) }, { status: 502 });
     }
   },
-  // Cada minuto: decide, y solo avisa y guarda cuando el estado cambia.
+  // Cada minuto: decide, edita el mensaje vivo o suelta uno nuevo si cambió.
   async scheduled(event, env, ctx) {
     ctx.waitUntil(revisar(env));
   },

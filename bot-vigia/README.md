@@ -37,9 +37,14 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 
 ## En la nube
 
-`worker.js` corre en Cloudflare Workers (nivel gratis), despertado cada minuto por un cron. Revisa el estado y solo cuando cambia hace dos cosas: guarda el nuevo estado en un almacén de la nube (Workers KV) y avisa en el canal de Slack #bot-vigia ("cambia a verde", "cambia a roja" o "se durmió"). Mientras el estado no cambie, no escribe ni avisa nada, así entra holgado en el nivel gratis.
+`worker.js` corre en Cloudflare Workers (nivel gratis), despertado cada minuto por un cron. En el canal de Slack #bot-vigia mantiene dos mensajes por estado:
 
-Sin claves en el código ni en este repo: la dirección del aviso de Slack vive como secreto de la nube (`SLACK_WEBHOOK_URL`).
+- Al cambiar de estado nace un mensaje fijo "Estado: cambia a ..." que nunca se edita: queda como registro del momento del cambio.
+- Justo después nace el acompañante "Estado: acompaña ...", el único que se edita cada minuto con los datos vivos (razón, eje, franja activa, distancia al cambio y hora del último cambio).
+
+Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo par. El estado vivo (estado, mensaje a editar y hora del último cambio) se guarda en un almacén de la nube (Workers KV).
+
+Sin claves en el código ni en este repo: el token del bot de Slack vive como secreto de la nube (`SLACK_TOKEN`).
 
 La fuente de precios de `vigia.mjs` bloquea las IPs de la nube, así que `worker.js` lee la misma pareja en un espejo con precios equivalentes (diferencia menor al 0,1 %, verificada en vivo).
 
