@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 5:57 pm
+# Executor. Actualizado: 6 dic 2026, 6:02 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 5:57 pm"
+VERSION="Actualizado: 6 dic 2026, 6:02 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -285,14 +285,26 @@ sonido() {
 
 while true; do
   echo
+  tv="Vender"; tc="Comprar"
+  if [ -s "$DIR_CLAVES/.binance-api-key" ] && [ -s "$DIR_CLAVES/.binance-secret-key" ]; then
+    API_KEY=$(cat "$DIR_CLAVES/.binance-api-key"); SECRET=$(cat "$DIR_CLAVES/.binance-secret-key")
+    rm_resp=$(activos)
+    if [ -n "$rm_resp" ] && ! printf '%s' "$rm_resp" | grep -q '"code"'; then
+      msl=$(libre_de "$rm_resp" SOXLB); mss=$(libre_de "$rm_resp" SOXSB)
+      mm=$(awk -v a="${msl:-0}" -v b="${mss:-0}" 'BEGIN { if (a <= 0 && b <= 0) print ""; else if (a >= b) print "SOXLB"; else print "SOXSB" }')
+      if [ -n "$mm" ]; then
+        if [ "$mm" = "SOXLB" ]; then tv="Vender verde 🟢"; tc="Comprar rojo 🔴"; else tv="Vender rojo 🔴"; tc="Comprar verde 🟢"; fi
+      fi
+    fi
+  fi
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
   echo "  3) Reporte actual"
   echo "  4) Monitorear"
   echo "  5) Actualizar"
   echo "  6) Sonido"
-  echo "  7) Vender"
-  echo "  8) Comprar"
+  echo "  7) $tv"
+  echo "  8) $tc"
   echo "  0) Salir"
   echo
   printf "executor: "
