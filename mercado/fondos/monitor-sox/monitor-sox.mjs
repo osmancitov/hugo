@@ -32,6 +32,30 @@ const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replac
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 const fechaCorta = (t) => { const f = new Date(t); return DIAS[f.getUTCDay()] + ' ' + f.getUTCDate() + ' ' + MESES[f.getUTCMonth()]; };
+// Método de estudio con piso de grosor (6-dic-2026): como metodoEstudio, pero si la franja (ancho relativo al eje) es más fina que el piso, el método se apaga y mantiene la posición. Gráficas extra.
+function metodoPiso(todas, piso, pre) {
+  const N = 60, F = 0.3625, txt = document.getElementById('met-estado-' + pre);
+  const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
+  if (!txt || pts.length < N + 8) return;
+  const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
+  let pos = 1, desde = null, enc = true;
+  for (let i = N - 1; i < pts.length; i++) {
+    let mn = Infinity, mx = -Infinity;
+    for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
+    const c = (mx + mn) / 2, h = (mx - mn) / 2, dv = h > 0 ? (lr[i] - c) / h : 0, antes = pos;
+    const grosor = Math.exp(c + F * h) / Math.exp(c) - Math.exp(c - F * h) / Math.exp(c);
+    enc = grosor >= piso / 100;
+    if (enc) { if (dv >= F) pos = 1; else if (dv <= -F) pos = -1; }
+    if (pos !== antes) desde = pts[i].t;
+    d.push({ t: pts[i].t, r: Math.exp(lr[i]), c: Math.exp(c), u: Math.exp(c + F * h), l: Math.exp(c - F * h) });
+  }
+  const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
+  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(2).replace('.', ','), etiquetaX: dia, pasoX: paso, series: [{ datos: ds('u'), color: '#8aa0c8' }, { datos: ds('l'), color: '#8aa0c8' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
+  pinta('g-' + pre + '-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
+  pinta('g-' + pre + '-dia', d.slice(-96), 7200000);
+  pinta('g-' + pre + '-3d', d.slice(-288), 43200000);
+  txt.textContent = 'Piso de grosor ' + piso + ' %: si la franja es más fina, el método se apaga y mantiene la posición. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + (enc ? '.' : '; ahora apagado (franja fina).');
+}
 // Método de estudio (5-dic-2026): ventana 15 h, franja 36,25 %, eje = raíz de máx × mín de la razón SOXL/SOXS. Gráfica extra, no cambia nada más.
 function metodoEstudio(todas) {
   const N = 60, F = 0.3625, caja = document.getElementById('g-met-3d'), txt = document.getElementById('met-estado');
@@ -526,6 +550,8 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     pintaMes();
     desdeHora(p7, Date.UTC(2026, 11, 4, 4, 0), dH);
     metodoEstudio(p7);
+    metodoPiso(p7, 2, 'p2');
+    metodoPiso(p7, 3, 'p3');
     
   }
 }
