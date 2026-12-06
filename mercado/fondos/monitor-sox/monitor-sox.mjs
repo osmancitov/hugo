@@ -49,7 +49,7 @@ function metodoEstudio(todas) {
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(2).replace('.', ','), etiquetaX: dia, pasoX: paso, series: [{ datos: ds('u'), color: '#8aa0c8' }, { datos: ds('l'), color: '#8aa0c8' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-met-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 7200000);
+  pinta('g-met-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
   pinta('g-met-dia', d.slice(-96), 7200000);
   pinta('g-met-3d', d.slice(-288), 43200000);
   if (txt) txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado) y franja ±36,25 % (azul), velas cerradas. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
