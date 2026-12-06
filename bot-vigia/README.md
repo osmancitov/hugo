@@ -29,6 +29,19 @@ Los detalles del método están en [docs/metodo-sox.md](../docs/metodo-sox.md).
 
 Solo avisos. Operar por API queda para una fase posterior, cuando la decisión esté probada.
 
-## Configuración
+## Archivos
 
-Pendiente: llegará con el código. La idea es que sea un solo archivo de configuración con lo mínimo (ventana, franja, pisos y dónde avisar).
+- `vigia.mjs`: el bot. Lee los precios cada corrida, calcula la razón, el eje y las franjas de 15 horas con un dato por minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el grosor y el último cruce visto.
+- `config.json`: toda la configuración en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas, franja 36,25 %, piso 3 %, tope 4 %, franja fija ±2 %).
+
+## Cómo correr
+
+```
+node vigia.mjs
+```
+
+Node 18 o superior, sin dependencias y sin claves. Está pensado para correr en la nube (no en casa): cualquier servicio que lo ejecute cada minuto basta. No guarda estado entre corridas.
+
+## Independencia
+
+Vigía es independiente del Observatorio: sus datos, su flujo y su ejecución son propios. Todo lo suyo vive en esta carpeta, no lee ni modifica archivos, flujos de publicación, pruebas, datos ni cronogramas existentes, y nada de lo suyo los retrasa.
