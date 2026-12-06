@@ -10,17 +10,19 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 4. Monitorear: repite el reporte cada 60 segundos con la pantalla limpia y la hora, hasta Ctrl+C.
 5. Actualizar: baja el script del repo y reemplaza el local.
 6. Sonido: beep de prueba (para futuras alarmas).
+7. Vender: vende toda la moneda que tenga (SOXL o SOXS) a precio de mercado, contra dólares.
+8. Comprar: compra la otra moneda con todo el saldo en dólares, a precio de mercado.
 0. Salir.
 
 ## Etapas
 
 - Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.
-- Etapa 2 (no autorizada): compra y venta con confirmación. Solo cuando Osman diga "dale".
-- Etapa 3 (idea, solo si él quiere): ejecución automática siguiendo al Vigía.
+- Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, siempre a mercado y por el todo (toda la moneda o todo el saldo). Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto (qué, cantidad, valor estimado); solo se envía si él confirma con "sí". Sin parciales ni órdenes límite por ahora (ampliable más adelante si él lo pide).
+- Etapa 3 (idea, NO autorizada): ejecución automática siguiendo al Vigía. Solo si él quiere.
 
 ## Claves
 
-Viven solo en `keys/` junto al script en su Debian (`keys/.binance-api-key` y `keys/.binance-secret-key`). Nunca se imprimen, nunca entran al repo (`.gitignore`) ni al chat. La API key con permisos de lectura y trading, nunca de retiro.
+Viven solo en `keys/` junto al script en su Debian (`keys/.binance-api-key` y `keys/.binance-secret-key`). Nunca se imprimen, nunca entran al repo (`.gitignore`) ni al chat. La API key con permisos de lectura y trading, nunca de retiro. Si Vender o Comprar responde que la clave no tiene permiso para operar, hay que activarle trading (spot) en la casa de cambio, nunca retiro.
 
 ## Actualizar y la marca de tiempo
 

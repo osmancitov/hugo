@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 5:43 pm
-# Bot local de Osman, etapa 1 (solo lectura):
+# Executor. Actualizado: 6 dic 2026, 5:55 pm
+# Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
-#   5) Actualizar   6) Sonido   0) Salir
+#   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
+#   7) Vender  8) Comprar  0) Salir
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 5:43 pm"
+VERSION="Actualizado: 6 dic 2026, 5:55 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -33,18 +34,21 @@ ip_publica() {
   fi
 }
 
-saldo() {
-  leer_claves || return
+activos() {
   ts=$(date +%s%3N)
   consulta="timestamp=${ts}&recvWindow=5000"
   firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
-  resp=$(curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
-    "$API/sapi/v1/asset/getUserAsset?${consulta}&signature=${firma}" 2>/dev/null)
+  curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
+    "$API/sapi/v1/asset/getUserAsset?${consulta}&signature=${firma}" 2>/dev/null | tr '\n' ' '
+}
+
+saldo() {
+  leer_claves || return
+  resp=$(activos)
   if [ -z "$resp" ]; then
     echo "No respondió (sin internet o el servicio no responde)."
     return
   fi
-  resp=$(printf '%s' "$resp" | tr '\n' ' ')
   if printf '%s' "$resp" | grep -q '"code"'; then
     msg=$(printf '%s' "$resp" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
     echo "No salió el saldo: ${msg:-error desconocido}"
@@ -114,6 +118,128 @@ reporte() {
     }'
 }
 
+precio_de() {
+  curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbol=$1" 2>/dev/null \
+    | sed -n 's/.*"price":"\([^"]*\)".*/\1/p'
+}
+
+reglas_de() {
+  curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/exchangeInfo?symbol=$1" 2>/dev/null
+}
+
+orden() {
+  ts=$(date +%s%3N)
+  consulta="$2&timestamp=${ts}&recvWindow=5000"
+  firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+  curl -sS --max-time 15 -X POST -H "X-MBX-APIKEY: $API_KEY" \
+    "$API/api/v3/$1?${consulta}&signature=${firma}" 2>/dev/null | tr '\n' ' '
+}
+
+fmt() {
+  awk -v x="$1" 'BEGIN { s = sprintf("%.8f", x); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s); print s }'
+}
+
+libre_de() {
+  printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
+}
+
+error_api() {
+  msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
+  case "$msg" in
+    *ermission*|*"not authorized"*|*nauthorized*) echo "La clave no tiene permiso para operar. Activa trading (sin retiro) y prueba de nuevo." ;;
+    *) echo "No salió: ${msg:-error desconocido}" ;;
+  esac
+}
+
+vender() {
+  leer_claves || return
+  resp=$(activos)
+  if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+  if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
+  sl=$(libre_de "$resp" SOXLB); ss=$(libre_de "$resp" SOXSB)
+  moneda=$(awk -v a="${sl:-0}" -v b="${ss:-0}" 'BEGIN { if (a <= 0 && b <= 0) print ""; else if (a >= b) print "SOXLB"; else print "SOXSB" }')
+  if [ -z "$moneda" ]; then echo "No tienes monedas para vender."; return; fi
+  par="${moneda}USDT"; nombre="${moneda%B}"
+  [ "$moneda" = "SOXLB" ] && free="$sl" || free="$ss"
+  info=$(reglas_de "$par")
+  step=$(printf '%s' "$info" | grep -o '"stepSize":"[^"]*"' | head -1 | cut -d'"' -f4)
+  mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+  if [ -z "$step" ] || [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
+  qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
+  p=$(precio_de "$par")
+  if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
+  if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
+    echo "Muy poco para vender (el mínimo es $(fmt "$mnot") USDT)."
+    return
+  fi
+  prueba=$(orden "order/test" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
+  if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+  if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
+  echo "Vender: $(fmt "$qty") $nombre a precio de ahora (~$(fmt "$(awk -v q="$qty" -v p="$p" 'BEGIN { print q * p }')") USDT)."
+  printf "¿Confirmas? (sí/no): "
+  read -r conf || return
+  case "$conf" in
+    sí|si|s|Sí|Si|SI|S) ;;
+    *) echo "No pasó nada."; return ;;
+  esac
+  r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
+  if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+  if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
+  eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
+  cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
+  echo "Vendido: $(fmt "${eq:-$qty}") $nombre por $(fmt "${cq:-0}") USDT."
+}
+
+comprar() {
+  leer_claves || return
+  resp=$(activos)
+  if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+  if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
+  usdt=$(libre_de "$resp" USDT)
+  sl=$(libre_de "$resp" SOXLB); ss=$(libre_de "$resp" SOXSB)
+  moneda=""
+  if awk -v a="${sl:-0}" 'BEGIN { exit !(a > 0) }'; then moneda="SOXSB"
+  elif awk -v b="${ss:-0}" 'BEGIN { exit !(b > 0) }'; then moneda="SOXLB"
+  else
+    echo "No tienes ninguna de las dos monedas."
+    printf "¿Cuál compro? 1) SOXL  2) SOXS : "
+    read -r cual || return
+    case "$cual" in
+      1) moneda="SOXLB" ;;
+      2) moneda="SOXSB" ;;
+      *) echo "No pasó nada."; return ;;
+    esac
+  fi
+  par="${moneda}USDT"; nombre="${moneda%B}"
+  info=$(reglas_de "$par")
+  mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+  if [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
+  if ! awk -v u="${usdt:-0}" -v m="$mnot" 'BEGIN { exit !(u >= m) }'; then
+    echo "Muy poco para comprar (el mínimo es $(fmt "$mnot") USDT)."
+    return
+  fi
+  monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
+  prueba=$(orden "order/test" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
+  if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+  if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
+  p=$(precio_de "$par")
+  if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
+  echo "Comprar: $nombre con $(fmt "$monto") USDT (todo el saldo, ~$(fmt "$(awk -v m="$monto" -v p="$p" 'BEGIN { print m / p }')") $nombre ahora)."
+  printf "¿Confirmas? (sí/no): "
+  read -r conf || return
+  case "$conf" in
+    sí|si|s|Sí|Si|SI|S) ;;
+    *) echo "No pasó nada."; return ;;
+  esac
+  r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
+  if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
+  if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
+  eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
+  cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
+  echo "Comprado: $(fmt "${eq:-0}") $nombre por $(fmt "${cq:-$monto}") USDT."
+}
+
+
 monitoreo() {
   alto=""
   trap 'alto=1' INT
@@ -171,6 +297,8 @@ while true; do
   echo "  4) Monitorear"
   echo "  5) Actualizar"
   echo "  6) Sonido"
+  echo "  7) Vender"
+  echo "  8) Comprar"
   echo "  0) Salir"
   echo
   printf "executor: "
@@ -182,6 +310,8 @@ while true; do
     4) monitoreo ;;
     5) echo; actualizar ;;
     6) echo; sonido ;;
+    7) echo; vender ;;
+    8) echo; comprar ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
