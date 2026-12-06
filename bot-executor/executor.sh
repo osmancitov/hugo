@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:34 pm
+# Executor. Actualizado: 6 dic 2026, 6:40 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:34 pm"
+VERSION="Actualizado: 6 dic 2026, 6:40 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -177,7 +177,11 @@ vender() {
   resp=$(activos)
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
-  printf "¿Cuál vendo? 1) Rojo  2) Verde : "
+  echo
+  echo "  1) Rojo"
+  echo "  2) Verde"
+  echo
+  printf "executor: "
   read -r cual || return
   case "$cual" in
     1) moneda="SOXSB" ;;
@@ -186,7 +190,11 @@ vender() {
   esac
   free=$(libre_de "$resp" "$moneda")
   if ! awk -v f="${free:-0}" 'BEGIN { exit !(f > 0) }'; then echo "No tienes esa moneda para vender."; return; fi
-  printf "¿Cuánto? 1) Todo  2) 5 USDT : "
+  echo
+  echo "  1) Todo"
+  echo "  2) 5 USDT"
+  echo
+  printf "executor: "
   read -r cuanto || return
   case "$cuanto" in
     1|2) ;;
@@ -230,7 +238,11 @@ comprar() {
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
   usdt=$(libre_de "$resp" USDT)
-  printf "¿Cuál compro? 1) Rojo  2) Verde : "
+  echo
+  echo "  1) Rojo"
+  echo "  2) Verde"
+  echo
+  printf "executor: "
   read -r cual || return
   case "$cual" in
     1) moneda="SOXSB" ;;
@@ -245,7 +257,11 @@ comprar() {
     echo "Muy poco para comprar (el mínimo es $(fmt "$mnot") USDT)."
     return
   fi
-  printf "¿Cuánto? 1) Todo  2) 5 USDT : "
+  echo
+  echo "  1) Todo"
+  echo "  2) 5 USDT"
+  echo
+  printf "executor: "
   read -r cuanto || return
   case "$cuanto" in
     1) monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }') ;;
