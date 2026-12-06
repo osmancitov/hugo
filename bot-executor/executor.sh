@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:04 pm
+# Executor. Actualizado: 6 dic 2026, 6:07 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:04 pm"
+VERSION="Actualizado: 6 dic 2026, 6:07 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -81,9 +81,9 @@ reporte() {
     return
   fi
   velas() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
-  precios=$(curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22SOXLUSDT%22%2C%22SOXSUSDT%22%5D" 2>/dev/null)
-  pv=$(printf '%s' "$precios" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXLUSDT".*"price":"\([^"]*\)".*/\1/p')
-  pr=$(printf '%s' "$precios" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXSUSDT".*"price":"\([^"]*\)".*/\1/p')
+  precios=$(curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22SOXLBUSDT%22%2C%22SOXSBUSDT%22%5D" 2>/dev/null)
+  pv=$(printf '%s' "$precios" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXLBUSDT".*"price":"\([^"]*\)".*/\1/p')
+  pr=$(printf '%s' "$precios" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXSBUSDT".*"price":"\([^"]*\)".*/\1/p')
   awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
     <(velas "$soxs") <(velas "$soxl") | sort -n | awk -v pv="$pv" -v pr="$pr" '
     function fmts(x) { if (x == "") return ""; v = sprintf("%.8f", x); sub(/0+$/, "", v); sub(/\.$/, "", v); sub(/\./, ",", v); return v }
@@ -113,10 +113,9 @@ reporte() {
       print (estado == "verde" ? "\360\237\237\242" : (estado == "roja" ? "\360\237\224\264" : "\360\237\222\244"))
       print ""
       print "Estado: " estado
-      if (pv != "" && pr != "") {
-        print "Precio verde \360\237\237\242: " fmts(pv)
-        print "Precio rojo \360\237\224\264: " fmts(pr)
-      }
+      pvf = fmts(pv); prf = fmts(pr)
+      print "Precio verde \360\237\237\242: " (pvf == "" ? "no disponible" : pvf)
+      print "Precio rojo \360\237\224\264: " (prf == "" ? "no disponible" : prf)
       print "Razón: " coma3
       print "Eje: " come3
       print "Franja activa: " comg " %"
