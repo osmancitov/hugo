@@ -52,9 +52,10 @@ test('Entrar solo vive en la portada; el encabezado hace las veces de Entrar', (
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {
   const permitidas = new Set(['cimiento', 'mercado', // secciones (mercado/ mezcla rutas generadas y páginas reales)
-    'app', 'identidad', 'registros', 'img', 'docs', 'pruebas', '.github', '.git', 'bot-vigia']); // recursos compartidos, no páginas (bot-vigia: el bot Vigía, 6-dic-2026)
+    'app', 'identidad', 'registros', 'img', 'docs', 'pruebas', '.github', '.git']); // recursos compartidos, no páginas
   for (const e of fs.readdirSync(raiz, { withFileTypes: true })) {
     if (!e.isDirectory()) continue;
+    if (e.name.startsWith('bot-')) continue; // los bots viven aislados en su propia carpeta bot-* (regla de Osman)
     assert.ok(permitidas.has(e.name),
       `directorio fuera de sección: ${e.name}/ — cada página cuelga de Mercado o Cimiento`);
   }
