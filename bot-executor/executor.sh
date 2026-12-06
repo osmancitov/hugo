@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:28 pm
+# Executor. Actualizado: 6 dic 2026, 6:30 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:28 pm"
+VERSION="Actualizado: 6 dic 2026, 6:30 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -177,11 +177,16 @@ vender() {
   resp=$(activos)
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
-  sl=$(libre_de "$resp" SOXLB); ss=$(libre_de "$resp" SOXSB)
-  moneda=$(awk -v a="${sl:-0}" -v b="${ss:-0}" 'BEGIN { if (a <= 0 && b <= 0) print ""; else if (a >= b) print "SOXLB"; else print "SOXSB" }')
-  if [ -z "$moneda" ]; then echo "No tienes monedas para vender."; return; fi
+  printf "¿Cuál vendo? 1) Rojo  2) Verde : "
+  read -r cual || return
+  case "$cual" in
+    1) moneda="SOXSB" ;;
+    2) moneda="SOXLB" ;;
+    *) echo "No pasó nada."; return ;;
+  esac
+  free=$(libre_de "$resp" "$moneda")
+  if ! awk -v f="${free:-0}" 'BEGIN { exit !(f > 0) }'; then echo "No tienes esa moneda para vender."; return; fi
   par="${moneda}USDT"; nombre="${moneda%B}"
-  [ "$moneda" = "SOXLB" ] && free="$sl" || free="$ss"
   info=$(reglas_de "$par")
   step=$(printf '%s' "$info" | grep -o '"stepSize":"[^"]*"' | head -1 | cut -d'"' -f4)
   mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
@@ -214,20 +219,13 @@ comprar() {
   if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
   if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
   usdt=$(libre_de "$resp" USDT)
-  sl=$(libre_de "$resp" SOXLB); ss=$(libre_de "$resp" SOXSB)
-  moneda=""
-  if awk -v a="${sl:-0}" 'BEGIN { exit !(a > 0) }'; then moneda="SOXSB"
-  elif awk -v b="${ss:-0}" 'BEGIN { exit !(b > 0) }'; then moneda="SOXLB"
-  else
-    echo "No tienes ninguna de las dos monedas."
-    printf "¿Cuál compro? 1) SOXL  2) SOXS : "
-    read -r cual || return
-    case "$cual" in
-      1) moneda="SOXLB" ;;
-      2) moneda="SOXSB" ;;
-      *) echo "No pasó nada."; return ;;
-    esac
-  fi
+  printf "¿Cuál compro? 1) Rojo  2) Verde : "
+  read -r cual || return
+  case "$cual" in
+    1) moneda="SOXSB" ;;
+    2) moneda="SOXLB" ;;
+    *) echo "No pasó nada."; return ;;
+  esac
   par="${moneda}USDT"; nombre="${moneda%B}"
   info=$(reglas_de "$par")
   mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
@@ -322,26 +320,14 @@ sonido() {
 
 while true; do
   echo
-  tv="Vender"; tc="Comprar"
-  if [ -s "$DIR_CLAVES/.binance-api-key" ] && [ -s "$DIR_CLAVES/.binance-secret-key" ]; then
-    API_KEY=$(cat "$DIR_CLAVES/.binance-api-key"); SECRET=$(cat "$DIR_CLAVES/.binance-secret-key")
-    rm_resp=$(activos)
-    if [ -n "$rm_resp" ] && ! printf '%s' "$rm_resp" | grep -q '"code"'; then
-      msl=$(libre_de "$rm_resp" SOXLB); mss=$(libre_de "$rm_resp" SOXSB)
-      mm=$(awk -v a="${msl:-0}" -v b="${mss:-0}" 'BEGIN { if (a <= 0 && b <= 0) print ""; else if (a >= b) print "SOXLB"; else print "SOXSB" }')
-      if [ -n "$mm" ]; then
-        if [ "$mm" = "SOXLB" ]; then tv="Vender verde"; tc="Comprar rojo"; else tv="Vender rojo"; tc="Comprar verde"; fi
-      fi
-    fi
-  fi
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
   echo "  3) Reporte actual"
   echo "  4) Monitorear"
   echo "  5) Actualizar"
   echo "  6) Sonido"
-  echo "  7) $tv"
-  echo "  8) $tc"
+  echo "  7) Vender"
+  echo "  8) Comprar"
   echo "  9) Precios"
   echo "  0) Salir"
   echo
