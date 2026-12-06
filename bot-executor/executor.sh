@@ -110,6 +110,7 @@ reporte() {
       come3 = sprintf("%.3f", eje); sub(/\./, ",", come3)
       comg = sprintf("%.2f", g * 100); sub(/\./, ",", comg)
       print (estado == "verde" ? "\360\237\237\242" : (estado == "roja" ? "\360\237\224\264" : "\360\237\222\244"))
+      print ""
       print hora
       print "Estado: " estado
       pvf = fmts(pv); prf = fmts(pr)
@@ -121,6 +122,7 @@ reporte() {
       if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
       else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
       else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "Cambio color: falta " d " % de grosor para despertar" }
+      print ""
     }'
 }
 
