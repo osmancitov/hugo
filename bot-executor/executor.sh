@@ -120,7 +120,7 @@ while true; do
   echo "  3) Reporte del momento"
   echo "  0) Salir"
   echo
-  printf "Seleccione una opción: "
+  printf "executor: "
   read -r eleccion || break
   case "$eleccion" in
     1) echo; ip_publica ;;
