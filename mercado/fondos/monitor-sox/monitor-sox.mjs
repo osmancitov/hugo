@@ -30,32 +30,7 @@ const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHour
 const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
-const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'], MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-const fechaCorta = (t) => { const f = new Date(t); return DIAS[f.getUTCDay()] + ' ' + f.getUTCDate() + ' ' + MESES[f.getUTCMonth()]; };
-// Método de estudio con piso de grosor (6-dic-2026): como metodoEstudio, pero si la franja (ancho relativo al eje) es más fina que el piso, el método se apaga y mantiene la posición. Gráficas extra.
-function metodoPiso(todas, piso, pre) {
-  const N = 60, F = 0.3625, txt = document.getElementById('met-estado-' + pre);
-  const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
-  if (!txt || pts.length < N + 8) return;
-  const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
-  let pos = 1, desde = null, enc = true;
-  for (let i = N - 1; i < pts.length; i++) {
-    let mn = Infinity, mx = -Infinity;
-    for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
-    const c = (mx + mn) / 2, h = (mx - mn) / 2, dv = h > 0 ? (lr[i] - c) / h : 0, antes = pos;
-    const grosor = Math.exp(c + F * h) / Math.exp(c) - Math.exp(c - F * h) / Math.exp(c);
-    enc = grosor >= piso / 100;
-    if (enc) { if (dv >= F) pos = 1; else if (dv <= -F) pos = -1; }
-    if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r: Math.exp(lr[i]), c: Math.exp(c), u: Math.exp(c + F * h), l: Math.exp(c - F * h) });
-  }
-  const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(2).replace('.', ','), etiquetaX: dia, pasoX: paso, series: [{ datos: ds('u'), color: '#8aa0c8' }, { datos: ds('l'), color: '#8aa0c8' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-' + pre + '-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
-  pinta('g-' + pre + '-dia', d.slice(-96), 7200000);
-  pinta('g-' + pre + '-3d', d.slice(-288), 43200000);
-  txt.textContent = 'Piso de grosor ' + piso + ' %: si la franja es más fina, el método se apaga y mantiene la posición. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + (enc ? '.' : '; ahora apagado (franja fina).');
-}
+const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Se dibujan siempre las dos franjas, ±1,5 % y ±2 % del eje. Solo lectura: no cambia otras gráficas.
 function metodoDoble(todas) {
   const N = 60, F = 0.3625, txt = document.getElementById('met-estado-dbl');
@@ -87,29 +62,6 @@ function metodoDoble(todas) {
   const ahora = { apagado: 'apagado (franja fina, mantiene la posición)', fija: 'manda la franja fija de ±2 %', variable: 'manda la franja variable (entre ±1,5 y ±2 %)' }[modo];
   txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), máx y mín de 15 h (rosado, solo en las dos primeras gráficas), franja ±1,5 % (violeta), franja ±2 % (azul) y franja variable de 36,25 % (verde, solo en las dos últimas), velas cerradas. Ahora: ' + ahora + '. Grosor ahora: ' + numero(gro * 100, 1) + ' % del eje (umbral 3 %, tope 4 %); rango de 15 h: ' + numero(ran * 100, 1) + ' % del eje. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
 }
-// Método de estudio (5-dic-2026): ventana 15 h, franja 36,25 %, eje = raíz de máx × mín de la razón SOXL/SOXS. Gráfica extra, no cambia nada más.
-function metodoEstudio(todas) {
-  const N = 60, F = 0.3625, caja = document.getElementById('g-met-3d'), txt = document.getElementById('met-estado');
-  const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
-  if (!caja || pts.length < N + 8) return;
-  const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
-  let pos = 1, desde = null;
-  for (let i = N - 1; i < pts.length; i++) {
-    let mn = Infinity, mx = -Infinity;
-    for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
-    const c = (mx + mn) / 2, h = (mx - mn) / 2, dv = h > 0 ? (lr[i] - c) / h : 0, antes = pos;
-    if (dv >= F) pos = 1; else if (dv <= -F) pos = -1;
-    if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r: Math.exp(lr[i]), c: Math.exp(c), u: Math.exp(c + F * h), l: Math.exp(c - F * h) });
-  }
-  const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(2).replace('.', ','), etiquetaX: dia, pasoX: paso, series: [{ datos: ds('u'), color: '#8aa0c8' }, { datos: ds('l'), color: '#8aa0c8' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-met-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
-  pinta('g-met-dia', d.slice(-96), 7200000);
-  pinta('g-met-3d', d.slice(-288), 43200000);
-  if (txt) txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado) y franja ±36,25 % (azul), velas cerradas. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
-}
-
 /* ---------- series ---------- */
 
 // Alinea dos juegos de velas por su instante de apertura; devuelve [{ t, l, s }] con el cierre de cada una.
@@ -356,38 +308,6 @@ const cono = (f, M, serie, col) => { const lado = Math.sign(serie[serie.length -
 const bandas = [cono(1, mx('l'), lL, '#7fb069'), cono(2, mx('s'), lS, '#c46a5a')];
 dibujaGrafica(document.getElementById('g-le-hoy'), { t0: q[0].t, t1: q[0].t + span, tramos: span <= 100 * H, centro: 0, bandas, formatoY: pc, etiquetaX: span > 30 * H ? etiquetaLarga : horaCorta, pasoX: span <= 10 * H ? H : span <= 30 * H ? 2 * H : span <= 84 * H ? 6 * H : 12 * H, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
 }
-// Un mes en franjas de color: verde cuando SOXL esta arriba de su centro de 24 h, rojo cuando esta abajo.
-function polaridad(cont, pts, N = 24) {
-const d = [];
-for (let i = N - 1; i < pts.length; i++) { let mn = Infinity, mx = -Infinity; for (let j = i - N + 1; j <= i; j++) { const v = pts[j].l; if (v < mn) mn = v; if (v > mx) mx = v; } d.push({ t: pts[i].t, up: pts[i].l >= Math.sqrt(mn * mx) }); }
-if (!d.length) return;
-cont.textContent = '';
-const ANCHO = 1200, ML = 70, MR = 26, t0 = d[0].t, t1 = d[d.length - 1].t + 3600000;
-const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' 126', role: 'img' });
-svg.style.width = '100%';
-const X = (t) => ML + ((t - t0) / (t1 - t0)) * (ANCHO - ML - MR);
-let a = 0;
-for (let i = 1; i <= d.length; i++) {
-if (i === d.length || d[i].up !== d[a].up) { const x0 = X(d[a].t), x1 = X(i === d.length ? t1 : d[i].t), w = Math.max(x1 - x0, 0.6); svg.append(el('rect', { x: x0, y: 8, width: w, height: 44, fill: d[a].up ? '#7fb069' : '#c46a5a', opacity: 0.85 })); svg.append(el('rect', { x: x0, y: 52, width: w, height: 44, fill: d[a].up ? '#c46a5a' : '#7fb069', opacity: 0.85 })); a = i; }
-}
-for (let t = Math.ceil((t0 - 14400000) / 86400000) * 86400000 + 14400000; t <= t1; t += 86400000) svg.append(el('line', { x1: X(t), y1: 8, x2: X(t), y2: 96, stroke: '#161a24', 'stroke-width': 1.5, opacity: 0.9 }));
-svg.append(el('line', { x1: ML, y1: 52, x2: ANCHO - MR, y2: 52, stroke: '#161a24', 'stroke-width': 1.5, opacity: 0.9 }));
-for (let t = Math.ceil(t0 / 432000000) * 432000000; t <= t1; t += 432000000) {
-svg.append(el('line', { x1: X(t), y1: 96, x2: X(t), y2: 102, stroke: '#2a3140', 'stroke-width': 1 }));
-svg.append(el('text', { x: X(t), y: 118, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, fechaCorta(t)));
-}
-cont.append(svg);
-}
-// Un mes en velas de 1 hora (una sola consulta por moneda, se refresca cada 10 minutos).
-let cacheMes = { t: 0, pts: [] };
-async function pintaMes() {
-if (Date.now() - cacheMes.t > 600000) {
-const [a, b] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1h&limit=744'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1h&limit=744')]);
-const pts = a && b ? alinearVelas(a, b) : [];
-if (pts.length > 100) cacheMes = { t: Date.now(), pts };
-}
-if (cacheMes.pts.length > 100) polaridad(document.getElementById('g-le-1m'), cacheMes.pts);
-}
 // Espejo logarítmico con ventana móvil: cada punto se escala contra el mínimo y el máximo de sus 24 h anteriores.
 function espejoMovil(sufijo, pts, etiquetaX, pasoX, N = 96, dt = 900000) {
 
@@ -578,10 +498,7 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
     const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
     const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
     graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
-    pintaMes();
     desdeHora(p7, Date.UTC(2026, 11, 4, 4, 0), dH);
-    metodoEstudio(p7);
-    metodoPiso(p7, 3, 'p3');
     metodoDoble(p7);
     
   }
