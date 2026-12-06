@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:17 pm
+# Executor. Actualizado: 6 dic 2026, 6:20 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:17 pm"
+VERSION="Actualizado: 6 dic 2026, 6:20 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -286,7 +286,7 @@ actualizar() {
   yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
   vnueva=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$tmp")
   if cmp -s "$tmp" "$yo"; then
-    echo "Ya tienes la última versión ($VERSION)."
+    echo "$VERSION"
     rm -f "$tmp"
     return
   fi
