@@ -2,7 +2,8 @@
 # Executor: bot local de Osman para su cuenta de Binance.
 # Etapa 1 (solo lectura):
 #   1) IP pública actual (para los permisos de la API key)
-#   2) Saldo de Binance
+#   2) Saldo
+#   3) Reporte del momento (la misma lectura que hace el vigía)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
@@ -67,16 +68,61 @@ saldo() {
       END { if (n == 0) print "Sin saldos." }'
 }
 
+reporte() {
+  soxl=$(curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" 2>/dev/null)
+  soxs=$(curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" 2>/dev/null)
+  if ! printf '%s' "$soxl" | grep -q '"status":"ok"' || ! printf '%s' "$soxs" | grep -q '"status":"ok"'; then
+    echo "No salió el reporte (la fuente no respondió o no dio velas)."
+    return
+  fi
+  velas() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
+  awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
+    <(velas "$soxs") <(velas "$soxl") | sort -n | awk '
+    { lr[NR] = $2; M = NR }
+    END {
+      N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
+      if (M < N + 8) { print "Sin datos suficientes (solo " M " minutos alineados)."; exit }
+      pos = 1
+      for (i = N; i <= M; i++) {
+        mn = 1e18; mx = -1e18
+        for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
+        c = (mx + mn) / 2; h = (mx - mn) / 2
+        g = exp(F * h) - exp(-F * h)
+        sube = 0; baja = 0
+        if (g > TOPE) { modo = "fija"; sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
+        else if (g >= PISO) { modo = "variable"; sube = (h > 0 && (lr[i] - c) / h >= F); baja = (h > 0 && (lr[i] - c) / h <= -F) }
+        else modo = "apagado"
+        if (sube) pos = 1; else if (baja) pos = -1
+      }
+      eje = exp(c); razon = exp(lr[M])
+      estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
+      fa = (modo == "fija") ? eje * (1 + FIJO) : exp(c + F * h)
+      fb = (modo == "fija") ? eje * (1 - FIJO) : exp(c - F * h)
+      coma3 = sprintf("%.3f", razon); sub(/\./, ",", coma3)
+      come3 = sprintf("%.3f", eje); sub(/\./, ",", come3)
+      comg = sprintf("%.2f", g * 100); sub(/\./, ",", comg)
+      print "Estado: " estado
+      print "Razón: " coma3
+      print "Eje: " come3
+      print "Franja activa: " comg " %"
+      if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "Cambio de color: " d " %" }
+      else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "Cambio de color: " d " %" }
+      else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "Cambio de color: falta " d " % de grosor para despertar" }
+    }'
+}
+
 while true; do
   echo
   echo "  1) IP pública actual"
   echo "  2) Saldo"
+  echo "  3) Reporte del momento"
   echo "  0) Salir"
   printf "Elige: "
   read -r eleccion || break
   case "$eleccion" in
     1) echo; ip_publica ;;
     2) echo; saldo ;;
+    3) echo; reporte ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
