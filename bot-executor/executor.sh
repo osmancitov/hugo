@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Executor: bot local de Osman para su cuenta de Binance.
-# Etapa 1 (solo lectura):
-#   1) IP (para los permisos de la API key)
-#   2) Saldo
-#   3) Reporte (la misma lectura que hace el vigía)
+# Executor, 6 dic 2026, 5:30 pm (UTC-4). Bot local de Osman, etapa 1 (solo lectura):
+#   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
+#   5) Actualizar   6) Source code   7) Sonido   0) Salir
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
+
+VERSION="6 dic 2026, 5:30 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -140,11 +140,14 @@ actualizar() {
     return
   fi
   yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+  vnueva=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$tmp")
   if cmp -s "$tmp" "$yo"; then
-    echo "Ya tienes la última versión."
+    echo "Ya tienes la última versión ($VERSION)."
     rm -f "$tmp"
     return
   fi
+  echo "Versión actual: ${VERSION:-sin número}"
+  echo "Versión nueva: ${vnueva:-sin número}"
   cp "$yo" "$yo.respaldo"
   mv "$tmp" "$yo"
   chmod +x "$yo"
@@ -165,6 +168,7 @@ sonido() {
 
 while true; do
   echo
+  echo "  Executor, $VERSION"
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
   echo "  3) Reporte actual"
