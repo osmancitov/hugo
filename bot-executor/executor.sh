@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:54 pm
+# Executor. Actualizado: 6 dic 2026, 7:21 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:54 pm"
+VERSION="Actualizado: 6 dic 2026, 7:21 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -93,6 +93,7 @@ reporte() {
   awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
     <(velas "$soxs") <(velas "$soxl") | sort -n | awk -v pv="$pv" -v pr="$pr" -v hora="$hora" '
     function fmts(x) { if (x == "") return ""; v = sprintf("%.8f", x); sub(/0+$/, "", v); sub(/\.$/, "", v); sub(/\./, ",", v); return v }
+    function ndec(x,  t, p) { t = fmts(x); p = index(t, ","); return p ? length(t) - p : 0 }
     { lr[NR] = $2; M = NR }
     END {
       N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
@@ -129,6 +130,13 @@ reporte() {
       if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
       else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
       else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "Cambio color: falta " d " % de grosor para despertar" }
+      borde = (pos == 1) ? fb : fa
+      if (pv == "" || pr == "") { print "Cc. verde: no disponible"; print "Cc. rojo: no disponible" }
+      else {
+        ccv = sprintf("%.*f", ndec(pv), borde * pr); sub(/\./, ",", ccv)
+        ccr = sprintf("%.*f", ndec(pr), pv / borde); sub(/\./, ",", ccr)
+        print "Cc. verde: " ccv; print "Cc. rojo: " ccr
+      }
       print ""
     }'
 }
