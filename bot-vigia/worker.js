@@ -54,6 +54,8 @@ async function decidir() {
       salida = {
         estado,
         modo,
+        pVerde: verde.get(minutos[minutos.length - 1]),
+        pRoja: roja.get(minutos[minutos.length - 1]),
         razon: +razon.toFixed(4),
         eje: +eje.toFixed(4),
         grosor: +(grosor * 100).toFixed(2) + ' %',
@@ -75,6 +77,7 @@ const TITULO = {
 };
 
 const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');
+const comaPrecio = (x) => (+x).toFixed(8).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
 const comaPct = (x) => x.toFixed(2).replace('.', ',') + ' %';
 
 function horaLocal(ms) {
@@ -95,8 +98,10 @@ function textoAviso(d, cuando, cambio) {
   const t = TITULO[d.estado];
   return [
     t.emoji,
-    '',
+    `Hora: ${horaLocal(Date.now())}`,
     t[cambio ? 'cambio' : 'fijo'],
+    `P. verde: ${comaPrecio(d.pVerde)}`,
+    `P. rojo: ${comaPrecio(d.pRoja)}`,
     `Razón: ${coma(d.razon, 3)}`,
     `Eje: ${coma(d.eje, 3)}`,
     `Franja activa: ${comaPct(parseFloat(d.grosor))}`,

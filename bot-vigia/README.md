@@ -40,7 +40,7 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 `worker.js` corre en Cloudflare Workers (nivel gratis), despertado cada minuto por un cron. En el canal de Slack #bot-vigia mantiene dos mensajes por estado:
 
 - Al cambiar de estado nace un mensaje fijo "Estado: cambia a ..." que nunca se edita: queda como registro del momento del cambio.
-- Justo después nace el acompañante "Estado: acompaña ...", el único que se edita cada minuto con los datos vivos (razón, eje, franja activa, distancia al cambio y hora del último cambio).
+- Justo después nace el acompañante "Estado: acompaña ...", el único que se edita cada minuto con los datos vivos (hora de la lectura, precios de las dos monedas, razón, eje, franja activa y distancia al cambio).
 
 Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo par. El estado vivo (estado, mensaje a editar y hora del último cambio) se guarda en un almacén de la nube (Workers KV).
 
