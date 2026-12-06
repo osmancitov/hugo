@@ -31,16 +31,27 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 
 ## Archivos
 
-- `vigia.mjs`: el bot. Lee los precios cada corrida, calcula la razón, el eje y las franjas de 15 horas con un dato por minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el grosor y el último cruce visto.
-- `config.json`: toda la configuración en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas, franja 36,25 %, piso 3 %, tope 4 %, franja fija ±2 %).
+- `vigia.mjs`: el bot local. Lee los precios cada corrida, calcula la razón, el eje y las franjas de 15 horas con un dato por minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el grosor y el último cruce visto.
+- `worker.js`: el bot en la nube. Misma decisión, corriendo sola.
+- `config.json`: toda la configuración de `vigia.mjs` en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas, franja 36,25 %, piso 3 %, tope 4 %, franja fija ±2 %).
 
-## Cómo correr
+## En la nube
+
+`worker.js` corre en Cloudflare Workers (nivel gratis), despertado cada minuto por un cron. Revisa el estado y solo cuando cambia hace dos cosas: guarda el nuevo estado en un almacén de la nube (Workers KV) y avisa en el canal de Slack #bot-vigia ("cambia a verde", "cambia a roja" o "se durmió"). Mientras el estado no cambie, no escribe ni avisa nada, así entra holgado en el nivel gratis.
+
+Sin claves en el código ni en este repo: la dirección del aviso de Slack vive como secreto de la nube (`SLACK_WEBHOOK_URL`).
+
+La fuente de precios de `vigia.mjs` bloquea las IPs de la nube, así que `worker.js` lee la misma pareja en un espejo con precios equivalentes (diferencia menor al 0,1 %, verificada en vivo).
+
+Prueba manual: la página del worker devuelve el estado actual en JSON sin avisar a nadie.
+
+## Cómo correr local
 
 ```
 node vigia.mjs
 ```
 
-Node 18 o superior, sin dependencias y sin claves. Está pensado para correr en la nube (no en casa): cualquier servicio que lo ejecute cada minuto basta. No guarda estado entre corridas.
+Node 18 o superior, sin dependencias y sin claves. No guarda estado entre corridas.
 
 ## Independencia
 
