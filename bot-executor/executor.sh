@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:32 pm
+# Executor. Actualizado: 6 dic 2026, 6:33 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:32 pm"
+VERSION="Actualizado: 6 dic 2026, 6:33 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -186,7 +186,7 @@ vender() {
   esac
   free=$(libre_de "$resp" "$moneda")
   if ! awk -v f="${free:-0}" 'BEGIN { exit !(f > 0) }'; then echo "No tienes esa moneda para vender."; return; fi
-  printf "¿Cuánto? 1) Todo  2) 5 USDT : "
+  printf "¿Cuánto? 1) Todo  2) 6 USDT : "
   read -r cuanto || return
   case "$cuanto" in
     1|2) ;;
@@ -202,8 +202,8 @@ vender() {
   if [ "$cuanto" = "1" ]; then
     qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
   else
-    qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5 / p) / s) * s; if (q > f) q = -1; printf "%.8f", q }')
-    if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5 USDT de esa moneda."; return; fi
+    qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((6 / p) / s) * s; if (q > f) q = -1; printf "%.8f", q }')
+    if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 6 USDT de esa moneda."; return; fi
   fi
   if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
     echo "Muy poco para vender (el mínimo es $(fmt "$mnot") USDT)."
@@ -245,11 +245,11 @@ comprar() {
     echo "Muy poco para comprar (el mínimo es $(fmt "$mnot") USDT)."
     return
   fi
-  printf "¿Cuánto? 1) Todo  2) 5 USDT : "
+  printf "¿Cuánto? 1) Todo  2) 6 USDT : "
   read -r cuanto || return
   case "$cuanto" in
     1) monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }') ;;
-    2) monto="5.00" ;;
+    2) monto="6.00" ;;
     *) echo "No pasó nada."; return ;;
   esac
   prueba=$(orden "order/test" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
