@@ -74,15 +74,15 @@ function metodoDoble(todas) {
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= F; baja = h > 0 && (lr[i] - c) / h <= -F; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r, c: eje, u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985 });
+    d.push({ t: pts[i].t, r, c: eje, mx: Math.exp(mx), mn: Math.exp(mn), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985 });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, series: [{ datos: ds('u2'), color: '#8aa0c8' }, { datos: ds('l2'), color: '#8aa0c8' }, { datos: ds('u1'), color: '#c58cf0' }, { datos: ds('l1'), color: '#c58cf0' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-dbl-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
-  pinta('g-dbl-dia', d.slice(-96), 7200000);
+  const pinta = (id, v, paso, rango) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const todos = v.flatMap((p) => rango ? [p.mx, p.mn, p.r] : [p.u2, p.l2, p.r]), lo = Math.min(...todos), hi = Math.max(...todos), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [...(rango ? [{ datos: ds('mx'), color: '#e0709a' }, { datos: ds('mn'), color: '#e0709a' }] : []), { datos: ds('u2'), color: '#8aa0c8' }, { datos: ds('l2'), color: '#8aa0c8' }, { datos: ds('u1'), color: '#c58cf0' }, { datos: ds('l1'), color: '#c58cf0' }, { datos: ds('c'), color: '#e0b84a' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
+  pinta('g-dbl-hoy', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000, true);
+  pinta('g-dbl-dia', d.slice(-96), 7200000, true);
   pinta('g-dbl-6h', d.slice(-24), 3600000);
   const ahora = { apagado: 'apagado (franja fina, mantiene la posición)', fija: 'manda la franja fija de ±2 %', variable: 'manda la franja variable (entre ±1,5 y ±2 %)' }[modo];
-  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), franja ±1,5 % (violeta) y franja ±2 % (azul), velas cerradas. Ahora: ' + ahora + '. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
+  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), máx y mín de 15 h (rosado, solo en las dos primeras gráficas), franja ±1,5 % (violeta) y franja ±2 % (azul), velas cerradas. Ahora: ' + ahora + '. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
 }
 // Método de estudio (5-dic-2026): ventana 15 h, franja 36,25 %, eje = raíz de máx × mín de la razón SOXL/SOXS. Gráfica extra, no cambia nada más.
 function metodoEstudio(todas) {
