@@ -6,11 +6,11 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 1. Mostrar IP: la IP pública actual, para los permisos de la API key.
 2. Saldo: las monedas con saldo mayor a cero, de todas las billeteras.
-3. Reporte actual: la misma lectura y el mismo cálculo que hace el Vigía, en el instante.
-4. Monitorear: repite el reporte cada 60 segundos con la pantalla limpia y la hora, hasta Ctrl+C.
+3. Reporte actual: estado del semáforo (verde, rojo o dormido), los precios de las monedas (verde 🟢 y rojo 🔴, una sola consulta) y la razón con su eje y franja.
+4. Monitorear: el mismo reporte en pantalla viva, cada minuto.
 5. Actualizar: baja el script del repo y reemplaza el local.
 6. Sonido: beep de prueba (para futuras alarmas).
-7. Vender: vende toda la moneda que tenga a precio de mercado, contra dólares. La etiqueta del menú la nombra según lo que tenga: verde 🟢 (SOXL) o rojo 🔴 (SOXS); si no tiene ninguna, sale solo "Vender".
+7. Vender: vende toda la moneda que tenga a precio de mercado, contra dólares. La etiqueta del menú la nombra según lo que tenga: verde (SOXL) o rojo (SOXS); si no tiene ninguna, sale solo "Vender".
 8. Comprar: compra la otra moneda con todo el saldo en dólares, a precio de mercado. Igual: "Comprar verde" o "Comprar rojo"; sin monedas, pregunta cuál al entrar.
 0. Salir.
 
