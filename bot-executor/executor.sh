@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 5:42 pm
+# Executor. Actualizado: 6 dic 2026, 5:43 pm
 # Bot local de Osman, etapa 1 (solo lectura):
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   5) Actualizar   6) Source code   7) Sonido   0) Salir
@@ -8,7 +8,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 5:42 pm"
+VERSION="Actualizado: 6 dic 2026, 5:43 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -164,7 +164,7 @@ sonido() {
   if command -v paplay >/dev/null 2>&1; then
     paplay /usr/share/sounds/freedesktop/stereo/bell.oga 2>/dev/null
   fi
-  echo "Si no oíste nada, la terminal o el sistema no tienen sonido activado."
+  echo "Beep!"
 }
 
 while true; do
