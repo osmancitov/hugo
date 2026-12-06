@@ -1,41 +1,9 @@
 # Executor
 
-Bot local de Osman para su cuenta de Binance. Corre en su Debian, no en la nube. Todo lo suyo vive en esta carpeta.
+Bot local de Osman para Binance. Un solo script, `executor.sh`, que corre en su Debian.
 
-## Etapa 1: solo lectura
+Menú: **1)** IP pública actual (para los permisos de la API key), **2)** saldo de Binance, **0)** salir.
 
-Al ejecutarlo muestra un menú:
+Las claves se leen de `keys/.binance-api-key` y `keys/.binance-secret-key` (junto al script), nunca se imprimen y nunca entran al repo (`.gitignore`).
 
-- **1) IP pública actual**: la IP con la que sale a internet, para configurar los permisos de la API key en Binance.
-- **2) Saldo de Binance**: las monedas con saldo, una por línea (y lo bloqueado entre paréntesis).
-- **0) Salir**.
-
-Comprar y vender llegan en la etapa 2, cuando él lo pida.
-
-## Claves
-
-El programa lee las claves de archivos locales y nunca las muestra:
-
-- `executor/keys/.binance-api-key`
-- `executor/keys/.binance-secret-key`
-
-Por defecto las busca en la carpeta `executor/keys/` de su home. Si están en otro lado, se indica con la variable `EXECUTOR_KEYS`:
-
-```
-EXECUTOR_KEYS=/ruta/a/executor/keys python3 executor.py
-```
-
-Las claves nunca entran al repo (`.gitignore` incluye `keys/`).
-
-## Cómo correrlo
-
-```
-cd hugo/bot-executor
-python3 executor.py
-```
-
-Python 3, sin dependencias: solo la librería estándar.
-
-## Independencia
-
-Executor es independiente del Observatorio y de los otros bots: no lee ni modifica archivos, flujos ni datos de nadie más.
+Correr: `./executor.sh` (bash, curl y openssl, nada más).
