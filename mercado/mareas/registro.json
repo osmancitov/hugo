@@ -1,6 +1,15 @@
 [
   {
     "fecha": "6 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja alcista",
+    "desenlace": "Piso en la apertura (37,5), cuatro horas quietas en 39 y salto a 40,7, cierra en 40,0",
+    "titulo": "Toda la tarde quieta en 39 y un salto a 40,7 antes del cierre",
+    "visto": "SOXL abrió el tramo en 37,5 a las 10:00 am, que también fue el piso, y subió a 39,1 a las 11:15 am (+4,3 %). Pasó unas cuatro horas moviéndose poco entre 38,6 y 39,1. A las 2:30 pm rompió hacia arriba, llegó a un máximo de 40,7 a las 4:15 pm (+8,5 % desde la apertura) y se devolvió un poco: 40,0 a las 5:00 pm.",
+    "modelo": "El 39 sostuvo toda la tarde y la última hora rompió hacia arriba. Para el corte de las 9:00 pm, mirar si el 40 aguanta o se devuelve."
+  },
+  {
+    "fecha": "6 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja alcista",
     "desenlace": "Piso en 37,2, techo en 38,2 y cierra en 37,5",
