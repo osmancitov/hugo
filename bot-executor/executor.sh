@@ -37,24 +37,23 @@ saldo() {
   consulta="timestamp=${ts}&recvWindow=5000"
   firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
   resp=$(curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
-    "$API/api/v3/account?${consulta}&signature=${firma}" 2>/dev/null)
+    "$API/sapi/v1/asset/getUserAsset?${consulta}&signature=${firma}" 2>/dev/null)
   if [ -z "$resp" ]; then
-    echo "Binance no respondió (sin internet o el servicio no responde)."
+    echo "No respondió (sin internet o el servicio no responde)."
     return
   fi
   resp=$(printf '%s' "$resp" | tr '\n' ' ')
   if printf '%s' "$resp" | grep -q '"code"'; then
     msg=$(printf '%s' "$resp" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-    echo "Binance no respondió el saldo: ${msg:-error desconocido}"
+    echo "No salió el saldo: ${msg:-error desconocido}"
     echo "Si habla de permisos o IP, revisa la opción 1 y los permisos de la clave."
     return
   fi
   echo "Saldo:"
-  printf '%s' "$resp" | sed 's/": */"/g; s/: *"/:"/g' \
-    | grep -o '{"asset":"[^"]*","free":"[^"]*","locked":"[^"]*"}' \
-    | sed 's/{"asset":"\([^"]*\)","free":"\([^"]*\)","locked":"\([^"]*\)"}/\1 \2 \3/' \
+  printf '%s' "$resp" | grep -o '{[^{}]*}' \
+    | sed -n 's/.*"asset":"\([^"]*\)".*"free":"\([^"]*\)".*"locked":"\([^"]*\)".*"freeze":"\([^"]*\)".*/\1 \2 \3 \4/p' \
     | awk '{
-        libre = $2 + 0; bloq = $3 + 0; tot = libre + bloq
+        libre = $2 + 0; bloq = $3 + $4; tot = libre + bloq
         if (tot > 0) {
           s = sprintf("%.8f", tot); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s)
           linea = "  " $1 ": " s
@@ -65,13 +64,13 @@ saldo() {
           print linea; n++
         }
       }
-      END { if (n == 0) print "La cuenta está en cero." }'
+      END { if (n == 0) print "Sin saldos." }'
 }
 
 while true; do
   echo
   echo "  1) IP pública actual"
-  echo "  2) Saldo de Binance"
+  echo "  2) Saldo"
   echo "  0) Salir"
   printf "Elige: "
   read -r eleccion || break
