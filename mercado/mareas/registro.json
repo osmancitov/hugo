@@ -1,6 +1,15 @@
 [
   {
     "fecha": "6 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja alcista",
+    "desenlace": "Piso en 37,2, techo en 38,2 y cierra en 37,5",
+    "titulo": "Piso en 37,2 a las 6:15 am, techo en 38,2 y devolución antes de las 10 am",
+    "visto": "SOXL abrió el tramo en 37,6 a las 4:00 am y bajó a un mínimo de 37,2 a las 6:15 am (−1,0 %). Subió a 38,2 a las 8:45 am (+2,6 % desde el mínimo) y se devolvió: 37,4 a las 9:45 am y 37,5 a las 10:00 am.",
+    "modelo": "El 37,2 sostuvo la madrugada y el 38,2 fue el techo de la mañana. Para el corte de las 10:30 am, mirar si el 37,4 aguanta o se pierde."
+  },
+  {
+    "fecha": "6 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja alcista",
     "desenlace": "Lateral entre 37,3 y 38,2, cierra en 37,6",
