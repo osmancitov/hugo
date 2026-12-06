@@ -1,0 +1,32 @@
+# Vigía
+
+Bot del Observatorio para la pareja SOXL/SOXS. Primera versión: solo monitoreo y decisión. No opera.
+
+## Qué hace
+
+Vigila la razón SOXL/SOXS con el método Doble franja y avisa una de tres cosas:
+
+- **Verde**: cambiar a moneda verde (SOXL).
+- **Roja**: cambiar a moneda roja (SOXS).
+- **Dormido**: el rango está demasiado estrecho, no hay nada que hacer.
+
+## Método
+
+El mismo Doble franja del monitor:
+
+- Ventana de 15 horas (60 velas de 15 minutos).
+- Eje: raíz de máximo por mínimo de la razón en la ventana.
+- Franja variable al 36,25 % del semirrango.
+- Grosor menor de 3 %: dormido.
+- Grosor de 3 a 4 %: manda la franja variable (cambia cuando la razón la cruza).
+- Grosor mayor de 4 %: manda la franja fija de ±2 %.
+
+Los detalles del método están en [docs/metodo-sox.md](../docs/metodo-sox.md).
+
+## Alcance
+
+Solo avisos. Operar por API queda para una fase posterior, cuando la decisión esté probada.
+
+## Configuración
+
+Pendiente: llegará con el código. La idea es que sea un solo archivo de configuración con lo mínimo (ventana, franja, pisos y dónde avisar).
