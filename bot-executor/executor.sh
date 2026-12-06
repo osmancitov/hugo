@@ -130,7 +130,7 @@ while true; do
   echo
   echo "  1) Mostrar IP"
   echo "  2) Saldo"
-  echo "  3) Reporte"
+  echo "  3) Reporte actual"
   echo "  4) Monitoreo"
   echo "  0) Salir"
   echo
