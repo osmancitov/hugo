@@ -33,9 +33,9 @@ const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Cuatro gráficas (6 horas, 15 horas, 1 día, desde la compra), cada una con las franjas fijas (verdes sobre el eje, rojas abajo), la franja variable (tonos de blanco) y las líneas de activación a ±4,15 % del eje (amarillos); la escala mínima es la de esas líneas y se abre solo si algo queda fuera. Solo lectura: no cambia otras gráficas.
 function metodoDoble(todas) {
-  const N = 60, F = 0.3625, txt = document.getElementById('met-estado-dbl');
+  const N = 60, F = 0.3625;
   const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
-  if (!txt || pts.length < N + 8) return;
+  if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
   let pos = 1, desde = null, modo = '', gro = 0, ran = 0;
   for (let i = N - 1; i < pts.length; i++) {
@@ -58,8 +58,6 @@ function metodoDoble(todas) {
   pinta('g-dbl-v15h', d.slice(-60), 7200000);
   pinta('g-dbl-v1d', d.slice(-96), 7200000);
   pinta('g-dbl-vcompra', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
-  const ahora = { apagado: 'apagado (franja fina, mantiene la posición)', fija: 'manda la franja fija de ±2 %', variable: 'manda la franja variable (entre ±1,5 y ±2 %)' }[modo];
-  txt.textContent = 'Razón SOXL / SOXS (blanco), eje (dorado), franjas fijas ±1,5 % y ±2 % sobre el eje (verdes, zona de la moneda verde) y bajo el eje (rojos, zona de la moneda roja), franja variable de 36,25 % (tonos de blanco) y líneas de activación a ±4,15 % del eje (amarillos, rango de 15 h de 8,3 %), velas cerradas. Escala mínima: las líneas de activación. Ahora: ' + ahora + '. Grosor ahora: ' + numero(gro * 100, 1) + ' % del eje (umbral 3 %, tope 4 %); rango de 15 h: ' + numero(ran * 100, 1) + ' % del eje. Estado: ' + (pos === 1 ? 'verde (SOXL)' : 'roja (SOXS)') + (desde ? ' desde ' + dia(desde) : ' sin cambio en el tramo') + '.';
 }
 /* ---------- series ---------- */
 
