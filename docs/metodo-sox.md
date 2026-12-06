@@ -1,6 +1,6 @@
 # Método de estudio SOXL / SOXS
 
-Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre una sola historia (1-ago a 5-dic-2026); no es una predicción. Se muestra en el Monitor SOX, sección «Doble franja». No cambia las señales ni las lecturas del resto del Monitor.
+Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre una sola historia (1-ago a 5-dic-2026); no es una predicción. Se muestra en el Monitor SOX, sección «Doble franja», solo con las gráficas (la página no lleva texto explicativo; la explicación completa es este documento). No cambia las señales ni las lecturas del resto del Monitor.
 
 ## La regla
 
@@ -14,6 +14,21 @@ Método vigente desde el 6-dic-2026, fijado por el dueño. Es un estudio sobre u
 8. La razón sobre el borde alto cambia a SOXL (verde); bajo el borde bajo, a SOXS (roja). Dentro de la franja se mantiene la posición.
 9. Comisión: 0,2 % por cambio.
 10. Líneas de activación: grosor 3 % equivale a un rango de 15 h de ~8,3 % del eje, o sea máx y mín a ±4,15 % del eje. El monitor dibuja esas dos líneas.
+
+## Qué hace, en palabras simples
+
+Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. Si la razón cruza el borde de arriba de la franja que manda, la posición pasa a la moneda verde (SOXL); si cruza el borde de abajo, pasa a la moneda roja (SOXS); mientras esté dentro, no cambia. Con poco movimiento (grosor bajo 3 %) se apaga y mantiene lo que tenga; con mucho movimiento (grosor sobre 4 %) la franja no crece más y manda la fija de ±2 %.
+
+## Qué significa cada línea y color
+
+- Blanca: la razón SOXL / SOXS, con velas cerradas de 15 min.
+- Dorada: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h.
+- Verdes (dos): los bordes fijos por encima del eje, +1,5 % y +2 %. Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
+- Rojas (dos): los bordes fijos por debajo del eje, −1,5 % y −2 %. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
+- Tonos de blanco (dos): la franja variable, eje ± 36,25 % del semi-rango de 15 h. Cuando el grosor está entre 3 y 4 %, estos bordes son los que mandan.
+- Amarillas (dos): las líneas de activación, a ±4,15 % del eje. Marcan el rango de 15 h de 8,3 %, justo donde el grosor llega al piso de 3 %: si el máximo y el mínimo de la ventana tocaran esas líneas, el método estaría en el borde de apagarse.
+
+La escala vertical mínima de cada gráfica es la de las líneas de activación; se abre solo lo necesario para que ninguna línea quede fuera.
 
 ## Resultados (historial completo)
 
@@ -43,4 +58,4 @@ Suavizado, filtro de pendiente, salida a efectivo, cambio de ventana adaptable y
 ## Dónde vive
 
 - `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (piso 3 % y tope 4 %, con las dos franjas fijas, la franja variable de 36,25 % y las líneas de activación a ±4,15 % del eje dibujados; la escala vertical mínima es la de esas líneas y se abre solo lo necesario para que nada quede fuera).
-- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con cuatro gráficas: «Doble franja, 6 horas», «Doble franja, 15 horas», «Doble franja, 1 día» y «Doble franja, desde la compra» (6-dic-2026: las tres gráficas viejas de franjas fijas salieron por obsoletas y las de franja variable quedaron como las únicas). Colores: franjas fijas en verdes sobre el eje (zona de la moneda verde) y en rojos bajo el eje (zona de la moneda roja), franja variable en tonos de blanco, líneas de activación en amarillos.
+- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con cuatro gráficas y sin texto explicativo: «Doble franja, 6 horas», «Doble franja, 15 horas», «Doble franja, 1 día» y «Doble franja, desde la compra» (6-dic-2026: las tres gráficas viejas de franjas fijas salieron por obsoletas y las de franja variable quedaron como las únicas). Colores: franjas fijas en verdes sobre el eje (zona de la moneda verde) y en rojos bajo el eje (zona de la moneda roja), franja variable en tonos de blanco, líneas de activación en amarillos.
