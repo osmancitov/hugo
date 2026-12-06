@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor. Actualizado: 6 dic 2026, 6:13 pm
+# Executor. Actualizado: 6 dic 2026, 6:14 pm
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) Mostrar IP   2) Saldo   3) Reporte actual   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="Actualizado: 6 dic 2026, 6:13 pm"
+VERSION="Actualizado: 6 dic 2026, 6:14 pm"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
@@ -112,8 +112,8 @@ reporte() {
       print ""
       print "Estado: " estado
       pvf = fmts(pv); prf = fmts(pr)
-      print "Precio verde: " (pvf == "" ? "no disponible" : pvf)
-      print "Precio rojo: " (prf == "" ? "no disponible" : prf)
+      print "P. verde: " (pvf == "" ? "no disponible" : pvf)
+      print "P. rojo: " (prf == "" ? "no disponible" : prf)
       print "Razón: " coma3
       print "Eje: " come3
       print "Franja activa: " comg " %"
@@ -132,8 +132,8 @@ buscar_precios() {
 }
 
 mostrar_precios() {
-  if [ -n "$pv" ]; then echo "Precio verde: $(fmt "$pv")"; else echo "Precio verde: no disponible"; fi
-  if [ -n "$pr" ]; then echo "Precio rojo: $(fmt "$pr")"; else echo "Precio rojo: no disponible"; fi
+  if [ -n "$pv" ]; then echo "P. verde: $(fmt "$pv")"; else echo "P. verde: no disponible"; fi
+  if [ -n "$pr" ]; then echo "P. rojo: $(fmt "$pr")"; else echo "P. rojo: no disponible"; fi
 }
 
 precio_de() {
