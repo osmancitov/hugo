@@ -2,7 +2,7 @@
 # Latido del Executor en el teléfono (Termux). Actualiza UNA notificación fija
 # cada minuto con la hora: al despertar el teléfono se ve de un vistazo que
 # sigue vivo, aunque la pantalla haya estado apagada. Necesita la app
-# Termux:API. Parar: pkill -f latido.sh
+# Termux:API. Parar: pkill -f latido.sh (al parar quita su notificación)
 set -u
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PIDF="$DIR_BASE/keys/.latido.pid"
@@ -11,7 +11,7 @@ if [ -f "$PIDF" ] && kill -0 "$(cat "$PIDF" 2>/dev/null)" 2>/dev/null; then
   exit 0
 fi
 echo $$ > "$PIDF"
-trap 'rm -f "$PIDF"' EXIT
+trap 'rm -f "$PIDF"; command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1' EXIT
 if ! command -v termux-notification >/dev/null 2>&1; then
   echo "Falta termux-notification: instala la app Termux:API y 'pkg install termux-api'."
   exit 1

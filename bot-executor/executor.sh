@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.62
+# Executor v0.63
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.62"
+VERSION="v0.63"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -23,6 +23,13 @@ arrancar_latido() {
 }
 parar_latido() {
   if [ -n "$LATIDO_PID" ]; then kill "$LATIDO_PID" 2>/dev/null; LATIDO_PID=""; fi
+  pidf="$DIR_CLAVES/.latido.pid"
+  if [ -f "$pidf" ]; then kill "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; rm -f "$pidf"; fi
+  # sin la notificación no queda rastro del "vivo" cuando el programa ya no corre
+  if command -v termux-notification-remove >/dev/null 2>&1; then
+    termux-notification-remove executor-latido >/dev/null 2>&1
+  fi
+  return 0
 }
 
 leer_claves() {
@@ -436,7 +443,7 @@ actualizar() {
     return
   fi
   echo "Actualizado a ${vnueva:-la versión nueva}."
-  exec "$yo"
+  EXECUTOR_RECIEN_ACTUALIZADO=1 exec "$yo"
 }
 
 sonido() {
@@ -449,6 +456,8 @@ sonido() {
 
 arrancar_latido
 trap 'parar_latido' EXIT
+
+[ -n "${EXECUTOR_RECIEN_ACTUALIZADO:-}" ] || clear
 
 while true; do
   echo
