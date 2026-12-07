@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.77
+# Executor v0.78
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.77"
+VERSION="v0.78"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -369,7 +369,7 @@ vender() {
     while :; do
       echo
       echo "  1) Todo"
-      echo "  2) 5 USDT"
+      echo "  2) 5,05 USDT"
       echo
       printf "ejecutar: "
       leer_opcion; rc=$?
@@ -392,8 +392,8 @@ vender() {
       else
         # hacia arriba al paso: redondear abajo dejaba la venta por debajo
         # del mínimo de la casa y la orden nunca salía
-        qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5 / p) / s + 0.9999999) * s; if (q > f) q = -1; printf "%.8f", q }')
-        if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5 USDT de esa moneda."; return; fi
+        qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5.05 / p) / s + 0.9999999) * s; if (q > f) q = -1; printf "%.8f", q }')
+        if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5,05 USDT de esa moneda."; return; fi
       fi
       if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
         echo "Muy poco para vender (el mínimo es $(fmt "$mnot") USDT)."
@@ -452,7 +452,7 @@ comprar() {
     while :; do
       echo
       echo "  1) Todo"
-      echo "  2) 5 USDT"
+      echo "  2) 5,05 USDT"
       echo
       printf "ejecutar: "
       leer_opcion; rc=$?
@@ -465,7 +465,7 @@ comprar() {
       if [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
       case "$cuanto" in
         1) monto=$(awk -v u="${usdt:-0}" 'BEGIN { printf "%.2f", int(u * 100) / 100 }') ;;
-        2) monto="5.00" ;;
+        2) monto="5.05" ;;
         *) echo "No pasó nada."; return ;;
       esac
       if ! awk -v mnt="$monto" -v m="$mnot" 'BEGIN { exit !(mnt >= m) }'; then
