@@ -20,5 +20,6 @@ while true; do
   termux-notification --id executor-latido --title "Executor" \
     --content "vivo · $(date '+%-I:%M %p' | tr 'APM' 'apm')" \
     --ongoing --alert-once >/dev/null 2>&1
-  sleep 60
+  # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
+  sleep $((60 - 10#$(date +%S)))
 done
