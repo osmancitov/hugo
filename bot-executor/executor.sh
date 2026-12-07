@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.87
+# Executor v0.88
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -8,13 +8,15 @@
 #   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
 #   reintenta y a la tercera falla seguida para y avisa.
+#   11) Vibrar (prueba)  12) Hablar (prueba): comprueban que el teléfono
+#   soporta vibrar y hablar (necesitan la app Termux:API).
 #   (Esc o Ctrl+C para salir)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v0.87"
+VERSION="v0.88"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1150,6 +1152,27 @@ sonido() {
   echo "Beep!"
 }
 
+vibrar() {
+  if command -v termux-vibrate >/dev/null 2>&1; then
+    termux-vibrate -d 600 >/dev/null 2>&1
+    echo "Vibró."
+  else
+    echo "Este teléfono todavía no puede vibrar desde aquí."
+    echo "Falta la app Termux:API y luego, en Termux: pkg install termux-api"
+  fi
+}
+
+hablar() {
+  if command -v termux-tts-speak >/dev/null 2>&1; then
+    echo "Hablando..."
+    termux-tts-speak "Prueba del Executor" >/dev/null 2>&1
+    echo "Habló."
+  else
+    echo "Este teléfono todavía no puede hablar desde aquí."
+    echo "Falta la app Termux:API y luego, en Termux: pkg install termux-api"
+  fi
+}
+
 tomar_wakelock
 arrancar_latido
 trap 'parar_latido; soltar_wakelock' EXIT
@@ -1170,6 +1193,8 @@ while true; do
   echo "  8) Comprar"
   echo "  9) Precios"
   echo " 10) Automático"
+  echo " 11) Vibrar (prueba)"
+  echo " 12) Hablar (prueba)"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -1187,6 +1212,8 @@ while true; do
     8) echo; comprar ;;
     9) echo; buscar_precios; mostrar_precios ;;
     10) automatico ;;
+    11) echo; vibrar ;;
+    12) echo; hablar ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
