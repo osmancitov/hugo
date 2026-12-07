@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.68
+# Executor v0.69
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.68"
+VERSION="v0.69"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -50,9 +50,10 @@ latido() {
 }
 
 arrancar_latido() {
+  # el aviso de vivo vive dentro del Executor: el archivo viejo se borra siempre
+  rm -f "$DIR_BASE/latido.sh"
   command -v termux-notification >/dev/null 2>&1 || return 0
-  # migración: si queda un latido del archivo viejo (latido.sh), se detiene y
-  # el archivo se borra; el aviso de vivo vive dentro del Executor
+  # migración: si queda un latido del archivo viejo corriendo, se detiene
   pidv=$(cat "$DIR_CLAVES/.latido.pid" 2>/dev/null)
   if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then
     if tr '\0' ' ' < "/proc/$pidv/cmdline" 2>/dev/null | grep -q 'latido\.sh'; then
@@ -60,7 +61,6 @@ arrancar_latido() {
       rm -f "$DIR_CLAVES/.latido.pid"
     fi
   fi
-  rm -f "$DIR_BASE/latido.sh"
   latido &
   LATIDO_PID=$!
 }
