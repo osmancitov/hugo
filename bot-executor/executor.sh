@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.90
+# Executor v0.91
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.90"
+VERSION="v0.91"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -884,7 +884,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
@@ -971,6 +971,7 @@ automatico() {
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       echo "Cambios: $nc24 (24 h)"
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
+      [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
       # Ya no hay posición declarada: en el cruce se vende lo que haya del
       # color saliente (si pasa el mínimo) y se compra el nuevo con todo.
@@ -978,6 +979,11 @@ automatico() {
       [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       if [ -n "$disparo" ]; then
         echo
+        vibrar_aviso
+        case "$zona" in
+          verde) hablar_aviso "Llegó el verde" ;;
+          roja)  hablar_aviso "Llegó el rojo" ;;
+        esac
         # ¿hay algo que convertir? si no, el cruce no cuesta nada ni cuenta
         conv=""
         if [ -z "$vals" ]; then
@@ -1027,7 +1033,7 @@ automatico() {
         fi
       fi
     fi
-    if [ -n "$zona" ]; then zona_prev="$zona"; [ "$ESTADO_LECTURA" = "ok" ] && primera=""; fi
+    if [ -n "$zona" ]; then zona_prev="$zona"; dcc_prev="$dcc"; [ "$ESTADO_LECTURA" = "ok" ] && primera=""; fi
     echo
     echo "Esc para parar"
     if command -v termux-notification >/dev/null 2>&1; then
@@ -1196,6 +1202,35 @@ hablar() {
     echo "Este teléfono todavía no puede hablar desde aquí."
     echo "Falta la app Termux:API y luego, en Termux: pkg install termux-api"
   fi
+}
+
+# avisos del Automático (v0.91): vibración y voz sin estorbar la lectura;
+# si el teléfono no las soporta, no hacen nada (la prueba es la opción 11/12)
+vibrar_aviso() {
+  command -v termux-vibrate >/dev/null 2>&1 || return 0
+  termux-vibrate -d 400 >/dev/null 2>&1
+}
+
+hablar_aviso() {
+  command -v termux-tts-speak >/dev/null 2>&1 || return 0
+  ( termux-tts-speak "$1" >/dev/null 2>&1 & )
+}
+
+# avisos por la distancia al cambio de color: vibra al entrar al 2 % y al
+# 1 %; al llegar (cruce) vibra y dice "llegó el verde" o "llegó el rojo";
+# y de estreno dice en voz alta cada entero que el porcentaje cruza, hacia
+# arriba o hacia abajo, cada vez (solo el número, sin decir si sube o baja)
+avisos_distancia() {
+  local a="$1" b="$2" n
+  [ -n "$a" ] && [ -n "$b" ] || return 0
+  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 2 && b <= 2) }'; then vibrar_aviso; fi
+  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 1 && b <= 1) }'; then vibrar_aviso; fi
+  awk -v a="$a" -v b="$b" 'BEGIN {
+    if (b < a) { for (n = int(a); n >= 1; n--) if (n < a && n >= b) print n }
+    else { for (n = int(a) + 1; n <= b; n++) print n }
+  }' | while read -r n; do
+    hablar_aviso "$n por ciento"
+  done
 }
 
 tomar_wakelock
