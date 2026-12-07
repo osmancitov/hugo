@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.71
+# Executor v0.72
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,41 +9,45 @@
 
 set -u
 
-VERSION="v0.71"
+VERSION="v0.72"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
 API="https://api.binance.com"
 
 LATIDO_PID=""
+LATIDO_V=1
+
 latido() {
   # el aviso de vivo: corre como hijo en segundo plano del mismo Executor
   pidf="$DIR_CLAVES/.latido.pid"
-  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; then
+  pidv=$(awk '{print $1}' "$pidf" 2>/dev/null)
+  if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then
     exit 0
   fi
-  echo $BASHPID > "$pidf"
+  echo "$BASHPID $LATIDO_V" > "$pidf"
   trap 'rm -f "$pidf"; command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1' EXIT
   ccf="$DIR_CLAVES/.cc"
   ccfv="$DIR_CLAVES/.cc.vigia"
   while true; do
-    # espera unos segundos: si Monitorear acaba de correr, su cc del minuto ya
-    # está escrito y la notificación muestra exactamente el mismo número
-    sleep 4
-    hora=$(date '+%-I:%M')
-    cc=""
-    if [ -f "$ccf" ] && [ "$(date -r "$ccf" +%H%M 2>/dev/null)" = "$(date +%H%M)" ]; then
-      cc=$(cat "$ccf" 2>/dev/null)
-    fi
-    [ -z "$cc" ] && [ -f "$ccfv" ] && cc=$(cat "$ccfv" 2>/dev/null)
-    if [ -n "$cc" ]; then
-      termux-notification --id executor-latido --title "Executor" \
-        --content "$hora · cc $cc" \
-        --ongoing --alert-once >/dev/null 2>&1
-    else
-      termux-notification --id executor-latido --title "Executor" \
-        --content "$hora" \
-        --ongoing --alert-once >/dev/null 2>&1
+    # con Monitorear encendido, él actualiza el aviso con su número fresco;
+    # aquí solo se postea cuando nadie está mirando la pantalla
+    if [ ! -f "$DIR_CLAVES/.monitoreando" ]; then
+      hora=$(date '+%-I:%M')
+      cc=""
+      if [ -f "$ccf" ] && [ "$(date -r "$ccf" +%H%M 2>/dev/null)" = "$(date +%H%M)" ]; then
+        cc=$(cat "$ccf" 2>/dev/null)
+      fi
+      [ -z "$cc" ] && [ -f "$ccfv" ] && cc=$(cat "$ccfv" 2>/dev/null)
+      if [ -n "$cc" ]; then
+        termux-notification --id executor-latido --title "Executor" \
+          --content "$hora · cc $cc" \
+          --ongoing --alert-once >/dev/null 2>&1
+      else
+        termux-notification --id executor-latido --title "Executor" \
+          --content "$hora" \
+          --ongoing --alert-once >/dev/null 2>&1
+      fi
     fi
     # respaldo del Vigía para cuando nadie está mirando; en segundo plano para
     # no frenar el latido; si no hay dato, queda la anterior
@@ -58,12 +62,15 @@ latido() {
 
 arrancar_latido() {
   # el aviso de vivo vive dentro del Executor: el archivo viejo se borra siempre
-  rm -f "$DIR_BASE/latido.sh"
+  rm -f "$DIR_BASE/latido.sh" "$DIR_CLAVES/.monitoreando"
   command -v termux-notification >/dev/null 2>&1 || return 0
-  # migración: si queda un latido del archivo viejo corriendo, se detiene
-  pidv=$(cat "$DIR_CLAVES/.latido.pid" 2>/dev/null)
+  # migración: detiene un aviso viejo (del archivo latido.sh o de una versión
+  # anterior del programa) para que este arranque use el código de ahora
+  pidv=""
+  verv=""
+  [ -f "$DIR_CLAVES/.latido.pid" ] && read pidv verv < "$DIR_CLAVES/.latido.pid"
   if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then
-    if tr '\0' ' ' < "/proc/$pidv/cmdline" 2>/dev/null | grep -q 'latido\.sh'; then
+    if tr '\0' ' ' < "/proc/$pidv/cmdline" 2>/dev/null | grep -q 'latido\.sh' || [ "$verv" != "$LATIDO_V" ]; then
       kill "$pidv" 2>/dev/null
       rm -f "$DIR_CLAVES/.latido.pid"
     fi
@@ -74,7 +81,7 @@ arrancar_latido() {
 parar_latido() {
   if [ -n "$LATIDO_PID" ]; then kill "$LATIDO_PID" 2>/dev/null; LATIDO_PID=""; fi
   pidf="$DIR_CLAVES/.latido.pid"
-  if [ -f "$pidf" ]; then kill "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; rm -f "$pidf"; fi
+  if [ -f "$pidf" ]; then kill "$(awk '{print $1}' "$pidf" 2>/dev/null)" 2>/dev/null; rm -f "$pidf"; fi
   # sin la notificación no queda rastro del "vivo" cuando el programa ya no corre
   if command -v termux-notification-remove >/dev/null 2>&1; then
     termux-notification-remove executor-latido >/dev/null 2>&1
@@ -213,6 +220,17 @@ reporte() {
   # el mismo número para el aviso de vivo: queda en keys/.cc con la hora del minuto
   dcc=$(printf '%s\n' "$salida" | sed -n 's/.*Cambio color: \([0-9][0-9,]*\) %.*/\1/p' | head -1)
   [ -n "$dcc" ] && printf '%s %%' "$dcc" > "$DIR_CLAVES/.cc"
+  # con Monitorear encendido, este mismo cálculo actualiza el aviso: pantalla y
+  # notificación saltan al mismo tiempo, en el cambio de minuto
+  if command -v termux-notification >/dev/null 2>&1; then
+    if [ -n "$dcc" ]; then
+      termux-notification --id executor-latido --title "Executor" \
+        --content "$(date '+%-I:%M') · cc $dcc %" --ongoing --alert-once >/dev/null 2>&1
+    else
+      termux-notification --id executor-latido --title "Executor" \
+        --content "$(date '+%-I:%M')" --ongoing --alert-once >/dev/null 2>&1
+    fi
+  fi
 }
 
 buscar_precios() {
@@ -428,6 +446,7 @@ comprar() {
 
 monitoreo() {
   alto=""
+  : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
   trap 'printf "\033[?25h"' EXIT
   trap 'alto=1' INT
@@ -453,6 +472,7 @@ monitoreo() {
       printf '\n'
     fi
   done
+  rm -f "$DIR_CLAVES/.monitoreando"
   trap - INT
   trap 'parar_latido' EXIT
   printf '\033[?25h'
