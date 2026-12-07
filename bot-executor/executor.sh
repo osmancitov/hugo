@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.83
+# Executor v0.84
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.83"
+VERSION="v0.84"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -556,7 +556,7 @@ comprar() {
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del reporte):
-# imprime "verde|roja|dormido grosor"; nada si la fuente no responde
+# imprime "zona grosor razón eje borde cambio_color"; nada si no responde
 zona_actual() {
   local tmpd p1 p2 soxl soxs
   tmpd=$(mktemp -d)
@@ -587,7 +587,14 @@ zona_actual() {
         if (sube) pos = 1; else if (baja) pos = -1
       }
       estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
-      printf "%s %.2f\n", estado, g * 100
+      eje = exp(c); razon = exp(lr[M])
+      fa = (g > TOPE) ? eje * (1 + FIJO) : exp(c + F * h)
+      fb = (g > TOPE) ? eje * (1 - FIJO) : exp(c - F * h)
+      if (estado == "verde") dcc = (razon - fb) / fb * 100
+      else if (estado == "roja") dcc = (fa - razon) / fa * 100
+      else dcc = (PISO - g) * 100
+      borde = (pos == 1) ? fb : fa
+      printf "%s %.4f %.6f %.6f %.6f %.4f\n", estado, g * 100, razon, eje, borde, dcc
     }'
 }
 
@@ -609,12 +616,19 @@ fmt2() {
   awk -v x="$1" 'BEGIN { s = sprintf("%.2f", x); sub(/\./, ",", s); print s }'
 }
 
-# cambios hechos en las últimas 15 h (una marca por línea, la más vieja se poda)
+# número con tres decimales y coma, para razón y eje en pantalla
+fmt3() {
+  awk -v x="$1" 'BEGIN { s = sprintf("%.3f", x); sub(/\./, ",", s); print s }'
+}
+
+# marcas de cambios: $1 = ventana en segundos (54000 = 15 h para el tope,
+# 86400 = 24 h para la pantalla); imprime cuántas hay dentro de la ventana.
+# El archivo se poda a 24 h para no crecer sin freno.
 contar_cambios() {
   local f="$DIR_CLAVES/.monitor-cambios"
   [ -f "$f" ] || { echo 0; return; }
-  awk -v a="$(date +%s)" '$1 > a - 54000' "$f" > "$f.tmp" && mv -f "$f.tmp" "$f"
-  wc -l < "$f" | tr -d ' '
+  awk -v a="$(date +%s)" '$1 > a - 86400' "$f" > "$f.tmp" && mv -f "$f.tmp" "$f"
+  awk -v a="$(date +%s)" -v w="$1" 'BEGIN { n = 0 } $1 > a - w { n++ } END { print n }' "$f"
 }
 
 # dice un paso del cruce en pantalla y lo acumula para el registro
@@ -789,7 +803,9 @@ ejecutar_cambio() {
   return 0
 }
 
-# el bucle del Automático: cada minuto lee la zona y los saldos reales.
+# el bucle del Automático: cada minuto muestra el reporte completo (zona,
+# precios, razón, eje, franja activa, cambio color, Cc) más los saldos y los
+# cambios del día; y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
 # todo. Si hay saldos mixtos al encenderse, avisa y alinea en el primer
@@ -797,7 +813,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" ndv=0 ndr=0 ccs sz vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
   trap 'printf "\033[?25h"' EXIT
@@ -805,18 +821,49 @@ automatico() {
   while [ -z "$alto" ]; do
     clear
     echo
-    printf '  \033[1;36mAutomático\033[0m  \033[2m%s\033[0m\n' "$VERSION"
+    printf '  \033[1;36mEjecutor automático\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
     sz=$(zona_actual) || sz=""
     zona=$(printf '%s' "$sz" | awk '{print $1}')
-    grosor=$(printf '%s' "$sz" | awk '{print $2}')
-    ncambios=$(contar_cambios)
+    ncambios=$(contar_cambios 54000)
+    nc24=$(contar_cambios 86400)
     if [ -z "$zona" ]; then
       echo "Zona: no disponible (la fuente no respondió)."
     else
-      echo "Zona: $zona (franja $(fmt "$grosor") %)"
-    fi
-    if [ -n "$zona" ] && [ "$zona" != "dormido" ]; then
+      grosor=$(printf '%s' "$sz" | awk '{print $2}')
+      razon=$(printf '%s' "$sz" | awk '{print $3}')
+      eje=$(printf '%s' "$sz" | awk '{print $4}')
+      borde=$(printf '%s' "$sz" | awk '{print $5}')
+      dcc=$(printf '%s' "$sz" | awk '{print $6}')
+      case "$zona" in
+        verde) printf '\360\237\237\242\n' ;;
+        roja)  printf '\360\237\224\264\n' ;;
+        *)     printf '\360\237\222\244\n' ;;
+      esac
+      echo
+      echo "Hora: $(date '+%-I:%M:%S %P')"
+      echo "Zona: $zona"
+      buscar_precios
+      mostrar_precios
+      echo "Razón: $(fmt3 "$razon")"
+      echo "Eje: $(fmt3 "$eje")"
+      echo "Franja activa: $(fmt2 "$grosor") %"
+      if [ "$zona" = "dormido" ]; then
+        printf '\033[33mCambio color: falta %s %% de grosor para despertar\033[0m\n' "$(fmt2 "$dcc")"
+      else
+        printf '\033[33mCambio color: %s %%\033[0m\n' "$(fmt2 "$dcc")"
+      fi
+      if [ -n "$pv" ] && [ -n "$pr" ]; then
+        ndv="${pv##*.}"; [ "$ndv" = "$pv" ] && ndv=0 || ndv=${#ndv}
+        ndr="${pr##*.}"; [ "$ndr" = "$pr" ] && ndr=0 || ndr=${#ndr}
+        ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" -v nv="$ndv" -v nr="$ndr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.*f %.*f", nv, pv * u, nr, pr / u }')
+        echo "Cc. verde: $(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')"
+        echo "Cc. rojo: $(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')"
+      else
+        echo "Cc. verde: no disponible"
+        echo "Cc. rojo: no disponible"
+      fi
+      echo
       vals=$(valores "$(activos)") || vals=""
       if [ -n "$vals" ]; then
         vv=$(printf '%s' "$vals" | awk '{print $1}')
@@ -830,12 +877,12 @@ automatico() {
         vv=""; rv=""; uu=""
         echo "Saldos: no disponibles"
       fi
-      echo "Cambios: $ncambios de 6 en 15 h"
+      echo "Cambios: $nc24 (24 h)"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
       # Ya no hay posición declarada: en el cruce se vende lo que haya del
       # color saliente (si pasa el mínimo) y se compra el nuevo con todo.
       disparo=""
-      [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
+      [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       if [ -n "$disparo" ]; then
         echo
         # ¿hay algo que convertir? si no, el cruce no cuesta nada ni cuenta
@@ -860,7 +907,7 @@ automatico() {
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona" "$CRUCE_LOG"
             if [ "$HECHO_CAMBIO" = "1" ]; then
               date +%s >> "$DIR_CLAVES/.monitor-cambios"
-              ncambios=$(contar_cambios)
+              ncambios=$(contar_cambios 54000)
               echo
               avisar "Cambio hecho a $zona ($ncambios de 6 en 15 h)."
               if [ "$ncambios" -ge 6 ]; then
@@ -876,15 +923,18 @@ automatico() {
           fi
         fi
       fi
-    elif [ "$zona" = "dormido" ]; then
-      echo "Dormido: no opero."
     fi
     if [ -n "$zona" ]; then zona_prev="$zona"; primera=""; fi
     echo
     echo "Esc para parar"
     if command -v termux-notification >/dev/null 2>&1; then
+      if [ -n "$dcc" ] && [ "$zona" != "dormido" ]; then
+        noti="$(date '+%-I:%M') · auto · cc $(fmt2 "$dcc") %"
+      else
+        noti="$(date '+%-I:%M') · auto"
+      fi
       termux-notification --id executor-latido --title "Executor" \
-        --content "$(date '+%-I:%M') · auto ${zona:-sin zona} ${ncambios:-0}/6" --ongoing --alert-once >/dev/null 2>&1
+        --content "$noti" --ongoing --alert-once >/dev/null 2>&1
     fi
     [ -n "$alto" ] && break
     espera=$(( (60 - $(date +'%-S')) % 60 ))

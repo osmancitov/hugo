@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.83 = 83 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.84 = 84 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir.
 
 ## Menú actual
 
@@ -39,7 +39,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 ## Automático (etapa 3)
 
-- Autorizada 7 dic 2026 como prototipo inicial. Se enciende desde la opción 10 y corre hasta que él la para (Esc o Ctrl+C), hasta llegar al tope o hasta que una orden falla 3 veces seguidas.
+- Autorizada 7 dic 2026 como prototipo inicial. Se enciende desde la opción 10 y corre hasta que él la para (Esc o Ctrl+C), hasta llegar al tope o hasta que una orden falla 3 veces seguidas. Su pantalla ("Ejecutor automático") muestra el reporte completo (zona, precios, razón, eje, franja activa, cambio color, Cc. verde/rojo), los saldos en dólares (verde, roja, USDT) y los cambios del día ("Cambios: n (24 h)"; el tope de seguridad por dentro sigue siendo 6 en 15 h).
 - Cada minuto calcula la zona del semáforo con las velas del minuto (la misma cuenta del Reporte y del Vigía) y lee los saldos reales de la cuenta.
 - Solo opera en un cruce nuevo de la señal: vende lo que haya del color saliente y compra el nuevo con todo el saldo. Si está dormido, no opera. Si solo tiene dólares, solo compra. Si en un cruce no hay nada que convertir, no hace nada.
 - El mínimo por orden (5 dólares) se chequea sobre la cantidad YA redondeada a la baja: si queda por debajo, la venta se salta sin error ni parada ("bajo el mínimo: no se vende") y el próximo cruce funciona normal.
