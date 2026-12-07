@@ -1,22 +1,20 @@
 #!/usr/bin/env bash
-# Executor v0.96
+# Executor v0.97
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
-#   1) IP   2) Saldo   3) Reporte   4) Monitorear
-#   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
-#   7) Vender  8) Comprar  9) Precios  10) Automático: etapa 3, en cada
+#   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
 #   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
-#   reintenta y a la tercera falla seguida para y avisa.
-#   11) Vibrar (prueba)  12) Hablar (prueba): comprueban que el teléfono
-#   soporta vibrar y hablar (necesitan la app Termux:API).
+#   reintenta y a la tercera falla seguida para y avisa).
+#   Menú: 1) IP  2) Saldo  3) Reporte  4) Actualizar  5) Precios
+#         6) Comprar  7) Vender  8) Automático
 #   (Esc o Ctrl+C para salir)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v0.96"
+VERSION="v0.97"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -37,7 +35,7 @@ latido() {
   ccf="$DIR_CLAVES/.cc"
   ccfv="$DIR_CLAVES/.cc.vigia"
   while true; do
-    # con Monitorear encendido, él actualiza el aviso con su número fresco;
+    # con el Automático encendido, él actualiza el aviso con su número fresco;
     # aquí solo se postea cuando nadie está mirando la pantalla
     if [ ! -f "$DIR_CLAVES/.monitoreando" ]; then
       hora=$(date '+%-I:%M')
@@ -241,7 +239,7 @@ reporte() {
       print ""
     }')
   printf '%s\n' "$salida"
-  # consultado a mano (opción 3): queda anotado; Monitorear no anota nada
+  # consultado a mano (opción 3): queda anotado
   if [ "${1:-}" = "manual" ]; then
     esc=$(printf '\033')
     anotar "Reporte manual" "$(printf '%s' "$salida" | sed "s/${esc}\[[0-9;]*m//g")"
@@ -249,8 +247,8 @@ reporte() {
   # el mismo número para el aviso de vivo: queda en keys/.cc con la hora del minuto
   dcc=$(printf '%s\n' "$salida" | sed -n 's/.*Cambio color: \([0-9][0-9,]*\) %.*/\1/p' | head -1)
   [ -n "$dcc" ] && printf '%s %%' "$dcc" > "$DIR_CLAVES/.cc"
-  # con Monitorear encendido, este mismo cálculo actualiza el aviso: pantalla y
-  # notificación saltan al mismo tiempo, en el cambio de minuto
+  # este mismo cálculo actualiza el aviso: pantalla y notificación saltan
+  # al mismo tiempo, en el cambio de minuto
   if command -v termux-notification >/dev/null 2>&1; then
     if [ -n "$dcc" ]; then
       termux-notification --id executor-latido --title "Executor" \
@@ -1112,39 +1110,6 @@ automatico() {
   echo "Automático parado."
 }
 
-monitoreo() {
-  alto=""
-  : > "$DIR_CLAVES/.monitoreando"
-  printf '\033[?25l'
-  trap 'printf "\033[?25h"' EXIT
-  trap 'alto=1' INT
-  while [ -z "$alto" ]; do
-    clear
-    reporte
-    espera=$(( (60 - $(date +'%-S')) % 60 ))
-    if [ $espera -gt 0 ]; then
-      paso=$(awk -v e="$espera" 'BEGIN { printf "%.3f", e / 20 }')
-      i=0
-      while [ -z "$alto" ] && [ $i -lt 20 ]; do
-        printf '\r  ['
-        printf '%*s' "$i" '' | tr ' ' '#'
-        printf '%*s' "$((20 - i))" '' | tr ' ' '-'
-        printf ']'
-        i=$((i + 1))
-        # la espera es la lectura: Esc solo vuelve al menú (una flecha trae
-        # secuencia y no cuenta); Ctrl+C sigue sirviendo por la trampa INT
-        if IFS= read -rsn 1 -t "$paso" tecla; then
-          if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; fi
-        fi
-      done
-      printf '\n'
-    fi
-  done
-  rm -f "$DIR_CLAVES/.monitoreando"
-  trap - INT
-  trap 'parar_latido; soltar_wakelock' EXIT
-  printf '\033[?25h'
-}
 
 bajar_repo() {
   # $1 ruta en el repo, $2 destino; prueba API con sha fijado, luego el sitio
@@ -1187,37 +1152,11 @@ actualizar() {
   EXECUTOR_RECIEN_ACTUALIZADO=1 exec "$yo"
 }
 
-sonido() {
-  printf '\a'
-  if command -v paplay >/dev/null 2>&1; then
-    paplay /usr/share/sounds/freedesktop/stereo/bell.oga 2>/dev/null
-  fi
-  echo "Beep!"
-}
 
-vibrar() {
-  if command -v termux-vibrate >/dev/null 2>&1; then
-    termux-vibrate -d 600 >/dev/null 2>&1
-    echo "Vibró."
-  else
-    echo "Este teléfono todavía no puede vibrar desde aquí."
-    echo "Falta la app Termux:API y luego, en Termux: pkg install termux-api"
-  fi
-}
 
-hablar() {
-  if command -v termux-tts-speak >/dev/null 2>&1; then
-    echo "Hablando..."
-    termux-tts-speak "Prueba del Executor" >/dev/null 2>&1
-    echo "Habló."
-  else
-    echo "Este teléfono todavía no puede hablar desde aquí."
-    echo "Falta la app Termux:API y luego, en Termux: pkg install termux-api"
-  fi
-}
 
 # avisos del Automático (v0.91): vibración y voz sin estorbar la lectura;
-# si el teléfono no las soporta, no hacen nada (la prueba es la opción 11/12)
+# si el teléfono no las soporta, no hacen nada y no estorban
 vibrar_aviso() {
   command -v termux-vibrate >/dev/null 2>&1 || return 0
   termux-vibrate -d 400 >/dev/null 2>&1
@@ -1260,15 +1199,11 @@ while true; do
   echo "  1) IP"
   echo "  2) Saldo"
   echo "  3) Reporte"
-  echo "  4) Monitorear"
-  echo "  5) Actualizar"
-  echo "  6) Sonido"
+  echo "  4) Actualizar"
+  echo "  5) Precios"
+  echo "  6) Comprar"
   echo "  7) Vender"
-  echo "  8) Comprar"
-  echo "  9) Precios"
-  echo " 10) Automático"
-  echo " 11) Vibrar (prueba)"
-  echo " 12) Hablar (prueba)"
+  echo "  8) Automático"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -1279,15 +1214,11 @@ while true; do
     1) echo; ip_publica ;;
     2) echo; saldo ;;
     3) echo; reporte "manual" ;;
-    4) monitoreo ;;
-    5) echo; actualizar ;;
-    6) echo; sonido ;;
+    4) echo; actualizar ;;
+    5) echo; buscar_precios; mostrar_precios ;;
+    6) echo; comprar ;;
     7) echo; vender ;;
-    8) echo; comprar ;;
-    9) echo; buscar_precios; mostrar_precios ;;
-    10) automatico ;;
-    11) echo; vibrar ;;
-    12) echo; hablar ;;
+    8) automatico ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac

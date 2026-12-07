@@ -1,19 +1,17 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.96 = 96 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. Las opciones 11 y 12 son pruebas de vibrar y hablar (necesitan la app Termux:API), para confirmar que el teléfono las soporta antes de usarlas en los avisos. En el Automático los avisos ya viven (v0.95): al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Las lecturas del ciclo (velas, saldos y precios) van en paralelo en el cambio de minuto, para que el disparo caiga lo más pegado posible al :00.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.97 = 97 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos ya viven (v0.95): al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Las lecturas del ciclo (velas, saldos y precios) van en paralelo en el cambio de minuto, para que el disparo caiga lo más pegado posible al :00.
 
 ## Menú actual
 
 1. IP: solo la IP pública actual, sin etiqueta (para los permisos de la API key).
 2. Saldo: las monedas con saldo mayor a cero, de todas las billeteras.
 3. Reporte: solo el reporte, sin texto extra ni esperas (las consultas salen en paralelo) y vuelve al menú. El reporte es la zona del semáforo (Zona: verde, roja o dormido), los precios de las monedas (Verde y Rojo), la razón con su eje y franja, el Cambio color y el estimado Cc. verde / Cc. rojo (el par de precios que tendrían A LA VEZ si la razón tocara el borde: las dos se mueven en espejo, la misma proporción en sentido contrario, relación medida en las velas; usa el mismo borde de la línea Cambio color).
-4. Monitorear: el mismo reporte en pantalla viva. Ver abajo.
-5. Actualizar: instala la versión nueva del script. Ver abajo.
-6. Sonido: beep de prueba (para futuras alarmas).
+4. Actualizar: instala la versión nueva del script. Ver abajo.
+5. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
+6. Comprar: igual que Vender, con el saldo en dólares. Compra a precio de mercado.
 7. Vender: submenú cuál (1 Verde, 2 Rojo), submenú cuánto (1 Todo, 2 Manual), resumen y confirmación. Vende a precio de mercado, contra dólares.
-8. Comprar: igual que Vender, con el saldo en dólares. Compra a precio de mercado.
-9. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
-10. Automático: el monitor que opera solo (etapa 3). Ver abajo.
+8. Automático: el monitor que opera solo (etapa 3). Ver abajo.
 
 ## Navegación
 
@@ -21,13 +19,6 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 - Esc en el menú principal sale del programa. Ctrl+C sale desde cualquier parte, esté donde esté.
 - En los submenús de Vender y Comprar, Esc vuelve al menú anterior sin ejecutar nada: de la confirmación al monto, del monto a la moneda, de la moneda al menú principal.
 - La lectura es tecla a tecla: un Esc solo se reconoce como tecla de salida y las flechas se ignoran, para no romper la elección por número.
-
-## Monitorear
-
-- El mismo reporte de la opción 3, en pantalla viva, refrescado en el segundo 00 de cada minuto.
-- Una barra de texto de 20 caracteres arranca vacía y se llena hasta el próximo refresco.
-- El cursor se esconde mientras corre y se restaura siempre al salir (Ctrl+C o cualquier otra salida, incluso si el proceso muere).
-- Ctrl+C vuelve al menú principal.
 
 ## Vender y Comprar (etapa 2)
 
@@ -64,7 +55,7 @@ Viven solo en `keys/` junto al script en su Debian (`keys/.binance-api-key` y `k
 
 ## Etapas
 
-- Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.
+- Etapa 1 (hecha): solo lectura. IP, saldo, reporte, actualizar y precios.
 - Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, como se describe arriba.
 - Etapa 3 (autorizada 7 dic 2026, prototipo inicial): ejecución automática al cruce de la franja. Ver la sección Automático.
 
