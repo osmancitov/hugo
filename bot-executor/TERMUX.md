@@ -1,0 +1,32 @@
+# Executor en el teléfono (Termux)
+
+Pasos para pegar en Termux (app Termux:API instalada desde la misma tienda que Termux):
+
+    pkg update -y && pkg install -y bash curl openssl-tool git termux-api
+    termux-wake-lock
+    git clone https://github.com/osmancitov/hugo.git
+    cd hugo/bot-executor
+    mkdir -p keys && chmod 700 keys
+
+Pegar las dos claves (solo viven en el teléfono):
+
+    nano keys/.binance-api-key
+    nano keys/.binance-secret-key
+    chmod 600 keys/.binance-api-key keys/.binance-secret-key
+
+Arrancar el latido y el programa:
+
+    ./latido.sh &
+    ./executor.sh
+
+## Cómo confirmar que corre
+
+- El latido deja UNA notificación fija ("Executor · vivo 5:41 am") que se actualiza cada minuto. Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
+- Para que Android no lo mate con la pantalla apagada: Ajustes del teléfono, batería, Termux sin restricciones (además del `termux-wake-lock`).
+- Adentro, la opción 1 (IP) confirma que hay red y qué IP pública tiene el teléfono.
+
+## Ojo con la IP y las claves
+
+- Con datos móviles la IP cambia. Si la clave del exchange tiene lista de IPs permitidas, hay que agregar la IP que muestra la opción 1 (o quitar la restricción, menos seguro).
+- Las claves viven solo en `keys/` del teléfono, en el almacenamiento privado de Termux. Nunca al repo ni al chat. Si pierde el teléfono: desactivar la clave en el exchange.
+- Parar el latido: `pkill -f latido.sh`.
