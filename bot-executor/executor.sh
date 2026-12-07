@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.66
+# Executor v0.67
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.66"
+VERSION="v0.67"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -159,9 +159,9 @@ reporte() {
       print "Razón: " coma3
       print "Eje: " come3
       print "Franja activa: " comg " %"
-      if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
-      else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "Cambio color: " d " %" }
-      else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "Cambio color: falta " d " % de grosor para despertar" }
+      if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "\033[33mCambio color: " d " %\033[0m" }
+      else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "\033[33mCambio color: " d " %\033[0m" }
+      else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "\033[33mCambio color: falta " d " % de grosor para despertar\033[0m" }
       borde = (pos == 1) ? fb : fa
       if (pv == "" || pr == "") { print "Cc. verde: no disponible"; print "Cc. rojo: no disponible" }
       else {
