@@ -11,6 +11,6 @@ fi
 while true; do
   termux-notification --id executor-latido --title "Executor" \
     --content "vivo · $(date '+%-I:%M %p' | tr 'APM' 'apm')" \
-    --ongoing >/dev/null 2>&1
+    --ongoing --alert-once >/dev/null 2>&1
   sleep 60
 done
