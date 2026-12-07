@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.82 = 82 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.83 = 83 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir.
 
 ## Menú actual
 
@@ -41,9 +41,10 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 - Autorizada 7 dic 2026 como prototipo inicial. Se enciende desde la opción 10 y corre hasta que él la para (Esc o Ctrl+C), hasta llegar al tope o hasta que una orden falla 3 veces seguidas.
 - Cada minuto calcula la zona del semáforo con las velas del minuto (la misma cuenta del Reporte y del Vigía) y lee los saldos reales de la cuenta.
-- Solo opera en un cruce nuevo de la señal: vende toda la moneda que tiene y compra la otra con todo el saldo. Si está dormido, no opera. Si tiene dólares, solo compra.
-- Si al encenderse la posición no cuadra con la zona (o él opera a mano con el monitor encendido), no toca nada: avisa "desalineado" y espera al próximo cruce, donde alinea solo. Alinear antes del cruce es decisión manual suya; si alinea a mano, reinicia el monitor para que re-verifique.
-- Si hay saldo en las dos monedas a la vez, la posición es la de mayor valor en dólares; el polvo (menos del mínimo de 5 dólares) se ignora.
+- Solo opera en un cruce nuevo de la señal: vende lo que haya del color saliente y compra el nuevo con todo el saldo. Si está dormido, no opera. Si solo tiene dólares, solo compra. Si en un cruce no hay nada que convertir, no hace nada.
+- El mínimo por orden (5 dólares) se chequea sobre la cantidad YA redondeada a la baja: si queda por debajo, la venta se salta sin error ni parada ("bajo el mínimo: no se vende") y el próximo cruce funciona normal.
+- Si hay saldos en las dos monedas al encenderse, avisa "saldos mixtos" (sin parar) y alinea en el primer cruce. La pantalla muestra siempre los dos saldos y los dólares, en su valor en dólares.
+- Cada cruce cuenta sus pasos en pantalla y en saldos.txt: qué vendió (o por qué no), qué compró (o por qué no), el estado actual (porcentaje por color y si quedó alineado con la zona) y los saldos con cantidades de monedas. Los errores de saldo insuficiente o bajo el mínimo no son falla: se narran como paso normal y no cuentan para las 3 fallas seguidas; las fallas reales (red, API, firma) sí.
 - Tope de 6 cambios en 15 h (venta + compra cuentan como 1): al llegar, para y avisa. Las marcas se guardan en `keys/.monitor-cambios`, que se poda solo.
 - Orden fallida: reintenta; a la tercera falla seguida para y avisa. El aviso es lo más importante: notificación con sonido, beeps y anotación en saldos.txt. Antes de reintentar relee saldos: si la orden pasó pero la respuesta se perdió, no opera dos veces.
 - Cada cambio hecho también avisa y queda anotado en saldos.txt con sus saldos de antes y después.

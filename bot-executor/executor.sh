@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Executor v0.82
+# Executor v0.83
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
-#   7) Vender  8) Comprar  9) Precios  10) Automático: etapa 3, cambio
-#   completo de moneda solo en un cruce nuevo de la franja (si arranca
-#   desalineado, avisa y espera), tope 6 cambios en 15 h, orden fallida
-#   se reintenta y a la tercera falla seguida para y avisa.
+#   7) Vender  8) Comprar  9) Precios  10) Automático: etapa 3, en cada
+#   cruce nuevo de la franja vende lo que haya del color saliente (si la
+#   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
+#   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
+#   reintenta y a la tercera falla seguida para y avisa.
 #   (Esc o Ctrl+C para salir)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v0.82"
+VERSION="v0.83"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -349,6 +350,12 @@ error_api() {
   esac
 }
 
+# ¿error de "nada que convertir"? saldo insuficiente, bajo el mínimo o paso:
+# no es falla, no cuenta para las 3 seguidas ni para el monitor
+error_salvable() {
+  printf '%s' "$1" | grep -qi 'insufficient\|filter failure\|min_notional\|lot_size'
+}
+
 # Lee una línea tecla a tecla. Devuelve 0 con la línea en REPLY, 2 si se pulsó
 # Esc solo (vuelve al menú anterior), 1 si se cerró la entrada. Ctrl+C sale
 # del programa como siempre (sin trampa).
@@ -584,23 +591,22 @@ zona_actual() {
     }'
 }
 
-# qué tiene ahora: verde, roja, usdt o nada (menos del mínimo en todo)
-# $1 = respuesta de activos ya leída; nada si no pudo leer precios
-posicion_actual() {
-  local fvv frv usdt pv pr
-  fvv=$(libre_de "$1" SOXLB); fvv=${fvv:-0}
-  frv=$(libre_de "$1" SOXSB); frv=${frv:-0}
-  usdt=$(libre_de "$1" USDT); usdt=${usdt:-0}
+# valores en dólares de lo que tiene: imprime "verde roja usdt"; falla si
+# no pudo leer precios. $1 = respuesta de activos ya leída
+valores() {
+  local fv fr u pv pr
+  fv=$(libre_de "$1" SOXLB); fv=${fv:-0}
+  fr=$(libre_de "$1" SOXSB); fr=${fr:-0}
+  u=$(libre_de "$1" USDT); u=${u:-0}
   pv=$(precio_de SOXLBUSDT)
   pr=$(precio_de SOXSBUSDT)
   if [ -z "$pv" ] || [ -z "$pr" ]; then return 1; fi
-  awk -v fv="$fvv" -v fr="$frv" -v u="$usdt" -v pv="$pv" -v pr="$pr" 'BEGIN {
-    vv = fv * pv; rv = fr * pr
-    if (vv >= 5 && vv >= rv) { print "verde"; exit }
-    if (rv >= 5) { print "roja"; exit }
-    if (u >= 5) { print "usdt"; exit }
-    print "nada"
-  }'
+  awk -v fv="$fv" -v fr="$fr" -v u="$u" -v pv="$pv" -v pr="$pr" 'BEGIN { printf "%.2f %.2f %.2f\n", fv * pv, fr * pr, u }'
+}
+
+# número con dos decimales y coma, para montos en pantalla
+fmt2() {
+  awk -v x="$1" 'BEGIN { s = sprintf("%.2f", x); sub(/\./, ",", s); print s }'
 }
 
 # cambios hechos en las últimas 15 h (una marca por línea, la más vieja se poda)
@@ -609,6 +615,13 @@ contar_cambios() {
   [ -f "$f" ] || { echo 0; return; }
   awk -v a="$(date +%s)" '$1 > a - 54000' "$f" > "$f.tmp" && mv -f "$f.tmp" "$f"
   wc -l < "$f" | tr -d ' '
+}
+
+# dice un paso del cruce en pantalla y lo acumula para el registro
+decir() {
+  printf '%s\n' "$1"
+  CRUCE_LOG="${CRUCE_LOG:-}${1}
+"
 }
 
 # el aviso importante: notificación con sonido, beeps y queda anotado
@@ -622,33 +635,37 @@ avisar() {
   anotar "Automático" "$1"
 }
 
-# un cambio completo: vende toda la moneda de origen (si el origen es moneda)
-# y compra el destino con todo el saldo. Cada orden se reintenta; a la tercera
-# falla seguida devuelve 1 (quien llama para y avisa). Antes de reintentar
-# relee saldos: si la orden pasó pero la respuesta se perdió, no opera dos veces.
+# un cruce a un color: vende lo que haya del color saliente y compra el
+# color nuevo con todo el saldo, contando cada paso en pantalla y en el
+# registro. La venta solo va si la cantidad YA redondeada a la baja vale el
+# mínimo o más; saldo insuficiente o bajo el mínimo NO es falla: se salta
+# sin error ni parada y no cuenta para las 3 seguidas. Las fallas reales
+# (red, API, firma) se reintentan y a la tercera seguida devuelve 1 (quien
+# llama para y avisa). Antes de reintentar relee saldos: si la orden pasó
+# pero la respuesta se perdió, no opera dos veces.
+# Deja HECHO_CAMBIO=1 si ejecutó al menos una orden.
 ejecutar_cambio() {
-  local origen="$1" destino="$2"
-  local mon_o="" mon_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
+  local destino="$1"
+  local mon_o mon_d nom_o nom_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
+  local coml ds vals2 vv rv uu fv2 fr2 fu2 pctv est otro alin
+  HECHO_CAMBIO=0
   case "$destino" in
-    verde) mon_d=SOXLB ;;
-    roja)  mon_d=SOXSB ;;
+    verde) mon_d=SOXLB; mon_o=SOXSB; nom_d=verde; nom_o=rojo ;;
+    roja)  mon_d=SOXSB; mon_o=SOXLB; nom_d=rojo; nom_o=verde ;;
     *) return 1 ;;
   esac
-  # --- venta (solo si el origen es una moneda) ---
-  if [ "$origen" != "usdt" ]; then
-    case "$origen" in
-      verde) mon_o=SOXLB ;;
-      roja)  mon_o=SOXSB ;;
-      *) return 1 ;;
-    esac
-    par="${mon_o}USDT"
+  # --- venta del color saliente ---
+  par="${mon_o}USDT"
+  resp=$(activos)
+  free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
+  p=$(precio_de "$par")
+  if ! awk -v f="$free" 'BEGIN { exit !(f > 0) }'; then
+    decir "Vendiendo todo el $nom_o: no hay nada que vender."
+  elif ! awk -v f="$free" -v p="${p:-0}" 'BEGIN { exit !(f * p >= 5) }'; then
+    decir "Vendiendo todo el $nom_o: $(fmt2 "$(awk -v f="$free" -v p="${p:-0}" 'BEGIN { print f * p }')") bajo el mínimo, no se vende."
+  else
     fallas=0
     while :; do
-      resp=$(activos)
-      free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
-      p=$(precio_de "$par")
-      # ya no hay nada que vender: pasó la orden y se perdió la respuesta
-      if ! awk -v f="$free" -v p="${p:-0}" 'BEGIN { exit !(f * p >= 5) }'; then break; fi
       info=$(reglas_de "$par")
       step=$(printf '%s' "$info" | grep -o '"stepSize":"[^"]*"' | head -1 | cut -d'"' -f4)
       mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
@@ -656,81 +673,131 @@ ejecutar_cambio() {
         fallas=$((fallas + 1))
       else
         qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
+        # el mínimo se chequea sobre el valor YA redondeado a la baja
         if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
-          echo "Queda muy poco para vender; sigo con la compra."
+          decir "Vendiendo todo el $nom_o: $(fmt2 "$(awk -v q="$qty" -v p="$p" 'BEGIN { print q * p }')") bajo el mínimo, no se vende."
           break
         fi
         r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
         if [ -n "$r" ] && ! printf '%s' "$r" | grep -q '"code"'; then
           eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
           cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-          echo "Vendido: $(fmt "${eq:-$qty}") ${mon_o%B} por $(fmt "${cq:-0}") USDT."
-          mostrar_comision "$r"
-          dif_saldos "$resp" "Venta"
+          decir "Vendiendo todo el $nom_o: vendido $(fmt "${eq:-$qty}") por $(fmt "${cq:-0}") USDT."
+          coml=$(mostrar_comision "$r"); [ -n "$coml" ] && decir "$coml"
+          ds=$(dif_saldos "$resp" "Venta"); [ -n "$ds" ] && decir "$ds"
+          HECHO_CAMBIO=1
+          break
+        fi
+        # saldo insuficiente o bajo el mínimo: no es falla, se salta la venta
+        if [ -n "$r" ] && error_salvable "$r"; then
+          decir "Vendiendo todo el $nom_o: bajo el mínimo, no se vende."
           break
         fi
         fallas=$((fallas + 1))
       fi
       if [ "$fallas" -ge 3 ]; then
-        echo "La venta falló 3 veces seguidas."
+        decir "La venta falló 3 veces seguidas."
         return 1
       fi
-      echo "La venta no salió; intento de nuevo ($fallas de 3)."
+      decir "La venta no salió; intento de nuevo ($fallas de 3)."
       sleep 10
+      resp=$(activos)
+      free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
+      p=$(precio_de "$par")
+      # por si la orden pasó y la respuesta se perdió
+      if ! awk -v f="$free" -v p="${p:-0}" 'BEGIN { exit !(f * p >= 5) }'; then
+        decir "Vendiendo todo el $nom_o: vendido (la respuesta se perdió)."
+        HECHO_CAMBIO=1
+        break
+      fi
     done
   fi
-  # --- compra con todo el saldo ---
+  # --- compra del color nuevo con todo el saldo ---
   par="${mon_d}USDT"
-  fallas=0
-  while :; do
-    resp=$(activos)
-    usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
-    monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
-    # guardia: si ya tengo el destino (respuesta perdida), no compro de nuevo
-    fd=$(libre_de "$resp" "$mon_d"); fd=${fd:-0}
-    pd=$(precio_de "$par")
-    if awk -v f="$fd" -v p="${pd:-0}" 'BEGIN { exit !(f * p >= 5) }'; then
-      echo "Ya tengo ${mon_d%B}: la orden anterior sí pasó."
-      break
-    fi
-    info=$(reglas_de "$par")
-    mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
-    if [ -z "$mnot" ] || [ -z "$pd" ]; then
-      fallas=$((fallas + 1))
-    elif ! awk -v mnt="$monto" -v m="$mnot" 'BEGIN { exit !(mnt >= m) }'; then
-      echo "No queda saldo para comprar (el mínimo es $(fmt "$mnot") USDT)."
-      return 1
-    else
+  resp=$(activos)
+  usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
+  monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
+  info=$(reglas_de "$par")
+  mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+  if ! awk -v u="$usdt" -v m="${mnot:-5}" 'BEGIN { exit !(m != "" && u >= m) }'; then
+    decir "Comprando todo el $nom_d: no hay con qué comprar."
+  else
+    fallas=0
+    while :; do
       r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
       if [ -n "$r" ] && ! printf '%s' "$r" | grep -q '"code"'; then
         eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
         cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-        echo "Comprado: $(fmt "${eq:-0}") ${mon_d%B} por $(fmt "${cq:-$monto}") USDT."
-        mostrar_comision "$r"
-        dif_saldos "$resp" "Compra"
+        decir "Comprando todo el $nom_d: comprado $(fmt "${eq:-0}") por $(fmt "${cq:-$monto}") USDT."
+        coml=$(mostrar_comision "$r"); [ -n "$coml" ] && decir "$coml"
+        ds=$(dif_saldos "$resp" "Compra"); [ -n "$ds" ] && decir "$ds"
+        HECHO_CAMBIO=1
+        break
+      fi
+      # saldo insuficiente o bajo el mínimo: no es falla, se salta la compra
+      if [ -n "$r" ] && error_salvable "$r"; then
+        decir "Comprando todo el $nom_d: no hay con qué comprar."
         break
       fi
       fallas=$((fallas + 1))
+      if [ "$fallas" -ge 3 ]; then
+        decir "La compra falló 3 veces seguidas."
+        return 1
+      fi
+      decir "La compra no salió; intento de nuevo ($fallas de 3)."
+      sleep 10
+      resp=$(activos)
+      usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
+      fd=$(libre_de "$resp" "$mon_d"); fd=${fd:-0}
+      pd=$(precio_de "$par")
+      # por si la orden pasó y la respuesta se perdió: el saldo se movió
+      if awk -v f="$fd" -v p="${pd:-0}" -v u="$usdt" -v m="$mnot" 'BEGIN { exit !(f * p >= m && u < m) }'; then
+        decir "Comprando todo el $nom_d: ya lo tengo, la orden anterior sí pasó."
+        HECHO_CAMBIO=1
+        break
+      fi
+      monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
+      if ! awk -v mnt="$monto" -v m="$mnot" 'BEGIN { exit !(mnt >= m) }'; then
+        decir "Comprando todo el $nom_d: no hay con qué comprar."
+        break
+      fi
+    done
+  fi
+  # --- estado final del cruce ---
+  resp=$(activos)
+  vals2=$(valores "$resp") || vals2=""
+  if [ -n "$vals2" ]; then
+    vv=$(printf '%s' "$vals2" | awk '{print $1}')
+    rv=$(printf '%s' "$vals2" | awk '{print $2}')
+    uu=$(printf '%s' "$vals2" | awk '{print $3}')
+    fv2=$(libre_de "$resp" SOXLB); fr2=$(libre_de "$resp" SOXSB); fu2=$(libre_de "$resp" USDT)
+    pctv=$(awk -v v="$vv" -v r="$rv" 'BEGIN { t = v + r; if (t <= 0) print -1; else printf "%.0f", v / t * 100 }')
+    if [ "$pctv" = "-1" ]; then
+      decir "Estado actual: todo en USDT."
+    else
+      if [ "$pctv" = "100" ]; then est="100 % verde"
+      elif [ "$pctv" = "0" ]; then est="100 % roja"
+      else est="$pctv % verde, $((100 - pctv)) % roja"
+      fi
+      if [ "$destino" = "verde" ]; then otro="$rv"; else otro="$vv"; fi
+      alin=""
+      awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && alin=", alineado con la zona $destino"
+      decir "Estado actual: $est$alin."
     fi
-    if [ "$fallas" -ge 3 ]; then
-      echo "La compra falló 3 veces seguidas."
-      return 1
-    fi
-    echo "La compra no salió; intento de nuevo ($fallas de 3)."
-    sleep 10
-  done
+    decir "Saldos: $(fmt "${fv2:-0}") verde · $(fmt "${fr2:-0}") roja · $(fmt "${fu2:-0}") USDT"
+  fi
   return 0
 }
 
-# el bucle del Automático: cada minuto lee la zona y su posición real.
-# Solo opera en un cruce nuevo de la señal: vende Todo y compra Todo.
-# Si arranca desalineado (o él opera a mano), avisa y espera el próximo
-# cruce; alinear antes es decisión manual suya. Tope de 6 cambios en 15 h:
-# al llegar, para y avisa. Orden fallida: reintenta y a la tercera falla
-# seguida para y avisa. Esc o Ctrl+C paran.
+# el bucle del Automático: cada minuto lee la zona y los saldos reales.
+# Solo opera en un cruce nuevo de la señal: vende lo que haya del color
+# saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
+# todo. Si hay saldos mixtos al encenderse, avisa y alinea en el primer
+# cruce. Tope de 6 cambios en 15 h: al llegar, para y avisa. Orden fallida:
+# reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" sz posicion ncambios disparo espera paso i tecla tecla2 primera=1
+  local alto="" zona="" zona_prev="" grosor="" sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
   trap 'printf "\033[?25h"' EXIT
@@ -749,50 +816,61 @@ automatico() {
     else
       echo "Zona: $zona (franja $(fmt "$grosor") %)"
     fi
-    posicion=""
     if [ -n "$zona" ] && [ "$zona" != "dormido" ]; then
-      posicion=$(posicion_actual "$(activos)")
-      case "$posicion" in
-        verde|roja) echo "Tienes: $posicion" ;;
-        usdt) echo "Tienes: USDT" ;;
-        nada) echo "Tienes: nada suficiente" ;;
-        *) echo "Tienes: no disponible" ;;
-      esac
-      echo "Cambios: $ncambios de 6 en 15 h"
-      # DISPARADOR (decidido por Osman): solo opera en un cruce nuevo de la
-      # señal. Si arranca desalineado (o él opera a mano), no toca nada:
-      # avisa y espera; alinear antes del cruce es decisión manual suya.
-      disparo=""
-      if [ -n "$posicion" ] && [ "$posicion" != "nada" ] && [ "$posicion" != "$zona" ]; then
-        if [ -z "$primera" ] && [ "$zona" != "$zona_prev" ]; then
-          disparo=1
-        else
-          if [ -n "$primera" ]; then
-            avisar "Desalineado: tienes $posicion y la zona es $zona. Espero el próximo cruce."
-          else
-            echo "Desalineado: espero el próximo cruce."
-          fi
+      vals=$(valores "$(activos)") || vals=""
+      if [ -n "$vals" ]; then
+        vv=$(printf '%s' "$vals" | awk '{print $1}')
+        rv=$(printf '%s' "$vals" | awk '{print $2}')
+        uu=$(printf '%s' "$vals" | awk '{print $3}')
+        echo "Saldos: verde $(fmt2 "$vv") · roja $(fmt2 "$rv") · USDT $(fmt2 "$uu")"
+        if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
+          avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
+      else
+        vv=""; rv=""; uu=""
+        echo "Saldos: no disponibles"
       fi
+      echo "Cambios: $ncambios de 6 en 15 h"
+      # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
+      # Ya no hay posición declarada: en el cruce se vende lo que haya del
+      # color saliente (si pasa el mínimo) y se compra el nuevo con todo.
+      disparo=""
+      [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       if [ -n "$disparo" ]; then
         echo
-        if [ "$ncambios" -ge 6 ]; then
+        # ¿hay algo que convertir? si no, el cruce no cuesta nada ni cuenta
+        conv=""
+        if [ -z "$vals" ]; then
+          conv=1
+        elif [ "$zona" = "verde" ] && awk -v x="$rv" 'BEGIN { exit !(x >= 5) }'; then
+          conv=1
+        elif [ "$zona" = "roja" ] && awk -v x="$vv" 'BEGIN { exit !(x >= 5) }'; then
+          conv=1
+        elif awk -v x="$uu" 'BEGIN { exit !(x >= 5) }'; then
+          conv=1
+        fi
+        if [ -n "$conv" ] && [ "$ncambios" -ge 6 ]; then
           avisar "Tope de 6 cambios en 15 h. Automático parado."
           alto=1
         else
-          echo "Cambio: $posicion -> $zona"
+          echo "Cruce a $zona."
           echo
-          if ejecutar_cambio "$posicion" "$zona"; then
-            date +%s >> "$DIR_CLAVES/.monitor-cambios"
-            ncambios=$(contar_cambios)
-            echo
-            avisar "Cambio hecho: $posicion -> $zona ($ncambios de 6 en 15 h)."
-            if [ "$ncambios" -ge 6 ]; then
-              avisar "Tope de 6 cambios en 15 h. Automático parado."
-              alto=1
+          CRUCE_LOG=""
+          if ejecutar_cambio "$zona"; then
+            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona" "$CRUCE_LOG"
+            if [ "$HECHO_CAMBIO" = "1" ]; then
+              date +%s >> "$DIR_CLAVES/.monitor-cambios"
+              ncambios=$(contar_cambios)
+              echo
+              avisar "Cambio hecho a $zona ($ncambios de 6 en 15 h)."
+              if [ "$ncambios" -ge 6 ]; then
+                avisar "Tope de 6 cambios en 15 h. Automático parado."
+                alto=1
+              fi
             fi
           else
             echo
+            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (falló)" "$CRUCE_LOG"
             avisar "Una orden falló 3 veces seguidas. Automático parado."
             alto=1
           fi
