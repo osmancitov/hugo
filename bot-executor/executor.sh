@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.78
+# Executor v0.79
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.78"
+VERSION="v0.79"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -281,6 +281,15 @@ libre_de() {
   printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
 }
 
+# la comisión cobrada, con la moneda en que la cobraron (la respuesta la trae)
+mostrar_comision() {
+  com=$(printf '%s' "$1" | grep -o '"commission":"[^"]*"' | cut -d'"' -f4 | awk '{ s += $1 } END { printf "%.8f", s }')
+  coma=$(printf '%s' "$1" | sed -n 's/.*"commissionAsset":"\([^"]*\)".*/\1/p')
+  if [ -n "$coma" ] && awk -v c="${com:-0}" 'BEGIN { exit !(c > 0) }'; then
+    echo "Comisión: $(fmt "$com") $coma."
+  fi
+}
+
 # tras una operación: libres de antes y después, con la diferencia;
 # lo mismo queda anotado en keys/operaciones.txt (solo agrega líneas)
 # $1 = respuesta de saldos leída al entrar (antes), $2 = Venta o Compra
@@ -291,10 +300,12 @@ dif_saldos() {
     return
   fi
   lineas="Saldos:"
-  for a in SOXLB SOXSB USDT; do
-    case $a in SOXLB) n=Verde;; SOXSB) n=Rojo;; *) n=USDT;; esac
+  for a in SOXLB SOXSB USDT BNB; do
+    case $a in SOXLB) n=Verde;; SOXSB) n=Rojo;; *) n=$a;; esac
     b=$(libre_de "$1" "$a"); b=${b:-0}
     d=$(libre_de "$resp2" "$a"); d=${d:-0}
+    # BNB solo aparece si hay algo que contar
+    [ "$a" = "BNB" ] && ! awk -v b="$b" -v d="$d" 'BEGIN { exit !(b > 0 || d > 0) }' && continue
     df=$(awk -v b="$b" -v d="$d" 'BEGIN {
       f = d - b
       s = sprintf("%.8f", f); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s)
@@ -415,6 +426,7 @@ vender() {
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
       cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
       echo "Vendido: $(fmt "${eq:-$qty}") $nombre por $(fmt "${cq:-0}") USDT."
+      mostrar_comision "$r"
       # al vender Todo puede quedar un resto menor al paso: muy poco para vender
       if [ "$cuanto" = "1" ]; then
         polvo=$(awk -v f="$free" -v q="${eq:-$qty}" 'BEGIN { printf "%.8f", f - q }')
@@ -491,6 +503,7 @@ comprar() {
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
       cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
       echo "Comprado: $(fmt "${eq:-0}") $nombre por $(fmt "${cq:-$monto}") USDT."
+      mostrar_comision "$r"
       dif_saldos "$resp" "Compra"
       return
     done
