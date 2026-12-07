@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.85
+# Executor v0.86
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.85"
+VERSION="v0.86"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -956,9 +956,11 @@ automatico() {
           avisar "Tope de 6 cambios en 15 h. Automático parado."
           alto=1
         elif [ "$ESTADO_LECTURA" != "ok" ]; then
-          # con la lectura de saldos caída no se opera: el cruce queda
-          # pendiente y se hace cuando la lectura vuelva
-          echo "Cruce a $zona: espero a que vuelva la lectura de saldos."
+          # cruce con la lectura caída: se DESCARTA (decidido por Osman).
+          # Se avisa con calma, se anota y se espera el siguiente cruce.
+          echo "Cruce a $zona perdido: sin lectura de saldos."
+          avisar "Se perdió un cruce a $zona: la lectura de saldos estaba caída. Tú decides si conviertes a mano; yo espero el siguiente cruce."
+          zona_prev="$zona"
         else
           echo "Cruce a $zona."
           echo
@@ -988,9 +990,7 @@ automatico() {
         fi
       fi
     fi
-    # la zona previa solo se guarda con lectura buena: si la lectura está
-    # caída, el cruce sigue pendiente para cuando vuelva
-    if [ -n "$zona" ] && [ "$ESTADO_LECTURA" = "ok" ]; then zona_prev="$zona"; primera=""; fi
+    if [ -n "$zona" ]; then zona_prev="$zona"; [ "$ESTADO_LECTURA" = "ok" ] && primera=""; fi
     echo
     echo "Esc para parar"
     if command -v termux-notification >/dev/null 2>&1; then
