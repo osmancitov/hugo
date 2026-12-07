@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.69
+# Executor v0.70
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.69"
+VERSION="v0.70"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -31,11 +31,11 @@ latido() {
     [ -f "$ccf" ] && cc=$(cat "$ccf" 2>/dev/null)
     if [ -n "$cc" ]; then
       termux-notification --id executor-latido --title "Executor" \
-        --content "vivo · $hora · cc $cc" \
+        --content "$hora · cc $cc" \
         --ongoing --alert-once >/dev/null 2>&1
     else
       termux-notification --id executor-latido --title "Executor" \
-        --content "vivo · $hora" \
+        --content "$hora" \
         --ongoing --alert-once >/dev/null 2>&1
     fi
     # distancia al cambio de color (la misma del Vigía) para el minuto siguiente;
