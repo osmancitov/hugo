@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "7 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja bajista",
+    "desenlace": "Quieto en 40 hasta las 8:15 pm, caída a piso 35,0 a las 2 am, cierra en 36,0",
+    "titulo": "Noche de caída: de 40,0 a un piso de 35,0 y rebote leve al final",
+    "visto": "SOXL abrió el tramo en 40,0 a las 5:00 pm y se movió poco entre 39,3 y 40,0 hasta las 8:15 pm. A las 8:30 pm rompió hacia abajo y a las 9:00 pm cayó de golpe hasta 35,7 (−10,8 % desde la apertura), con rebote a 38,3 hacia las 10:00 pm. Desde ahí bajó despacio toda la madrugada hasta un piso de 35,0 a las 2:00 am y cerró a las 4:00 am en 36,0 (−10,1 % en el tramo).",
+    "modelo": "El 40 quedó como techo de la noche y el 35 como piso. Para el corte de las 10:30 am, mirar si el rebote del 35 aguanta o la bajada sigue."
+  },
+  {
     "fecha": "6 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
