@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.88
+# Executor v0.89
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.88"
+VERSION="v0.89"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -143,8 +143,11 @@ saldo() {
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
     msg=$(printf '%s' "$resp" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-    echo "No salió el saldo: ${msg:-error desconocido}"
-    echo "Si habla de permisos o IP, revisa la opción 1 y los permisos de la clave."
+    if es_ip_permiso "$msg"; then
+      mostrar_ip_nueva
+    else
+      echo "Falló."
+    fi
     return
   fi
   cuerpo=$(printf '%s' "$resp" | grep -o '{[^{}]*}' \
@@ -344,12 +347,31 @@ dif_saldos() {
   anotar "$2" "$lineas"
 }
 
+# ¿falla de clave, IP o permiso? (el aviso -2015 cubre las tres cosas)
+es_ip_permiso() {
+  printf '%s' "$1" | grep -qi 'permission\|not authorized\|nauthorized\|invalid api\|api-key\|restricted'
+}
+
+# la IP cambió (o la clave ya no pasa): aviso calmado con la IP nueva
+mostrar_ip_nueva() {
+  local ipn
+  ipn=$(curl -sS --max-time 10 https://api.ipify.org 2>/dev/null)
+  aprender_ip "${ipn:-}" mala
+  echo "Cambió la IP"
+  echo "${ipn:-sin lectura de IP}"
+}
+
 error_api() {
   msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-  case "$msg" in
-    *ermission*|*"not authorized"*|*nauthorized*) echo "La clave no tiene permiso para operar. Activa trading (sin retiro) y prueba de nuevo." ;;
-    *) echo "No salió: ${msg:-error desconocido}" ;;
-  esac
+  if es_ip_permiso "$msg"; then
+    mostrar_ip_nueva
+  elif printf '%s' "$msg" | grep -qi 'insufficient'; then
+    echo "No te alcanza."
+  elif printf '%s' "$msg" | grep -qi 'notional\|filter failure\|lot_size'; then
+    echo "Queda por debajo del mínimo."
+  else
+    echo "Falló."
+  fi
 }
 
 # ¿error de "nada que convertir"? saldo insuficiente, bajo el mínimo o paso:
