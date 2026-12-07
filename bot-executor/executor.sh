@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.76
+# Executor v0.77
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.76"
+VERSION="v0.77"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -281,15 +281,16 @@ libre_de() {
   printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
 }
 
-# tras una operación: libres de antes y después, con la diferencia
-# $1 = respuesta de saldos leída al entrar (antes)
+# tras una operación: libres de antes y después, con la diferencia;
+# lo mismo queda anotado en keys/operaciones.txt (solo agrega líneas)
+# $1 = respuesta de saldos leída al entrar (antes), $2 = Venta o Compra
 dif_saldos() {
   resp2=$(activos)
   if [ -z "$resp2" ] || printf '%s' "$resp2" | grep -q '"code"'; then
     echo "No pude leer los saldos de después."
     return
   fi
-  echo "Saldos:"
+  lineas="Saldos:"
   for a in SOXLB SOXSB USDT; do
     case $a in SOXLB) n=Verde;; SOXSB) n=Rojo;; *) n=USDT;; esac
     b=$(libre_de "$1" "$a"); b=${b:-0}
@@ -300,8 +301,17 @@ dif_saldos() {
       if (f >= 0) s = "+" s
       print s
     }')
-    echo "  $n: $(fmt "$b") -> $(fmt "$d") ($df)"
+    lineas="$lineas
+  $n: $(fmt "$b") -> $(fmt "$d") ($df)"
   done
+  printf '%s\n' "$lineas"
+  # lo más reciente arriba: la entrada nueva va antes de lo ya anotado
+  logf="$DIR_BASE/saldos.txt"
+  logt="$DIR_BASE/.saldos.tmp"
+  { printf '%s · %s\n' "$(date '+%Y-%m-%d %-I:%M %P')" "$2"
+    printf '%s\n\n' "$lineas"
+    [ ! -f "$logf" ] || cat "$logf"
+  } > "$logt" && mv -f "$logt" "$logf"
 }
 
 error_api() {
@@ -412,7 +422,7 @@ vender() {
           echo "Queda un resto de $(fmt "$polvo") $nombre: muy poco para vender."
         fi
       fi
-      dif_saldos "$resp"
+      dif_saldos "$resp" "Venta"
       return
     done
   done
@@ -481,7 +491,7 @@ comprar() {
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
       cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
       echo "Comprado: $(fmt "${eq:-0}") $nombre por $(fmt "${cq:-$monto}") USDT."
-      dif_saldos "$resp"
+      dif_saldos "$resp" "Compra"
       return
     done
   done

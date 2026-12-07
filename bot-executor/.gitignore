@@ -1,2 +1,4 @@
 # Las claves nunca entran al repo
 keys/
+# El registro de saldos vive solo en el aparato
+saldos.txt
