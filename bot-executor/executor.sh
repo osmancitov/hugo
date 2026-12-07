@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.55
+# Executor v0.56
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,10 +9,21 @@
 
 set -u
 
-VERSION="v0.55"
+VERSION="v0.56"
 
-DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
+DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+DIR_CLAVES="$DIR_BASE/keys"
 API="https://api.binance.com"
+
+LATIDO_PID=""
+arrancar_latido() {
+  command -v termux-notification >/dev/null 2>&1 || return 0
+  "$DIR_BASE/latido.sh" >/dev/null 2>&1 &
+  LATIDO_PID=$!
+}
+parar_latido() {
+  if [ -n "$LATIDO_PID" ]; then kill "$LATIDO_PID" 2>/dev/null; LATIDO_PID=""; fi
+}
 
 leer_claves() {
   API_KEY=$(cat "$DIR_CLAVES/.binance-api-key" 2>/dev/null) || API_KEY=""
@@ -371,7 +382,8 @@ monitoreo() {
       printf '\n'
     fi
   done
-  trap - INT EXIT
+  trap - INT
+  trap 'parar_latido' EXIT
   printf '\033[?25h'
 }
 
@@ -414,6 +426,9 @@ sonido() {
   fi
   echo "Beep!"
 }
+
+arrancar_latido
+trap 'parar_latido' EXIT
 
 while true; do
   echo

@@ -14,9 +14,8 @@ Pegar las dos claves (solo viven en el teléfono):
     nano keys/.binance-secret-key
     chmod 600 keys/.binance-api-key keys/.binance-secret-key
 
-Arrancar el latido y el programa:
+Arrancar el programa (el latido arranca solo y se detiene solo al salir):
 
-    ./latido.sh &
     ./executor.sh
 
 ## Cómo confirmar que corre
@@ -29,4 +28,4 @@ Arrancar el latido y el programa:
 
 - Con datos móviles la IP cambia. Si la clave del exchange tiene lista de IPs permitidas, hay que agregar la IP que muestra la opción 1 (o quitar la restricción, menos seguro).
 - Las claves viven solo en `keys/` del teléfono, en el almacenamiento privado de Termux. Nunca al repo ni al chat. Si pierde el teléfono: desactivar la clave en el exchange.
-- Parar el latido: `pkill -f latido.sh`.
+- El latido arranca y se detiene con el programa; si hace falta pararlo a mano: `pkill -f latido.sh`.
