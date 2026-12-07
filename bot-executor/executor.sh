@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.61
+# Executor v0.62
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.61"
+VERSION="v0.62"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -398,7 +398,8 @@ monitoreo() {
 }
 
 actualizar() {
-  tmp=$(mktemp)
+  yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+  tmp=$(mktemp "${yo}.XXXXXX") || { echo "No pude escribir en la carpeta del Executor (permisos)."; return; }
   sha=$(curl -fsS --max-time 20 "https://api.github.com/repos/osmancitov/hugo/commits?path=bot-executor/executor.sh&per_page=1" 2>/dev/null | sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p' | head -1)
   if [ -n "$sha" ]; then
     url="https://raw.githubusercontent.com/osmancitov/hugo/$sha/bot-executor/executor.sh"
@@ -411,7 +412,7 @@ actualizar() {
   if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
     url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh?sello=$(date +%s)"
     if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
-      echo "No pude descargar la versión nueva."
+      echo "No pude descargar la versión nueva (revisa la conexión)."
       rm -f "$tmp"
       return
     fi
@@ -421,17 +422,20 @@ actualizar() {
     rm -f "$tmp"
     return
   fi
-  yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
-  vnueva=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$tmp")
   if cmp -s "$tmp" "$yo"; then
-    echo "$VERSION"
+    echo "Ya tienes la última versión ($VERSION)."
     rm -f "$tmp"
     return
   fi
-  cp "$yo" "$yo.respaldo"
-  mv "$tmp" "$yo"
-  chmod +x "$yo"
-  echo "${vnueva:-Actualizado}"
+  vnueva=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$tmp")
+  chmod +x "$tmp"
+  cp "$yo" "$yo.respaldo" 2>/dev/null
+  if ! mv -f "$tmp" "$yo" 2>/dev/null; then
+    echo "Descargué la ${vnueva:-versión nueva} pero no pude reemplazar el archivo (permisos)."
+    rm -f "$tmp"
+    return
+  fi
+  echo "Actualizado a ${vnueva:-la versión nueva}."
   exec "$yo"
 }
 
