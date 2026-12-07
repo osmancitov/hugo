@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.94
+# Executor v0.95
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.94"
+VERSION="v0.95"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -879,7 +879,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ULT_ENTERO="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
@@ -1234,27 +1234,20 @@ hablar_aviso() {
   ( termux-tts-speak "$1" >/dev/null 2>&1 & )
 }
 
-# avisos por la distancia al cambio de color: vibra al entrar al 2 % y al
-# 1 %; al llegar (cruce) vibra y dice "llegó el verde" o "llegó el rojo";
-# y de estreno dice en voz alta cada entero que el porcentaje cruza, hacia
-# arriba o hacia abajo (solo el número, sin decir si sube o baja). El mismo
-# entero no se repite: si ya sonó 13, el próximo solo puede ser otro (12,
-# 14...), así una oscilación alrededor de 13 no machaca (memoria: ULT_ENTERO)
+# avisos por la distancia al cambio de color (v0.95): al entrar al 2 % y al
+# 1 % vibra y dice el porcentaje; al llegar (cruce) vibra y dice "llegó el
+# verde" o "llegó el rojo" (eso vive en el disparador)
 avisos_distancia() {
-  local a="$1" b="$2" n lista
+  local a="$1" b="$2"
   [ -n "$a" ] && [ -n "$b" ] || return 0
-  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 2 && b <= 2) }'; then vibrar_aviso; fi
-  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 1 && b <= 1) }'; then vibrar_aviso; fi
-  lista=$(awk -v a="$a" -v b="$b" 'BEGIN {
-    if (b < a) { for (n = int(a); n >= 1; n--) if (n < a && n >= b) print n }
-    else { for (n = int(a) + 1; n <= b; n++) print n }
-  }')
-  for n in $lista; do
-    if [ "$n" != "${ULT_ENTERO:-}" ]; then
-      hablar_aviso "$n por ciento"
-      ULT_ENTERO=$n
-    fi
-  done
+  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 2 && b <= 2) }'; then
+    vibrar_aviso
+    hablar_aviso "2 por ciento"
+  fi
+  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 1 && b <= 1) }'; then
+    vibrar_aviso
+    hablar_aviso "1 por ciento"
+  fi
 }
 
 tomar_wakelock
