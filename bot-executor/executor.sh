@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.65
+# Executor v0.66
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.65"
+VERSION="v0.66"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -20,6 +20,19 @@ arrancar_latido() {
   command -v termux-notification >/dev/null 2>&1 || return 0
   "$DIR_BASE/latido.sh" >/dev/null 2>&1 &
   LATIDO_PID=$!
+  # pone el latido al día en segundo plano: si el del disco es viejo, lo
+  # reemplaza y lo reinicia solo (no frena el arranque; sin red no hace nada)
+  (
+    t=$(mktemp "${DIR_BASE}/latido.sh.XXXXXX" 2>/dev/null) || exit 0
+    if bajar_repo "bot-executor/latido.sh" "$t" && bash -n "$t" 2>/dev/null && ! cmp -s "$t" "$DIR_BASE/latido.sh" 2>/dev/null; then
+      chmod +x "$t"
+      if mv -f "$t" "$DIR_BASE/latido.sh" 2>/dev/null; then
+        parar_latido
+        "$DIR_BASE/latido.sh" >/dev/null 2>&1 &
+      fi
+    fi
+    rm -f "$t"
+  ) &
 }
 parar_latido() {
   if [ -n "$LATIDO_PID" ]; then kill "$LATIDO_PID" 2>/dev/null; LATIDO_PID=""; fi
