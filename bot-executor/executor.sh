@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.95
+# Executor v0.96
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.95"
+VERSION="v0.96"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -995,10 +995,7 @@ automatico() {
       if [ -n "$disparo" ]; then
         echo
         vibrar_aviso
-        case "$zona" in
-          verde) hablar_aviso "Llegó el verde" ;;
-          roja)  hablar_aviso "Llegó el rojo" ;;
-        esac
+        hablar_aviso "Cambio de tendencia"
         # ¿hay algo que convertir? si no, el cruce no cuesta nada ni cuenta
         conv=""
         if [ -z "$vals" ]; then
@@ -1235,8 +1232,8 @@ hablar_aviso() {
 }
 
 # avisos por la distancia al cambio de color (v0.95): al entrar al 2 % y al
-# 1 % vibra y dice el porcentaje; al llegar (cruce) vibra y dice "llegó el
-# verde" o "llegó el rojo" (eso vive en el disparador)
+# 1 % vibra y dice el porcentaje; al llegar (cruce) vibra y dice "Cambio de
+# tendencia" (eso vive en el disparador)
 avisos_distancia() {
   local a="$1" b="$2"
   [ -n "$a" ] && [ -n "$b" ] || return 0
