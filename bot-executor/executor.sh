@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.91
+# Executor v0.92
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.91"
+VERSION="v0.92"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -214,8 +214,8 @@ reporte() {
       estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
       fa = (modo == "fija") ? eje * (1 + FIJO) : exp(c + F * h)
       fb = (modo == "fija") ? eje * (1 - FIJO) : exp(c - F * h)
-      coma3 = sprintf("%.3f", razon); sub(/\./, ",", coma3)
-      come3 = sprintf("%.3f", eje); sub(/\./, ",", come3)
+      coma3 = sprintf("%.2f", razon); sub(/\./, ",", coma3)
+      come3 = sprintf("%.2f", eje); sub(/\./, ",", come3)
       comg = sprintf("%.2f", g * 100); sub(/\./, ",", comg)
       print (estado == "verde" ? "\360\237\237\242" : (estado == "roja" ? "\360\237\224\264" : "\360\237\222\244"))
       print ""
@@ -643,11 +643,6 @@ fmt2() {
   awk -v x="$1" 'BEGIN { s = sprintf("%.2f", x); sub(/\./, ",", s); print s }'
 }
 
-# número con tres decimales y coma, para razón y eje en pantalla
-fmt3() {
-  awk -v x="$1" 'BEGIN { s = sprintf("%.3f", x); sub(/\./, ",", s); print s }'
-}
-
 # clasifica la respuesta de la lectura de saldos: ok (lista de activos),
 # clave (la API respondió con rechazo de clave, IP o permiso) o caida
 # (sin respuesta: red caída)
@@ -896,6 +891,9 @@ automatico() {
     printf '  \033[1;36mEjecutor automático\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
     sz=$(zona_actual) || sz=""
+    # si la fuente no respondió (pasa con datos móviles), un segundo intento
+    # antes de declarar la zona no disponible
+    if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual) || sz=""; fi
     zona=$(printf '%s' "$sz" | awk '{print $1}')
     ncambios=$(contar_cambios 54000)
     nc24=$(contar_cambios 86400)
@@ -926,8 +924,8 @@ automatico() {
       echo "Zona: $zona"
       buscar_precios
       mostrar_precios
-      echo "Razón: $(fmt3 "$razon")"
-      echo "Eje: $(fmt3 "$eje")"
+      echo "Razón: $(fmt2 "$razon")"
+      echo "Eje: $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
         printf '\033[33mCambio color: falta %s %% de grosor para despertar\033[0m\n' "$(fmt2 "$dcc")"
@@ -969,7 +967,7 @@ automatico() {
         echo "Saldos: no disponibles"
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
-      echo "Cambios: $nc24 (24 h)"
+      echo "Cambios recientes: $nc24"
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
