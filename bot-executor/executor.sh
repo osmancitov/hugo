@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.89
+# Executor v0.90
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.89"
+VERSION="v0.90"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -148,6 +148,7 @@ saldo() {
     else
       echo "Falló."
     fi
+    [ -n "$msg" ] && printf "  \033[2m%s\033[0m\n" "$msg"
     return
   fi
   cuerpo=$(printf '%s' "$resp" | grep -o '{[^{}]*}' \
@@ -372,6 +373,8 @@ error_api() {
   else
     echo "Falló."
   fi
+  # el texto original de la API, tal cual, debajo del aviso breve
+  [ -n "$msg" ] && printf "  \033[2m%s\033[0m\n" "$msg"
 }
 
 # ¿error de "nada que convertir"? saldo insuficiente, bajo el mínimo o paso:
