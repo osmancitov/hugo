@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.79
+# Executor v0.80
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.79"
+VERSION="v0.80"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -140,8 +140,7 @@ saldo() {
     echo "Si habla de permisos o IP, revisa la opción 1 y los permisos de la clave."
     return
   fi
-  echo "Saldo:"
-  printf '%s' "$resp" | grep -o '{[^{}]*}' \
+  cuerpo=$(printf '%s' "$resp" | grep -o '{[^{}]*}' \
     | sed -n 's/.*"asset":"\([^"]*\)".*"free":"\([^"]*\)".*"locked":"\([^"]*\)".*"freeze":"\([^"]*\)".*/\1 \2 \3 \4/p' \
     | awk '{
         libre = $2 + 0; bloq = $3 + $4; tot = libre + bloq
@@ -155,7 +154,11 @@ saldo() {
           print linea; n++
         }
       }
-      END { if (n == 0) print "Sin saldos." }'
+      END { if (n == 0) print "Sin saldos." }')
+  echo "Saldo:"
+  printf '%s\n' "$cuerpo"
+  anotar "Saldo manual" "Saldo:
+$cuerpo"
 }
 
 reporte() {
@@ -227,6 +230,11 @@ reporte() {
       print ""
     }')
   printf '%s\n' "$salida"
+  # consultado a mano (opción 3): queda anotado; Monitorear no anota nada
+  if [ "${1:-}" = "manual" ]; then
+    esc=$(printf '\033')
+    anotar "Reporte manual" "$(printf '%s' "$salida" | sed "s/${esc}\[[0-9;]*m//g")"
+  fi
   # el mismo número para el aviso de vivo: queda en keys/.cc con la hora del minuto
   dcc=$(printf '%s\n' "$salida" | sed -n 's/.*Cambio color: \([0-9][0-9,]*\) %.*/\1/p' | head -1)
   [ -n "$dcc" ] && printf '%s %%' "$dcc" > "$DIR_CLAVES/.cc"
@@ -281,6 +289,16 @@ libre_de() {
   printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
 }
 
+# anota una entrada en saldos.txt: lo más reciente queda arriba
+anotar() {
+  logf="$DIR_BASE/saldos.txt"
+  logt="$DIR_BASE/.saldos.tmp"
+  { printf '%s · %s\n' "$(date '+%Y-%m-%d %-I:%M %P')" "$1"
+    printf '%s\n\n' "$2"
+    [ ! -f "$logf" ] || cat "$logf"
+  } > "$logt" && mv -f "$logt" "$logf"
+}
+
 # la comisión cobrada, con la moneda en que la cobraron (la respuesta la trae)
 mostrar_comision() {
   com=$(printf '%s' "$1" | grep -o '"commission":"[^"]*"' | cut -d'"' -f4 | awk '{ s += $1 } END { printf "%.8f", s }')
@@ -316,13 +334,7 @@ dif_saldos() {
   $n: $(fmt "$b") -> $(fmt "$d") ($df)"
   done
   printf '%s\n' "$lineas"
-  # lo más reciente arriba: la entrada nueva va antes de lo ya anotado
-  logf="$DIR_BASE/saldos.txt"
-  logt="$DIR_BASE/.saldos.tmp"
-  { printf '%s · %s\n' "$(date '+%Y-%m-%d %-I:%M %P')" "$2"
-    printf '%s\n\n' "$lineas"
-    [ ! -f "$logf" ] || cat "$logf"
-  } > "$logt" && mv -f "$logt" "$logf"
+  anotar "$2" "$lineas"
 }
 
 error_api() {
@@ -622,7 +634,7 @@ while true; do
   case "$eleccion" in
     1) echo; ip_publica ;;
     2) echo; saldo ;;
-    3) echo; reporte ;;
+    3) echo; reporte "manual" ;;
     4) monitoreo ;;
     5) echo; actualizar ;;
     6) echo; sonido ;;
