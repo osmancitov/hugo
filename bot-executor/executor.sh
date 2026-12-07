@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.57
+# Executor v0.58
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.57"
+VERSION="v0.58"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -87,10 +87,11 @@ saldo() {
 reporte() {
   hora=$(date '+Hora: %-I:%M:%S %P')
   tmpd=$(mktemp -d)
-  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null &
-  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null &
-  ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/precios" ) &
-  wait
+  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
+  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
+  ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/precios" ) & p3=$!
+  # esperar solo estas tres: el latido también es hijo y un wait pelado no soltaría nunca
+  wait "$p1" "$p2" "$p3"
   soxl=$(cat "$tmpd/soxl" 2>/dev/null)
   soxs=$(cat "$tmpd/soxs" 2>/dev/null)
   pv=$(sed -n '1p' "$tmpd/precios" 2>/dev/null)
