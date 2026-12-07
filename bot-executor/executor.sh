@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.73
+# Executor v0.74
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.73"
+VERSION="v0.74"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -357,7 +357,9 @@ vender() {
       if [ "$cuanto" = "1" ]; then
         qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
       else
-        qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5 / p) / s) * s; if (q > f) q = -1; printf "%.8f", q }')
+        # hacia arriba al paso: redondear abajo dejaba la venta por debajo
+        # del mínimo de la casa y la orden nunca salía
+        qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5 / p) / s + 0.9999999) * s; if (q > f) q = -1; printf "%.8f", q }')
         if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5 USDT de esa moneda."; return; fi
       fi
       if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
