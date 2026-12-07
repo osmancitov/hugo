@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.80
+# Executor v0.81
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.80"
+VERSION="v0.81"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -392,7 +392,7 @@ vender() {
     while :; do
       echo
       echo "  1) Todo"
-      echo "  2) 5,05 USDT"
+      echo "  2) Manual"
       echo
       printf "ejecutar: "
       leer_opcion; rc=$?
@@ -413,10 +413,20 @@ vender() {
       if [ "$cuanto" = "1" ]; then
         qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
       else
-        # hacia arriba al paso: redondear abajo dejaba la venta por debajo
-        # del mínimo de la casa y la orden nunca salía
-        qty=$(awk -v f="$free" -v s="$step" -v p="$p" 'BEGIN { q = int((5.05 / p) / s + 0.9999999) * s; if (q > f) q = -1; printf "%.8f", q }')
-        if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza para 5,05 USDT de esa moneda."; return; fi
+        printf "USDT: "
+        leer_opcion; rc=$?
+        if [ $rc -eq 2 ]; then echo; continue; fi
+        if [ $rc -ne 0 ]; then return; fi
+        mtxt=$(printf '%s' "$REPLY" | tr ',' '.')
+        if ! printf '%s' "$mtxt" | grep -qE '^[0-9]+(\.[0-9]+)?$'; then echo "No pasó nada."; return; fi
+        if ! awk -v m="$mtxt" -v mn="$mnot" 'BEGIN { exit !(m >= mn) }'; then
+          echo "El mínimo es $(fmt "$mnot") USDT."
+          continue
+        fi
+        # hacia abajo al paso, como en Todo: nunca vende más de lo que tiene;
+        # si queda por debajo del mínimo, el chequeo de abajo avisa y no manda nada
+        qty=$(awk -v f="$free" -v s="$step" -v p="$p" -v m="$mtxt" 'BEGIN { q = int((m / p) / s) * s; if (q > f) q = -1; printf "%.8f", q }')
+        if ! awk -v q="$qty" 'BEGIN { exit !(q > 0) }'; then echo "No te alcanza."; continue; fi
       fi
       if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
         echo "Muy poco para vender (el mínimo es $(fmt "$mnot") USDT)."
@@ -476,7 +486,7 @@ comprar() {
     while :; do
       echo
       echo "  1) Todo"
-      echo "  2) 5,05 USDT"
+      echo "  2) Manual"
       echo
       printf "ejecutar: "
       leer_opcion; rc=$?
@@ -489,12 +499,21 @@ comprar() {
       if [ -z "$mnot" ]; then echo "No pude leer las reglas del par."; return; fi
       case "$cuanto" in
         1) monto=$(awk -v u="${usdt:-0}" 'BEGIN { printf "%.2f", int(u * 100) / 100 }') ;;
-        2) monto="5.05" ;;
+        2)
+          printf "USDT: "
+          leer_opcion; rc=$?
+          if [ $rc -eq 2 ]; then echo; continue; fi
+          if [ $rc -ne 0 ]; then return; fi
+          mtxt=$(printf '%s' "$REPLY" | tr ',' '.')
+          if ! printf '%s' "$mtxt" | grep -qE '^[0-9]+(\.[0-9]+)?$'; then echo "No pasó nada."; return; fi
+          monto=$(awk -v m="$mtxt" 'BEGIN { printf "%.2f", int(m * 100) / 100 }')
+          if ! awk -v mnt="$monto" -v u="${usdt:-0}" 'BEGIN { exit !(mnt > 0 && mnt <= u) }'; then echo "No te alcanza."; continue; fi
+          ;;
         *) echo "No pasó nada."; return ;;
       esac
       if ! awk -v mnt="$monto" -v m="$mnot" 'BEGIN { exit !(mnt >= m) }'; then
-        echo "Muy poco para comprar (el mínimo es $(fmt "$mnot") USDT)."
-        return
+        echo "El mínimo es $(fmt "$mnot") USDT."
+        continue
       fi
       prueba=$(orden "order/test" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
       if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
