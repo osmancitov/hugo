@@ -42,6 +42,8 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 - Al cambiar de estado nace un mensaje fijo "Zona: cambia a ..." que nunca se edita: queda como registro del momento del cambio.
 - Justo después nace el acompañante "Zona: acompaña ...", el único que se edita cada minuto con los datos vivos (hora de la lectura, precios de las dos monedas, razón, eje, franja activa y distancia al cambio).
 
+- Aviso de cercanía al cambio de color: cuando la distancia (Cambio color) baja de 2 % suelta un mensaje NUEVO (":warning: Cerca del cambio de color: ..." con Verde, Rojo y el par Cc.), y otro al bajar de 1 %. Cada aviso sale una sola vez por acercamiento: se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. En dormido no aplica y no avisa. El nivel del aviso vive en el mismo almacén de la nube.
+
 Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo par. El estado vivo (estado, mensaje a editar y hora del último cambio) se guarda en un almacén de la nube (Workers KV).
 
 Sin claves en el código ni en este repo: el token del bot de Slack vive como secreto de la nube (`SLACK_TOKEN`).

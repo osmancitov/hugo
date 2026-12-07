@@ -28,7 +28,7 @@ async function precios(simbolo) {
   return new Map(k.data.map((v) => [v.id * 1000, +v.close]));
 }
 
-async function decidir() {
+export async function decidir() {
   const [verde, roja] = await Promise.all([precios(SIMBOLOS.verde), precios(SIMBOLOS.roja)]);
   const minutos = [...verde.keys()].filter((t) => roja.has(t)).sort((a, b) => a - b);
   if (minutos.length < N + 8) {
@@ -53,6 +53,9 @@ async function decidir() {
       const estado = grosor < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
       salida = {
         estado,
+        distancia: grosor < PISO ? null : (pos === 1
+          ? +(((razon - (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))) / (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))) * 100).toFixed(2)
+          : +((((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h)) - razon) / (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h))) * 100).toFixed(2)),
         modo,
         pVerde: verde.get(minutos[minutos.length - 1]),
         pRoja: roja.get(minutos[minutos.length - 1]),
@@ -96,9 +99,8 @@ function horaLocal(ms) {
 // Un dato por línea (formato aprobado 6-dic-2026). `cambio` pone el título de aviso.
 function textoAviso(d, cuando, cambio) {
   let dist;
-  if (d.estado === 'verde') dist = comaPct(((d.razon - d.franjaBaja) / d.franjaBaja) * 100);
-  else if (d.estado === 'roja') dist = comaPct(((d.franjaAlta - d.razon) / d.franjaAlta) * 100);
-  else dist = 'falta ' + comaPct(PISO * 100 - parseFloat(d.grosor)) + ' de grosor para despertar';
+  if (d.estado === 'dormido') dist = 'falta ' + comaPct(PISO * 100 - parseFloat(d.grosor)) + ' de grosor para despertar';
+  else dist = comaPct(d.distancia);
   const t = TITULO[d.estado];
   return [
     t.emoji,
@@ -115,6 +117,28 @@ function textoAviso(d, cuando, cambio) {
   ].join('\n');
 }
 
+// Aviso de cercania al cambio de color (aprobado 6-dic-2026): mensaje NUEVO al
+// bajar de 2 % y otro al bajar de 1 %. Se rearma cuando la distancia vuelve a
+// pasar de 3 %. En dormido no aplica: se limpia y no avisa. nivel guardado en
+// KV: 0 = armado, 2 = ya aviso 2 %, 1 = ya aviso 1 %.
+export function nivelAviso(distancia, nivelPrev) {
+  if (distancia === null || distancia === undefined) return { nivel: 0, avisar: 0 };
+  let nivel = nivelPrev;
+  if (distancia > 3) nivel = 0;
+  if (distancia < 1 && nivel !== 1) return { nivel: 1, avisar: 1 };
+  if (distancia < 2 && nivel === 0) return { nivel: 2, avisar: 2 };
+  return { nivel, avisar: 0 };
+}
+
+export function textoCercania(d) {
+  const u = Math.sqrt(d.borde / (d.pVerde / d.pRoja));
+  return [
+    `:warning: Cerca del cambio de color: ${coma2(d.distancia)} %`,
+    `Verde ${coma2(d.pVerde)} · Rojo ${coma2(d.pRoja)}`,
+    `Cc. verde ${coma2(d.pVerde * u)} · Cc. rojo ${coma2(d.pRoja / u)}`,
+  ].join('\n');
+}
+
 async function slack(env, metodo, cuerpo) {
   const r = await fetch(`https://slack.com/api/${metodo}`, {
     method: 'POST',
@@ -127,10 +151,21 @@ async function slack(env, metodo, cuerpo) {
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
-  const [antes, msgTs, cuandoTxt] = await Promise.all([
+  const [antes, msgTs, cuandoTxt, nivelTxt] = await Promise.all([
     env.ESTADO.get('estado'), env.ESTADO.get('msg_ts'), env.ESTADO.get('cuando'),
+    env.ESTADO.get('aviso_nivel'),
   ]);
   const cambio = antes !== d.estado;
+  // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
+  const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
+  const aviso = nivelAviso(cambio ? null : d.distancia, nivelPrev);
+  if (aviso.nivel !== (nivelTxt === null ? 0 : +nivelTxt)) {
+    await env.ESTADO.put('aviso_nivel', String(aviso.nivel));
+  }
+  if (aviso.avisar) {
+    const ra = await slack(env, 'chat.postMessage', { channel: CANAL, text: textoCercania(d) });
+    if (!ra.ok) return { ...d, slack: 'aviso de cercania fallo: ' + ra.error };
+  }
   const cuando = cambio ? Date.now() : (cuandoTxt ? +cuandoTxt : (d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : Date.now()));
   const fijo = textoAviso(d, cuando, true);    // "cambia a ...": nace y nunca se edita
   const vivo = textoAviso(d, cuando, false);   // "acompaña ...": el que se edita cada minuto
