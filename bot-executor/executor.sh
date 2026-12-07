@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.84
+# Executor v0.85
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.84"
+VERSION="v0.85"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -621,6 +621,46 @@ fmt3() {
   awk -v x="$1" 'BEGIN { s = sprintf("%.3f", x); sub(/\./, ",", s); print s }'
 }
 
+# clasifica la respuesta de la lectura de saldos: ok (lista de activos),
+# clave (la API respondió con rechazo de clave, IP o permiso) o caida
+# (sin respuesta: red caída)
+estado_lectura() {
+  if printf '%s' "$1" | grep -q '"asset"'; then echo ok
+  elif printf '%s' "$1" | grep -q '"code"'; then echo clave
+  else echo caida; fi
+}
+
+# la IP pública con la que salimos a internet
+ip_publica() {
+  curl -sS --max-time 10 https://api.ipify.org 2>/dev/null
+}
+
+# registro de IP del programa (keys/.ips): con $2 = ok aprende la IP,
+# con $2 = mala la saca del registro
+aprender_ip() {
+  local f="$DIR_CLAVES/.ips"
+  [ -n "$1" ] || return
+  touch "$f"
+  if [ "$2" = "ok" ]; then
+    grep -qx "$1" "$f" || printf '%s\n' "$1" >> "$f"
+  else
+    grep -xv "$1" "$f" > "$f.tmp" || true
+    mv -f "$f.tmp" "$f"
+  fi
+}
+
+# lee los activos, clasifica la lectura y aprende o limpia la IP.
+# Deja RESP_ACT con la respuesta y ESTADO_LECTURA con ok|clave|caida;
+# con clave deja IP_NUEVA con la IP actual, lista para agregar en la clave.
+leer_saldos() {
+  RESP_ACT=$(activos)
+  ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
+  case "$ESTADO_LECTURA" in
+    ok) aprender_ip "$(ip_publica)" ok ;;
+    clave) IP_NUEVA=$(ip_publica); aprender_ip "$IP_NUEVA" mala ;;
+  esac
+}
+
 # marcas de cambios: $1 = ventana en segundos (54000 = 15 h para el tope,
 # 86400 = 24 h para la pantalla); imprime cuántas hay dentro de la ventana.
 # El archivo se poda a 24 h para no crecer sin freno.
@@ -671,6 +711,10 @@ ejecutar_cambio() {
   # --- venta del color saliente ---
   par="${mon_o}USDT"
   resp=$(activos)
+  if [ "$(estado_lectura "$resp")" != "ok" ]; then
+    decir "La lectura de saldos está caída: no opero hasta que vuelva."
+    return 2
+  fi
   free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
   p=$(precio_de "$par")
   if ! awk -v f="$free" 'BEGIN { exit !(f > 0) }'; then
@@ -813,7 +857,8 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" ndv=0 ndr=0 ccs sz vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" ndv=0 ndr=0 ccs sz vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
   trap 'printf "\033[?25h"' EXIT
@@ -864,7 +909,9 @@ automatico() {
         echo "Cc. rojo: no disponible"
       fi
       echo
-      vals=$(valores "$(activos)") || vals=""
+      leer_saldos
+      vals=""
+      [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT") || vals="${vals:-}"
       if [ -n "$vals" ]; then
         vv=$(printf '%s' "$vals" | awk '{print $1}')
         rv=$(printf '%s' "$vals" | awk '{print $2}')
@@ -873,10 +920,19 @@ automatico() {
         if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
           avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
+      elif [ "$ESTADO_LECTURA" = "clave" ]; then
+        vv=""; rv=""; uu=""
+        echo "Cambió la IP"
+        echo "${IP_NUEVA:-sin lectura de IP}"
+        if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
+          avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}. Agrégala en la administración de la clave."
+          IP_AVISADA="${IP_NUEVA:-x}"
+        fi
       else
         vv=""; rv=""; uu=""
         echo "Saldos: no disponibles"
       fi
+      [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       echo "Cambios: $nc24 (24 h)"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
       # Ya no hay posición declarada: en el cruce se vende lo que haya del
@@ -899,11 +955,16 @@ automatico() {
         if [ -n "$conv" ] && [ "$ncambios" -ge 6 ]; then
           avisar "Tope de 6 cambios en 15 h. Automático parado."
           alto=1
+        elif [ "$ESTADO_LECTURA" != "ok" ]; then
+          # con la lectura de saldos caída no se opera: el cruce queda
+          # pendiente y se hace cuando la lectura vuelva
+          echo "Cruce a $zona: espero a que vuelva la lectura de saldos."
         else
           echo "Cruce a $zona."
           echo
           CRUCE_LOG=""
-          if ejecutar_cambio "$zona"; then
+          ejecutar_cambio "$zona"; rc=$?
+          if [ "$rc" = 0 ]; then
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona" "$CRUCE_LOG"
             if [ "$HECHO_CAMBIO" = "1" ]; then
               date +%s >> "$DIR_CLAVES/.monitor-cambios"
@@ -915,6 +976,9 @@ automatico() {
                 alto=1
               fi
             fi
+          elif [ "$rc" = 2 ]; then
+            echo
+            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (sin lectura)" "$CRUCE_LOG"
           else
             echo
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (falló)" "$CRUCE_LOG"
@@ -924,7 +988,9 @@ automatico() {
         fi
       fi
     fi
-    if [ -n "$zona" ]; then zona_prev="$zona"; primera=""; fi
+    # la zona previa solo se guarda con lectura buena: si la lectura está
+    # caída, el cruce sigue pendiente para cuando vuelva
+    if [ -n "$zona" ] && [ "$ESTADO_LECTURA" = "ok" ]; then zona_prev="$zona"; primera=""; fi
     echo
     echo "Esc para parar"
     if command -v termux-notification >/dev/null 2>&1; then
