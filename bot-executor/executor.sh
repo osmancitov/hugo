@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.86
+# Executor v0.87
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.86"
+VERSION="v0.87"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -857,7 +857,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" ndv=0 ndr=0 ccs sz vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
@@ -880,6 +880,15 @@ automatico() {
       eje=$(printf '%s' "$sz" | awk '{print $4}')
       borde=$(printf '%s' "$sz" | awk '{print $5}')
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
+      # ritmo de lectura según la distancia al borde (v0.87): lejos, una
+      # lectura por minuto; pegado al borde, lectura fina de la razón viva
+      cad=60
+      if [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
+        if awk -v x="$dcc" 'BEGIN { exit !(x <= 0.3) }'; then cad=1
+        elif awk -v x="$dcc" 'BEGIN { exit !(x <= 1) }'; then cad=10
+        elif awk -v x="$dcc" 'BEGIN { exit !(x <= 2) }'; then cad=20
+        fi
+      fi
       case "$zona" in
         verde) printf '\360\237\237\242\n' ;;
         roja)  printf '\360\237\224\264\n' ;;
@@ -934,6 +943,7 @@ automatico() {
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       echo "Cambios: $nc24 (24 h)"
+      [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
       # Ya no hay posición declarada: en el cruce se vende lo que haya del
       # color saliente (si pasa el mínimo) y se compra el nuevo con todo.
@@ -1005,19 +1015,49 @@ automatico() {
     [ -n "$alto" ] && break
     espera=$(( (60 - $(date +'%-S')) % 60 ))
     if [ "$espera" -gt 0 ]; then
-      paso=$(awk -v e="$espera" 'BEGIN { printf "%.3f", e / 20 }')
-      i=0
-      while [ -z "$alto" ] && [ "$i" -lt 20 ]; do
-        printf '\r  ['
-        printf '%*s' "$i" '' | tr ' ' '#'
-        printf '%*s' "$((20 - i))" '' | tr ' ' '-'
-        printf ']'
-        i=$((i + 1))
-        if IFS= read -rsn 1 -t "$paso" tecla; then
-          if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; fi
-        fi
-      done
-      printf '\n'
+      if [ "$cad" -ge 60 ]; then
+        paso=$(awk -v e="$espera" 'BEGIN { printf "%.3f", e / 20 }')
+        i=0
+        while [ -z "$alto" ] && [ "$i" -lt 20 ]; do
+          printf '\r  ['
+          printf '%*s' "$i" '' | tr ' ' '#'
+          printf '%*s' "$((20 - i))" '' | tr ' ' '-'
+          printf ']'
+          i=$((i + 1))
+          if IFS= read -rsn 1 -t "$paso" tecla; then
+            if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; fi
+          fi
+        done
+        printf '\n'
+      else
+        # lectura fina: cada $cad segundos se compara la razón viva (precios
+        # públicos) con el borde; si cruza, se confirma con las velas y se
+        # vuelve al bucle para ejecutar. Si la fuente de precios falla o la
+        # vela no confirma, se degrada al ritmo de 1 minuto hasta la próxima
+        # lectura completa.
+        fin=$(( $(date +%s) + espera ))
+        while [ -z "$alto" ]; do
+          [ "$(date +%s)" -ge "$fin" ] && break
+          if IFS= read -rsn 1 -t "$cad" tecla; then
+            if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; break; fi
+          fi
+          [ "$(date +%s)" -ge "$fin" ] && break
+          buscar_precios
+          if [ -z "$pv" ] || [ -z "$pr" ]; then cad=60; continue; fi
+          vivo=""
+          if [ "$zona" = "verde" ] && awk -v a="$pv" -v b="$pr" -v x="$borde" 'BEGIN { exit !(a / b <= x) }'; then vivo=1; fi
+          if [ "$zona" = "roja" ] && awk -v a="$pv" -v b="$pr" -v x="$borde" 'BEGIN { exit !(a / b >= x) }'; then vivo=1; fi
+          if [ -n "$vivo" ]; then
+            sz2=$(zona_actual) || sz2=""
+            zona2=$(printf '%s' "$sz2" | awk '{print $1}')
+            if [ -n "$zona2" ] && [ "$zona2" != "dormido" ] && [ "$zona2" != "$zona" ]; then
+              printf '\n'
+              break
+            fi
+            cad=60
+          fi
+        done
+      fi
     fi
   done
   rm -f "$DIR_CLAVES/.monitoreando"
