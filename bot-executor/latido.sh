@@ -16,10 +16,26 @@ if ! command -v termux-notification >/dev/null 2>&1; then
   echo "Falta termux-notification: instala la app Termux:API y 'pkg install termux-api'."
   exit 1
 fi
+CCF="$DIR_BASE/keys/.cc"
 while true; do
-  termux-notification --id executor-latido --title "Executor" \
-    --content "vivo · $(date '+%-I:%M %p' | tr 'APM' 'apm')" \
-    --ongoing --alert-once >/dev/null 2>&1
+  hora=$(date '+%-I:%M')
+  cc=""
+  [ -f "$CCF" ] && cc=$(cat "$CCF" 2>/dev/null)
+  if [ -n "$cc" ]; then
+    termux-notification --id executor-latido --title "Executor" \
+      --content "vivo · $hora · cc $cc" \
+      --ongoing --alert-once >/dev/null 2>&1
+  else
+    termux-notification --id executor-latido --title "Executor" \
+      --content "vivo · $hora" \
+      --ongoing --alert-once >/dev/null 2>&1
+  fi
+  # distancia al cambio de color (la misma del Vigía) para el minuto siguiente;
+  # en segundo plano para no frenar el latido; si no hay dato, queda la anterior
+  (
+    d=$(curl -fsS --max-time 10 "https://vigia.osmanvielma.workers.dev/" 2>/dev/null | sed -n 's/.*"distancia": *\([0-9][0-9.]*\).*/\1/p' | head -1)
+    [ -n "$d" ] && awk -v d="$d" 'BEGIN { printf "%.1f %%", d }' | tr '.' ',' > "$CCF.tmp" && mv "$CCF.tmp" "$CCF"
+  ) &
   # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
   sleep $((60 - 10#$(date +%S)))
 done
