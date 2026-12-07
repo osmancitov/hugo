@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v5.3
+# Executor v0.54
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v5.3"
+VERSION="v0.54"
 
 DIR_CLAVES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/keys"
 API="https://api.binance.com"
