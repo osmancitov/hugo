@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.67
+# Executor v0.68
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,30 +9,60 @@
 
 set -u
 
-VERSION="v0.67"
+VERSION="v0.68"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
 API="https://api.binance.com"
 
 LATIDO_PID=""
+latido() {
+  # el aviso de vivo: corre como hijo en segundo plano del mismo Executor
+  pidf="$DIR_CLAVES/.latido.pid"
+  if [ -f "$pidf" ] && kill -0 "$(cat "$pidf" 2>/dev/null)" 2>/dev/null; then
+    exit 0
+  fi
+  echo $BASHPID > "$pidf"
+  trap 'rm -f "$pidf"; command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1' EXIT
+  ccf="$DIR_CLAVES/.cc"
+  while true; do
+    hora=$(date '+%-I:%M')
+    cc=""
+    [ -f "$ccf" ] && cc=$(cat "$ccf" 2>/dev/null)
+    if [ -n "$cc" ]; then
+      termux-notification --id executor-latido --title "Executor" \
+        --content "vivo · $hora · cc $cc" \
+        --ongoing --alert-once >/dev/null 2>&1
+    else
+      termux-notification --id executor-latido --title "Executor" \
+        --content "vivo · $hora" \
+        --ongoing --alert-once >/dev/null 2>&1
+    fi
+    # distancia al cambio de color (la misma del Vigía) para el minuto siguiente;
+    # en segundo plano para no frenar el latido; si no hay dato, queda la anterior
+    (
+      d=$(curl -fsS --max-time 10 "https://vigia.osmanvielma.workers.dev/" 2>/dev/null | sed -n 's/.*"distancia": *\([0-9][0-9.]*\).*/\1/p' | head -1)
+      [ -n "$d" ] && awk -v d="$d" 'BEGIN { printf "%.1f %%", d }' | tr '.' ',' > "$ccf.tmp" && mv "$ccf.tmp" "$ccf"
+    ) &
+    # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
+    sleep $((60 - 10#$(date +%S)))
+  done
+}
+
 arrancar_latido() {
   command -v termux-notification >/dev/null 2>&1 || return 0
-  "$DIR_BASE/latido.sh" >/dev/null 2>&1 &
-  LATIDO_PID=$!
-  # pone el latido al día en segundo plano: si el del disco es viejo, lo
-  # reemplaza y lo reinicia solo (no frena el arranque; sin red no hace nada)
-  (
-    t=$(mktemp "${DIR_BASE}/latido.sh.XXXXXX" 2>/dev/null) || exit 0
-    if bajar_repo "bot-executor/latido.sh" "$t" && bash -n "$t" 2>/dev/null && ! cmp -s "$t" "$DIR_BASE/latido.sh" 2>/dev/null; then
-      chmod +x "$t"
-      if mv -f "$t" "$DIR_BASE/latido.sh" 2>/dev/null; then
-        parar_latido
-        "$DIR_BASE/latido.sh" >/dev/null 2>&1 &
-      fi
+  # migración: si queda un latido del archivo viejo (latido.sh), se detiene y
+  # el archivo se borra; el aviso de vivo vive dentro del Executor
+  pidv=$(cat "$DIR_CLAVES/.latido.pid" 2>/dev/null)
+  if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then
+    if tr '\0' ' ' < "/proc/$pidv/cmdline" 2>/dev/null | grep -q 'latido\.sh'; then
+      kill "$pidv" 2>/dev/null
+      rm -f "$DIR_CLAVES/.latido.pid"
     fi
-    rm -f "$t"
-  ) &
+  fi
+  rm -f "$DIR_BASE/latido.sh"
+  latido &
+  LATIDO_PID=$!
 }
 parar_latido() {
   if [ -n "$LATIDO_PID" ]; then kill "$LATIDO_PID" 2>/dev/null; LATIDO_PID=""; fi
@@ -453,18 +483,6 @@ actualizar() {
     echo "Descargué la ${vnueva:-versión nueva} pero no pude reemplazar el archivo (permisos)."
     rm -f "$tmp"
     return
-  fi
-  # el latido viaja con el Executor: si cambió, se instala y se reinicia para
-  # que la notificación use el código nuevo en este mismo arranque
-  tmp2=$(mktemp "${DIR_BASE}/latido.sh.XXXXXX" 2>/dev/null) || tmp2=""
-  if [ -n "$tmp2" ]; then
-    if bajar_repo "bot-executor/latido.sh" "$tmp2" && bash -n "$tmp2" 2>/dev/null && ! cmp -s "$tmp2" "$DIR_BASE/latido.sh" 2>/dev/null; then
-      chmod +x "$tmp2"
-      if mv -f "$tmp2" "$DIR_BASE/latido.sh" 2>/dev/null; then
-        parar_latido
-      fi
-    fi
-    rm -f "$tmp2"
   fi
   echo "Actualizado a ${vnueva:-la versión nueva}."
   EXECUTOR_RECIEN_ACTUALIZADO=1 exec "$yo"

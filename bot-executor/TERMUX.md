@@ -14,13 +14,13 @@ Pegar las dos claves (solo viven en el teléfono):
     nano keys/.binance-secret-key
     chmod 600 keys/.binance-api-key keys/.binance-secret-key
 
-Arrancar el programa (el latido arranca solo y se detiene solo al salir):
+Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 
     ./executor.sh
 
 ## Cómo confirmar que corre
 
-- El latido deja UNA notificación fija ("Executor · vivo 5:41 am") que se actualiza cada minuto en silencio (suena solo la primera vez). Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
+- El aviso de vivo deja UNA notificación fija ("Executor · vivo · 5:41") que se actualiza cada minuto en silencio (suena solo la primera vez). Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
 - Para que Android no lo mate con la pantalla apagada: Ajustes del teléfono, batería, Termux sin restricciones (además del `termux-wake-lock`).
 - Adentro, la opción 1 (IP) confirma que hay red y qué IP pública tiene el teléfono.
 
@@ -28,4 +28,4 @@ Arrancar el programa (el latido arranca solo y se detiene solo al salir):
 
 - Con datos móviles la IP cambia. Si la clave del exchange tiene lista de IPs permitidas, hay que agregar la IP que muestra la opción 1 (o quitar la restricción, menos seguro).
 - Las claves viven solo en `keys/` del teléfono, en el almacenamiento privado de Termux. Nunca al repo ni al chat. Si pierde el teléfono: desactivar la clave en el exchange.
-- El latido arranca y se detiene con el programa; si hace falta pararlo a mano: `pkill -f latido.sh`.
+- El aviso de vivo es parte del programa: arranca y se detiene con él, no hay nada aparte que parar.
