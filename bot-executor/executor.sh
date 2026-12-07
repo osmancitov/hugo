@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.59
+# Executor v0.60
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.59"
+VERSION="v0.60"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -211,6 +211,11 @@ leer_opcion() {
     if [ "$c" = $'\e' ]; then
       if IFS= read -rsn 1 -t 0.05 c2; then continue; fi
       REPLY=""; return 2
+    fi
+    # retroceso (DEL o BS): borra la última tecla, en la línea y en pantalla
+    if [ "$c" = $'\x7f' ] || [ "$c" = $'\x08' ]; then
+      if [ -n "$linea" ]; then linea="${linea%?}"; printf '\b \b'; fi
+      continue
     fi
     linea="$linea$c"
     printf '%s' "$c"
