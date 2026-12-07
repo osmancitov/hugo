@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.92
+# Executor v0.93
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.92"
+VERSION="v0.93"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -234,8 +234,8 @@ reporte() {
       if (pv == "" || pr == "") { print "Cc. verde: no disponible"; print "Cc. rojo: no disponible" }
       else {
         u = sqrt(borde / (pv / pr))
-        ccv = sprintf("%.*f", ndec(pv), pv * u); sub(/\./, ",", ccv)
-        ccr = sprintf("%.*f", ndec(pr), pr / u); sub(/\./, ",", ccr)
+        ccv = sprintf("%.2f", pv * u); sub(/\./, ",", ccv)
+        ccr = sprintf("%.2f", pr / u); sub(/\./, ",", ccr)
         print "Cc. verde: " ccv; print "Cc. rojo: " ccr
       }
       print ""
@@ -879,7 +879,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ULT_ENTERO="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
@@ -890,7 +890,22 @@ automatico() {
     echo
     printf '  \033[1;36mEjecutor automático\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
-    sz=$(zona_actual) || sz=""
+    # todo a la vez en el :00: velas, saldos y precios en paralelo, para que
+    # la lectura (y el disparo) caiga lo más pegado posible al cambio de minuto
+    tmpd=$(mktemp -d)
+    ( zona_actual > "$tmpd/zona" 2>/dev/null ) & pz=$!
+    ( leer_saldos
+      printf '%s\n%s\n' "$ESTADO_LECTURA" "$RESP_ACT" > "$tmpd/lect"
+      printf '%s\n' "$IP_NUEVA" > "$tmpd/ipn" ) & pl=$!
+    ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/pp" ) & pp=$!
+    wait "$pz" "$pl" "$pp"
+    sz=$(cat "$tmpd/zona" 2>/dev/null)
+    ESTADO_LECTURA=$(sed -n '1p' "$tmpd/lect" 2>/dev/null)
+    RESP_ACT=$(sed -n '2p' "$tmpd/lect" 2>/dev/null)
+    IP_NUEVA=$(cat "$tmpd/ipn" 2>/dev/null)
+    pv=$(sed -n '1p' "$tmpd/pp" 2>/dev/null)
+    pr=$(sed -n '2p' "$tmpd/pp" 2>/dev/null)
+    rm -rf "$tmpd"
     # si la fuente no respondió (pasa con datos móviles), un segundo intento
     # antes de declarar la zona no disponible
     if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual) || sz=""; fi
@@ -922,7 +937,6 @@ automatico() {
       echo
       echo "Hora: $(date '+%-I:%M:%S %P')"
       echo "Zona: $zona"
-      buscar_precios
       mostrar_precios
       echo "Razón: $(fmt2 "$razon")"
       echo "Eje: $(fmt2 "$eje")"
@@ -933,9 +947,7 @@ automatico() {
         printf '\033[33mCambio color: %s %%\033[0m\n' "$(fmt2 "$dcc")"
       fi
       if [ -n "$pv" ] && [ -n "$pr" ]; then
-        ndv="${pv##*.}"; [ "$ndv" = "$pv" ] && ndv=0 || ndv=${#ndv}
-        ndr="${pr##*.}"; [ "$ndr" = "$pr" ] && ndr=0 || ndr=${#ndr}
-        ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" -v nv="$ndv" -v nr="$ndr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.*f %.*f", nv, pv * u, nr, pr / u }')
+        ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.2f %.2f", pv * u, pr / u }')
         echo "Cc. verde: $(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')"
         echo "Cc. rojo: $(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')"
       else
@@ -943,7 +955,6 @@ automatico() {
         echo "Cc. rojo: no disponible"
       fi
       echo
-      leer_saldos
       vals=""
       [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT") || vals="${vals:-}"
       if [ -n "$vals" ]; then
@@ -967,7 +978,7 @@ automatico() {
         echo "Saldos: no disponibles"
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
-      echo "Cambios recientes: $nc24"
+      echo "Cruces: $nc24"
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
@@ -1217,17 +1228,23 @@ hablar_aviso() {
 # avisos por la distancia al cambio de color: vibra al entrar al 2 % y al
 # 1 %; al llegar (cruce) vibra y dice "llegó el verde" o "llegó el rojo";
 # y de estreno dice en voz alta cada entero que el porcentaje cruza, hacia
-# arriba o hacia abajo, cada vez (solo el número, sin decir si sube o baja)
+# arriba o hacia abajo (solo el número, sin decir si sube o baja). El mismo
+# entero no se repite: si ya sonó 13, el próximo solo puede ser otro (12,
+# 14...), así una oscilación alrededor de 13 no machaca (memoria: ULT_ENTERO)
 avisos_distancia() {
-  local a="$1" b="$2" n
+  local a="$1" b="$2" n lista
   [ -n "$a" ] && [ -n "$b" ] || return 0
   if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 2 && b <= 2) }'; then vibrar_aviso; fi
   if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 1 && b <= 1) }'; then vibrar_aviso; fi
-  awk -v a="$a" -v b="$b" 'BEGIN {
+  lista=$(awk -v a="$a" -v b="$b" 'BEGIN {
     if (b < a) { for (n = int(a); n >= 1; n--) if (n < a && n >= b) print n }
     else { for (n = int(a) + 1; n <= b; n++) print n }
-  }' | while read -r n; do
-    hablar_aviso "$n por ciento"
+  }')
+  for n in $lista; do
+    if [ "$n" != "${ULT_ENTERO:-}" ]; then
+      hablar_aviso "$n por ciento"
+      ULT_ENTERO=$n
+    fi
   done
 }
 
