@@ -1,6 +1,15 @@
 [
   {
     "fecha": "7 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja bajista",
+    "desenlace": "Sacudida a 31,6 a las 10:30 am, recuperación al 33 y tarde en calma, cierra en 33,4",
+    "titulo": "Sacudida de la mañana a 31,6 y una tarde en calma alrededor del 33",
+    "visto": "SOXL abrió el tramo en 33,7 a las 10:00 am y marcó un máximo de 34,3 a las 10:15 am. Enseguida se desplomó hasta el piso de 31,6 a las 10:30 am (−6,1 % desde la apertura). Se recuperó en la hora siguiente, de vuelta a 34,3 a las 11:15 am, y después pasó toda la tarde moviéndose poco entre 32,4 y 33,8. Cerró a las 5:00 pm en 33,4 (−0,9 % en el tramo).",
+    "modelo": "El 31,6 quedó como piso de la sacudida y el 33 como equilibrio de la tarde. Para el corte de las 4:00 am, mirar si el 33 sostiene o la bajada vuelve."
+  },
+  {
+    "fecha": "7 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja bajista",
     "desenlace": "Rebote a 37,1 a las 5:15 am, regreso a 36 y caída toda la mañana a piso 33,5, cierra en 33,7",
