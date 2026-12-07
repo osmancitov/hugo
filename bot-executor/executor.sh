@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.72
+# Executor v0.73
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.72"
+VERSION="v0.73"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -58,6 +58,16 @@ latido() {
     # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
     sleep $((60 - 10#$(date +%S)))
   done
+}
+
+tomar_wakelock() {
+  # solo teléfono: que Android no mate el programa con la pantalla apagada
+  command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock >/dev/null 2>&1
+  return 0
+}
+soltar_wakelock() {
+  command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock >/dev/null 2>&1
+  return 0
 }
 
 arrancar_latido() {
@@ -474,7 +484,7 @@ monitoreo() {
   done
   rm -f "$DIR_CLAVES/.monitoreando"
   trap - INT
-  trap 'parar_latido' EXIT
+  trap 'parar_latido; soltar_wakelock' EXIT
   printf '\033[?25h'
 }
 
@@ -527,8 +537,9 @@ sonido() {
   echo "Beep!"
 }
 
+tomar_wakelock
 arrancar_latido
-trap 'parar_latido' EXIT
+trap 'parar_latido; soltar_wakelock' EXIT
 
 [ -n "${EXECUTOR_RECIEN_ACTUALIZADO:-}" ] || clear
 
