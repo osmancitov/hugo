@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.60
+# Executor v0.61
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.60"
+VERSION="v0.61"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -403,12 +403,18 @@ actualizar() {
   if [ -n "$sha" ]; then
     url="https://raw.githubusercontent.com/osmancitov/hugo/$sha/bot-executor/executor.sh"
   else
-    url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh?sello=$(date +%s)"
+    # sin la API (bloqueo o tope de consultas compartido): el sitio publicado
+    # se regenera con cada push y no tiene ese tope; la rama raw queda de
+    # último recurso (puede traer caché de unos minutos)
+    url="https://osmancitov.github.io/hugo/bot-executor/executor.sh?sello=$(date +%s)"
   fi
   if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
-    echo "No pude descargar la versión nueva."
-    rm -f "$tmp"
-    return
+    url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh?sello=$(date +%s)"
+    if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
+      echo "No pude descargar la versión nueva."
+      rm -f "$tmp"
+      return
+    fi
   fi
   if ! bash -n "$tmp" 2>/dev/null; then
     echo "La versión nueva vino con errores, no la instalé."
@@ -456,7 +462,7 @@ while true; do
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
-  if [ $rc -eq 2 ]; then echo; break; fi
+  if [ $rc -eq 2 ]; then clear; break; fi
   if [ $rc -ne 0 ]; then break; fi
   eleccion=$REPLY
   case "$eleccion" in
