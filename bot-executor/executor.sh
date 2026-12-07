@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.93
+# Executor v0.94
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -16,7 +16,7 @@
 
 set -u
 
-VERSION="v0.93"
+VERSION="v0.94"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -881,6 +881,12 @@ automatico() {
   leer_claves || return
   local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ULT_ENTERO="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
+  # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
+  # pueden no sonar: se avisa una vez, con calma
+  if { command -v termux-tts-speak >/dev/null 2>&1 || command -v termux-vibrate >/dev/null 2>&1; } \
+     && ! command -v termux-wake-lock >/dev/null 2>&1; then
+    echo "Ojo: sin el seguro de pantalla apagada la voz puede no sonar. Revisa TERMUX.md."
+  fi
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
   trap 'printf "\033[?25h"' EXIT
@@ -1222,6 +1228,9 @@ vibrar_aviso() {
 
 hablar_aviso() {
   command -v termux-tts-speak >/dev/null 2>&1 || return 0
+  # refuerza el seguro por si algo lo soltó: la voz depende de que Android
+  # no congele el proceso con la pantalla apagada
+  termux-wake-lock >/dev/null 2>&1
   ( termux-tts-speak "$1" >/dev/null 2>&1 & )
 }
 

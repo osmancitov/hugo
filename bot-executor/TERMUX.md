@@ -21,6 +21,7 @@ Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 
 - El aviso de vivo deja UNA notificación fija ("Executor · 5:41 · cc 2,40 %") que se actualiza cada minuto en silencio (suena solo la primera vez). Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
 - Para que Android no lo mate con la pantalla apagada: Ajustes del teléfono, batería, Termux sin restricciones. El seguro (wakelock) lo toma solo el programa al arrancar y lo suelta al salir.
+- Para que la VOZ suene con la pantalla apagada hace falta quitar la restricción de batería a TRES cosas (una sola vez, en Ajustes, batería, uso de batería por app, sin restricciones): Termux, Termux:API y el motor de voz ("Servicios de Google" o "Speech Recognition and Synthesis from Google"). La voz habla por ese motor: si Android lo congela, la notificación llega pero no se oye nada. La vibración no depende del motor, suena con solo el seguro.
 - Adentro, la opción 1 (IP) confirma que hay red y qué IP pública tiene el teléfono.
 
 ## Ojo con la IP y las claves
