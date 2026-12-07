@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.70
+# Executor v0.71
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.70"
+VERSION="v0.71"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -25,10 +25,17 @@ latido() {
   echo $BASHPID > "$pidf"
   trap 'rm -f "$pidf"; command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1' EXIT
   ccf="$DIR_CLAVES/.cc"
+  ccfv="$DIR_CLAVES/.cc.vigia"
   while true; do
+    # espera unos segundos: si Monitorear acaba de correr, su cc del minuto ya
+    # está escrito y la notificación muestra exactamente el mismo número
+    sleep 4
     hora=$(date '+%-I:%M')
     cc=""
-    [ -f "$ccf" ] && cc=$(cat "$ccf" 2>/dev/null)
+    if [ -f "$ccf" ] && [ "$(date -r "$ccf" +%H%M 2>/dev/null)" = "$(date +%H%M)" ]; then
+      cc=$(cat "$ccf" 2>/dev/null)
+    fi
+    [ -z "$cc" ] && [ -f "$ccfv" ] && cc=$(cat "$ccfv" 2>/dev/null)
     if [ -n "$cc" ]; then
       termux-notification --id executor-latido --title "Executor" \
         --content "$hora · cc $cc" \
@@ -38,11 +45,11 @@ latido() {
         --content "$hora" \
         --ongoing --alert-once >/dev/null 2>&1
     fi
-    # distancia al cambio de color (la misma del Vigía) para el minuto siguiente;
-    # en segundo plano para no frenar el latido; si no hay dato, queda la anterior
+    # respaldo del Vigía para cuando nadie está mirando; en segundo plano para
+    # no frenar el latido; si no hay dato, queda la anterior
     (
       d=$(curl -fsS --max-time 10 "https://vigia.osmanvielma.workers.dev/" 2>/dev/null | sed -n 's/.*"distancia": *\([0-9][0-9.]*\).*/\1/p' | head -1)
-      [ -n "$d" ] && awk -v d="$d" 'BEGIN { printf "%.1f %%", d }' | tr '.' ',' > "$ccf.tmp" && mv "$ccf.tmp" "$ccf"
+      [ -n "$d" ] && awk -v d="$d" 'BEGIN { printf "%.2f %%", d }' | tr '.' ',' > "$ccfv.tmp" && mv "$ccfv.tmp" "$ccfv"
     ) &
     # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
     sleep $((60 - 10#$(date +%S)))
@@ -152,7 +159,7 @@ reporte() {
     return
   fi
   velas() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
-  awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
+  salida=$(awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
     <(velas "$soxs") <(velas "$soxl") | sort -n | awk -v pv="$pv" -v pr="$pr" -v hora="$hora" '
     function fmts(x) { if (x == "") return ""; v = sprintf("%.8f", x); sub(/0+$/, "", v); sub(/\.$/, "", v); sub(/\./, ",", v); return v }
     function ndec(x,  t, p) { t = fmts(x); p = index(t, ","); return p ? length(t) - p : 0 }
@@ -201,7 +208,11 @@ reporte() {
         print "Cc. verde: " ccv; print "Cc. rojo: " ccr
       }
       print ""
-    }'
+    }')
+  printf '%s\n' "$salida"
+  # el mismo número para el aviso de vivo: queda en keys/.cc con la hora del minuto
+  dcc=$(printf '%s\n' "$salida" | sed -n 's/.*Cambio color: \([0-9][0-9,]*\) %.*/\1/p' | head -1)
+  [ -n "$dcc" ] && printf '%s %%' "$dcc" > "$DIR_CLAVES/.cc"
 }
 
 buscar_precios() {

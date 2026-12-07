@@ -20,7 +20,7 @@ Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 
 ## Cómo confirmar que corre
 
-- El aviso de vivo deja UNA notificación fija ("Executor · 5:41 · cc 2,4 %") que se actualiza cada minuto en silencio (suena solo la primera vez). Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
+- El aviso de vivo deja UNA notificación fija ("Executor · 5:41 · cc 2,40 %") que se actualiza cada minuto en silencio (suena solo la primera vez). Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
 - Para que Android no lo mate con la pantalla apagada: Ajustes del teléfono, batería, Termux sin restricciones (además del `termux-wake-lock`).
 - Adentro, la opción 1 (IP) confirma que hay red y qué IP pública tiene el teléfono.
 
