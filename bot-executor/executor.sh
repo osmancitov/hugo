@@ -1,15 +1,19 @@
 #!/usr/bin/env bash
-# Executor v0.81
-# Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
+# Executor v0.82
+# Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
-#   7) Vender  8) Comprar  9) Precios  (Esc o Ctrl+C para salir)
+#   7) Vender  8) Comprar  9) Precios  10) Automático: etapa 3, cambio
+#   completo de moneda solo en un cruce nuevo de la franja (si arranca
+#   desalineado, avisa y espera), tope 6 cambios en 15 h, orden fallida
+#   se reintenta y a la tercera falla seguida para y avisa.
+#   (Esc o Ctrl+C para salir)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v0.81"
+VERSION="v0.82"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -542,6 +546,293 @@ comprar() {
 }
 
 
+# --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
+
+# la zona del semáforo con las velas del minuto (la misma cuenta del reporte):
+# imprime "verde|roja|dormido grosor"; nada si la fuente no responde
+zona_actual() {
+  local tmpd p1 p2 soxl soxs
+  tmpd=$(mktemp -d)
+  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
+  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
+  wait "$p1" "$p2"
+  soxl=$(cat "$tmpd/soxl" 2>/dev/null)
+  soxs=$(cat "$tmpd/soxs" 2>/dev/null)
+  rm -rf "$tmpd"
+  printf '%s' "$soxl" | grep -q '"status":"ok"' || return 1
+  printf '%s' "$soxs" | grep -q '"status":"ok"' || return 1
+  velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
+  awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
+    <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
+    { lr[NR] = $2; M = NR }
+    END {
+      N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
+      if (M < N + 8) exit 1
+      pos = 1
+      for (i = N; i <= M; i++) {
+        mn = 1e18; mx = -1e18
+        for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
+        c = (mx + mn) / 2; h = (mx - mn) / 2
+        g = exp(F * h) - exp(-F * h)
+        sube = 0; baja = 0
+        if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
+        else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= F); baja = (h > 0 && (lr[i] - c) / h <= -F) }
+        if (sube) pos = 1; else if (baja) pos = -1
+      }
+      estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
+      printf "%s %.2f\n", estado, g * 100
+    }'
+}
+
+# qué tiene ahora: verde, roja, usdt o nada (menos del mínimo en todo)
+# $1 = respuesta de activos ya leída; nada si no pudo leer precios
+posicion_actual() {
+  local fvv frv usdt pv pr
+  fvv=$(libre_de "$1" SOXLB); fvv=${fvv:-0}
+  frv=$(libre_de "$1" SOXSB); frv=${frv:-0}
+  usdt=$(libre_de "$1" USDT); usdt=${usdt:-0}
+  pv=$(precio_de SOXLBUSDT)
+  pr=$(precio_de SOXSBUSDT)
+  if [ -z "$pv" ] || [ -z "$pr" ]; then return 1; fi
+  awk -v fv="$fvv" -v fr="$frv" -v u="$usdt" -v pv="$pv" -v pr="$pr" 'BEGIN {
+    vv = fv * pv; rv = fr * pr
+    if (vv >= 5 && vv >= rv) { print "verde"; exit }
+    if (rv >= 5) { print "roja"; exit }
+    if (u >= 5) { print "usdt"; exit }
+    print "nada"
+  }'
+}
+
+# cambios hechos en las últimas 15 h (una marca por línea, la más vieja se poda)
+contar_cambios() {
+  local f="$DIR_CLAVES/.monitor-cambios"
+  [ -f "$f" ] || { echo 0; return; }
+  awk -v a="$(date +%s)" '$1 > a - 54000' "$f" > "$f.tmp" && mv -f "$f.tmp" "$f"
+  wc -l < "$f" | tr -d ' '
+}
+
+# el aviso importante: notificación con sonido, beeps y queda anotado
+avisar() {
+  printf '%s\n' "$1"
+  if command -v termux-notification >/dev/null 2>&1; then
+    termux-notification --id executor-aviso --title "Executor" --content "$1" \
+      --priority high --sound >/dev/null 2>&1
+  fi
+  printf '\a'; sleep 1; printf '\a'; sleep 1; printf '\a'
+  anotar "Automático" "$1"
+}
+
+# un cambio completo: vende toda la moneda de origen (si el origen es moneda)
+# y compra el destino con todo el saldo. Cada orden se reintenta; a la tercera
+# falla seguida devuelve 1 (quien llama para y avisa). Antes de reintentar
+# relee saldos: si la orden pasó pero la respuesta se perdió, no opera dos veces.
+ejecutar_cambio() {
+  local origen="$1" destino="$2"
+  local mon_o="" mon_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
+  case "$destino" in
+    verde) mon_d=SOXLB ;;
+    roja)  mon_d=SOXSB ;;
+    *) return 1 ;;
+  esac
+  # --- venta (solo si el origen es una moneda) ---
+  if [ "$origen" != "usdt" ]; then
+    case "$origen" in
+      verde) mon_o=SOXLB ;;
+      roja)  mon_o=SOXSB ;;
+      *) return 1 ;;
+    esac
+    par="${mon_o}USDT"
+    fallas=0
+    while :; do
+      resp=$(activos)
+      free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
+      p=$(precio_de "$par")
+      # ya no hay nada que vender: pasó la orden y se perdió la respuesta
+      if ! awk -v f="$free" -v p="${p:-0}" 'BEGIN { exit !(f * p >= 5) }'; then break; fi
+      info=$(reglas_de "$par")
+      step=$(printf '%s' "$info" | grep -o '"stepSize":"[^"]*"' | head -1 | cut -d'"' -f4)
+      mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+      if [ -z "$step" ] || [ -z "$mnot" ] || [ -z "$p" ]; then
+        fallas=$((fallas + 1))
+      else
+        qty=$(awk -v f="$free" -v s="$step" 'BEGIN { printf "%.8f", int(f / s) * s }')
+        if ! awk -v q="$qty" -v p="$p" -v m="$mnot" 'BEGIN { exit !(q > 0 && q * p >= m) }'; then
+          echo "Queda muy poco para vender; sigo con la compra."
+          break
+        fi
+        r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
+        if [ -n "$r" ] && ! printf '%s' "$r" | grep -q '"code"'; then
+          eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
+          cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
+          echo "Vendido: $(fmt "${eq:-$qty}") ${mon_o%B} por $(fmt "${cq:-0}") USDT."
+          mostrar_comision "$r"
+          dif_saldos "$resp" "Venta"
+          break
+        fi
+        fallas=$((fallas + 1))
+      fi
+      if [ "$fallas" -ge 3 ]; then
+        echo "La venta falló 3 veces seguidas."
+        return 1
+      fi
+      echo "La venta no salió; intento de nuevo ($fallas de 3)."
+      sleep 10
+    done
+  fi
+  # --- compra con todo el saldo ---
+  par="${mon_d}USDT"
+  fallas=0
+  while :; do
+    resp=$(activos)
+    usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
+    monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
+    # guardia: si ya tengo el destino (respuesta perdida), no compro de nuevo
+    fd=$(libre_de "$resp" "$mon_d"); fd=${fd:-0}
+    pd=$(precio_de "$par")
+    if awk -v f="$fd" -v p="${pd:-0}" 'BEGIN { exit !(f * p >= 5) }'; then
+      echo "Ya tengo ${mon_d%B}: la orden anterior sí pasó."
+      break
+    fi
+    info=$(reglas_de "$par")
+    mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
+    if [ -z "$mnot" ] || [ -z "$pd" ]; then
+      fallas=$((fallas + 1))
+    elif ! awk -v mnt="$monto" -v m="$mnot" 'BEGIN { exit !(mnt >= m) }'; then
+      echo "No queda saldo para comprar (el mínimo es $(fmt "$mnot") USDT)."
+      return 1
+    else
+      r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
+      if [ -n "$r" ] && ! printf '%s' "$r" | grep -q '"code"'; then
+        eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
+        cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
+        echo "Comprado: $(fmt "${eq:-0}") ${mon_d%B} por $(fmt "${cq:-$monto}") USDT."
+        mostrar_comision "$r"
+        dif_saldos "$resp" "Compra"
+        break
+      fi
+      fallas=$((fallas + 1))
+    fi
+    if [ "$fallas" -ge 3 ]; then
+      echo "La compra falló 3 veces seguidas."
+      return 1
+    fi
+    echo "La compra no salió; intento de nuevo ($fallas de 3)."
+    sleep 10
+  done
+  return 0
+}
+
+# el bucle del Automático: cada minuto lee la zona y su posición real.
+# Solo opera en un cruce nuevo de la señal: vende Todo y compra Todo.
+# Si arranca desalineado (o él opera a mano), avisa y espera el próximo
+# cruce; alinear antes es decisión manual suya. Tope de 6 cambios en 15 h:
+# al llegar, para y avisa. Orden fallida: reintenta y a la tercera falla
+# seguida para y avisa. Esc o Ctrl+C paran.
+automatico() {
+  leer_claves || return
+  local alto="" zona="" zona_prev="" grosor="" sz posicion ncambios disparo espera paso i tecla tecla2 primera=1
+  : > "$DIR_CLAVES/.monitoreando"
+  printf '\033[?25l'
+  trap 'printf "\033[?25h"' EXIT
+  trap 'alto=1' INT
+  while [ -z "$alto" ]; do
+    clear
+    echo
+    printf '  \033[1;36mAutomático\033[0m  \033[2m%s\033[0m\n' "$VERSION"
+    echo
+    sz=$(zona_actual) || sz=""
+    zona=$(printf '%s' "$sz" | awk '{print $1}')
+    grosor=$(printf '%s' "$sz" | awk '{print $2}')
+    ncambios=$(contar_cambios)
+    if [ -z "$zona" ]; then
+      echo "Zona: no disponible (la fuente no respondió)."
+    else
+      echo "Zona: $zona (franja $(fmt "$grosor") %)"
+    fi
+    posicion=""
+    if [ -n "$zona" ] && [ "$zona" != "dormido" ]; then
+      posicion=$(posicion_actual "$(activos)")
+      case "$posicion" in
+        verde|roja) echo "Tienes: $posicion" ;;
+        usdt) echo "Tienes: USDT" ;;
+        nada) echo "Tienes: nada suficiente" ;;
+        *) echo "Tienes: no disponible" ;;
+      esac
+      echo "Cambios: $ncambios de 6 en 15 h"
+      # DISPARADOR (decidido por Osman): solo opera en un cruce nuevo de la
+      # señal. Si arranca desalineado (o él opera a mano), no toca nada:
+      # avisa y espera; alinear antes del cruce es decisión manual suya.
+      disparo=""
+      if [ -n "$posicion" ] && [ "$posicion" != "nada" ] && [ "$posicion" != "$zona" ]; then
+        if [ -z "$primera" ] && [ "$zona" != "$zona_prev" ]; then
+          disparo=1
+        else
+          if [ -n "$primera" ]; then
+            avisar "Desalineado: tienes $posicion y la zona es $zona. Espero el próximo cruce."
+          else
+            echo "Desalineado: espero el próximo cruce."
+          fi
+        fi
+      fi
+      if [ -n "$disparo" ]; then
+        echo
+        if [ "$ncambios" -ge 6 ]; then
+          avisar "Tope de 6 cambios en 15 h. Automático parado."
+          alto=1
+        else
+          echo "Cambio: $posicion -> $zona"
+          echo
+          if ejecutar_cambio "$posicion" "$zona"; then
+            date +%s >> "$DIR_CLAVES/.monitor-cambios"
+            ncambios=$(contar_cambios)
+            echo
+            avisar "Cambio hecho: $posicion -> $zona ($ncambios de 6 en 15 h)."
+            if [ "$ncambios" -ge 6 ]; then
+              avisar "Tope de 6 cambios en 15 h. Automático parado."
+              alto=1
+            fi
+          else
+            echo
+            avisar "Una orden falló 3 veces seguidas. Automático parado."
+            alto=1
+          fi
+        fi
+      fi
+    elif [ "$zona" = "dormido" ]; then
+      echo "Dormido: no opero."
+    fi
+    if [ -n "$zona" ]; then zona_prev="$zona"; primera=""; fi
+    echo
+    echo "Esc para parar"
+    if command -v termux-notification >/dev/null 2>&1; then
+      termux-notification --id executor-latido --title "Executor" \
+        --content "$(date '+%-I:%M') · auto ${zona:-sin zona} ${ncambios:-0}/6" --ongoing --alert-once >/dev/null 2>&1
+    fi
+    [ -n "$alto" ] && break
+    espera=$(( (60 - $(date +'%-S')) % 60 ))
+    if [ "$espera" -gt 0 ]; then
+      paso=$(awk -v e="$espera" 'BEGIN { printf "%.3f", e / 20 }')
+      i=0
+      while [ -z "$alto" ] && [ "$i" -lt 20 ]; do
+        printf '\r  ['
+        printf '%*s' "$i" '' | tr ' ' '#'
+        printf '%*s' "$((20 - i))" '' | tr ' ' '-'
+        printf ']'
+        i=$((i + 1))
+        if IFS= read -rsn 1 -t "$paso" tecla; then
+          if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; fi
+        fi
+      done
+      printf '\n'
+    fi
+  done
+  rm -f "$DIR_CLAVES/.monitoreando"
+  trap - INT
+  trap 'parar_latido; soltar_wakelock' EXIT
+  printf '\033[?25h'
+  echo "Automático parado."
+}
+
 monitoreo() {
   alto=""
   : > "$DIR_CLAVES/.monitoreando"
@@ -644,6 +935,7 @@ while true; do
   echo "  7) Vender"
   echo "  8) Comprar"
   echo "  9) Precios"
+  echo " 10) Automático"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -660,6 +952,7 @@ while true; do
     7) echo; vender ;;
     8) echo; comprar ;;
     9) echo; buscar_precios; mostrar_precios ;;
+    10) automatico ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac

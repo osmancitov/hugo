@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.76 = 76 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v0.82 = 82 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir.
 
 ## Menú actual
 
@@ -10,9 +10,10 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 4. Monitorear: el mismo reporte en pantalla viva. Ver abajo.
 5. Actualizar: instala la versión nueva del script. Ver abajo.
 6. Sonido: beep de prueba (para futuras alarmas).
-7. Vender: submenú cuál (1 Verde, 2 Rojo), submenú cuánto (1 Todo, 2 Cinco dólares), resumen y confirmación. Vende a precio de mercado, contra dólares.
+7. Vender: submenú cuál (1 Verde, 2 Rojo), submenú cuánto (1 Todo, 2 Manual), resumen y confirmación. Vende a precio de mercado, contra dólares.
 8. Comprar: igual que Vender, con el saldo en dólares. Compra a precio de mercado.
 9. Precios: solo los precios verde y rojo del momento (misma consulta del reporte; si falla, dice "no disponible").
+10. Automático: el monitor que opera solo (etapa 3). Ver abajo.
 
 ## Navegación
 
@@ -30,11 +31,23 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 ## Vender y Comprar (etapa 2)
 
-- Manuales, siempre a mercado. Montos: todo (toda la moneda o todo el saldo) o el monto de prueba de 5 dólares.
+- Manuales, siempre a mercado. Montos: todo (toda la moneda o todo el saldo) o un monto manual en dólares.
 - Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto (qué, cantidad, valor estimado). Solo se envía si él confirma con "y"; cualquier otra tecla cancela.
 - La casa de cambio tiene un mínimo por orden; si el monto no llega, el script avisa de cuánto es el mínimo y no manda nada.
 - Sin parciales ni órdenes límite por ahora (ampliable más adelante si él lo pide).
-- No hay ejecución automática. La etapa 3 (automática siguiendo al Vigía) es solo una idea, NO autorizada.
+- La ejecución automática vive aparte, en la opción 10 (etapa 3).
+
+## Automático (etapa 3)
+
+- Autorizada 7 dic 2026 como prototipo inicial. Se enciende desde la opción 10 y corre hasta que él la para (Esc o Ctrl+C), hasta llegar al tope o hasta que una orden falla 3 veces seguidas.
+- Cada minuto calcula la zona del semáforo con las velas del minuto (la misma cuenta del Reporte y del Vigía) y lee los saldos reales de la cuenta.
+- Solo opera en un cruce nuevo de la señal: vende toda la moneda que tiene y compra la otra con todo el saldo. Si está dormido, no opera. Si tiene dólares, solo compra.
+- Si al encenderse la posición no cuadra con la zona (o él opera a mano con el monitor encendido), no toca nada: avisa "desalineado" y espera al próximo cruce, donde alinea solo. Alinear antes del cruce es decisión manual suya; si alinea a mano, reinicia el monitor para que re-verifique.
+- Si hay saldo en las dos monedas a la vez, la posición es la de mayor valor en dólares; el polvo (menos del mínimo de 5 dólares) se ignora.
+- Tope de 6 cambios en 15 h (venta + compra cuentan como 1): al llegar, para y avisa. Las marcas se guardan en `keys/.monitor-cambios`, que se poda solo.
+- Orden fallida: reintenta; a la tercera falla seguida para y avisa. El aviso es lo más importante: notificación con sonido, beeps y anotación en saldos.txt. Antes de reintentar relee saldos: si la orden pasó pero la respuesta se perdió, no opera dos veces.
+- Cada cambio hecho también avisa y queda anotado en saldos.txt con sus saldos de antes y después.
+- Idea pendiente (suya, 7 dic, NO construida): la señal sigue en velas de 1 minuto; lecturas más rápidas solo afinarían el instante del disparo cuando la razón se acerca al borde. Anotada para estudiar otro día; también la de ventanas más cortas para mercado agitado.
 
 ## Actualizar (opción 5)
 
@@ -52,7 +65,7 @@ Viven solo en `keys/` junto al script en su Debian (`keys/.binance-api-key` y `k
 
 - Etapa 1 (hecha): solo lectura. IP, saldo, reporte, monitoreo, actualizar y sonido.
 - Etapa 2 (autorizada 6 dic 2026, "funciones adicionales, manuales con autorización primero"): Vender y Comprar manuales, como se describe arriba.
-- Etapa 3 (idea, NO autorizada): ejecución automática siguiendo al Vigía. Solo si él quiere.
+- Etapa 3 (autorizada 7 dic 2026, prototipo inicial): ejecución automática al cruce de la franja. Ver la sección Automático.
 
 ## Estilo acordado (fijado por él)
 
