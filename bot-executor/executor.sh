@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.64
+# Executor v0.65
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.64"
+VERSION="v0.65"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -404,25 +404,24 @@ monitoreo() {
   printf '\033[?25h'
 }
 
+bajar_repo() {
+  # $1 ruta en el repo, $2 destino; prueba API con sha fijado, luego el sitio
+  # publicado (fresco con cada push) y de último la rama raw (caché de minutos)
+  sha=$(curl -fsS --max-time 20 "https://api.github.com/repos/osmancitov/hugo/commits?path=$1&per_page=1" 2>/dev/null | sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p' | head -1)
+  if [ -n "$sha" ]; then
+    curl -fsS --max-time 20 "https://raw.githubusercontent.com/osmancitov/hugo/$sha/$1" -o "$2" 2>/dev/null && return 0
+  fi
+  curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://osmancitov.github.io/hugo/$1?sello=$(date +%s)" -o "$2" 2>/dev/null && return 0
+  curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/$1?sello=$(date +%s)" -o "$2" 2>/dev/null
+}
+
 actualizar() {
   yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
   tmp=$(mktemp "${yo}.XXXXXX") || { echo "No pude escribir en la carpeta del Executor (permisos)."; return; }
-  sha=$(curl -fsS --max-time 20 "https://api.github.com/repos/osmancitov/hugo/commits?path=bot-executor/executor.sh&per_page=1" 2>/dev/null | sed -n 's/.*"sha": "\([0-9a-f]\{40\}\)".*/\1/p' | head -1)
-  if [ -n "$sha" ]; then
-    url="https://raw.githubusercontent.com/osmancitov/hugo/$sha/bot-executor/executor.sh"
-  else
-    # sin la API (bloqueo o tope de consultas compartido): el sitio publicado
-    # se regenera con cada push y no tiene ese tope; la rama raw queda de
-    # último recurso (puede traer caché de unos minutos)
-    url="https://osmancitov.github.io/hugo/bot-executor/executor.sh?sello=$(date +%s)"
-  fi
-  if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
-    url="https://raw.githubusercontent.com/osmancitov/hugo/refs/heads/main/bot-executor/executor.sh?sello=$(date +%s)"
-    if ! curl -fsS --max-time 20 -H 'Cache-Control: no-cache' -H 'Pragma: no-cache' "$url" -o "$tmp" 2>/dev/null; then
-      echo "No pude descargar la versión nueva (revisa la conexión)."
-      rm -f "$tmp"
-      return
-    fi
+  if ! bajar_repo "bot-executor/executor.sh" "$tmp"; then
+    echo "No pude descargar la versión nueva (revisa la conexión)."
+    rm -f "$tmp"
+    return
   fi
   if ! bash -n "$tmp" 2>/dev/null; then
     echo "La versión nueva vino con errores, no la instalé."
@@ -441,6 +440,18 @@ actualizar() {
     echo "Descargué la ${vnueva:-versión nueva} pero no pude reemplazar el archivo (permisos)."
     rm -f "$tmp"
     return
+  fi
+  # el latido viaja con el Executor: si cambió, se instala y se reinicia para
+  # que la notificación use el código nuevo en este mismo arranque
+  tmp2=$(mktemp "${DIR_BASE}/latido.sh.XXXXXX" 2>/dev/null) || tmp2=""
+  if [ -n "$tmp2" ]; then
+    if bajar_repo "bot-executor/latido.sh" "$tmp2" && bash -n "$tmp2" 2>/dev/null && ! cmp -s "$tmp2" "$DIR_BASE/latido.sh" 2>/dev/null; then
+      chmod +x "$tmp2"
+      if mv -f "$tmp2" "$DIR_BASE/latido.sh" 2>/dev/null; then
+        parar_latido
+      fi
+    fi
+    rm -f "$tmp2"
   fi
   echo "Actualizado a ${vnueva:-la versión nueva}."
   EXECUTOR_RECIEN_ACTUALIZADO=1 exec "$yo"
