@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.74
+# Executor v0.75
 # Bot local de Osman. Etapa 1 (lectura) y etapa 2 (compra/venta manual:
 #   1) IP   2) Saldo   3) Reporte   4) Monitorear
 #   primero orden de prueba y confirmación). 5) Actualizar  6) Sonido
@@ -9,7 +9,7 @@
 
 set -u
 
-VERSION="v0.74"
+VERSION="v0.75"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -382,6 +382,13 @@ vender() {
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
       cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
       echo "Vendido: $(fmt "${eq:-$qty}") $nombre por $(fmt "${cq:-0}") USDT."
+      # al vender Todo puede quedar un resto menor al paso: muy poco para vender
+      if [ "$cuanto" = "1" ]; then
+        polvo=$(awk -v f="$free" -v q="${eq:-$qty}" 'BEGIN { printf "%.8f", f - q }')
+        if awk -v d="$polvo" 'BEGIN { exit !(d > 0) }'; then
+          echo "Queda un resto de $(fmt "$polvo") $nombre: muy poco para vender."
+        fi
+      fi
       return
     done
   done
