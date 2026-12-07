@@ -1,6 +1,15 @@
 [
   {
     "fecha": "7 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Rebote a 37,1 a las 5:15 am, regreso a 36 y caída toda la mañana a piso 33,5, cierra en 33,7",
+    "titulo": "Rebote breve a 37,1 al amanecer y caída de la mañana hasta un piso de 33,5",
+    "visto": "SOXL abrió el tramo en 36,0 a las 4:00 am y rebotó hasta un máximo de 37,1 a las 5:15 am (+2,9 %). Se devolvió a 36 y pasó la siguiente hora y media moviéndose poco entre 35,4 y 36. A las 8:00 am empezó a ceder: 35,2 a las 8:00 am, 34,6 a las 8:15 am y siguió bajando toda la mañana hasta un piso de 33,5 a las 9:45 am. Cerró a las 10:00 am en 33,7 (−6,5 % en el tramo).",
+    "modelo": "El 36 aguantó la madrugada pero cedió después de las 8 am y el 33,5 quedó como piso. Para el corte de las 5:00 pm, mirar si el 33,5 sostiene o la bajada sigue."
+  },
+  {
+    "fecha": "7 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
     "desenlace": "Quieto en 40 hasta las 8:15 pm, caída a piso 35,0 a las 2 am, cierra en 36,0",
