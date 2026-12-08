@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.18"
+VERSION="v1.19"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -131,7 +131,7 @@ ip_publica() {
 
 activos() {
   ts=$(date +%s%3N)
-  consulta="timestamp=${ts}&recvWindow=5000"
+  consulta="timestamp=${ts}&recvWindow=15000"
   firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
   mide saldos curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
     "$API/sapi/v1/asset/getUserAsset?${consulta}&signature=${firma}"
