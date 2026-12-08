@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.13
+# Executor v1.14
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,23 +14,14 @@
 
 set -u
 
-VERSION="v1.13"
+VERSION="v1.14"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
 DIR_REGISTROS="$DIR_BASE/registros"
 
-# los registros viven visibles en registros/; mudanza sin perder nada:
-# saldos.txt y el tiempos de keys/ pasan a la carpeta
+# los registros viven visibles en registros/ (la carpeta se crea si falta)
 mkdir -p "$DIR_REGISTROS"
-if [ -f "$DIR_BASE/saldos.txt" ]; then
-  if [ -f "$DIR_REGISTROS/saldos.txt" ]; then
-    cat "$DIR_BASE/saldos.txt" >> "$DIR_REGISTROS/saldos.txt" && rm -f "$DIR_BASE/saldos.txt"
-  else
-    mv "$DIR_BASE/saldos.txt" "$DIR_REGISTROS/saldos.txt"
-  fi
-fi
-[ -f "$DIR_CLAVES/.tiempos" ] && mv -f "$DIR_CLAVES/.tiempos" "$DIR_REGISTROS/tiempos.txt"
 API="https://api.binance.com"
 
 LATIDO_PID=""
