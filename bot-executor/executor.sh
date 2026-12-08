@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.23"
+VERSION="v1.24"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1047,7 +1047,7 @@ automatico() {
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
       echo "Monto horario: $mon_h"
-      echo "Movimiento: $efi_h % por cada 100 mil $"
+      echo "Movimiento: $efi_h % por cada \$100 mil"
       if [ "$zona" = "dormido" ]; then
         echo "Cambio color: falta $(fmt1 "$dcc") % de grosor para despertar"
       else
