@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.97
+# Executor v0.98
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.97"
+VERSION="v0.98"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -623,6 +623,63 @@ zona_actual() {
     }'
 }
 
+# minutos que la señal lleva en el color actual ($1 = verde|roja), contados
+# hacia atrás en el historial de velas de 1 minuto (se piden páginas hacia
+# atrás si el color viene de lejos; tope 11 páginas, unos 7 días). Imprime
+# "minutos tope": tope=1 si el color es más viejo que lo alcanzado.
+minutos_en_color() {
+  local zona="$1"
+  [ "$zona" = "verde" ] || [ "$zona" = "roja" ] || return 1
+  local tmpd fin pag=0 antes despues n tot primero res=""
+  tmpd=$(mktemp -d) || return 1
+  fin=$(( $(date +%s) * 1000 ))
+  : > "$tmpd/l"; : > "$tmpd/s"
+  while [ "$pag" -lt 11 ]; do
+    antes=$(wc -l < "$tmpd/l")
+    curl -sS --max-time 20 "https://data-api.binance.vision/api/v3/klines?symbol=SOXLBUSDT&interval=1m&limit=1000&endTime=$((fin - 1))" 2>/dev/null \
+      | tr '[' '\n' | sed -n 's/^\([0-9][0-9]*\),"[0-9.]*","[0-9.]*","[0-9.]*","\([0-9.]*\)".*/\1 \2/p' >> "$tmpd/l"
+    curl -sS --max-time 20 "https://data-api.binance.vision/api/v3/klines?symbol=SOXSBUSDT&interval=1m&limit=1000&endTime=$((fin - 1))" 2>/dev/null \
+      | tr '[' '\n' | sed -n 's/^\([0-9][0-9]*\),"[0-9.]*","[0-9.]*","[0-9.]*","\([0-9.]*\)".*/\1 \2/p' >> "$tmpd/s"
+    despues=$(wc -l < "$tmpd/l")
+    # las páginas llegan de atrás hacia adelante: ordenar por minuto
+    sort -n -o "$tmpd/l" "$tmpd/l"; sort -n -o "$tmpd/s" "$tmpd/s"
+    res=$(awk -v zona="$zona" '
+      NR == FNR { r[$1] = $2; next }
+      ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
+      END {
+        N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
+        if (M < N + 1) exit
+        pos = 1
+        for (i = N; i <= M; i++) {
+          mn = lr[i - N + 1]; mx = mn
+          for (j = i - N + 2; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
+          c = (mx + mn) / 2; h = (mx - mn) / 2
+          g = exp(F * h) - exp(-F * h); sube = 0; baja = 0
+          if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
+          else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= F); baja = (h > 0 && (lr[i] - c) / h <= -F) }
+          if (sube) pos = 1; else if (baja) pos = -1
+          est[i] = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
+        }
+        n = 0
+        for (i = M; i >= N; i--) { if (est[i] == zona) n++; else break }
+        printf "%d %d", n, M - N + 1
+      }' "$tmpd/s" "$tmpd/l")
+    [ -n "$res" ] || break
+    n=${res% *}; tot=${res#* }
+    [ "$n" -lt "$tot" ] && break
+    [ "$despues" -gt "$antes" ] || break
+    primero=$(head -n 1 "$tmpd/l" | cut -d' ' -f1)
+    [ -n "$primero" ] || break
+    fin=$primero
+    pag=$((pag + 1))
+  done
+  rm -rf "$tmpd"
+  [ -n "$res" ] || return 1
+  n=${res% *}; tot=${res#* }
+  [ "$n" -ge 1 ] || return 1
+  if [ "$n" -lt "$tot" ]; then printf '%s 0\n' "$n"; else printf '%s 1\n' "$n"; fi
+}
+
 # valores en dólares de lo que tiene: imprime "verde roja usdt"; falla si
 # no pudo leer precios. $1 = respuesta de activos ya leída
 valores() {
@@ -867,8 +924,8 @@ ejecutar_cambio() {
   return 0
 }
 
-# el bucle del Automático: cada minuto muestra el reporte completo (zona,
-# precios, razón, eje, franja activa, cambio color, Cc) más los saldos y los
+# el bucle del Automático: cada minuto muestra el reporte completo (zona, horas en
+# el color, precios, razón, eje, franja activa, cambio color, Cc) más los saldos y los
 # cambios del día; y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -878,6 +935,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
@@ -892,7 +950,7 @@ automatico() {
   while [ -z "$alto" ]; do
     clear
     echo
-    printf '  \033[1;36mEjecutor automático\033[0m  \033[2m%s\033[0m\n' "$VERSION"
+    printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
     # todo a la vez en el :00: velas, saldos y precios en paralelo, para que
     # la lectura (y el disparo) caiga lo más pegado posible al cambio de minuto
@@ -933,6 +991,25 @@ automatico() {
         elif awk -v x="$dcc" 'BEGIN { exit !(x <= 2) }'; then cad=20
         fi
       fi
+      # horas que lleva en el color actual (v0.98): en un cruce nuevo el
+      # color acaba de empezar (0, sin pedir datos, para no frenar el
+      # disparo); si no, se cuenta hacia atrás en las velas de 1 minuto,
+      # a lo sumo una vez cada 30 min
+      flip_pend=""
+      [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && flip_pend=1
+      if [ -n "$flip_pend" ]; then
+        lleva_base=0; lleva_tope=0; lleva_ts=$(date +%s); lleva_zona=$zona
+      elif [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
+        if [ "$zona" != "$lleva_zona" ] || [ $(( $(date +%s) - lleva_ts )) -ge 1800 ]; then
+          lm=$(minutos_en_color "$zona")
+          if [ -n "$lm" ]; then
+            lleva_base=${lm% *}; lleva_tope=${lm#* }
+            lleva_ts=$(date +%s); lleva_zona=$zona
+          fi
+        fi
+      else
+        lleva_zona=""
+      fi
       case "$zona" in
         verde) printf '\360\237\237\242\n' ;;
         roja)  printf '\360\237\224\264\n' ;;
@@ -941,6 +1018,14 @@ automatico() {
       echo
       echo "Hora: $(date '+%-I:%M:%S %P')"
       echo "Zona: $zona"
+      if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
+        hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
+        if [ "$lleva_tope" = "1" ]; then
+          echo "Lleva en $zona: más de $hh h"
+        else
+          echo "Lleva en $zona: $hh h"
+        fi
+      fi
       mostrar_precios
       echo "Razón: $(fmt2 "$razon")"
       echo "Eje: $(fmt2 "$eje")"
