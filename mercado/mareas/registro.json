@@ -1,6 +1,15 @@
 [
   {
     "fecha": "8 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja alcista",
+    "desenlace": "Techo 34,9 a las 10:35 am, bajada a 31,7 a las 12:20 pm y tarde en calma, cierra en 32,7",
+    "titulo": "Bajada de media mañana a 31,7 y una tarde en calma alrededor del 32,7",
+    "visto": "SOXL abrió el tramo en 34,5 a las 10:00 am y marcó el techo de 34,9 a las 10:35 am. Bajó sin pausa hasta el piso de 31,7 a las 12:20 pm (−8,1 % desde la apertura). Se recuperó hasta 33,0 a las 2:00 pm y pasó el resto de la tarde moviéndose poco entre 32,4 y 33,0. Cerró a las 5:00 pm en 32,7 (−5,2 % en el tramo).",
+    "modelo": "El 34,9 quedó como techo del arranque y el 31,7 como piso del mediodía. Para el corte de las 4:00 am, mirar si el 31,7 aguanta o la bajada sigue."
+  },
+  {
+    "fecha": "8 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja alcista",
     "desenlace": "Bajada en escalones de 35,9 a 34,3, cierra en 34,5",
