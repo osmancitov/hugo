@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.02
+# Executor v1.03
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.02"
+VERSION="v1.03"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -924,8 +924,8 @@ ejecutar_cambio() {
   return 0
 }
 
-# el bucle del Automático: cada minuto muestra el reporte completo (zona, horas en
-# el color, precios con el corte, R/E, franja activa, cambio color) más los saldos;
+# el bucle del Automático: cada minuto muestra el reporte completo (horas en el
+# color, V/R con el corte, R/E, franja activa, cambio color) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1016,7 +1016,6 @@ automatico() {
       esac
       echo
       echo "Hora: $(date '+%-I:%M:%S %P')"
-      echo "Zona: $zona"
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         if [ "$lleva_tope" = "1" ]; then
@@ -1025,15 +1024,17 @@ automatico() {
           echo "En $zona: $hh h"
         fi
       fi
-      # precios con el corte aproximado al lado (v1.01): "Verde: 35,07 / 33,56"
+      # precios en una sola línea, cada uno con su corte aproximado (v1.03):
+      # "V/R: 35,07 / 33,56 · 49,82 / 52,22" (precio / corte · precio / corte)
       ccv=""; ccr=""
       if [ -n "$pv" ] && [ -n "$pr" ]; then
         ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.2f %.2f", pv * u, pr / u }')
         ccv=$(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')
         ccr=$(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')
+        echo "V/R: $(fmt "$pv") / $ccv · $(fmt "$pr") / $ccr"
+      else
+        echo "V/R: no disponible"
       fi
-      if [ -n "$pv" ]; then echo "Verde: $(fmt "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
-      if [ -n "$pr" ]; then echo "Rojo: $(fmt "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
