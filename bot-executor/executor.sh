@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.17"
+VERSION="v1.18"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -762,7 +762,7 @@ avisar() {
 ejecutar_cambio() {
   local destino="$1"
   local mon_o mon_d nom_o nom_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
-  local coml ds vals2 vv rv uu fv2 fr2 fu2 pctv est otro alin lec ir
+  local coml ds vals2 vv rv uu fv2 fr2 fu2 est otro alin lec ir
   HECHO_CAMBIO=0
   case "$destino" in
     verde) mon_d=SOXLB; mon_o=SOXSB; nom_d=verde; nom_o=rojo ;;
@@ -905,14 +905,18 @@ ejecutar_cambio() {
     rv=$(printf '%s' "$vals2" | awk '{print $2}')
     uu=$(printf '%s' "$vals2" | awk '{print $3}')
     fv2=$(libre_de "$resp" SOXLB); fr2=$(libre_de "$resp" SOXSB); fu2=$(libre_de "$resp" USDT)
-    # porcentajes solo entre las dos monedas (el USDT no entra en la cuenta);
-    # si no tiene ninguna, 0 % y 0 %
-    pctv=$(awk -v v="$vv" -v r="$rv" 'BEGIN { t = v + r; if (t <= 0) print -1; else printf "%.0f", v / t * 100 }')
-    if [ "$pctv" = "-1" ]; then est="0 % verde, 0 % roja"
-    elif [ "$pctv" = "100" ]; then est="100 % verde"
-    elif [ "$pctv" = "0" ]; then est="100 % roja"
-    else est="$pctv % verde, $((100 - pctv)) % roja"
-    fi
+    # porcentajes de verde y roja sobre el TOTAL (verde + roja + USDT), sin
+    # mostrar el USDT; el polvo se ve con 2 decimales cuando es menos de 1 %;
+    # sin monedas (todo en USDT) sale 0 % y 0 %
+    est=$(awk -v v="$vv" -v r="$rv" -v u="$uu" 'BEGIN {
+      t = v + r + u
+      if (t <= 0) { print "0 % verde, 0 % roja"; exit }
+      pv = v / t * 100; pr = r / t * 100
+      fv = (pv < 0.005) ? "0" : (pv < 1 ? sprintf("%.2f", pv) : sprintf("%.0f", pv))
+      fr = (pr < 0.005) ? "0" : (pr < 1 ? sprintf("%.2f", pr) : sprintf("%.0f", pr))
+      sub(/\./, ",", fv); sub(/\./, ",", fr)
+      printf "%s %% verde, %s %% roja\n", fv, fr
+    }')
     if [ "$destino" = "verde" ]; then otro="$rv"; else otro="$vv"; fi
     alin=""
     awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && alin=", alineado con la zona $destino"

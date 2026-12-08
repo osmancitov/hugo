@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.17 = 117 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". En el cambio de minuto la consulta firmada de saldo sale sola y primero, y las de velas y precios salen un instante después, para que ninguna descarga compita con ella en la red y el disparo siga lo más pegado posible al :00.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.18 = 118 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". En el cambio de minuto la consulta firmada de saldo sale sola y primero, y las de velas y precios salen un instante después, para que ninguna descarga compita con ella en la red y el disparo siga lo más pegado posible al :00.
 
 ## Menú actual
 
@@ -45,7 +45,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 - Revisa la sintaxis de la versión nueva antes de instalarla; si viene con errores, no la instala.
 - Si el contenido es igual al de la copia local, solo muestra la marca de la copia y no toca nada.
 - Si instala, deja la versión anterior en `executor.sh.respaldo` (en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión. Antes seguía andando la vieja en memoria hasta salir y volver a entrar; esa fue la causa de que una vez "no se vieran los cambios" después de actualizar.
-- La versión al lado del título (v1.17) sirve para saber si la copia local es la última.
+- La versión al lado del título (v1.18) sirve para saber si la copia local es la última.
 
 ## Claves
 
