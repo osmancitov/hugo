@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.21
+# Executor v1.22
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.21"
+VERSION="v1.22"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1043,10 +1043,11 @@ automatico() {
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo
       echo "Franja activa: $(fmt1 "$grosor") %"
-      # Monto/H: lo negociado en la última hora y la eficiencia de esa hora
+      # Monto horario y Movimiento: lo negociado en la última hora y la eficiencia de esa hora
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(awk -v x="$efi" 'BEGIN { s = sprintf("%.0f", x); sub(/\./, ",", s); print s }')
-      echo "Monto/h: $mon_h / $efi_h % por M$"
+      echo "Monto horario: $mon_h"
+      echo "Movimiento: $efi_h % por M$"
       if [ "$zona" = "dormido" ]; then
         echo "Cambio color: falta $(fmt1 "$dcc") % de grosor para despertar"
       else
