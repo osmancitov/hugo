@@ -1,20 +1,20 @@
 #!/usr/bin/env bash
-# Executor v1.06
+# Executor v1.07
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
 #   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
 #   reintenta y a la tercera falla seguida para y avisa).
-#   Menú: 1) IP  2) Saldo  3) Reporte  4) Actualizar  5) Precios
-#         6) Comprar  7) Vender  8) Automático
+#   Menú: 1) IP  2) Saldo  3) Actualizar  4) Comprar  5) Vender
+#         6) Automático
 #   (Esc o Ctrl+C para salir)
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v1.06"
+VERSION="v1.07"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -170,96 +170,6 @@ saldo() {
 $cuerpo"
 }
 
-reporte() {
-  hora=$(date '+Hora: %-I:%M:%S %P')
-  tmpd=$(mktemp -d)
-  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
-  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
-  ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/precios" ) & p3=$!
-  # esperar solo estas tres: el latido también es hijo y un wait pelado no soltaría nunca
-  wait "$p1" "$p2" "$p3"
-  soxl=$(cat "$tmpd/soxl" 2>/dev/null)
-  soxs=$(cat "$tmpd/soxs" 2>/dev/null)
-  pv=$(sed -n '1p' "$tmpd/precios" 2>/dev/null)
-  pr=$(sed -n '2p' "$tmpd/precios" 2>/dev/null)
-  rm -rf "$tmpd"
-  if ! printf '%s' "$soxl" | grep -q '"status":"ok"' || ! printf '%s' "$soxs" | grep -q '"status":"ok"'; then
-    echo "No salió el reporte (la fuente no respondió o no dio velas)."
-    return
-  fi
-  velas() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
-  salida=$(awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
-    <(velas "$soxs") <(velas "$soxl") | sort -n | awk -v pv="$pv" -v pr="$pr" -v hora="$hora" '
-    function fmts(x) { if (x == "") return ""; v = sprintf("%.8f", x); sub(/0+$/, "", v); sub(/\.$/, "", v); sub(/\./, ",", v); return v }
-    function ndec(x,  t, p) { t = fmts(x); p = index(t, ","); return p ? length(t) - p : 0 }
-    { lr[NR] = $2; M = NR }
-    END {
-      N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
-      if (M < N + 8) { print "Sin datos suficientes (solo " M " minutos alineados)."; exit }
-      pos = 1
-      for (i = N; i <= M; i++) {
-        mn = 1e18; mx = -1e18
-        for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
-        c = (mx + mn) / 2; h = (mx - mn) / 2
-        g = exp(F * h) - exp(-F * h)
-        sube = 0; baja = 0
-        if (g > TOPE) { modo = "fija"; sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
-        else if (g >= PISO) { modo = "variable"; sube = (h > 0 && (lr[i] - c) / h >= F); baja = (h > 0 && (lr[i] - c) / h <= -F) }
-        else modo = "apagado"
-        if (sube) pos = 1; else if (baja) pos = -1
-      }
-      eje = exp(c); razon = exp(lr[M])
-      estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
-      fa = (modo == "fija") ? eje * (1 + FIJO) : exp(c + F * h)
-      fb = (modo == "fija") ? eje * (1 - FIJO) : exp(c - F * h)
-      coma3 = sprintf("%.2f", razon); sub(/\./, ",", coma3)
-      come3 = sprintf("%.2f", eje); sub(/\./, ",", come3)
-      comg = sprintf("%.2f", g * 100); sub(/\./, ",", comg)
-      print (estado == "verde" ? "\360\237\237\242" : (estado == "roja" ? "\360\237\224\264" : "\360\237\222\244"))
-      print ""
-      print hora
-      print "Zona: " estado
-      if (pv == "") pvf = ""; else { pvf = sprintf("%.2f", pv); sub(/\./, ",", pvf) }
-      if (pr == "") prf = ""; else { prf = sprintf("%.2f", pr); sub(/\./, ",", prf) }
-      print "Verde: " (pvf == "" ? "no disponible" : pvf)
-      print "Rojo: " (prf == "" ? "no disponible" : prf)
-      print "Razón: " coma3
-      print "Eje: " come3
-      print "Franja activa: " comg " %"
-      if (estado == "verde") { d = sprintf("%.2f", (razon - fb) / fb * 100); sub(/\./, ",", d); print "\033[33mCambio color: " d " %\033[0m" }
-      else if (estado == "roja") { d = sprintf("%.2f", (fa - razon) / fa * 100); sub(/\./, ",", d); print "\033[33mCambio color: " d " %\033[0m" }
-      else { d = sprintf("%.2f", (PISO - g) * 100); sub(/\./, ",", d); print "\033[33mCambio color: falta " d " % de grosor para despertar\033[0m" }
-      borde = (pos == 1) ? fb : fa
-      if (pv == "" || pr == "") { print "Cc. verde: no disponible"; print "Cc. rojo: no disponible" }
-      else {
-        u = sqrt(borde / (pv / pr))
-        ccv = sprintf("%.2f", pv * u); sub(/\./, ",", ccv)
-        ccr = sprintf("%.2f", pr / u); sub(/\./, ",", ccr)
-        print "Cc. verde: " ccv; print "Cc. rojo: " ccr
-      }
-      print ""
-    }')
-  printf '%s\n' "$salida"
-  # consultado a mano (opción 3): queda anotado
-  if [ "${1:-}" = "manual" ]; then
-    esc=$(printf '\033')
-    anotar "Reporte manual" "$(printf '%s' "$salida" | sed "s/${esc}\[[0-9;]*m//g")"
-  fi
-  # el mismo número para el aviso de vivo: queda en keys/.cc con la hora del minuto
-  dcc=$(printf '%s\n' "$salida" | sed -n 's/.*Cambio color: \([0-9][0-9,]*\) %.*/\1/p' | head -1)
-  [ -n "$dcc" ] && printf '%s %%' "$dcc" > "$DIR_CLAVES/.cc"
-  # este mismo cálculo actualiza el aviso: pantalla y notificación saltan
-  # al mismo tiempo, en el cambio de minuto
-  if command -v termux-notification >/dev/null 2>&1; then
-    if [ -n "$dcc" ]; then
-      termux-notification --id executor-latido --title "Executor" \
-        --content "$(date '+%-I:%M') · cc $dcc %" --ongoing --alert-once >/dev/null 2>&1
-    else
-      termux-notification --id executor-latido --title "Executor" \
-        --content "$(date '+%-I:%M')" --ongoing --alert-once >/dev/null 2>&1
-    fi
-  fi
-}
 
 buscar_precios() {
   pv=""; pr=""
@@ -269,10 +179,6 @@ buscar_precios() {
   pr=$(printf '%s' "$res" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXSBUSDT".*"price":"\([^"]*\)".*/\1/p')
 }
 
-mostrar_precios() {
-  if [ -n "$pv" ]; then echo "Verde: $(fmt2 "$pv")"; else echo "Verde: no disponible"; fi
-  if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")"; else echo "Rojo: no disponible"; fi
-}
 
 precio_de() {
   curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbol=$1" 2>/dev/null \
@@ -581,7 +487,7 @@ comprar() {
 
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
 
-# la zona del semáforo con las velas del minuto (la misma cuenta del reporte):
+# la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona grosor razón eje borde cambio_color"; nada si no responde
 zona_actual() {
   local tmpd p1 p2 soxl soxs
@@ -1279,12 +1185,10 @@ while true; do
   echo
   echo "  1) IP"
   echo "  2) Saldo"
-  echo "  3) Reporte"
-  echo "  4) Actualizar"
-  echo "  5) Precios"
-  echo "  6) Comprar"
-  echo "  7) Vender"
-  echo "  8) Automático"
+  echo "  3) Actualizar"
+  echo "  4) Comprar"
+  echo "  5) Vender"
+  echo "  6) Automático"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -1294,12 +1198,10 @@ while true; do
   case "$eleccion" in
     1) echo; ip_publica ;;
     2) echo; saldo ;;
-    3) echo; reporte "manual" ;;
-    4) echo; actualizar ;;
-    5) echo; buscar_precios; mostrar_precios ;;
-    6) echo; comprar ;;
-    7) echo; vender ;;
-    8) automatico ;;
+    3) echo; actualizar ;;
+    4) echo; comprar ;;
+    5) echo; vender ;;
+    6) automatico ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
