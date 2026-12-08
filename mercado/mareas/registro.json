@@ -1,129 +1,138 @@
 [
-  {
-    "fecha": "7 dic",
-    "tramo": "hoy 10 am a 5 pm",
-    "franja": "Franja bajista",
-    "desenlace": "Sacudida a 31,6 a las 10:30 am, recuperación al 33 y tarde en calma, cierra en 33,4",
-    "titulo": "Sacudida de la mañana a 31,6 y una tarde en calma alrededor del 33",
-    "visto": "SOXL abrió el tramo en 33,7 a las 10:00 am y marcó un máximo de 34,3 a las 10:15 am. Enseguida se desplomó hasta el piso de 31,6 a las 10:30 am (−6,1 % desde la apertura). Se recuperó en la hora siguiente, de vuelta a 34,3 a las 11:15 am, y después pasó toda la tarde moviéndose poco entre 32,4 y 33,8. Cerró a las 5:00 pm en 33,4 (−0,9 % en el tramo).",
-    "modelo": "El 31,6 quedó como piso de la sacudida y el 33 como equilibrio de la tarde. Para el corte de las 4:00 am, mirar si el 33 sostiene o la bajada vuelve."
-  },
-  {
-    "fecha": "7 dic",
-    "tramo": "hoy 4 am a 10 am",
-    "franja": "Franja bajista",
-    "desenlace": "Rebote a 37,1 a las 5:15 am, regreso a 36 y caída toda la mañana a piso 33,5, cierra en 33,7",
-    "titulo": "Rebote breve a 37,1 al amanecer y caída de la mañana hasta un piso de 33,5",
-    "visto": "SOXL abrió el tramo en 36,0 a las 4:00 am y rebotó hasta un máximo de 37,1 a las 5:15 am (+2,9 %). Se devolvió a 36 y pasó la siguiente hora y media moviéndose poco entre 35,4 y 36. A las 8:00 am empezó a ceder: 35,2 a las 8:00 am, 34,6 a las 8:15 am y siguió bajando toda la mañana hasta un piso de 33,5 a las 9:45 am. Cerró a las 10:00 am en 33,7 (−6,5 % en el tramo).",
-    "modelo": "El 36 aguantó la madrugada pero cedió después de las 8 am y el 33,5 quedó como piso. Para el corte de las 5:00 pm, mirar si el 33,5 sostiene o la bajada sigue."
-  },
-  {
-    "fecha": "7 dic",
-    "tramo": "ayer 5 pm a hoy 4 am",
-    "franja": "Franja bajista",
-    "desenlace": "Quieto en 40 hasta las 8:15 pm, caída a piso 35,0 a las 2 am, cierra en 36,0",
-    "titulo": "Noche de caída: de 40,0 a un piso de 35,0 y rebote leve al final",
-    "visto": "SOXL abrió el tramo en 40,0 a las 5:00 pm y se movió poco entre 39,3 y 40,0 hasta las 8:15 pm. A las 8:30 pm rompió hacia abajo y a las 9:00 pm cayó de golpe hasta 35,7 (−10,8 % desde la apertura), con rebote a 38,3 hacia las 10:00 pm. Desde ahí bajó despacio toda la madrugada hasta un piso de 35,0 a las 2:00 am y cerró a las 4:00 am en 36,0 (−10,1 % en el tramo).",
-    "modelo": "El 40 quedó como techo de la noche y el 35 como piso. Para el corte de las 10:30 am, mirar si el rebote del 35 aguanta o la bajada sigue."
-  },
-  {
-    "fecha": "6 dic",
-    "tramo": "hoy 10 am a 5 pm",
-    "franja": "Franja alcista",
-    "desenlace": "Piso en la apertura (37,5), cuatro horas quietas en 39 y salto a 40,7, cierra en 40,0",
-    "titulo": "Toda la tarde quieta en 39 y un salto a 40,7 antes del cierre",
-    "visto": "SOXL abrió el tramo en 37,5 a las 10:00 am, que también fue el piso, y subió a 39,1 a las 11:15 am (+4,3 %). Pasó unas cuatro horas moviéndose poco entre 38,6 y 39,1. A las 2:30 pm rompió hacia arriba, llegó a un máximo de 40,7 a las 4:15 pm (+8,5 % desde la apertura) y se devolvió un poco: 40,0 a las 5:00 pm.",
-    "modelo": "El 39 sostuvo toda la tarde y la última hora rompió hacia arriba. Para el corte de las 9:00 pm, mirar si el 40 aguanta o se devuelve."
-  },
-  {
-    "fecha": "6 dic",
-    "tramo": "hoy 4 am a 10 am",
-    "franja": "Franja alcista",
-    "desenlace": "Piso en 37,2, techo en 38,2 y cierra en 37,5",
-    "titulo": "Piso en 37,2 a las 6:15 am, techo en 38,2 y devolución antes de las 10 am",
-    "visto": "SOXL abrió el tramo en 37,6 a las 4:00 am y bajó a un mínimo de 37,2 a las 6:15 am (−1,0 %). Subió a 38,2 a las 8:45 am (+2,6 % desde el mínimo) y se devolvió: 37,4 a las 9:45 am y 37,5 a las 10:00 am.",
-    "modelo": "El 37,2 sostuvo la madrugada y el 38,2 fue el techo de la mañana. Para el corte de las 10:30 am, mirar si el 37,4 aguanta o se pierde."
-  },
-  {
-    "fecha": "6 dic",
-    "tramo": "ayer 5 pm a hoy 4 am",
-    "franja": "Franja alcista",
-    "desenlace": "Lateral entre 37,3 y 38,2, cierra en 37,6",
-    "titulo": "Noche lateral: techo en 38,2 y piso en 37,3, sin ruptura",
-    "visto": "SOXL abrió el tramo en 37,8 a las 5:00 pm, tocó 38,2 a las 6:15 pm y un mínimo de 37,3 a las 7:15 pm (−2,4 % desde el máximo). Desde ahí se movió poco y cerró a las 4:00 am en 37,6.",
-    "modelo": "El 38,2 fue techo y el 37,3 piso toda la noche. Para el corte de las 10:30 am, mirar si el 37,3 aguanta o se rompe."
-  },
-  {
-    "fecha": "5 dic",
-    "tramo": "hoy 10 am a 5 pm",
-    "franja": "Franja alcista",
-    "desenlace": "Mínimo en 37,0 y rebote a 38,5, cierra en 37,6",
-    "titulo": "El 37 aguantó toda la tarde y el rebote a 38,5 se devolvió",
-    "visto": "SOXL abrió el tramo en 37,9 a las 10:00 am y bajó a un mínimo de 37,0 a las 12:15 pm (−2,4 %). Subió a 38,5 a las 2:00 pm y volvió a bajar: 37,6 a las 5:00 pm.",
-    "modelo": "La zona de 37 frenó la caída del mediodía y el 38,5 no se pudo pasar. Para el corte de las 9:00 pm, mirar si el 37 aguanta o se rompe."
-  },
-  {
-    "fecha": "5 dic",
-    "tramo": "hoy 4 am a 10 am",
-    "franja": "Franja alcista",
-    "desenlace": "Lateral en 38 y caída a 36,5 antes de las 10 am",
-    "titulo": "Cinco horas quietas en 38 y una caída a 36,5 en el último tramo",
-    "visto": "SOXL se movió entre 38,0 y 38,4 desde las 4:00 am hasta las 8:00 am (4:00 am: 38,1). A las 6:30 am tocó 37,2 y volvió a 38. Desde las 8:00 am bajó de 37,9 a un mínimo de 36,5 a las 9:15 am (−4,4 %) y a las 9:45 am estaba en 37,5.",
-    "modelo": "La zona de 38 sostuvo la madrugada y se perdió en la última hora antes de la apertura. Para el corte de las 10:30 am, la apertura de Nueva York: mirar si el 36,5 aguanta o se rompe."
-  },
-  {
-    "fecha": "5 dic",
-    "tramo": "ayer 5 pm a hoy 4 am",
-    "franja": "Franja alcista",
-    "desenlace": "Mínimo en 35,4 y rebote a 38,9, cierra lateral en 38,2",
-    "titulo": "La caída a 35 de las 9 pm se devolvió entera antes de la medianoche",
-    "visto": "SOXL abrió el tramo en 38,0 a las 5:30 pm y cayó a un mínimo de 35,4 a las 9:15 pm (−6,7 %). Rebotó a 38,9 a las 11:45 pm y se quedó entre 38,0 y 38,4 hasta las 4:00 am: 38,2.",
-    "modelo": "El 35 frenó la caída y la zona de 38 se recuperó en pocas horas; después no hubo intento de pasar 38,9. Para el corte de las 10:30 am, mirar si el 38 aguanta o se pierde el 37."
-  },
-  {
-    "fecha": "4 dic",
-    "tramo": "hoy 10 am a 5 pm",
-    "franja": "Franja alcista",
-    "desenlace": "Cayó a 37 y rebotó a 40, cierra en 38,2",
-    "titulo": "La apertura de Nueva York rompió el 39 y el rebote a 41 no se sostuvo",
-    "visto": "SOXL cayó de 39,4 a las 10:00 am a un mínimo de 37,1 a las 11:15 am (−5,9 %). Rebotó a 40,8 a las 12:45 pm, se movió entre 39 y 40,6 hasta las 3:45 pm y volvió a bajar: 38,2 a las 5:15 pm.",
-    "modelo": "El 39 no aguantó en la apertura y la zona de 37 frenó la caída; el rebote a 41 se devolvió. Para el corte de las 9:00 pm, mirar si la noche de Asia defiende el 38 o rompe el 37."
-  },
-  {
-    "fecha": "4 dic",
-    "tramo": "hoy 4 am a 10 am",
-    "franja": "Franja alcista",
-    "desenlace": "Lateral en 40 y 41, con un pico y caída a las 9:30 am",
-    "titulo": "Seis horas de calma en la zona de 40 y un tirón que no se sostuvo",
-    "visto": "SOXL se movió entre 40,0 y 41,4 desde las 4:00 am hasta las 9:15 am (4:00 am: 40,3). A las 9:30 am subió a 42,3 y en 15 minutos cayó a 39,3 (mínimo del tramo, −7,1 %); a las 10:00 am estaba en 40,0.",
-    "modelo": "La zona de 40 sostuvo toda la madrugada y el tirón de las 9:30 am no tuvo narrativa nueva, así que se devolvió. Para el corte de las 10:30 am, la apertura de Nueva York: mirar si 39 aguanta o se rompe."
-  },
-  {
-    "fecha": "4 dic",
-    "tramo": "ayer 9 pm a hoy 4 am",
-    "franja": "Franja alcista",
-    "desenlace": "Devolvió la zona de 48 y más",
-    "titulo": "La noche de Asia entregó toda la expansión de Nueva York",
-    "visto": "SOXL cayó de 49,2 a las 9:00 pm a un mínimo de 39,9 a la 1:45 am (−18,9 %). Más de la mitad, de 48,3 a 43,1, entre las 9:45 pm y las 10:45 pm; cerró el tramo en 40,3 a las 4:00 am.",
-    "modelo": "La expansión de más de 13 % sin narrativa nueva se devolvió, como marcaba el modelo. Para el premercado de las 5:00 am, mirar si la zona de 40 sostiene o se rompe."
-  },
-  {
-    "fecha": "3 dic",
-    "tramo": "hoy 10 am a 5 pm",
-    "franja": "Franja alcista",
-    "desenlace": "Sigue arriba, sin devolver",
-    "titulo": "La apertura de Nueva York llevó la marea a la zona de 48",
-    "visto": "SOXL pasó de 42,3 a las 10:00 am a un máximo de 48,1 a las 12:45 pm (+13,7 %) y se sostuvo entre 46 y 48 hasta el cierre: 47,6 a las 5:15 pm",
-    "modelo": "Una expansión de más de 5 % sin narrativa nueva tiende a devolverse. Para el corte de las 9:00 pm, mirar si la noche de Asia entrega parte de la zona de 48 o la sostiene."
-  },
-  {
-    "fecha": "3 dic",
-    "tramo": "ayer 9 pm a hoy 4 am",
-    "franja": "Franja alcista",
-    "desenlace": "Quedó marcada a la baja",
-    "titulo": "La expansión que se agotó en la madrugada",
-    "visto": "SOXL subió cerca de 8 % en 8 horas desde las 9:00 pm, hasta la zona de 44.",
-    "modelo": "El modelo avisa que una expansión de más de 5 % sin narrativa nueva tiende a devolverse: el dinero que la alimenta se agota. La narrativa venía del repunte de NVIDIA y de la escasez de memoria, y durante la madrugada no llegó noticia nueva.",
-    "paso": "Hacia las 3:00 am el precio marcó su máximo en la zona de 44 y retrocedió a la zona de 43 en una hora: la expansión se agotó y la franja quedó marcada a la baja."
-  }
+ {
+  "fecha": "8 dic",
+  "tramo": "ayer 5 pm a hoy 4 am",
+  "franja": "Franja alcista",
+  "desenlace": "Quieto en 33,5 hasta las 9 pm, salto a 35,6 a las 10:35 pm, madrugada en subida hasta 36,1 y cierra en 35,8",
+  "titulo": "Salto de las 10 pm: de 33,8 a 35,6 en media hora y madrugada en subida hasta 36,1",
+  "visto": "SOXL abrió el tramo en 33,4 a las 5:00 pm y se movió poco entre 32,7 y 34,0 hasta las 9:00 pm. A las 10:00 pm arrancó hacia arriba y en media hora pasó de 33,8 a un techo de 35,6 (+6,7 % desde la apertura). Se sostuvo sobre el 35 el resto de la noche y en la madrugada siguió subiendo despacio hasta un techo de 36,1 hacia las 2:00 am. Cerró a las 4:00 am en 35,8 (+7,3 % en el tramo).",
+  "modelo": "El 35 quedó como piso de la noche tras el salto y el 36,1 como techo de la madrugada. Para el corte de las 10:30 am, mirar si el 35 aguanta o la vuelta al 33,5 empieza."
+ },
+ {
+  "fecha": "7 dic",
+  "tramo": "hoy 10 am a 5 pm",
+  "franja": "Franja bajista",
+  "desenlace": "Sacudida a 31,6 a las 10:30 am, recuperación al 33 y tarde en calma, cierra en 33,4",
+  "titulo": "Sacudida de la mañana a 31,6 y una tarde en calma alrededor del 33",
+  "visto": "SOXL abrió el tramo en 33,7 a las 10:00 am y marcó un máximo de 34,3 a las 10:15 am. Enseguida se desplomó hasta el piso de 31,6 a las 10:30 am (−6,1 % desde la apertura). Se recuperó en la hora siguiente, de vuelta a 34,3 a las 11:15 am, y después pasó toda la tarde moviéndose poco entre 32,4 y 33,8. Cerró a las 5:00 pm en 33,4 (−0,9 % en el tramo).",
+  "modelo": "El 31,6 quedó como piso de la sacudida y el 33 como equilibrio de la tarde. Para el corte de las 4:00 am, mirar si el 33 sostiene o la bajada vuelve."
+ },
+ {
+  "fecha": "7 dic",
+  "tramo": "hoy 4 am a 10 am",
+  "franja": "Franja bajista",
+  "desenlace": "Rebote a 37,1 a las 5:15 am, regreso a 36 y caída toda la mañana a piso 33,5, cierra en 33,7",
+  "titulo": "Rebote breve a 37,1 al amanecer y caída de la mañana hasta un piso de 33,5",
+  "visto": "SOXL abrió el tramo en 36,0 a las 4:00 am y rebotó hasta un máximo de 37,1 a las 5:15 am (+2,9 %). Se devolvió a 36 y pasó la siguiente hora y media moviéndose poco entre 35,4 y 36. A las 8:00 am empezó a ceder: 35,2 a las 8:00 am, 34,6 a las 8:15 am y siguió bajando toda la mañana hasta un piso de 33,5 a las 9:45 am. Cerró a las 10:00 am en 33,7 (−6,5 % en el tramo).",
+  "modelo": "El 36 aguantó la madrugada pero cedió después de las 8 am y el 33,5 quedó como piso. Para el corte de las 5:00 pm, mirar si el 33,5 sostiene o la bajada sigue."
+ },
+ {
+  "fecha": "7 dic",
+  "tramo": "ayer 5 pm a hoy 4 am",
+  "franja": "Franja bajista",
+  "desenlace": "Quieto en 40 hasta las 8:15 pm, caída a piso 35,0 a las 2 am, cierra en 36,0",
+  "titulo": "Noche de caída: de 40,0 a un piso de 35,0 y rebote leve al final",
+  "visto": "SOXL abrió el tramo en 40,0 a las 5:00 pm y se movió poco entre 39,3 y 40,0 hasta las 8:15 pm. A las 8:30 pm rompió hacia abajo y a las 9:00 pm cayó de golpe hasta 35,7 (−10,8 % desde la apertura), con rebote a 38,3 hacia las 10:00 pm. Desde ahí bajó despacio toda la madrugada hasta un piso de 35,0 a las 2:00 am y cerró a las 4:00 am en 36,0 (−10,1 % en el tramo).",
+  "modelo": "El 40 quedó como techo de la noche y el 35 como piso. Para el corte de las 10:30 am, mirar si el rebote del 35 aguanta o la bajada sigue."
+ },
+ {
+  "fecha": "6 dic",
+  "tramo": "hoy 10 am a 5 pm",
+  "franja": "Franja alcista",
+  "desenlace": "Piso en la apertura (37,5), cuatro horas quietas en 39 y salto a 40,7, cierra en 40,0",
+  "titulo": "Toda la tarde quieta en 39 y un salto a 40,7 antes del cierre",
+  "visto": "SOXL abrió el tramo en 37,5 a las 10:00 am, que también fue el piso, y subió a 39,1 a las 11:15 am (+4,3 %). Pasó unas cuatro horas moviéndose poco entre 38,6 y 39,1. A las 2:30 pm rompió hacia arriba, llegó a un máximo de 40,7 a las 4:15 pm (+8,5 % desde la apertura) y se devolvió un poco: 40,0 a las 5:00 pm.",
+  "modelo": "El 39 sostuvo toda la tarde y la última hora rompió hacia arriba. Para el corte de las 9:00 pm, mirar si el 40 aguanta o se devuelve."
+ },
+ {
+  "fecha": "6 dic",
+  "tramo": "hoy 4 am a 10 am",
+  "franja": "Franja alcista",
+  "desenlace": "Piso en 37,2, techo en 38,2 y cierra en 37,5",
+  "titulo": "Piso en 37,2 a las 6:15 am, techo en 38,2 y devolución antes de las 10 am",
+  "visto": "SOXL abrió el tramo en 37,6 a las 4:00 am y bajó a un mínimo de 37,2 a las 6:15 am (−1,0 %). Subió a 38,2 a las 8:45 am (+2,6 % desde el mínimo) y se devolvió: 37,4 a las 9:45 am y 37,5 a las 10:00 am.",
+  "modelo": "El 37,2 sostuvo la madrugada y el 38,2 fue el techo de la mañana. Para el corte de las 10:30 am, mirar si el 37,4 aguanta o se pierde."
+ },
+ {
+  "fecha": "6 dic",
+  "tramo": "ayer 5 pm a hoy 4 am",
+  "franja": "Franja alcista",
+  "desenlace": "Lateral entre 37,3 y 38,2, cierra en 37,6",
+  "titulo": "Noche lateral: techo en 38,2 y piso en 37,3, sin ruptura",
+  "visto": "SOXL abrió el tramo en 37,8 a las 5:00 pm, tocó 38,2 a las 6:15 pm y un mínimo de 37,3 a las 7:15 pm (−2,4 % desde el máximo). Desde ahí se movió poco y cerró a las 4:00 am en 37,6.",
+  "modelo": "El 38,2 fue techo y el 37,3 piso toda la noche. Para el corte de las 10:30 am, mirar si el 37,3 aguanta o se rompe."
+ },
+ {
+  "fecha": "5 dic",
+  "tramo": "hoy 10 am a 5 pm",
+  "franja": "Franja alcista",
+  "desenlace": "Mínimo en 37,0 y rebote a 38,5, cierra en 37,6",
+  "titulo": "El 37 aguantó toda la tarde y el rebote a 38,5 se devolvió",
+  "visto": "SOXL abrió el tramo en 37,9 a las 10:00 am y bajó a un mínimo de 37,0 a las 12:15 pm (−2,4 %). Subió a 38,5 a las 2:00 pm y volvió a bajar: 37,6 a las 5:00 pm.",
+  "modelo": "La zona de 37 frenó la caída del mediodía y el 38,5 no se pudo pasar. Para el corte de las 9:00 pm, mirar si el 37 aguanta o se rompe."
+ },
+ {
+  "fecha": "5 dic",
+  "tramo": "hoy 4 am a 10 am",
+  "franja": "Franja alcista",
+  "desenlace": "Lateral en 38 y caída a 36,5 antes de las 10 am",
+  "titulo": "Cinco horas quietas en 38 y una caída a 36,5 en el último tramo",
+  "visto": "SOXL se movió entre 38,0 y 38,4 desde las 4:00 am hasta las 8:00 am (4:00 am: 38,1). A las 6:30 am tocó 37,2 y volvió a 38. Desde las 8:00 am bajó de 37,9 a un mínimo de 36,5 a las 9:15 am (−4,4 %) y a las 9:45 am estaba en 37,5.",
+  "modelo": "La zona de 38 sostuvo la madrugada y se perdió en la última hora antes de la apertura. Para el corte de las 10:30 am, la apertura de Nueva York: mirar si el 36,5 aguanta o se rompe."
+ },
+ {
+  "fecha": "5 dic",
+  "tramo": "ayer 5 pm a hoy 4 am",
+  "franja": "Franja alcista",
+  "desenlace": "Mínimo en 35,4 y rebote a 38,9, cierra lateral en 38,2",
+  "titulo": "La caída a 35 de las 9 pm se devolvió entera antes de la medianoche",
+  "visto": "SOXL abrió el tramo en 38,0 a las 5:30 pm y cayó a un mínimo de 35,4 a las 9:15 pm (−6,7 %). Rebotó a 38,9 a las 11:45 pm y se quedó entre 38,0 y 38,4 hasta las 4:00 am: 38,2.",
+  "modelo": "El 35 frenó la caída y la zona de 38 se recuperó en pocas horas; después no hubo intento de pasar 38,9. Para el corte de las 10:30 am, mirar si el 38 aguanta o se pierde el 37."
+ },
+ {
+  "fecha": "4 dic",
+  "tramo": "hoy 10 am a 5 pm",
+  "franja": "Franja alcista",
+  "desenlace": "Cayó a 37 y rebotó a 40, cierra en 38,2",
+  "titulo": "La apertura de Nueva York rompió el 39 y el rebote a 41 no se sostuvo",
+  "visto": "SOXL cayó de 39,4 a las 10:00 am a un mínimo de 37,1 a las 11:15 am (−5,9 %). Rebotó a 40,8 a las 12:45 pm, se movió entre 39 y 40,6 hasta las 3:45 pm y volvió a bajar: 38,2 a las 5:15 pm.",
+  "modelo": "El 39 no aguantó en la apertura y la zona de 37 frenó la caída; el rebote a 41 se devolvió. Para el corte de las 9:00 pm, mirar si la noche de Asia defiende el 38 o rompe el 37."
+ },
+ {
+  "fecha": "4 dic",
+  "tramo": "hoy 4 am a 10 am",
+  "franja": "Franja alcista",
+  "desenlace": "Lateral en 40 y 41, con un pico y caída a las 9:30 am",
+  "titulo": "Seis horas de calma en la zona de 40 y un tirón que no se sostuvo",
+  "visto": "SOXL se movió entre 40,0 y 41,4 desde las 4:00 am hasta las 9:15 am (4:00 am: 40,3). A las 9:30 am subió a 42,3 y en 15 minutos cayó a 39,3 (mínimo del tramo, −7,1 %); a las 10:00 am estaba en 40,0.",
+  "modelo": "La zona de 40 sostuvo toda la madrugada y el tirón de las 9:30 am no tuvo narrativa nueva, así que se devolvió. Para el corte de las 10:30 am, la apertura de Nueva York: mirar si 39 aguanta o se rompe."
+ },
+ {
+  "fecha": "4 dic",
+  "tramo": "ayer 9 pm a hoy 4 am",
+  "franja": "Franja alcista",
+  "desenlace": "Devolvió la zona de 48 y más",
+  "titulo": "La noche de Asia entregó toda la expansión de Nueva York",
+  "visto": "SOXL cayó de 49,2 a las 9:00 pm a un mínimo de 39,9 a la 1:45 am (−18,9 %). Más de la mitad, de 48,3 a 43,1, entre las 9:45 pm y las 10:45 pm; cerró el tramo en 40,3 a las 4:00 am.",
+  "modelo": "La expansión de más de 13 % sin narrativa nueva se devolvió, como marcaba el modelo. Para el premercado de las 5:00 am, mirar si la zona de 40 sostiene o se rompe."
+ },
+ {
+  "fecha": "3 dic",
+  "tramo": "hoy 10 am a 5 pm",
+  "franja": "Franja alcista",
+  "desenlace": "Sigue arriba, sin devolver",
+  "titulo": "La apertura de Nueva York llevó la marea a la zona de 48",
+  "visto": "SOXL pasó de 42,3 a las 10:00 am a un máximo de 48,1 a las 12:45 pm (+13,7 %) y se sostuvo entre 46 y 48 hasta el cierre: 47,6 a las 5:15 pm",
+  "modelo": "Una expansión de más de 5 % sin narrativa nueva tiende a devolverse. Para el corte de las 9:00 pm, mirar si la noche de Asia entrega parte de la zona de 48 o la sostiene."
+ },
+ {
+  "fecha": "3 dic",
+  "tramo": "ayer 9 pm a hoy 4 am",
+  "franja": "Franja alcista",
+  "desenlace": "Quedó marcada a la baja",
+  "titulo": "La expansión que se agotó en la madrugada",
+  "visto": "SOXL subió cerca de 8 % en 8 horas desde las 9:00 pm, hasta la zona de 44.",
+  "modelo": "El modelo avisa que una expansión de más de 5 % sin narrativa nueva tiende a devolverse: el dinero que la alimenta se agota. La narrativa venía del repunte de NVIDIA y de la escasez de memoria, y durante la madrugada no llegó noticia nueva.",
+  "paso": "Hacia las 3:00 am el precio marcó su máximo en la zona de 44 y retrocedió a la zona de 43 en una hora: la expansión se agotó y la franja quedó marcada a la baja."
+ }
 ]
