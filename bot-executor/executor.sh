@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.07
+# Executor v1.08
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.07"
+VERSION="v1.08"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -888,7 +888,7 @@ automatico() {
       eje=$(printf '%s' "$sz" | awk '{print $4}')
       borde=$(printf '%s' "$sz" | awk '{print $5}')
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
-      # ritmo de lectura según la distancia al borde (v0.87): lejos, una
+      # ritmo de lectura según la distancia al borde: lejos, una
       # lectura por minuto; pegado al borde, lectura fina de la razón viva
       cad=60
       if [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
@@ -897,7 +897,7 @@ automatico() {
         elif awk -v x="$dcc" 'BEGIN { exit !(x <= 2) }'; then cad=20
         fi
       fi
-      # horas que lleva en el color actual (v0.98): en un cruce nuevo el
+      # horas que lleva en el color actual: en un cruce nuevo el
       # color acaba de empezar (0, sin pedir datos, para no frenar el
       # disparo); si no, se cuenta hacia atrás en las velas de 1 minuto,
       # a lo sumo una vez cada 30 min
@@ -931,7 +931,7 @@ automatico() {
           echo "En $zona: $hh h"
         fi
       fi
-      # precio y corte aproximado por color (v1.05): "Verde: 35,07 / 33,56"
+      # precio y corte aproximado por color: "Verde: 35,07 / 33,56"
       ccv=""; ccr=""
       if [ -n "$pv" ] && [ -n "$pr" ]; then
         ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.2f %.2f", pv * u, pr / u }')
@@ -974,8 +974,8 @@ automatico() {
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
-      # Ya no hay posición declarada: en el cruce se vende lo que haya del
-      # color saliente (si pasa el mínimo) y se compra el nuevo con todo.
+      # En el cruce se vende lo que haya del color saliente (si pasa el
+      # mínimo) y se compra el nuevo con todo.
       disparo=""
       [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       if [ -n "$disparo" ]; then
@@ -1142,7 +1142,7 @@ actualizar() {
 
 
 
-# avisos del Automático (v0.91): vibración y voz sin estorbar la lectura;
+# avisos del Automático: vibración y voz sin estorbar la lectura;
 # si el teléfono no las soporta, no hacen nada y no estorban
 vibrar_aviso() {
   command -v termux-vibrate >/dev/null 2>&1 || return 0
@@ -1157,7 +1157,7 @@ hablar_aviso() {
   ( termux-tts-speak "$1" >/dev/null 2>&1 & )
 }
 
-# avisos por la distancia al cambio de color (v0.95): al entrar al 2 % y al
+# avisos por la distancia al cambio de color: al entrar al 2 % y al
 # 1 % vibra y dice el porcentaje; al llegar (cruce) vibra y dice "Cambio de
 # tendencia" (eso vive en el disparador)
 avisos_distancia() {
