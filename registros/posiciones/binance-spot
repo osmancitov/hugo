@@ -2,25 +2,26 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "SOXL y SOXS siempre estan en la pagina; solo cambian las cantidades. Con cantidad 0 la fila queda como indicador \"en cero\": precio_compra es el precio de su ultimo cierre, comprada la hora de ese cierre y la curva mide desde ahi. Al 7-dic-2026: SOXL comprada con el saldo de 160.00 USD a 32.47, en la misma operacion que cerro el proyecto Cimiento (hora aproximada dentro de la vela de las 10 am, hora de Caracas, que pasa por 32.47; precio y saldo confirmados por Osmancito). SOXS sigue en cero desde su cierre del 2-dic a 44.99. wallet_partida (160.00 USDT) es el saldo confirmado por Osmancito el 7-dic. Sin credencial API de Binance para verificacion independiente.",
+  "nota": "SOXL y SOXS siempre estan en la pagina; solo cambian las cantidades. Con cantidad 0 la fila queda como indicador \"en cero\": precio_compra es el precio de su ultimo cierre, comprada la hora de ese cierre y la curva mide desde ahi. Al 8-dic-2026: SOXS comprada a mano hacia las 10:41 am con el saldo de 161,64 USDT; su precio de entrada y su cantidad quedan pendientes y se completan cuando se asiente su cierre en el proximo cambio a verde (solo se asientan operaciones completas, con entrada y salida). SOXL en cero desde su cierre del 8-dic a las 10:40 am a 33,72. wallet_partida (160.00 USDT) es el saldo confirmado por Osmancito el 7-dic. Sin credencial API de Binance para verificacion independiente.",
   "wallet_partida": 160,
   "posiciones": [
     {
       "codigo": "SOXL",
       "simbolo": "SOXLBUSDT",
-      "comprada": "2026-12-07T10:00:00-04:00",
-      "hora_aproximada": true,
-      "precio_compra": 32.47,
-      "cantidad": 4.92763
+      "comprada": "2026-12-08T10:40:00-04:00",
+      "hora_aproximada": false,
+      "precio_compra": 33.72,
+      "cantidad": 0,
+      "referencia": "ultimo_cierre"
     },
     {
       "codigo": "SOXS",
       "simbolo": "SOXSBUSDT",
-      "comprada": "2026-12-02T11:54:59-04:00",
-      "hora_aproximada": false,
-      "precio_compra": 44.99,
-      "cantidad": 0,
-      "referencia": "ultimo_cierre"
+      "comprada": "2026-12-08T10:41:00-04:00",
+      "hora_aproximada": true,
+      "precio_compra": null,
+      "cantidad": null,
+      "pendiente": "precio y cantidad de la compra manual del 8-dic; se completan al asentar su cierre en el proximo cambio a verde"
     }
   ]
 }

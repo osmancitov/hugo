@@ -1,22 +1,42 @@
 {
- "currency": "USD",
- "year": 2026,
- "records": [
-  {
-   "date": "2026-12-07",
-   "label": "7 de diciembre",
-   "asset": "Inicio",
-   "change": 160,
-   "balance": 160,
-   "percent": null,
-   "approximate": false
+  "currency": "USD",
+  "year": 2026,
+  "records": [
+    {
+      "date": "2026-12-08",
+      "label": "8 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": 1.64,
+      "balance": 161.64,
+      "percent": 1.02,
+      "buy": 32.47,
+      "sell": 32.803,
+      "buy_time": "10:00",
+      "buy_date": "2026-12-07",
+      "sell_date": "2026-12-08",
+      "sell_time": "10:40",
+      "balance_confirmed": true,
+      "cantidad": 4.92763,
+      "cantidad_origen": "derivada: saldo / precio de compra (la operación usó todo el saldo)",
+      "time_note": "Cambio de verde a rojo del 8-dic: venta automática del Executor a las 10:40 am (4,791897 SOXL por 161,60043 USDT, wallet 161,64 USDT, de su saldos.txt). La compra de la roja fue manual; su operación queda abierta hasta su cierre en el próximo cambio a verde: solo se asientan operaciones completas, con entrada y salida."
+    },
+    {
+      "date": "2026-12-07",
+      "label": "7 de diciembre",
+      "asset": "Inicio",
+      "change": 160,
+      "balance": 160,
+      "percent": null,
+      "approximate": false
+    }
+  ],
+  "reconciliation": {
+    "date": "2026-12-08",
+    "current_balance": 161.64,
+    "initial_balance": 160,
+    "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
+    "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
   }
- ],
- "reconciliation": {
-  "date": "2026-12-07",
-  "current_balance": 160,
-  "initial_balance": 160,
-  "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
-  "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
- }
 }

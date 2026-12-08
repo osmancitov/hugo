@@ -4,7 +4,7 @@ const data=JSON.parse(fs.readFileSync(new URL('./movimientos.json',import.meta.u
 const num=n=>Math.abs(n).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
 const price=(n,r)=>{const t=n.toLocaleString('es-VE',{minimumFractionDigits:r.price_decimals??2,maximumFractionDigits:r.price_decimals??2});return r.price_sin_cero_inicial?t.replace(/^0(?=[,.])/,''):t;};
 const activo=r=>r.codigo?`<a href="../mercado/${r.mercado}/${encodeURIComponent(r.codigo)}/">${r.codigo}</a>`:r.asset;
-const op=(n,r)=>{const d=r.price_decimals??2;return n.toLocaleString('es-VE',{minimumFractionDigits:d,maximumFractionDigits:Math.max(d,5)})};
+const op=(n,r)=>{const d=r.price_decimals??2;return n.toLocaleString('es-VE',{minimumFractionDigits:d,maximumFractionDigits:d})};
 const cant=r=>r.cantidad.toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:5});
 const operacion=(r,p)=>`${cant(r)} * ${op(p,r)}`;
 const totales=(r,i)=>({compra:r.invertido??data.records[i+1].balance,venta:r.recibido??r.balance});
