@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.11
+# Executor v1.12
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.11"
+VERSION="v1.12"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -57,7 +57,8 @@ latido() {
     # respaldo del Vigía para cuando nadie está mirando; en segundo plano para
     # no frenar el latido; si no hay dato, queda la anterior
     (
-      d=$(curl -fsS --max-time 10 "https://vigia.osmanvielma.workers.dev/" 2>/dev/null | sed -n 's/.*"distancia": *\([0-9][0-9.]*\).*/\1/p' | head -1)
+      mide vigia curl -fsS --max-time 10 "https://vigia.osmanvielma.workers.dev/"
+      d=$(printf '%s' "$RESP_T" | sed -n 's/.*"distancia": *\([0-9][0-9.]*\).*/\1/p' | head -1)
       [ -n "$d" ] && awk -v d="$d" 'BEGIN { printf "%.2f %%", d }' | tr '.' ',' > "$ccfv.tmp" && mv "$ccfv.tmp" "$ccfv"
     ) &
     # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
@@ -128,8 +129,9 @@ activos() {
   ts=$(date +%s%3N)
   consulta="timestamp=${ts}&recvWindow=5000"
   firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
-  curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
-    "$API/sapi/v1/asset/getUserAsset?${consulta}&signature=${firma}" 2>/dev/null | tr '\n' ' '
+  mide saldos curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
+    "$API/sapi/v1/asset/getUserAsset?${consulta}&signature=${firma}"
+  printf '%s' "$RESP_T" | tr '\n' ' '
 }
 
 saldo() {
@@ -174,15 +176,16 @@ $cuerpo"
 buscar_precios() {
   pv=""; pr=""
   local res
-  res=$(curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22SOXLBUSDT%22%2C%22SOXSBUSDT%22%5D" 2>/dev/null)
+  mide precios curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22SOXLBUSDT%22%2C%22SOXSBUSDT%22%5D"
+  res="$RESP_T"
   pv=$(printf '%s' "$res" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXLBUSDT".*"price":"\([^"]*\)".*/\1/p')
   pr=$(printf '%s' "$res" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXSBUSDT".*"price":"\([^"]*\)".*/\1/p')
 }
 
 
 precio_de() {
-  curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbol=$1" 2>/dev/null \
-    | sed -n 's/.*"price":"\([^"]*\)".*/\1/p'
+  mide precio curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbol=$1"
+  printf '%s' "$RESP_T" | sed -n 's/.*"price":"\([^"]*\)".*/\1/p'
 }
 
 reglas_de() {
@@ -490,16 +493,23 @@ comprar() {
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona grosor razón eje borde cambio_color"; nada si no responde
 zona_actual() {
-  local tmpd p1 p2 soxl soxs
+  local tmpd p1 p2 soxl soxs t0 dt st
   tmpd=$(mktemp -d)
+  t0=$(date +%s%3N)
   curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
   curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
   wait "$p1" "$p2"
+  dt=$(( $(date +%s%3N) - t0 ))
   soxl=$(cat "$tmpd/soxl" 2>/dev/null)
   soxs=$(cat "$tmpd/soxs" 2>/dev/null)
   rm -rf "$tmpd"
-  printf '%s' "$soxl" | grep -q '"status":"ok"' || return 1
-  printf '%s' "$soxs" | grep -q '"status":"ok"' || return 1
+  st=1
+  printf '%s' "$soxl" | grep -q '"status":"ok"' || st=""
+  printf '%s' "$soxs" | grep -q '"status":"ok"' || st=""
+  if [ "$dt" -gt 2000 ] || [ -z "$st" ]; then
+    anotar_tiempo "velas | $dt ms${st:+ | fallo}"
+  fi
+  [ -n "$st" ] || return 1
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
   awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
@@ -614,9 +624,36 @@ estado_lectura() {
   else echo caida; fi
 }
 
+# cronómetro de consultas: anota en keys/.tiempos (archivo aparte y pequeño,
+# solo las últimas 50 líneas) las consultas que pasan de 2 s o fallan:
+# hora, qué consulta, cuánto tardó o el código de falla. No imprime en pantalla.
+anotar_tiempo() {
+  local f="$DIR_CLAVES/.tiempos"
+  printf '%s · %s\n' "$(date '+%Y-%m-%d %-I:%M:%S %P')" "$1" >> "$f"
+  [ "$(wc -l < "$f" 2>/dev/null || echo 0)" -gt 50 ] && { tail -n 50 "$f" > "$f.tmp" 2>/dev/null && mv -f "$f.tmp" "$f"; }
+}
+
+# mide lo que tarda una consulta: deja la respuesta en RESP_T y anota si
+# pasa de 2 s, si no responde o si viene con código de error. Uso:
+#   mide saldos curl -sS --max-time 15 "https://..."
+mide() {
+  local nombre="$1" t0 dt cod
+  shift
+  t0=$(date +%s%3N)
+  RESP_T=$("$@" 2>/dev/null)
+  dt=$(( $(date +%s%3N) - t0 ))
+  cod=$(printf '%s' "$RESP_T" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
+  if [ "$dt" -gt 2000 ] || [ -z "$RESP_T" ] || [ -n "$cod" ]; then
+    local sr=""
+    [ -z "$RESP_T" ] && sr=" | sin respuesta"
+    anotar_tiempo "$nombre | $dt ms${cod:+ | cod $cod}$sr"
+  fi
+}
+
 # la IP pública con la que salimos a internet
 ip_publica() {
-  curl -sS --max-time 10 https://api.ipify.org 2>/dev/null
+  mide ip curl -sS --max-time 10 https://api.ipify.org
+  printf '%s' "$RESP_T"
 }
 
 # registro de IP del programa (keys/.ips): con $2 = ok aprende la IP,
