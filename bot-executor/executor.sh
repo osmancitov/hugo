@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.09
+# Executor v1.10
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.09"
+VERSION="v1.10"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -606,11 +606,11 @@ fmt2() {
 }
 
 # clasifica la respuesta de la lectura de saldos: ok (lista de activos),
-# clave (la API respondió con rechazo de clave, IP o permiso) o caida
-# (sin respuesta: red caída)
+# clave (rechazo real de clave, IP o permiso: -2014/-2015) o caida
+# (sin respuesta, o error transitorio de la API: -1003, -1021, etc.)
 estado_lectura() {
   if printf '%s' "$1" | grep -q '"asset"'; then echo ok
-  elif printf '%s' "$1" | grep -q '"code"'; then echo clave
+  elif printf '%s' "$1" | grep -Eq '"code": ?-201[45]'; then echo clave
   else echo caida; fi
 }
 
@@ -636,9 +636,16 @@ aprender_ip() {
 # lee los activos, clasifica la lectura y aprende o limpia la IP.
 # Deja RESP_ACT con la respuesta y ESTADO_LECTURA con ok|clave|caida;
 # con clave deja IP_NUEVA con la IP actual, lista para agregar en la clave.
+# Un rechazo de clave se confirma con un segundo intento antes de avisar:
+# si se recupera, fue transitorio y no hay aviso.
 leer_saldos() {
   RESP_ACT=$(activos)
   ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
+  if [ "$ESTADO_LECTURA" = "clave" ]; then
+    sleep 3
+    RESP_ACT=$(activos)
+    ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
+  fi
   case "$ESTADO_LECTURA" in
     ok) aprender_ip "$(ip_publica)" ok ;;
     clave) IP_NUEVA=$(ip_publica); aprender_ip "$IP_NUEVA" mala ;;
@@ -664,7 +671,7 @@ decir() {
 
 # el aviso importante: notificación con sonido, beeps y queda anotado
 avisar() {
-  printf '%s\n' "$1"
+  [ "${2:-}" = "quiet" ] || printf '%s\n' "$1"
   if command -v termux-notification >/dev/null 2>&1; then
     termux-notification --id executor-aviso --title "Executor" --content "$1" \
       --priority high --sound >/dev/null 2>&1
@@ -963,7 +970,7 @@ automatico() {
         echo "Cambió la IP"
         echo "${IP_NUEVA:-sin lectura de IP}"
         if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
-          avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}. Agrégala en la administración de la clave."
+          avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
           IP_AVISADA="${IP_NUEVA:-x}"
         fi
       else
