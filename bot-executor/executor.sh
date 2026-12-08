@@ -905,17 +905,12 @@ ejecutar_cambio() {
     rv=$(printf '%s' "$vals2" | awk '{print $2}')
     uu=$(printf '%s' "$vals2" | awk '{print $3}')
     fv2=$(libre_de "$resp" SOXLB); fr2=$(libre_de "$resp" SOXSB); fu2=$(libre_de "$resp" USDT)
-    # porcentajes de verde y roja sobre el TOTAL (verde + roja + USDT), sin
-    # mostrar el USDT; el polvo se ve con 2 decimales cuando es menos de 1 %;
-    # sin monedas (todo en USDT) sale 0 % y 0 %
+    # porcentajes de verde y roja sobre el TOTAL (verde + roja + USDT), en
+    # entero, sin mostrar el USDT; sin monedas (todo en USDT) sale 0 % y 0 %
     est=$(awk -v v="$vv" -v r="$rv" -v u="$uu" 'BEGIN {
       t = v + r + u
       if (t <= 0) { print "0 % verde, 0 % roja"; exit }
-      pv = v / t * 100; pr = r / t * 100
-      fv = (pv < 0.005) ? "0" : (pv < 1 ? sprintf("%.2f", pv) : sprintf("%.0f", pv))
-      fr = (pr < 0.005) ? "0" : (pr < 1 ? sprintf("%.2f", pr) : sprintf("%.0f", pr))
-      sub(/\./, ",", fv); sub(/\./, ",", fr)
-      printf "%s %% verde, %s %% roja\n", fv, fr
+      printf "%.0f %% verde, %.0f %% roja\n", v / t * 100, r / t * 100
     }')
     if [ "$destino" = "verde" ]; then otro="$rv"; else otro="$vv"; fi
     alin=""
