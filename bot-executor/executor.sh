@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.01
+# Executor v1.02
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.01"
+VERSION="v1.02"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -925,7 +925,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (zona, horas en
-# el color, precios con el corte, razón, eje, franja activa, cambio color) más los saldos;
+# el color, precios con el corte, R/E, franja activa, cambio color) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1034,8 +1034,7 @@ automatico() {
       fi
       if [ -n "$pv" ]; then echo "Verde: $(fmt "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
       if [ -n "$pr" ]; then echo "Rojo: $(fmt "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
-      echo "Razón: $(fmt2 "$razon")"
-      echo "Eje: $(fmt2 "$eje")"
+      echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
         printf '\033[33mCambio color: falta %s %% de grosor para despertar\033[0m\n' "$(fmt2 "$dcc")"
