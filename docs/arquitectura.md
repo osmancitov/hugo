@@ -63,7 +63,8 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 | `.github/workflows/` | Los tres flujos. |
 | `.github/*.mjs` | Los scripts que ejecutan los flujos. |
 | `registros/` | Todos los datos publicados. Ver `datos.md`. |
-| `cimiento/historial/` | Proyecto Cimiento (registro de operaciones). Su propio README. No forma parte del cálculo del Observatorio. |
+| `exec/historial/` | Proyecto Exec (registro de cambios de moneda). Su propio README. No forma parte del cálculo del Observatorio. |
+| `cimiento/` | Proyecto Cimiento, cerrado el 7-dic-2026: páginas estáticas y su historial generado. Sin entrada en el menú. |
 | `identidad/`, `img/`, `*.jpg` | Imágenes del sitio. |
 | `pruebas/` | Pruebas sin red. `node --test pruebas/*.mjs`. |
 

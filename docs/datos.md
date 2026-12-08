@@ -48,7 +48,7 @@ Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión
 - **Mercado**: `stock` o `cripto`. Los códigos de cripto pueden estar en caracteres chinos (hoy `币安人生` y `牛来`): en rutas y archivos van codificados en URL; el visor muestra su lectura latina (ver `visor.md`).
 - **Grupo de campaña**: el campo `grupo` de cada clasificado sale de una sola función, `grupoDe` en `app/modulos/campana-carrera.mjs`. La regla vigente está en `visor.md`. Los 171 archivos diarios anteriores se regruparon el 25-nov-2026 (commit `cc539d9`). El script de ese regrupado no está en el repositorio; el detalle del único caso que difiere está en `construccion.md`, apartado 7.6.
 - **Cuántos archivos hay**: `velas-24h` es la carpeta grande (miles de archivos mensuales); `categorias` tiene 93 archivos (91 diarios más la serie y el balance) al 29-nov-2026.
-- **Derivados fuera de `registros/`** (generados en Pages, no versionados como historia): `iceberg-colores.json`, `cimiento/historial/index.html`.
+- **Derivados fuera de `registros/`** (generados en Pages, no versionados como historia): `iceberg-colores.json`, `cimiento/historial/index.html`, `exec/historial/index.html`.
 
 ### `nucleo/<mercado>/`
 `<AAMMDD>_nucleo` y `actual_nucleo` (copia del más reciente): núcleo (46 campañas, de 15 a 60 días), por mercado (`stock`, `cripto`). Campos: `cierre`, `regla`, `nucleo` (códigos) y `activos` (código, apariciones, evaluables, sin_bajas, indefinidas). Lo escribe `.github/nucleo-diario.mjs`; lo lee `app/modulos/nucleo.mjs` (`leerNucleo` lanza si falta o está atrasado).

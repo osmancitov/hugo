@@ -63,5 +63,5 @@ Reglas fijadas por Osmancito (dueño del Observatorio). Cada regla lleva la fech
 
 ## Botón Posiciones en el Monitor (30-nov-2026)
 
-El dueño quiere seguir en la página las 4 compras de Binance Spot (antes lo hacía un vigilante en una máquina Debian). Decisión: una página «Posiciones» (hoy dentro de Cimiento), con datos en `registros/posiciones/binance-spot` y precio en vivo desde Binance en el navegador. Solo las 4 compras; sin comisiones. Fuente: Slack.
+El dueño quiere seguir en la página las 4 compras de Binance Spot (antes lo hacía un vigilante en una máquina Debian). Decisión: una página «Posiciones» (dentro de Exec), con datos en `registros/posiciones/binance-spot` y precio en vivo desde Binance en el navegador. Solo las 4 compras; sin comisiones. Fuente: Slack.
 - Mercado con tres ramas y seis listas (decisiones del dueño, 30-nov-2026): Líderes (valor de 1 o más) y Medianos (cerca de 1, banda 0,15) para Campaña, Potencia y Constancia. Criterio y nombres fijados por el dueño; ver `visor.md`.

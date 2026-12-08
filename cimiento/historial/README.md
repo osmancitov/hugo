@@ -1,6 +1,6 @@
 # Proyecto Cimiento
 
-Aprender el oficio y construir las herramientas.
+Aprender el oficio y construir las herramientas. Proyecto cerrado el 7-dic-2026: el saldo de 160,00 USD pasó al proyecto Exec y este registro no crece más.
 
 `movimientos.json` conserva el registro y sus datos conocidos. `generar.mjs` produce `index.html` y `historial.md`; la publicación de Pages lo ejecuta antes de empaquetar. La vista omite horas y pendientes por decisión de Osmancito, sin borrar esos datos de la fuente.
 

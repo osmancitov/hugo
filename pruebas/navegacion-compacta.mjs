@@ -30,10 +30,10 @@ test('Variación sin párrafo introductorio eliminado',()=>{
  assert.match(src,/contenedor.append\(controles,estado,fuente,reglas,cuerpo\)/);
 });
 
-test('menú de entrada: Mercado y Cimiento; sin botones de Stocks, Cripto ni Buscar',()=>{
+test('menú de entrada: Mercado y Exec; sin botones de Stocks, Cripto ni Buscar',()=>{
  const m=html.match(/<nav class="mercados" aria-label="Mercados">(.*?)<\/nav>/)?.[1];
  assert.ok(m, 'menú principal presente');
- assert.deepEqual([...m.matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map(x=>x[1]), ['Mercado','Cimiento']); // Mareas vive dentro de Mercado desde el 3-dic-2026
+ assert.deepEqual([...m.matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map(x=>x[1]), ['Mercado','Exec']); // Mareas vive dentro de Mercado desde el 3-dic-2026
  for(const id of ['mercado-stock','mercado-cripto','mercado-buscar','mercado-campana'])assert.doesNotMatch(m,new RegExp(id));
 });
 assert.match(html,/getElementById\('mercado-enlace'\)\.classList\.toggle\('actual',Boolean\(mu\)\)/);
@@ -48,9 +48,9 @@ test('el logo y los retornos de Mercado usan dirección limpia, sin #/',async()=
  assert.doesNotMatch(html,/location\.(replace|hash\s*=)\s*\(?\s*'#\/'\s*[);]/);
  assert.ok(html.includes("Boolean(mu),RAIZ,Boolean(mu))"));
   const { generar } = await import('../app/generar-rutas-mercado.mjs');
- const mon=generar(new URL('../',import.meta.url).pathname,{escribir:false}).paginas.get('cimiento/');
+ const mon=generar(new URL('../',import.meta.url).pathname,{escribir:false}).paginas.get('exec/');
  for(const m of ['theme-color','description','og:title','og:description','og:image','og:url','og:type'])assert.ok(mon.includes('"'+m+'"'),m);
- assert.match(mon,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/cimiento\/"/);
+ assert.match(mon,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/exec\/"/);
  assert.match(mon,/name="description" content="Precios en vivo e historial/);
 });
 

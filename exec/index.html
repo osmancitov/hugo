@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura">
+<base href="/hugo/">
+<script>if(!document.querySelector('base')){const b=document.createElement('base');b.href=location.origin+location.pathname.replace(/[^\/]*$/,'');document.head.append(b);} // la portada navega a /mercado/… sin recargar: las rutas relativas (registros/…) deben seguir saliendo de la raíz del sitio</script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080604">
+<title>Exec · Observatorio Bursátil</title>
+<meta property="og:title" content="Exec · Observatorio Bursátil">
+<meta property="og:description" content="Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura">
+<meta property="og:image" content="https://osmancitov.github.io/hugo/identidad/tarjeta.jpg">
+<meta property="og:url" content="https://osmancitov.github.io/hugo/exec/">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/png" href="identidad/icono.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Lora:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app/observatorio.css?v=6823c4387a">
+</head>
+<body>
+<header class="cabecera">
+<a class="tit-link" href="./"><img class="avatar" src="identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
+</header>
+<section id="portada-observatorio" aria-label="Observatorio Bursátil" hidden>
+<img src="identidad/portada.jpg" alt="Observatorio astronómico dorado bajo un cielo de estrellas y pequeñas velas rojas y verdes." width="1440" height="810" fetchpriority="high">
+<div class="portada-titulo" aria-hidden="true">Observatorio<br><span>Bursátil</span></div>
+</section>
+<script>
+// La portada se decide antes del primer pintado para que los botones no salten:
+// la imagen solo aparece en la página principal del Observatorio; cualquier opción
+// elegida (Mercado, Cimiento, ficha o búsqueda) entra sin ella (2-dic-2026, pedido del dueño).
+// El enrutador confirma después.
+document.getElementById('portada-observatorio').hidden = (function(){
+  const raiz = location.pathname.replace(/(mercado|monitor|exec)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+  const enRaiz = location.pathname === raiz || location.pathname === raiz + 'index.html';
+  const enPortada = enRaiz && (!location.hash || location.hash === '#/');
+  const quiereMenu = sessionStorage.getItem('menu') === '1'; sessionStorage.removeItem('menu'); // volver de un nivel interior aterriza en la navegación; Entrar aterriza en la imagen (3-dic-2026)
+  window.__menuInicial = enPortada && quiereMenu;
+  return !enPortada || window.__menuInicial;
+})();
+</script>
+<div id="reloj-entrada" class="superficie-reloj" hidden></div>
+<nav class="mercados entrada" id="nav-entrada" aria-label="Entrada"><a href="./" id="entrar-enlace">Entrar</a></nav>
+<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="exec/" id="exec-enlace">Exec</a></nav>
+<script>// Sin salto en la primera pintada: la portada solo muestra Entrar; el resto de vistas, las secciones.
+(function(){const raiz=location.pathname.replace(/(mercado|monitor|exec)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');document.getElementById('nav-entrada').hidden=!enPortada||window.__menuInicial;document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
+</script>
+<nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
+<nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
+<section id="busqueda-global" hidden aria-label="Búsqueda global de activos">
+<label for="buscar-global">Buscar en todo el catálogo</label>
+<input id="buscar-global" type="search" placeholder="Código o nombre: empresas, fondos y criptos…" autocomplete="off" aria-controls="resultados-global">
+<div id="resultados-global" hidden>
+<p id="cuenta-global" role="status" aria-live="polite"></p>
+<div id="filas-global"></div>
+</div>
+</section>
+<h2 id="rotulo-mercado" hidden></h2>
+<input id="buscar" hidden type="search" placeholder="Filtrar esta lista…" aria-label="Filtrar esta lista por código o nombre" autocomplete="off">
+<main id="app"></main>
+<script>
+
+</script>
+<script type="module" src="app/observatorio.mjs?v=7a697a6827"></script>
+</body>
+</html>

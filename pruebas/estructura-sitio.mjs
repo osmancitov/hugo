@@ -25,8 +25,8 @@ test('el módulo extraído de la portada no tiene errores de sintaxis', () => { 
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(raiz, 'app/observatorio.mjs')], { stdio: 'pipe' }), 'app/observatorio.mjs debe parsear completo');
 });
 
-test('menú principal: solo las secciones (Mercado y Cimiento), sin duplicados', () => {
-  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Cimiento'], 'index.html: el menú principal lleva solo las secciones');
+test('menú principal: solo las secciones (Mercado y Exec), sin duplicados', () => {
+  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Exec'], 'index.html: el menú principal lleva solo las secciones');
   for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html']) {
     assert.deepEqual(etiquetasNav(leer(f)), ['Mercado'], `${f}: dentro de Mercado el menú se pliega a la rama elegida`);
   }
@@ -51,13 +51,14 @@ test('Entrar solo vive en la portada; el encabezado hace las veces de Entrar', (
 });
 
 test('cada página en su sección: la raíz solo lleva las secciones y los recursos', () => {
-  const permitidas = new Set(['cimiento', 'mercado', // secciones (mercado/ mezcla rutas generadas y páginas reales)
+  const permitidas = new Set(['exec', 'mercado', // secciones (mercado/ mezcla rutas generadas y páginas reales)
+    'cimiento', // proyecto cerrado: queda publicado como páginas estáticas, sin entrada en el menú
     'app', 'identidad', 'registros', 'img', 'docs', 'pruebas', '.github', '.git']); // recursos compartidos, no páginas
   for (const e of fs.readdirSync(raiz, { withFileTypes: true })) {
     if (!e.isDirectory()) continue;
     if (e.name.startsWith('bot-')) continue; // los bots viven aislados en su propia carpeta bot-* (regla de Osman)
     assert.ok(permitidas.has(e.name),
-      `directorio fuera de sección: ${e.name}/ — cada página cuelga de Mercado o Cimiento`);
+      `directorio fuera de sección: ${e.name}/ — cada página cuelga de Mercado o Exec`);
   }
 });
 

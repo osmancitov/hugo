@@ -1,0 +1,22 @@
+{
+ "currency": "USD",
+ "year": 2026,
+ "records": [
+  {
+   "date": "2026-12-07",
+   "label": "7 de diciembre",
+   "asset": "Inicio",
+   "change": 160,
+   "balance": 160,
+   "percent": null,
+   "approximate": false
+  }
+ ],
+ "reconciliation": {
+  "date": "2026-12-07",
+  "current_balance": 160,
+  "initial_balance": 160,
+  "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
+  "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
+ }
+}

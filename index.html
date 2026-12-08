@@ -360,7 +360,7 @@ h2.tit-lista { font-size: 1.5rem; margin: 0; }
 // elegida (Mercado, Cimiento, ficha o búsqueda) entra sin ella (2-dic-2026, pedido del dueño).
 // El enrutador confirma después.
 document.getElementById('portada-observatorio').hidden = (function(){
-  const raiz = location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+  const raiz = location.pathname.replace(/(mercado|monitor|exec)(\/.*)?$/, '').replace(/[^\/]*$/, '');
   const enRaiz = location.pathname === raiz || location.pathname === raiz + 'index.html';
   const enPortada = enRaiz && (!location.hash || location.hash === '#/');
   const quiereMenu = sessionStorage.getItem('menu') === '1'; sessionStorage.removeItem('menu'); // volver de un nivel interior aterriza en la navegación; Entrar aterriza en la imagen (3-dic-2026)
@@ -370,9 +370,9 @@ document.getElementById('portada-observatorio').hidden = (function(){
 </script>
 <div id="reloj-entrada" class="superficie-reloj" hidden></div>
 <nav class="mercados entrada" id="nav-entrada" aria-label="Entrada"><a href="./" id="entrar-enlace">Entrar</a></nav>
-<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="cimiento/" id="cimiento-enlace">Cimiento</a></nav>
+<nav class="mercados" aria-label="Mercados"><a href="mercado/" id="mercado-enlace">Mercado</a><a href="exec/" id="exec-enlace">Exec</a></nav>
 <script>// Sin salto en la primera pintada: la portada solo muestra Entrar; el resto de vistas, las secciones.
-(function(){const raiz=location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');document.getElementById('nav-entrada').hidden=!enPortada||window.__menuInicial;document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
+(function(){const raiz=location.pathname.replace(/(mercado|monitor|exec)(\/.*)?$/,'').replace(/[^\/]*$/,'');const enPortada=(location.pathname===raiz||location.pathname===raiz+'index.html')&&(!location.hash||location.hash==='#/');document.getElementById('nav-entrada').hidden=!enPortada||window.__menuInicial;document.querySelector('nav[aria-label="Mercados"]').hidden=enPortada&&!window.__menuInicial;})();
 </script>
 <nav class="mercados categorias" aria-label="Grupos del mercado" hidden></nav>
 <nav class="vistas" aria-label="Vistas del mercado" hidden></nav>
@@ -436,7 +436,7 @@ const elBuscar = $('#buscar'); // pieza única: se reubica en cada vista, nunca 
 // Lugar de la lista guardado al entrar en un activo, para que «volver» regrese ahí.
 // Direcciones limpias de Mercado, un solo esquema (sin #): /mercado/<grupo>/<rama>/<modo>/[<código>/] y /mercado/<grupo>/todas/[<código>/].
 // RAIZ es la carpeta del sitio (con o sin /mercado/ delante). Las demás vistas siguen en #/...
-const RAIZ = location.pathname.replace(/(mercado|monitor|cimiento)(\/.*)?$/, '').replace(/[^\/]*$/, '');
+const RAIZ = location.pathname.replace(/(mercado|monitor|exec)(\/.*)?$/, '').replace(/[^\/]*$/, '');
 // Menú Mercado (30-nov-2026): una cadena de botones encendidos — Mercado → grupo (Empresas, Fondos, Cripto) → análisis (Campaña, Potencia,
 // Constancia o Todas) → modo (Líderes o Medianos). «Todas» cierra la cadena. rutaMercado (nucleo-regla.mjs) lee la dirección; nadie más la arma.
 const listaActual = () => listaDeRuta(location.pathname.slice(RAIZ.length));
@@ -504,7 +504,7 @@ const urlIndicador = (codigo, consulta = '') => RAIZ + 'mercado/indicador/' + co
 const indicadorDeRuta = () => { const m = location.pathname.slice(RAIZ.length).match(/^mercado\/indicador\/(.+?)\/?$/); return m ? m[1].split('/').map(decodeURIComponent).join('/') : null; };
 const irInicio = () => { history.pushState(null, '', RAIZ); rutaPrevia = location.pathname; ruta(); };
 const enMercado = () => location.pathname.startsWith(RAIZ + 'mercado');
-const enMonitor = () => location.pathname.startsWith(RAIZ + 'cimiento'); // Cimiento
+const enMonitor = () => location.pathname.startsWith(RAIZ + 'exec'); // Exec
 let monSalir = () => {}; // cierra el Monitor (WebSocket y temporizadores) al dejar su ruta
 const lugarActual = () => (enMercado() ? location.pathname + location.search : location.hash);
 let rutaPrevia = location.pathname;
@@ -2573,29 +2573,29 @@ if(bolsaEl){bolsaEl.className='bolsa-estado';bolsaEl.id='bolsa-estado';bolsaEl.h
 const pintarBolsa=()=>{if(!bolsaEl||typeof estadoBolsa!=='function')return;const e=estadoBolsa();bolsaEl.textContent=textoCorto(e);bolsaEl.title=textoBolsa(e)+' Sesión regular: 9:30 a. m. a 4:00 p. m. de Nueva York, de lunes a viernes. Fuente: calendario oficial de NYSE.';};
 const ponerBolsa=(donde)=>{if(bolsaEl&&donde)donde.append(bolsaEl);}; // junto al reloj de Mercado y de Monitor; sin vista cargada no hay indicador
 pintarBolsa();if(typeof setInterval==='function')setInterval(pintarBolsa,30000);
-// Cimiento ofrece dos opciones: Historial (la página de Cimiento tal como está) y Posiciones (la página de Posiciones). El botón elegido queda encendido.
-async function rutaCimiento(posiciones) {
+// Exec ofrece dos opciones: Historial (la página de Exec tal como está) y Posiciones (la página de Posiciones). El botón elegido queda encendido.
+async function rutaExec(posiciones) {
   const navMerc=document.querySelector('nav[aria-label="Mercados"]'),navCat=document.querySelector('.categorias'),navV=document.querySelector('.vistas'),rot=document.getElementById('rotulo-mercado');
-  document.getElementById('portada-observatorio').hidden=true;document.getElementById('busqueda-global').hidden=true; // Cimiento es una opción elegida: entra sin la imagen de portada (2-dic-2026, pedido del dueño)
+  document.getElementById('portada-observatorio').hidden=true;document.getElementById('busqueda-global').hidden=true; // Exec es una opción elegida: entra sin la imagen de portada (2-dic-2026, pedido del dueño)
   menuEntrada=false;document.getElementById('nav-entrada').hidden=true;
   document.querySelector('.tit-link').href=RAIZ;
   navMerc.hidden=false;for(const a of navMerc.children)a.hidden=false;
   navCat.replaceChildren();navV.replaceChildren();navV.hidden=true;navCat.hidden=false;
-  if(posiciones)botonNav(navCat,'Posiciones',RAIZ+'cimiento/',true);
-  else{botonNav(navCat,'Posiciones',RAIZ+'cimiento/posiciones/'+location.search,false);botonNav(navCat,'Historial',RAIZ+'cimiento/historial/',false);}
+  if(posiciones)botonNav(navCat,'Posiciones',RAIZ+'exec/',true);
+  else{botonNav(navCat,'Posiciones',RAIZ+'exec/posiciones/'+location.search,false);botonNav(navCat,'Historial',RAIZ+'exec/historial/',false);}
   document.getElementById('mercado-enlace').classList.remove('actual');document.getElementById('mercado-enlace').href=RAIZ+'mercado/';
-  const cim=document.getElementById('cimiento-enlace');cim.href=RAIZ+'cimiento/';cim.classList.add('actual'); // Cimiento elegido queda encendido; soltarlo vuelve a la portada
+  const cim=document.getElementById('exec-enlace');cim.href=RAIZ+'exec/';cim.classList.add('actual'); // Exec elegido queda encendido; soltarlo vuelve a la portada
   contraerNavegacion(navMerc,true,RAIZ);
-  if(posiciones)contraerNavegacion(navCat,'posiciones',RAIZ+'cimiento/');
+  if(posiciones)contraerNavegacion(navCat,'posiciones',RAIZ+'exec/');
   elBuscar.hidden=true;rot.hidden=true;document.getElementById('reloj-entrada').hidden=true;
-  document.title=(posiciones?'Posiciones · ':'')+'Cimiento · Observatorio Bursátil';
+  document.title=(posiciones?'Posiciones · ':'')+'Exec · Observatorio Bursátil';
   app.replaceChildren();
   const caja=document.createElement('div');app.append(caja);
   if(!posiciones)return;
   const pm=await import(RAIZ+'app/posiciones.mjs?v=9');if(!caja.isConnected)return;
   let codigos;try{codigos=await pm.codigosPosiciones();}catch(e){caja.textContent='No se pudo leer el archivo de posiciones: '+e.message;return;}
   if(!caja.isConnected)return;
-  CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas; codigosPosiciones ya trae el mercado de cada una
+  CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'exec/posiciones/'};vistaMercado(null,30,'empresas'); // las secciones de siempre, sobre las posiciones abiertas; codigosPosiciones ya trae el mercado de cada una
   const arriba=document.createElement('section');arriba.className='mercado-bloque';app.querySelector('.mercado-reloj').before(arriba);
   pm.entrar(arriba,{RAIZ,sinTitulo:true,relieve:(()=>{const vista={};return (el,lecturas)=>montarSuperficie(el,lecturas,t=>parsearFusion(t,null),opcionesRelieve(vista));})()});posSalir=()=>pm.salir();
 }
@@ -2603,8 +2603,8 @@ async function ruta() {
   await rotulosListos;
   limpiarGrafica();limpiarGrafica=()=>{};
   monSalir();monSalir=()=>{};posSalir();posSalir=()=>{};CONJUNTO_FIJO=null;PAGINA_FIJA=null;
-  {const enl=document.getElementById('cimiento-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'cimiento/';}
-  {const cimM=location.pathname.slice(RAIZ.length).match(/^cimiento(\/posiciones)?\/?$/);if(cimM){document.querySelector('nav[aria-label="Mercados"]').after(document.getElementById('reloj-entrada'));return rutaCimiento(Boolean(cimM[1]));}}
+  {const enl=document.getElementById('exec-enlace');enl.classList.remove('actual');enl.removeAttribute('title');enl.href=RAIZ+'exec/';}
+  {const exM=location.pathname.slice(RAIZ.length).match(/^exec(\/posiciones)?\/?$/);if(exM){document.querySelector('nav[aria-label="Mercados"]').after(document.getElementById('reloj-entrada'));return rutaExec(Boolean(exM[1]));}}
   const indRuta=indicadorDeRuta(),hash=indRuta?'#/i/'+indRuta.split('/').map(encodeURIComponent).join('/')+location.search:enMercado()?'#/':(location.hash||'#/'),phCrudo=location.pathname.slice(RAIZ.length);
   const m=null,mi=hash.match(/^#\/i\/(.+)$/);
   const r=hash.match(/^#\/(stock|cripto)(?:\/(empresas|fondos))?(?:\/(capitalizacion|variacion|indicadores))?$/);
@@ -2717,7 +2717,7 @@ document.addEventListener('click', (ev) => { // navegar dentro de Mercado sin re
   const a = ev.target.closest && ev.target.closest('a[href]');
   if (!a || a.target) return;
   const u = new URL(a.href, location.href);
-  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'cimiento') && !u.pathname.startsWith(RAIZ + 'cimiento/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash || location.pathname.startsWith(RAIZ + 'cimiento')))) || u.hash) return;
+  if (u.origin !== location.origin || !(u.pathname.startsWith(RAIZ + 'mercado') || (u.pathname.startsWith(RAIZ + 'exec') && !u.pathname.startsWith(RAIZ + 'exec/historial')) || (u.pathname === RAIZ && (enMercado() || enMonitor() || location.hash || location.pathname.startsWith(RAIZ + 'exec')))) || u.hash) return;
   if (/^mercado\/(fondos\/monitor-sox\/|mareas\/)/.test(u.pathname.slice(RAIZ.length))) return; // las páginas reales (Monitor, Mareas) cargan como documento propio // también la portada, sin recargar, al soltar el botón Mercado
   ev.preventDefault();
   if (u.pathname + u.search === location.pathname + location.search && !location.hash) return;

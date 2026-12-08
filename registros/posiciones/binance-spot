@@ -2,17 +2,16 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "SOXL y SOXS siempre están en la página; solo cambian las cantidades. Con cantidad 0 la fila queda como indicador \"en cero\": precio_compra es el precio de su último cierre, comprada la hora de ese cierre y la curva mide desde ahí. Al 2-dic-2026 11:55 (hora de Caracas) ambas están en cero según el historial spot de Binance de Osmancito (CSV, 91 ejecuciones): SOXL cerró a 41.62 a las 11:18:59 y SOXS a 44.99 a las 11:54:59. wallet_partida (207.09 USDT) es el saldo calculado desde ese CSV tras el vaivén de la mañana (222.03 menos 14.94: por precio -4.64 y comisiones -10.30); no está confirmado con el Wallet. Sin credencial API de Binance para verificación independiente.",
-  "wallet_partida": 207.09,
+  "nota": "SOXL y SOXS siempre estan en la pagina; solo cambian las cantidades. Con cantidad 0 la fila queda como indicador \"en cero\": precio_compra es el precio de su ultimo cierre, comprada la hora de ese cierre y la curva mide desde ahi. Al 7-dic-2026: SOXL comprada con el saldo de 160.00 USD a 32.47, en la misma operacion que cerro el proyecto Cimiento (hora aproximada dentro de la vela de las 10 am, hora de Caracas, que pasa por 32.47; precio y saldo confirmados por Osmancito). SOXS sigue en cero desde su cierre del 2-dic a 44.99. wallet_partida (160.00 USDT) es el saldo confirmado por Osmancito el 7-dic. Sin credencial API de Binance para verificacion independiente.",
+  "wallet_partida": 160,
   "posiciones": [
     {
       "codigo": "SOXL",
       "simbolo": "SOXLBUSDT",
-      "comprada": "2026-12-02T11:18:59-04:00",
-      "hora_aproximada": false,
-      "precio_compra": 41.62,
-      "cantidad": 0,
-      "referencia": "ultimo_cierre"
+      "comprada": "2026-12-07T10:00:00-04:00",
+      "hora_aproximada": true,
+      "precio_compra": 32.47,
+      "cantidad": 4.92763
     },
     {
       "codigo": "SOXS",

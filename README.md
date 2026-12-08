@@ -16,9 +16,9 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 - [docs/estructura-del-sitio.md](docs/estructura-del-sitio.md): regla de orden del sitio (cada sección en un solo lugar, gráficas con el patrón del Monitor) y la comprobación que la vigila en cada publicación.
 - [docs/metodo-sox.md](docs/metodo-sox.md): método de estudio SOXL / SOXS vigente (piso 3 %, tope 4 %, ventana 15 h), con resultados y aviso.
 
-## Proyecto Cimiento
+## Proyecto Exec
 
-[Aprender el oficio y construir las herramientas](https://osmancitov.github.io/hugo/cimiento/historial/), del aporte inicial a las operaciones más recientes.
+[La moneda verde, la moneda roja y el registro de cada cambio](https://osmancitov.github.io/hugo/exec/historial/), del aporte inicial a los cambios más recientes. El proyecto Cimiento quedó cerrado el 7-dic-2026: [su historial](https://osmancitov.github.io/hugo/cimiento/historial/).
 
 ## Contenido
 - `index.html` y `visor-*.mjs`: el visor.

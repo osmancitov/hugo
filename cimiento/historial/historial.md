@@ -2,21 +2,27 @@
 
 Proyecto Cimiento es un fondo para aprender el oficio del trading: la compra y venta de activos financieros.
 
+Proyecto cerrado el 7 de diciembre de 2026: el saldo de 160,00 USD pasó al proyecto Exec.
+
 ## Rendimiento de la cuenta
 
-## Día: 3 dic → 4 dic
+## Día: 6 dic → 7 dic
 
-206,17 USD → 209,94 USD. Variación: +1,83%.
+209,94 USD → 160,00 USD. Variación: −23,79%.
 
-## Semana: 27 nov → 4 dic
+## Semana: 30 nov → 7 dic
 
-224,75 USD → 209,94 USD. Variación: −6,59%.
+223,80 USD → 160,00 USD. Variación: −28,51%.
 
-## Mes: 4 nov → 4 dic
+## Mes: 7 nov → 7 dic
 
-303,14 USD → 209,94 USD. Variación: −30,74%.
+301,92 USD → 160,00 USD. Variación: −47,01%.
 
 ## Historial de movimientos
+
+## 7 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/)
+
+−49,94 USD. −23,79 %. Saldo: 160,00 USD. Compra: 4,93744 * 42,52 = 209,94 USD. Venta: 4,93744 * 32,47 = 160,32 USD.
 
 ## 4 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 

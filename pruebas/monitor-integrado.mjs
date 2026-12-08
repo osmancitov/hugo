@@ -5,7 +5,7 @@ const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
 test('el monitor se monta dentro de la página de cada lista, con módulo por import dinámico y sin botón propio', () => {
   assert.ok(!html.includes('id="monitor-enlace"')); // el Monitor ya no es un botón: cada lista trae el suyo
-  assert.ok(html.includes("id=\"cimiento-enlace\"") && html.includes("rutaCimiento(Boolean(cimM[1]))"));
+  assert.ok(html.includes("id=\"exec-enlace\"") && html.includes("rutaExec(Boolean(exM[1]))"));
   assert.ok(html.includes("import(RAIZ+'app/monitor.mjs"));
   assert.ok(html.includes("monSalir();monSalir=()=>{};")); // al dejar el Monitor se cierra el WebSocket
   assert.ok(!html.includes("RAIZ + 'monitor'") && !html.includes('rutaMonitor'));
@@ -83,7 +83,7 @@ test('al cambiar de lista dentro de la página, el ranking y lo de abajo se pide
   assert.ok(html.includes('if(campanaDatos[n])return campanaDatos[n];'), 'la caché por lista se usa solo después del núcleo');
 });
 test('Posiciones usa la página de lista con sus activos como conjunto fijo, sin duplicar secciones', () => {
-  assert.ok(html.includes("CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'cimiento/posiciones/'};vistaMercado(null,30,"));
+  assert.ok(html.includes("CONJUNTO_FIJO=codigos.map(c=>c.includes(':')?c:'stock:'+c);PAGINA_FIJA={nombre:'Posiciones',url:()=>RAIZ+'exec/posiciones/'};vistaMercado(null,30,"));
   assert.ok(html.includes('const enGrupoPagina=(id,g2)=>!g2||sinFiltroGrupo()||grupoMercadoDe(id)===g2;')); // Posiciones mezcla mercados: el filtro de grupo no la vacía
   assert.ok(html.includes('&&enGrupoPagina(a.id,g2));')); // el ranking entero usa el predicado sin filtro de grupo
   assert.ok(html.includes("activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null") && html.includes('activos:activosMon'), 'el conjunto fijo pasa sus activos al monitor');

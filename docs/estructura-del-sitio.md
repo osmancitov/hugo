@@ -7,7 +7,7 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 
 ## Cada sección en un solo lugar
 
-- Las secciones del sitio son Mercado y Cimiento. El menú principal lleva solo esas dos.
+- Las secciones del sitio son Mercado y Exec. El menú principal lleva solo esas dos. El proyecto Cimiento (cerrado el 7-dic-2026) queda publicado en `/cimiento/` como páginas estáticas, sin entrada en el menú.
 - Lo que pertenece a una sección vive dentro de ella, no repetido en el menú principal. Mareas es del Mercado: `/mercado/mareas/`, enlazada desde la vista Mercado. El Monitor SOX cuelga del menú Mercado: `/mercado/fondos/monitor-sox/`, alcanzado desde Mercado → Monitor SOX.
 - Un conjunto o grupo de Mercado (SOX, QQQ, Fondos, Temáticos…) no aparece como entrada del menú principal ni como directorio suelto en la raíz.
 - Fear sigue el molde uniforme de las páginas de conjunto, sin excepciones propias: mismo Balance del mes, misma tabla en vivo y mismo relieve que el resto del sitio (decisión del usuario, 3-dic-2026).
@@ -23,4 +23,4 @@ Regla de orden del Observatorio (3 de diciembre de 2026), al servicio de la misi
 ## La comprobación automática
 
 - Corre con `node --test pruebas/estructura-sitio.mjs` tras la generación, en el flujo de publicación (`.github/workflows/pages.yml`).
-- Detecta hoy: una entrada duplicada o fuera de lugar en el menú principal (solo Mercado y Cimiento), un directorio de página fuera de su sección, una página sin su carpeta real coincidiendo con la URL, una gráfica que desborda a 390 px (ancho mínimo en vez de ancho completo) y el Monitor o Mareas fuera de su sitio.
+- Detecta hoy: una entrada duplicada o fuera de lugar en el menú principal (solo Mercado y Exec), un directorio de página fuera de su sección, una página sin su carpeta real coincidiendo con la URL, una gráfica que desborda a 390 px (ancho mínimo en vez de ancho completo) y el Monitor o Mareas fuera de su sitio.

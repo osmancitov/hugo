@@ -70,8 +70,8 @@ export function generar(raiz, { escribir = true } = {}) {
   const hacer = (ruta, titulo, descripcion) => paginas.set(ruta, entrada(partes, { base, titulo, descripcion, url: og + ruta, hashCss, hashJs }));
   hacer('mercado/', 'Mercado · Observatorio Bursátil', 'Empresas, fondos y cripto');
   const descMonitor = 'Precios en vivo e historial de días cerrados de los activos de la lista del Observatorio · solo lectura';
-  hacer('cimiento/', 'Cimiento · Observatorio Bursátil', descMonitor);
-  hacer('cimiento/posiciones/', 'Posiciones · Cimiento · Observatorio Bursátil', descMonitor);
+  hacer('exec/', 'Exec · Observatorio Bursátil', descMonitor);
+  hacer('exec/posiciones/', 'Posiciones · Exec · Observatorio Bursátil', descMonitor);
   const nombres = { empresas: 'Empresas', fondos: 'Fondos', cripto: 'Cripto' };
   // Menú Mercado (30-nov-2026): /mercado/ ofrece los grupos; /mercado/<grupo>/ los análisis (Campaña, Potencia, Constancia, Todas);
   // /mercado/<grupo>/<rama>/ los modos (Líderes y Medianos); cada lista y «Todas» tienen su página y la ficha de cada activo del catálogo.
