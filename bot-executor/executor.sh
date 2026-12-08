@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.03
+# Executor v1.04
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.03"
+VERSION="v1.04"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1049,7 +1049,7 @@ automatico() {
         vv=$(printf '%s' "$vals" | awk '{print $1}')
         rv=$(printf '%s' "$vals" | awk '{print $2}')
         uu=$(printf '%s' "$vals" | awk '{print $3}')
-        echo "Saldos: verde $(fmt2 "$vv") · roja $(fmt2 "$rv") · USDT $(fmt2 "$uu")"
+        echo "Saldo: verde $(fmt2 "$vv") · roja $(fmt2 "$rv") · USDT $(fmt2 "$uu")"
         if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
           avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
@@ -1063,7 +1063,7 @@ automatico() {
         fi
       else
         vv=""; rv=""; uu=""
-        echo "Saldos: no disponibles"
+        echo "Saldo: no disponible"
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
