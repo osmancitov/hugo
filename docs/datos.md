@@ -64,7 +64,7 @@ Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión
 
 ## registros/posiciones/binance-spot
 
-JSON con las posiciones del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas, con `hora_aproximada` cuando la hora es estimada). Lo lee `exec/generar.mjs` para escribir la posición actual en la página de Exec. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre y `comprada` la hora de ese cierre (`referencia: "ultimo_cierre"`). `wallet_partida` es el saldo confirmado por el dueño (160.00 USD al 7-dic-2026).
+JSON con las posiciones del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas, con `hora_aproximada` cuando la hora es estimada). Lo consulta el registro de Exec: el precio de compra de cada cambio de moneda es el de la entrada guardada aquí. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre y `comprada` la hora de ese cierre (`referencia: "ultimo_cierre"`). `wallet_partida` es el saldo confirmado por el dueño (160.00 USD al 7-dic-2026).
 
 ### `listas/<clave>/<mercado>/`
 `<AAMMDD>` y `actual`: las listas nuevas (30-nov-2026), con la forma del núcleo. Claves: `campana-medianos`, `potencia-lideres`, `potencia-medianos`, `constancia-lideres`. Ver «Mercado: ramas y listas» en `visor.md`.

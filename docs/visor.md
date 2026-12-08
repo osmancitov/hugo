@@ -109,9 +109,6 @@ La lógica vive en `app/monitor.mjs` (`entrar`/`salir`) y se monta dentro de la 
    - **1 min, 5 min y 15 min**: cada activo tiene un buffer de precios (`barras-vivas.mjs`, retención de 20 min) que se siembra al conectar con velas de 1 s de Binance (hasta 1000, unos 16,6 min) y se alimenta con el WebSocket. La referencia es el último precio en o antes de «ahora − N min», sin mirar hacia adelante. Un punto repetido se actualiza, uno atrasado se descarta y la siembra no pisa lo recibido en vivo. Al reconectar se vuelve a sembrar.
    - **1 hora y 24 horas**: referencia = vela de 1 s en el instante exacto, renovada cada 60 s.
 
-## Posición actual
-La página de Exec (`/exec/`) muestra la posición abierta dentro de su única página: cada moneda con su cantidad y su precio de compra, o «en cero» desde su último cierre. Sale de `registros/posiciones/binance-spot` y la escribe `exec/generar.mjs` al publicar cada cambio; cada código enlaza a su ficha de Mercado.
-
 ## Listas de Mercado (30-nov-2026)
 Mercado ofrece tres ramas (Campaña, Potencia, Constancia) y cada rama dos listas, Líderes y Medianos; cada lista tiene Empresas, Fondos y Cripto. Son seis listas, nombradas en el orden del menú (análisis antes que modo, 1-dic-2026): Campaña · Líderes, Potencia · Líderes y Constancia · Líderes, y Campaña · Medianos, Potencia · Medianos y Constancia · Medianos; con el grupo delante, el nombre completo de cada activo «Todos» es, por ejemplo, «Cripto · Potencia · Líderes». Las 46 campañas (15 a 60 días, 35 de 46 = 75 %) y el cierre son los de siempre. El menú es una cadena de botones encendidos: Mercado → grupo → análisis (Campaña, Potencia, Constancia o Todas) → modo; «Todas» cierra la cadena (sección «Todas»).
 - **Valor de la ventana**: Campaña = raíz((P² + C²) / 2); Potencia = P (suma de variaciones positivas entre el valor absoluto de la suma de las negativas); Constancia = C (días al alza entre días a la baja).

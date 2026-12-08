@@ -50,7 +50,6 @@ test('el logo y los retornos de Mercado usan dirección limpia, sin #/',async()=
  const ex=fs.readFileSync(new URL('../exec/index.html',import.meta.url),'utf8'); // Exec es una página propia, generada por exec/generar.mjs
  for(const m of ['theme-color','description','og:title','og:description','og:image','og:url','og:type'])assert.ok(ex.includes('"'+m+'"'),m);
  assert.match(ex,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/exec\/"/);
- assert.ok(ex.includes('Posición actual'));
  assert.ok(!ex.includes('exec/posiciones')&&!ex.includes('exec/historial'));
 });
 

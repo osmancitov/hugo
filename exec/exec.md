@@ -2,8 +2,6 @@
 
 Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roja (SOXS).
 
-Posición actual: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/): 4,92763 uds compradas a 32,47 USD el 7 de diciembre, 10 am aprox · [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/): en cero desde el 2 de diciembre (último cierre a 44,99 USD).
-
 ## Rendimiento de la cuenta
 
 ## Día: 6 dic → 7 dic
