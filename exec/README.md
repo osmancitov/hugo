@@ -16,7 +16,11 @@ Para asentar un cambio de moneda: el aviso llega como «cambio de verde a rojo, 
 
 ## Asentar con Instinct
 
-Acordado el 8-dic-2026, por lo menos una vez al día. Osmancito manda por Slack el aviso del cambio y su `registros/saldos.txt`. Instinct asienta la operación con `node exec/registrar.mjs` (saldo del archivo), actualiza `registros/posiciones/binance-spot` con la moneda nueva (precio de entrada y cantidad, que él confirma si la compra fue manual), publica y verifica la página en vivo, y responde con captura.
+Para asentar, Osmancito escribe en su Slack con Instinct «Asentar Exec» y adjunta su `registros/saldos.txt`. Quien recibe ese mensaje lee este README y sigue este procedimiento, por lo menos una vez al día (acordado el 8-dic-2026):
+
+1. Asienta la operación con `node exec/registrar.mjs` (saldo del archivo), como en «Para asentar un cambio de moneda».
+2. Actualiza `registros/posiciones/binance-spot` con la moneda nueva (precio de entrada y cantidad, que él confirma si la compra fue manual). Si ese dato no está, la moneda queda abierta y sus datos se completan al asentar su cierre en el próximo cambio.
+3. Publica, verifica la página en vivo y responde con captura.
 
 Reglas:
 
