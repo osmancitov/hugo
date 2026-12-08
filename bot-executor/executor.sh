@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.22"
+VERSION="v1.23"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -545,7 +545,7 @@ zona_actual() {
       borde = (pos == 1) ? fb : fa
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
-      efi = (s1 > 0) ? (exp(mx1 - mn1) - 1) * 100 / s1 * 1e6 : 0
+      efi = (s1 > 0) ? (exp(mx1 - mn1) - 1) * 100 / s1 * 1e5 : 0
       printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1
     }'
 }
@@ -1045,9 +1045,9 @@ automatico() {
       echo "Franja activa: $(fmt1 "$grosor") %"
       # Monto horario y Movimiento: lo negociado en la última hora y la eficiencia de esa hora
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
-      efi_h=$(awk -v x="$efi" 'BEGIN { s = sprintf("%.0f", x); sub(/\./, ",", s); print s }')
+      efi_h=$(fmt1 "$efi")
       echo "Monto horario: $mon_h"
-      echo "Movimiento: $efi_h % por M$"
+      echo "Movimiento: $efi_h % por cada 100 mil $"
       if [ "$zona" = "dormido" ]; then
         echo "Cambio color: falta $(fmt1 "$dcc") % de grosor para despertar"
       else
