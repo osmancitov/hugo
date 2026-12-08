@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.22
+# Executor v1.25
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.24"
+VERSION="v1.25"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -926,7 +926,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E, franja activa, cambio color) más los saldos;
+# color, precios con el corte, R/E, franja 15 h, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1042,16 +1042,17 @@ automatico() {
       if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo
-      echo "Franja activa: $(fmt1 "$grosor") %"
-      # Monto horario y Movimiento: lo negociado en la última hora y la eficiencia de esa hora
+      # Monto 1 h y Mov. 1 h: lo negociado en la última hora y la eficiencia de esa hora
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
-      echo "Monto horario: $mon_h"
-      echo "Movimiento: $efi_h % por cada \$100 mil"
+      echo "Monto 1 h: $mon_h"
+      echo "Mov. 1 h: $efi_h % por cada \$100 mil"
+      echo
+      echo "Franja 15 h: $(fmt1 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
-        echo "Cambio color: falta $(fmt1 "$dcc") % de grosor para despertar"
+        echo "Prox. cambio: falta $(fmt1 "$dcc") % de grosor para despertar"
       else
-        echo "Cambio color: $(fmt1 "$dcc") %"
+        echo "Prox. cambio: $(fmt1 "$dcc") %"
       fi
       echo
       vals=""
