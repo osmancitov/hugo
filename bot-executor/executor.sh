@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.10
+# Executor v1.11
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.10"
+VERSION="v1.11"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -633,18 +633,40 @@ aprender_ip() {
   fi
 }
 
+# la línea corta con el código y el mensaje originales de la casa, tal cual
+fallo_linea() {
+  local cod msg
+  cod=$(printf '%s' "$1" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
+  msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
+  [ -n "$cod$msg" ] && printf '%s\n' "${cod:+cod $cod}${msg:+: $msg}"
+}
+
+# anota una lectura fallida en saldos.txt: clasificación, código y mensaje
+# exactos de la casa, la hora (la pone anotar) y el desfase del reloj local
+# contra la hora de la casa, para identificar la causa real
+registrar_falla() {
+  local fl hserv d=""
+  fl=$(fallo_linea "$1")
+  hserv=$(curl -sS --max-time 5 "https://api.binance.com/api/v3/time" 2>/dev/null | sed -n 's/.*"serverTime":\([0-9]*\).*/\1/p')
+  [ -n "$hserv" ] && d=" | reloj $(( ($(date +%s%3N) - hserv) / 1000 )) s contra la casa"
+  anotar "Lectura" "fallo ${2:-?}${fl:+ | $fl}$d"
+}
+
 # lee los activos, clasifica la lectura y aprende o limpia la IP.
 # Deja RESP_ACT con la respuesta y ESTADO_LECTURA con ok|clave|caida;
 # con clave deja IP_NUEVA con la IP actual, lista para agregar en la clave.
+# Toda lectura que no pasa queda anotada con su código y mensaje exactos.
 # Un rechazo de clave se confirma con un segundo intento antes de avisar:
-# si se recupera, fue transitorio y no hay aviso.
+# si se recupera, fue transitorio y no hay aviso (queda anotado igual).
 leer_saldos() {
   RESP_ACT=$(activos)
   ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
+  [ "$ESTADO_LECTURA" = "ok" ] || registrar_falla "$RESP_ACT" "$ESTADO_LECTURA"
   if [ "$ESTADO_LECTURA" = "clave" ]; then
     sleep 3
     RESP_ACT=$(activos)
     ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
+    [ "$ESTADO_LECTURA" = "clave" ] || anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó; no fue cambio de IP"
   fi
   case "$ESTADO_LECTURA" in
     ok) aprender_ip "$(ip_publica)" ok ;;
@@ -969,6 +991,7 @@ automatico() {
         vv=""; rv=""; uu=""
         echo "Cambió la IP"
         echo "${IP_NUEVA:-sin lectura de IP}"
+        echo
         if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
           avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
           IP_AVISADA="${IP_NUEVA:-x}"
@@ -976,6 +999,9 @@ automatico() {
       else
         vv=""; rv=""; uu=""
         echo "Saldo: no disponible"
+        fl=$(fallo_linea "$RESP_ACT")
+        [ -n "$fl" ] && printf '  \033[2m%s\033[0m\n' "$fl"
+        echo
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
