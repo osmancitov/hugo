@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.15"
+VERSION="v1.16"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -762,7 +762,7 @@ avisar() {
 ejecutar_cambio() {
   local destino="$1"
   local mon_o mon_d nom_o nom_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
-  local coml ds vals2 vv rv uu fv2 fr2 fu2 pctv est otro alin
+  local coml ds vals2 vv rv uu fv2 fr2 fu2 pctv est otro alin lec ir
   HECHO_CAMBIO=0
   case "$destino" in
     verde) mon_d=SOXLB; mon_o=SOXSB; nom_d=verde; nom_o=rojo ;;
@@ -833,14 +833,29 @@ ejecutar_cambio() {
   fi
   # --- compra del color nuevo con todo el saldo ---
   par="${mon_d}USDT"
-  resp=$(activos)
-  usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
-  monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
   info=$(reglas_de "$par")
   mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
-  if ! awk -v u="$usdt" -v m="${mnot:-5}" 'BEGIN { exit !(m != "" && u >= m) }'; then
+  # con qué comprar: se valida la lectura como en la venta; si el USDT no
+  # alcanza (o la venta aún no se refleja en el saldo), se espera 5 s y se
+  # relee, hasta 3 lecturas, antes de declarar que no hay con qué
+  usdt=""; lec=""; ir=0
+  while [ "$ir" -lt 3 ]; do
+    ir=$((ir + 1))
+    resp=$(activos)
+    lec=$(estado_lectura "$resp")
+    if [ "$lec" = "ok" ]; then
+      usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
+      awk -v u="$usdt" -v m="${mnot:-5}" 'BEGIN { exit !(m != "" && u >= m) }' && break
+    fi
+    [ "$ir" -lt 3 ] && decir "Actualizando saldo"
+    [ "$ir" -lt 3 ] && sleep 5
+  done
+  if [ "$lec" != "ok" ]; then
+    decir "Comprando todo el $nom_d: la lectura de saldos está caída, no compro hasta que vuelva."
+  elif ! awk -v u="${usdt:-0}" -v m="${mnot:-5}" 'BEGIN { exit !(m != "" && u >= m) }'; then
     decir "Comprando todo el $nom_d: no hay con qué comprar."
   else
+    monto=$(awk -v u="$usdt" 'BEGIN { printf "%.2f", int(u * 100) / 100 }')
     fallas=0
     while :; do
       r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
@@ -890,19 +905,18 @@ ejecutar_cambio() {
     rv=$(printf '%s' "$vals2" | awk '{print $2}')
     uu=$(printf '%s' "$vals2" | awk '{print $3}')
     fv2=$(libre_de "$resp" SOXLB); fr2=$(libre_de "$resp" SOXSB); fu2=$(libre_de "$resp" USDT)
+    # porcentajes solo entre las dos monedas (el USDT no entra en la cuenta);
+    # si no tiene ninguna, 0 % y 0 %
     pctv=$(awk -v v="$vv" -v r="$rv" 'BEGIN { t = v + r; if (t <= 0) print -1; else printf "%.0f", v / t * 100 }')
-    if [ "$pctv" = "-1" ]; then
-      decir "Estado actual: todo en USDT."
-    else
-      if [ "$pctv" = "100" ]; then est="100 % verde"
-      elif [ "$pctv" = "0" ]; then est="100 % roja"
-      else est="$pctv % verde, $((100 - pctv)) % roja"
-      fi
-      if [ "$destino" = "verde" ]; then otro="$rv"; else otro="$vv"; fi
-      alin=""
-      awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && alin=", alineado con la zona $destino"
-      decir "Estado actual: $est$alin."
+    if [ "$pctv" = "-1" ]; then est="0 % verde, 0 % roja"
+    elif [ "$pctv" = "100" ]; then est="100 % verde"
+    elif [ "$pctv" = "0" ]; then est="100 % roja"
+    else est="$pctv % verde, $((100 - pctv)) % roja"
     fi
+    if [ "$destino" = "verde" ]; then otro="$rv"; else otro="$vv"; fi
+    alin=""
+    awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && alin=", alineado con la zona $destino"
+    decir "Estado actual: $est$alin."
     decir "Saldos: $(fmt "${fv2:-0}") verde · $(fmt "${fr2:-0}") roja · $(fmt "${fu2:-0}") USDT"
   fi
   return 0
@@ -1020,9 +1034,11 @@ automatico() {
         ccv=$(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')
         ccr=$(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')
       fi
+      echo
       if [ -n "$pv" ]; then echo "Verde: $(fmt2 "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
       if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
+      echo
       echo "Franja activa: $(fmt2 "$grosor") %"
       # Monto/H: lo negociado en la última hora y la eficiencia de esa hora
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
