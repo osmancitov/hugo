@@ -1047,7 +1047,6 @@ automatico() {
       efi_h=$(fmt1 "$efi")
       echo "Monto hora: $mon_h"
       echo "Mov. hora: $efi_h %"
-      echo
       echo "Franja 15 h: $(fmt1 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
         echo "Prox. cambio: falta $(fmt1 "$dcc") % de grosor para despertar"
