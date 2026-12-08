@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.98
+# Executor v0.99
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.98"
+VERSION="v0.99"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1021,9 +1021,9 @@ automatico() {
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         if [ "$lleva_tope" = "1" ]; then
-          echo "Lleva en $zona: más de $hh h"
+          echo "En $zona: más de $hh h"
         else
-          echo "Lleva en $zona: $hh h"
+          echo "En $zona: $hh h"
         fi
       fi
       mostrar_precios
