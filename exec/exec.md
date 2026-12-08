@@ -20,7 +20,7 @@ Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roj
 
 ## 8 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/)
 
-+1,64 USD. +1,02 %. Saldo: 161,64 USD. Compra: 4,92763 * 32,47 = 160,00 USD. Venta: 4,92763 * 32,80 = 161,64 USD.
++1,64 USD. +1,02 %. Saldo inicial: 160,00 USD. Saldo final: 161,64 USD. Compra: 4,92763 * 32,47 = 160,00 USD. Venta: 4,92763 * 32,80 = 161,64 USD.
 
 ## 7 de diciembre: Inicio
 
