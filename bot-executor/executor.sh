@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.05
+# Executor v1.06
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.05"
+VERSION="v1.06"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -219,7 +219,8 @@ reporte() {
       print ""
       print hora
       print "Zona: " estado
-      pvf = fmts(pv); prf = fmts(pr)
+      if (pv == "") pvf = ""; else { pvf = sprintf("%.2f", pv); sub(/\./, ",", pvf) }
+      if (pr == "") prf = ""; else { prf = sprintf("%.2f", pr); sub(/\./, ",", prf) }
       print "Verde: " (pvf == "" ? "no disponible" : pvf)
       print "Rojo: " (prf == "" ? "no disponible" : prf)
       print "Razón: " coma3
@@ -269,8 +270,8 @@ buscar_precios() {
 }
 
 mostrar_precios() {
-  if [ -n "$pv" ]; then echo "Verde: $(fmt "$pv")"; else echo "Verde: no disponible"; fi
-  if [ -n "$pr" ]; then echo "Rojo: $(fmt "$pr")"; else echo "Rojo: no disponible"; fi
+  if [ -n "$pv" ]; then echo "Verde: $(fmt2 "$pv")"; else echo "Verde: no disponible"; fi
+  if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")"; else echo "Rojo: no disponible"; fi
 }
 
 precio_de() {
@@ -1031,14 +1032,14 @@ automatico() {
         ccv=$(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')
         ccr=$(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')
       fi
-      if [ -n "$pv" ]; then echo "Verde: $(fmt "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
-      if [ -n "$pr" ]; then echo "Rojo: $(fmt "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
+      if [ -n "$pv" ]; then echo "Verde: $(fmt2 "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
+      if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
-        printf '\033[33mCambio color: falta %s %% de grosor para despertar\033[0m\n' "$(fmt2 "$dcc")"
+        echo "Cambio color: falta $(fmt2 "$dcc") % de grosor para despertar"
       else
-        printf '\033[33mCambio color: %s %%\033[0m\n' "$(fmt2 "$dcc")"
+        echo "Cambio color: $(fmt2 "$dcc") %"
       fi
       echo
       vals=""
