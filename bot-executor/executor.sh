@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v0.99
+# Executor v1.00
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v0.99"
+VERSION="v1.00"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -925,8 +925,8 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (zona, horas en
-# el color, precios, razón, eje, franja activa, cambio color, Cc) más los saldos y los
-# cambios del día; y lee la zona y los saldos reales para decidir.
+# el color, precios, razón, eje, franja activa, cambio color, Cc) más los saldos;
+# y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
 # todo. Si hay saldos mixtos al encenderse, avisa y alinea en el primer
@@ -934,7 +934,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios nc24 disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -973,7 +973,6 @@ automatico() {
     if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual) || sz=""; fi
     zona=$(printf '%s' "$sz" | awk '{print $1}')
     ncambios=$(contar_cambios 54000)
-    nc24=$(contar_cambios 86400)
     if [ -z "$zona" ]; then
       echo "Zona: no disponible (la fuente no respondió)."
     else
@@ -1067,7 +1066,6 @@ automatico() {
         echo "Saldos: no disponibles"
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
-      echo "Cruces: $nc24"
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
@@ -1130,7 +1128,6 @@ automatico() {
     fi
     if [ -n "$zona" ]; then zona_prev="$zona"; dcc_prev="$dcc"; [ "$ESTADO_LECTURA" = "ok" ] && primera=""; fi
     echo
-    echo "Esc para parar"
     if command -v termux-notification >/dev/null 2>&1; then
       if [ -n "$dcc" ] && [ "$zona" != "dormido" ]; then
         noti="$(date '+%-I:%M') · auto · cc $(fmt2 "$dcc") %"
