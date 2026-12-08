@@ -1,4 +1,4 @@
-// Uso: node exec/historial/registrar.mjs --activo CRWD --mercado stock --compra 210 --saldo-final 244 --fecha 2026-11-24 --hora-compra 08:00 --hora-venta 09:00 [--fecha-compra 2026-11-23] [--solo-mostrar]
+// Uso: node exec/registrar.mjs --activo CRWD --mercado stock --compra 210 --saldo-final 244 --fecha 2026-11-24 --hora-compra 08:00 --hora-venta 09:00 [--fecha-compra 2026-11-23] [--solo-mostrar]
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { nuevoRegistro } from './operacion.mjs';

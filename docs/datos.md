@@ -48,7 +48,7 @@ Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión
 - **Mercado**: `stock` o `cripto`. Los códigos de cripto pueden estar en caracteres chinos (hoy `币安人生` y `牛来`): en rutas y archivos van codificados en URL; el visor muestra su lectura latina (ver `visor.md`).
 - **Grupo de campaña**: el campo `grupo` de cada clasificado sale de una sola función, `grupoDe` en `app/modulos/campana-carrera.mjs`. La regla vigente está en `visor.md`. Los 171 archivos diarios anteriores se regruparon el 25-nov-2026 (commit `cc539d9`). El script de ese regrupado no está en el repositorio; el detalle del único caso que difiere está en `construccion.md`, apartado 7.6.
 - **Cuántos archivos hay**: `velas-24h` es la carpeta grande (miles de archivos mensuales); `categorias` tiene 93 archivos (91 diarios más la serie y el balance) al 29-nov-2026.
-- **Derivados fuera de `registros/`** (generados en Pages, no versionados como historia): `iceberg-colores.json`, `cimiento/historial/index.html`, `exec/historial/index.html`.
+- **Derivados fuera de `registros/`** (generados en Pages, no versionados como historia): `iceberg-colores.json`, `cimiento/historial/index.html`, `exec/index.html`.
 
 ### `nucleo/<mercado>/`
 `<AAMMDD>_nucleo` y `actual_nucleo` (copia del más reciente): núcleo (46 campañas, de 15 a 60 días), por mercado (`stock`, `cripto`). Campos: `cierre`, `regla`, `nucleo` (códigos) y `activos` (código, apariciones, evaluables, sin_bajas, indefinidas). Lo escribe `.github/nucleo-diario.mjs`; lo lee `app/modulos/nucleo.mjs` (`leerNucleo` lanza si falta o está atrasado).
@@ -64,7 +64,7 @@ Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión
 
 ## registros/posiciones/binance-spot
 
-JSON con las posiciones abiertas del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas). Lo lee `app/posiciones.mjs`. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre, `comprada` la hora de ese cierre y la curva mide desde ahí (`referencia: "ultimo_cierre"`). Desde el 2-dic-2026 09:14 el archivo guarda solo cantidades (`referencia: "estado_actual"`): `precio_compra` es el precio de mercado de referencia y `comprada` su hora, y `wallet_partida` (222.03) es la base del Wallet aproximado (cantidad × precio vivo de cada lado), que la página muestra en la fila Total para compararlo con el Wallet real.
+JSON con las posiciones del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas, con `hora_aproximada` cuando la hora es estimada). Lo lee `exec/generar.mjs` para escribir la posición actual en la página de Exec. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre y `comprada` la hora de ese cierre (`referencia: "ultimo_cierre"`). `wallet_partida` es el saldo confirmado por el dueño (160.00 USD al 7-dic-2026).
 
 ### `listas/<clave>/<mercado>/`
 `<AAMMDD>` y `actual`: las listas nuevas (30-nov-2026), con la forma del núcleo. Claves: `campana-medianos`, `potencia-lideres`, `potencia-medianos`, `constancia-lideres`. Ver «Mercado: ramas y listas» en `visor.md`.

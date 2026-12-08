@@ -47,11 +47,11 @@ test('el logo y los retornos de Mercado usan dirección limpia, sin #/',async()=
  assert.doesNotMatch(html,/href="#\/"/);
  assert.doesNotMatch(html,/location\.(replace|hash\s*=)\s*\(?\s*'#\/'\s*[);]/);
  assert.ok(html.includes("Boolean(mu),RAIZ,Boolean(mu))"));
-  const { generar } = await import('../app/generar-rutas-mercado.mjs');
- const mon=generar(new URL('../',import.meta.url).pathname,{escribir:false}).paginas.get('exec/');
- for(const m of ['theme-color','description','og:title','og:description','og:image','og:url','og:type'])assert.ok(mon.includes('"'+m+'"'),m);
- assert.match(mon,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/exec\/"/);
- assert.match(mon,/name="description" content="Precios en vivo e historial/);
+ const ex=fs.readFileSync(new URL('../exec/index.html',import.meta.url),'utf8'); // Exec es una página propia, generada por exec/generar.mjs
+ for(const m of ['theme-color','description','og:title','og:description','og:image','og:url','og:type'])assert.ok(ex.includes('"'+m+'"'),m);
+ assert.match(ex,/og:url" content="https:\/\/osmancitov.github.io\/hugo\/exec\/"/);
+ assert.ok(ex.includes('Posición actual'));
+ assert.ok(!ex.includes('exec/posiciones')&&!ex.includes('exec/historial'));
 });
 
 test('la portada fija su base para que las lecturas relativas funcionen tras navegar a /mercado/…',()=>{

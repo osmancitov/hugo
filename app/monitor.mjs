@@ -75,7 +75,7 @@ const CSS = `
   .monitor-lista td.fraccion .fr-compra { border-top: 1px solid var(--borde); color: var(--tenue); }
   .monitor-lista .etiqueta { display: inline-block; border: 1px solid var(--borde); border-radius: 4px; padding: 0 6px; font-size: 12px; color: var(--texto); }
 `;
-// Los estilos del Monitor los comparte la vista Posiciones (posiciones.mjs): una sola hoja.
+// Los estilos del Monitor salen de una sola hoja (estilosMonitor).
 export function estilosMonitor() { if (!document.getElementById('monitor-lista-css')) { const st = document.createElement('style'); st.id = 'monitor-lista-css'; st.textContent = CSS; document.head.append(st); } }
 const HTML = `<header class="mv-cab">
   <h1>Monitor</h1>

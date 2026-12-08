@@ -18,7 +18,7 @@ Visor público de mercado (Pages), con sus registros, la lectura horaria y la pu
 
 ## Proyecto Exec
 
-[La moneda verde, la moneda roja y el registro de cada cambio](https://osmancitov.github.io/hugo/exec/historial/), del aporte inicial a los cambios más recientes. El proyecto Cimiento quedó cerrado el 7-dic-2026: [su historial](https://osmancitov.github.io/hugo/cimiento/historial/).
+[La moneda verde, la moneda roja y el registro de cada cambio](https://osmancitov.github.io/hugo/exec/), del aporte inicial a los cambios más recientes. El proyecto Cimiento quedó cerrado el 7-dic-2026: [su historial](https://osmancitov.github.io/hugo/cimiento/historial/).
 
 ## Contenido
 - `index.html` y `visor-*.mjs`: el visor.

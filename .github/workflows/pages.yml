@@ -30,7 +30,7 @@ jobs:
       - name: Generar entradas derivadas
         run: |
           node cimiento/historial/generar.mjs
-          node exec/historial/generar.mjs
+          node exec/generar.mjs
           node app/generar-colores-iceberg.mjs
           node app/generar-rutas-mercado.mjs
       - name: Comprobar la estructura del sitio

@@ -31,7 +31,7 @@ Referencia técnica de consulta. El porqué de cada pieza está en [construccion
 | `#/stock/...`, `#/cripto/...` con `empresas` o `fondos` (solo stock) y `capitalizacion`, `variacion` o `indicadores` | Listas por mercado. Los enlaces a `persistencia` llevan a `variacion`. |
 | `#/buscar` | Búsqueda por código, nombre o lectura. |
 | `/mercado/<grupo>/<rama>/<modo>/[<código>/]`, `/mercado/<grupo>/todas/[<código>/]` | Mercado, la página principal (sección siguiente). Direcciones reales sin `#`: se generan al publicar (`app/generar-rutas-mercado.mjs`) a partir de `index.html`. |
-| `/exec/`, `/exec/posiciones/`, `/exec/historial/` | Exec ofrece Posiciones e Historial (sección «Menú»). El Historial es una página generada (`exec/historial/generar.mjs`) con la misma cadena de botones: Exec e Historial encendidos. |
+| `/exec/` | Exec es una sola página generada (`exec/generar.mjs`): posición actual, rendimiento de la cuenta e historial de cambios de moneda. |
 | `/cimiento/`, `/cimiento/posiciones/`, `/cimiento/historial/` | Proyecto Cimiento, cerrado el 7-dic-2026: páginas estáticas (su Historial se sigue generando desde `cimiento/historial/movimientos.json`). Sin entrada en el menú. |
 
 Menú principal: Mercado y Exec (sección «Menú»).
@@ -109,8 +109,8 @@ La lógica vive en `app/monitor.mjs` (`entrar`/`salir`) y se monta dentro de la 
    - **1 min, 5 min y 15 min**: cada activo tiene un buffer de precios (`barras-vivas.mjs`, retención de 20 min) que se siembra al conectar con velas de 1 s de Binance (hasta 1000, unos 16,6 min) y se alimenta con el WebSocket. La referencia es el último precio en o antes de «ahora − N min», sin mirar hacia adelante. Un punto repetido se actualiza, uno atrasado se descarta y la siembra no pisa lo recibido en vivo. Al reconectar se vuelve a sembrar.
    - **1 hora y 24 horas**: referencia = vela de 1 s en el instante exacto, renovada cada 60 s.
 
-## Posiciones
-Página `/exec/posiciones/`, dentro de Exec. Muestra las compras del dueño en Binance Spot (SOXL y SOXS; con cantidad 0 la fila queda como indicador «en cero» desde su último cierre), con el cambio contra el precio de compra y la ganancia en USDT (sin comisiones), repintado cada 5 s. Una columna junta Actual (arriba) y Compra (abajo). Vive en `app/posiciones.mjs`, lee `registros/posiciones/binance-spot` y el precio llega directo desde Binance al navegador (WebSocket, con respaldo REST): no depende de ninguna máquina local. Reutiliza los estilos del monitor (`estilosMonitor`). Debajo de la tabla y del relieve propios, la página trae las mismas secciones que cada lista (tabla de 5 s, relieve del día, Ranking actual, ficha, balance del mes con barras en vivo, Campaña) sobre estas posiciones: `CONJUNTO_FIJO` en `index.html` reemplaza el archivo de la lista y `app/monitor.mjs` recibe `activos`. El día cerrado no existe aquí (sin historial). El campo de béisbol ajusta su radio al activo más lejano, sin recortar. Debajo de la tabla va el relieve de las posiciones abiertas: la primera lectura es la compra, así que la altura de cada cresta es el cambio contra el precio de compra; las demás franjas salen de velas de 1 min de Binance (hasta 150), la última es el precio vivo y se rearma cada minuto. No toca el registro horario.
+## Posición actual
+La página de Exec (`/exec/`) muestra la posición abierta dentro de su única página: cada moneda con su cantidad y su precio de compra, o «en cero» desde su último cierre. Sale de `registros/posiciones/binance-spot` y la escribe `exec/generar.mjs` al publicar cada cambio; cada código enlaza a su ficha de Mercado.
 
 ## Listas de Mercado (30-nov-2026)
 Mercado ofrece tres ramas (Campaña, Potencia, Constancia) y cada rama dos listas, Líderes y Medianos; cada lista tiene Empresas, Fondos y Cripto. Son seis listas, nombradas en el orden del menú (análisis antes que modo, 1-dic-2026): Campaña · Líderes, Potencia · Líderes y Constancia · Líderes, y Campaña · Medianos, Potencia · Medianos y Constancia · Medianos; con el grupo delante, el nombre completo de cada activo «Todos» es, por ejemplo, «Cripto · Potencia · Líderes». Las 46 campañas (15 a 60 días, 35 de 46 = 75 %) y el cierre son los de siempre. El menú es una cadena de botones encendidos: Mercado → grupo → análisis (Campaña, Potencia, Constancia o Todas) → modo; «Todas» cierra la cadena (sección «Todas»).
@@ -133,7 +133,7 @@ De arriba abajo (sin título grande: los botones encendidos de arriba ya dicen e
 - **Conjunto fijo**: Posiciones y Todas usan el mismo mecanismo (`CONJUNTO_FIJO` y `PAGINA_FIJA`) para dar a la página de lista sus activos y su dirección.
 
 ## Menú
-La cadena de Mercado: Mercado → Empresas, Fondos o Cripto → Campaña, Potencia, Constancia o Todas → Líderes o Medianos (Todas no tiene ese nivel). Exec ofrece Posiciones (`/exec/posiciones/`) e Historial (`/exec/historial/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.
+La cadena de Mercado: Mercado → Empresas, Fondos o Cripto → Campaña, Potencia, Constancia o Todas → Líderes o Medianos (Todas no tiene ese nivel). Exec es una sola página (`/exec/`). En cada nivel queda encendido el botón elegido y las opciones nuevas salen una fila más abajo.
 
 
 ## Todos (activo promedio, 30-nov-2026)

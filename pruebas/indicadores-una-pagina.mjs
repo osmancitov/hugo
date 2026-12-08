@@ -86,7 +86,7 @@ test('Balance del día traza al entrar en pantalla y todos los relieves abren co
   assert.match(html, /alEntrar: true,\n/);
   assert.match(html, /cfg\.alEntrar && !movimientoReducido\(\)/);
   assert.match(sup, /zoom = vista\?\.zoom \?\? zoomInicial \?\? \(crestas \? 2 : 1\)/); // sin zoomInicial, el de siempre; con vista, el que el usuario dejó
-  assert.equal(html.match(/opcionesRelieve\(/g).length >= 3, true); // Mercado, día cerrado del Monitor y Posiciones usan las mismas opciones
+  assert.equal(html.match(/opcionesRelieve\(/g).length >= 2, true); // Mercado y el día cerrado del Monitor usan las mismas opciones
   assert.match(sup, /acercar\.value = crestas \? '2' : '1'/);
   assert.match(sup, /if \(vista\) Object\.assign\(vista, \{ giro, inclinacion, amplitud, zoom \}\)/);
 });
