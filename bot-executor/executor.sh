@@ -935,7 +935,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1024,10 +1024,11 @@ automatico() {
       date '+%-I:%M:%S %P'
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
+        zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
         if [ "$lleva_tope" = "1" ]; then
-          echo "En $zona: más de $hh h"
+          echo "En $zona_p: más de $hh h"
         else
-          echo "En $zona: $hh h"
+          echo "En $zona_p: $hh h"
         fi
       fi
       # precio y corte aproximado por color: "Verde: 35,07 / 33,56"
