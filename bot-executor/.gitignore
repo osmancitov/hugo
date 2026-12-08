@@ -2,3 +2,5 @@
 keys/
 # El registro de saldos vive solo en el aparato
 saldos.txt
+# Los registros (saldos, tiempos) viven solo en el aparato
+registros/

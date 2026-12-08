@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.12
+# Executor v1.13
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,10 +14,23 @@
 
 set -u
 
-VERSION="v1.12"
+VERSION="v1.13"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
+DIR_REGISTROS="$DIR_BASE/registros"
+
+# los registros viven visibles en registros/; mudanza sin perder nada:
+# saldos.txt y el tiempos de keys/ pasan a la carpeta
+mkdir -p "$DIR_REGISTROS"
+if [ -f "$DIR_BASE/saldos.txt" ]; then
+  if [ -f "$DIR_REGISTROS/saldos.txt" ]; then
+    cat "$DIR_BASE/saldos.txt" >> "$DIR_REGISTROS/saldos.txt" && rm -f "$DIR_BASE/saldos.txt"
+  else
+    mv "$DIR_BASE/saldos.txt" "$DIR_REGISTROS/saldos.txt"
+  fi
+fi
+[ -f "$DIR_CLAVES/.tiempos" ] && mv -f "$DIR_CLAVES/.tiempos" "$DIR_REGISTROS/tiempos.txt"
 API="https://api.binance.com"
 
 LATIDO_PID=""
@@ -208,9 +221,9 @@ libre_de() {
   printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
 }
 
-# anota una entrada en saldos.txt: lo más reciente queda arriba
+# anota una entrada en registros/saldos.txt: lo más reciente queda arriba
 anotar() {
-  logf="$DIR_BASE/saldos.txt"
+  logf="$DIR_REGISTROS/saldos.txt"
   logt="$DIR_BASE/.saldos.tmp"
   { printf '%s · %s\n' "$(date '+%Y-%m-%d %-I:%M %P')" "$1"
     printf '%s\n\n' "$2"
@@ -624,11 +637,12 @@ estado_lectura() {
   else echo caida; fi
 }
 
-# cronómetro de consultas: anota en keys/.tiempos (archivo aparte y pequeño,
-# solo las últimas 50 líneas) las consultas que pasan de 2 s o fallan:
-# hora, qué consulta, cuánto tardó o el código de falla. No imprime en pantalla.
+# cronómetro de consultas: anota en registros/tiempos.txt (archivo aparte y
+# pequeño, solo las últimas 50 líneas) las consultas que pasan de 2 s o
+# fallan: hora, qué consulta, cuánto tardó o el código de falla.
+# No imprime en pantalla.
 anotar_tiempo() {
-  local f="$DIR_CLAVES/.tiempos"
+  local f="$DIR_REGISTROS/tiempos.txt"
   printf '%s · %s\n' "$(date '+%Y-%m-%d %-I:%M:%S %P')" "$1" >> "$f"
   [ "$(wc -l < "$f" 2>/dev/null || echo 0)" -gt 50 ] && { tail -n 50 "$f" > "$f.tmp" 2>/dev/null && mv -f "$f.tmp" "$f"; }
 }
@@ -678,7 +692,7 @@ fallo_linea() {
   [ -n "$cod$msg" ] && printf '%s\n' "${cod:+cod $cod}${msg:+: $msg}"
 }
 
-# anota una lectura fallida en saldos.txt: clasificación, código y mensaje
+# anota una lectura fallida en registros/saldos.txt: clasificación, código y mensaje
 # exactos de la casa, la hora (la pone anotar) y el desfase del reloj local
 # contra la hora de la casa, para identificar la causa real
 registrar_falla() {
