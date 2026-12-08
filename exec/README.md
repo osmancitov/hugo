@@ -16,14 +16,16 @@ Para asentar un cambio de moneda: el aviso llega como «cambio de verde a rojo, 
 
 ## Asentar con Instinct
 
-Para asentar, Osmancito escribe en su Slack con Instinct «Asentar Exec» y adjunta su `registros/saldos.txt`. Quien recibe ese mensaje lee este README y sigue este procedimiento, por lo menos una vez al día (acordado el 8-dic-2026):
+Para asentar, Osmancito escribe en su Slack con Instinct «Asentar Exec» y adjunta su `registros/saldos.txt`. Con eso basta: del archivo salen el saldo final, las cantidades y los precios efectivos de entrada y salida, que se verifican contra las velas del momento; no se le pregunta nada, salvo que algo no se pueda deducir (acordado el 8-dic-2026, por lo menos una vez al día). Quien recibe ese mensaje lee este README y sigue este procedimiento:
 
-1. Asienta la operación con `node exec/registrar.mjs` (saldo del archivo), como en «Para asentar un cambio de moneda».
-2. Actualiza `registros/posiciones/binance-spot` con la moneda nueva (precio de entrada y cantidad, que él confirma si la compra fue manual). Si ese dato no está, la moneda queda abierta y sus datos se completan al asentar su cierre en el próximo cambio.
-3. Publica, verifica la página en vivo y responde con captura.
+1. Deduce la operación del `saldos.txt`: saldo final, cantidades y precios efectivos de entrada y salida, verificados contra las velas del momento.
+2. Asienta la operación con `node exec/registrar.mjs` (saldo del archivo), como en «Para asentar un cambio de moneda».
+3. Actualiza `registros/posiciones/binance-spot` con la moneda nueva. Si un dato no se puede deducir, la moneda queda abierta y se completa al asentar su cierre en el próximo cambio.
+4. Publica, verifica la página en vivo y responde con captura.
 
 Reglas:
 
 - Solo se asientan operaciones completas: con entrada y salida. La moneda recién comprada queda abierta hasta su cierre en el próximo cambio.
+- Solo se le pregunta algo cuando no se puede deducir de sus saldos.
 - La página muestra precios y saldos con dos decimales (32,80 y 161,64).
 - Cada operación muestra dos saldos: el inicial bajo la compra y el final bajo la venta. El Inicio conserva el suyo.
