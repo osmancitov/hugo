@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.20
+# Executor v1.21
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.20"
+VERSION="v1.21"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -625,6 +625,10 @@ fmt2() {
   awk -v x="$1" 'BEGIN { s = sprintf("%.2f", x); sub(/\./, ",", s); print s }'
 }
 
+fmt1() {
+  awk -v x="$1" 'BEGIN { s = sprintf("%.1f", x); sub(/\./, ",", s); print s }'
+}
+
 # clasifica la respuesta de la lectura de saldos: ok (lista de activos),
 # clave (rechazo real de clave, IP o permiso: -2014/-2015) o caida
 # (sin respuesta, o error transitorio de la API: -1003, -1021, etc.)
@@ -1038,15 +1042,15 @@ automatico() {
       if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo
-      echo "Franja activa: $(fmt2 "$grosor") %"
+      echo "Franja activa: $(fmt1 "$grosor") %"
       # Monto/H: lo negociado en la última hora y la eficiencia de esa hora
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
-      efi_h=$(awk -v x="$efi" 'BEGIN { s = sprintf("%.1f", x); sub(/\./, ",", s); print s }')
+      efi_h=$(awk -v x="$efi" 'BEGIN { s = sprintf("%.0f", x); sub(/\./, ",", s); print s }')
       echo "Monto/h: $mon_h / $efi_h % por M$"
       if [ "$zona" = "dormido" ]; then
-        echo "Cambio color: falta $(fmt2 "$dcc") % de grosor para despertar"
+        echo "Cambio color: falta $(fmt1 "$dcc") % de grosor para despertar"
       else
-        echo "Cambio color: $(fmt2 "$dcc") %"
+        echo "Cambio color: $(fmt1 "$dcc") %"
       fi
       echo
       vals=""
