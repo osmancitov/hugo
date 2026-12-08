@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.00
+# Executor v1.01
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.00"
+VERSION="v1.01"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -925,7 +925,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (zona, horas en
-# el color, precios, razón, eje, franja activa, cambio color, Cc) más los saldos;
+# el color, precios con el corte, razón, eje, franja activa, cambio color) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -934,7 +934,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1025,7 +1025,15 @@ automatico() {
           echo "En $zona: $hh h"
         fi
       fi
-      mostrar_precios
+      # precios con el corte aproximado al lado (v1.01): "Verde: 35,07 / 33,56"
+      ccv=""; ccr=""
+      if [ -n "$pv" ] && [ -n "$pr" ]; then
+        ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.2f %.2f", pv * u, pr / u }')
+        ccv=$(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')
+        ccr=$(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')
+      fi
+      if [ -n "$pv" ]; then echo "Verde: $(fmt "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
+      if [ -n "$pr" ]; then echo "Rojo: $(fmt "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "Razón: $(fmt2 "$razon")"
       echo "Eje: $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
@@ -1033,14 +1041,6 @@ automatico() {
         printf '\033[33mCambio color: falta %s %% de grosor para despertar\033[0m\n' "$(fmt2 "$dcc")"
       else
         printf '\033[33mCambio color: %s %%\033[0m\n' "$(fmt2 "$dcc")"
-      fi
-      if [ -n "$pv" ] && [ -n "$pr" ]; then
-        ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.2f %.2f", pv * u, pr / u }')
-        echo "Cc. verde: $(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')"
-        echo "Cc. rojo: $(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')"
-      else
-        echo "Cc. verde: no disponible"
-        echo "Cc. rojo: no disponible"
       fi
       echo
       vals=""
