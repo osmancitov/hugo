@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080604">
 <title>Monitor SOX · Observatorio Bursátil</title>
-<meta name="description" content="SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 1 hora, 15 horas y 1 día.">
+<meta name="description" content="SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 15 horas y 1 día.">
 <link rel="icon" type="image/png" href="../../../identidad/icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,9 +67,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="stats"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
 <h2>Espejo</h2>
-<h3>1 hora</h3>
-<div id="g-le-1h" class="lienzo"></div>
-
 <h3>15 horas</h3>
 <div id="g-le-15h" class="lienzo"></div>
 
@@ -77,8 +74,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-le-dia" class="lienzo"></div>
 
 <h2>Doble franja</h2>
-<h3>1 hora</h3>
-<div id="g-dbl-v1h" class="lienzo"></div>
 <h3>15 horas</h3>
 <div id="g-dbl-v15h" class="lienzo"></div>
 <h3>1 día</h3>
@@ -98,6 +93,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=64"></script>
+<script type="module" src="./monitor-sox.mjs?v=65"></script>
 </body>
 </html>

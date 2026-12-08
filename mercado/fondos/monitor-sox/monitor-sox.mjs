@@ -1,7 +1,7 @@
 // Monitor SOX: SOXL y SOXS (bull y bear por tres del mismo índice de semiconductores)
 // y los activos virtuales que los relacionan: la suma (SOXL + SOXS) y el cociente (SOXL / SOXS).
-// Velas de 15 minutos del mercado de referencia (ventana móvil de 24 horas), velas de 1 minuto
-// para las gráficas de 1 hora y velas diarias (historia de 60 días), todo en UTC-4. Documentación del registro; no predice ni recomienda.
+// Velas de 15 minutos del mercado de referencia (ventana móvil de 24 horas)
+// y velas diarias (historia de 60 días), todo en UTC-4. Documentación del registro; no predice ni recomienda.
 const ANFITRIONES = ['https://data-api.binance.vision', 'https://api.binance.com'];
 const SIMBOLOS = { SOXL: 'SOXLBUSDT', SOXS: 'SOXSBUSDT' };
 
@@ -31,8 +31,8 @@ const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-// Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Tres gráficas (1 hora, 15 horas y 1 día; la de 1 hora pinta la razón con velas de 1 minuto sobre las mismas franjas, que siempre salen de velas de 15 minutos), cada una con el eje en dorado brillante y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: fijas ±1,5 en verde vivo / rojo vivo y ±2 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo lectura: no cambia otras gráficas.
-function metodoDoble(todas, fina) {
+// Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Dos gráficas (15 horas y 1 día; las franjas siempre salen de velas de 15 minutos), cada una con el eje en dorado brillante y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: fijas ±1,5 en verde vivo / rojo vivo y ±2 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo lectura: no cambia otras gráficas.
+function metodoDoble(todas) {
   const N = 60, F = 0.3625;
   const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
   if (pts.length < N + 8) return;
@@ -53,9 +53,7 @@ function metodoDoble(todas, fina) {
     d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + F * h), vl: Math.exp(c - F * h), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985, a1: eje * 1.0415, a2: eje * 0.9585, t1: eje * 1.055, t2: eje * 0.945 });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso, razonFina) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const fin = razonFina ? razonFina.filter((p) => p.t >= v[0].t && p.t <= v[v.length - 1].t + 900000) : []; const serieR = fin.length >= 2 ? fin : ds('r'); const ext = (arr) => arr.length ? arr.concat([{ t: v[v.length - 1].t + 900000, v: arr[arr.length - 1].v }]) : arr; const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2, p.t1, p.t2]).concat(serieR.map((p) => p.v)), lo = Math.min(...todos, ...v.map((p) => p.c * 0.945)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.055)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' }, { datos: ext(ds('a1')), color: '#54e083' }, { datos: ext(ds('a2')), color: '#ff6a5e' }, { datos: ext(ds('u1')), color: '#54e083' }, { datos: ext(ds('u2')), color: '#00ff00' }, { datos: ext(ds('l1')), color: '#ff6a5e' }, { datos: ext(ds('l2')), color: '#ff0000' }, { datos: ext(ds('t1')), color: '#00ff00' }, { datos: ext(ds('t2')), color: '#ff0000' }, { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' }] }); };
-  const razon1h = fina && fina.length >= 2 ? fina.slice(-75).map((p) => ({ t: p.t, v: p.l / p.s })) : null;
-  pinta('g-dbl-v1h', d.slice(-4), 900000, razon1h);
+  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const serieR = ds('r'); const ext = (arr) => arr.length ? arr.concat([{ t: v[v.length - 1].t + 900000, v: arr[arr.length - 1].v }]) : arr; const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2, p.t1, p.t2]).concat(serieR.map((p) => p.v)), lo = Math.min(...todos, ...v.map((p) => p.c * 0.945)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.055)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' }, { datos: ext(ds('a1')), color: '#54e083' }, { datos: ext(ds('a2')), color: '#ff6a5e' }, { datos: ext(ds('u1')), color: '#54e083' }, { datos: ext(ds('u2')), color: '#00ff00' }, { datos: ext(ds('l1')), color: '#ff6a5e' }, { datos: ext(ds('l2')), color: '#ff0000' }, { datos: ext(ds('t1')), color: '#00ff00' }, { datos: ext(ds('t2')), color: '#ff0000' }, { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' }] }); };
   pinta('g-dbl-v15h', d.slice(-60), 7200000);
   pinta('g-dbl-v1d', d.slice(-96), 7200000);
 }
@@ -398,15 +396,12 @@ cont.append(svg);
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
-  const [kL, kS, dL, dS, kM1, kM2] = await Promise.all([
+  const [kL, kS, dL, dS] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=60'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=60'),
-    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1m&limit=75'),
-    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1m&limit=75'),
   ]);
-  const puntos1m = kM1 && kM2 ? alinearVelas(kM1, kM2) : []; // última hora, velas de 1 minuto
   const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
   const puntos = puntos2.slice(-96); // ventana de 24 horas
   const diarias = dL && dS ? alinearDiarias(dL, dS) : [];
@@ -459,17 +454,14 @@ async function pintar() {
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   const pcD = puntos.map((p) => Math.sqrt(p.l * p.s)), propLD = puntos.map((p, i) => ({ t: p.t, v: p.l / pcD[i] })), propSD = puntos.map((p, i) => ({ t: p.t, v: p.s / pcD[i] })), difD = puntos.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pcD[i] }));
   // Precios reales superpuestos en una sola escala, sin normalizar.
-  // Espejo: 1 hora con velas de 1 minuto (los últimos 60 minutos); 15 horas y 1 día con velas de 15 minutos (60 y 96 cuartos de hora)
+  // Espejo: 15 horas y 1 día con velas de 15 minutos (60 y 96 cuartos de hora)
   const n15h = Math.min(60, puntos.length);
-  const v1 = puntos1m.slice(-60);
-  if (v1.length >= 2) graficasEspejo('1h', v1[0].t, v1[v1.length - 1].t + 60000, v1.map((p) => ({ t: p.t, v: p.l })), v1.map((p) => ({ t: p.t, v: p.s })), horaCorta, 900000);
-  else { const n1h = Math.min(4, puntos.length); graficasEspejo('1h', puntos[puntos.length - n1h].t, t1, serieL.slice(-n1h), serieS.slice(-n1h), horaCorta, 900000); }
   graficasEspejo('15h', puntos[puntos.length - n15h].t, t1, serieL.slice(-n15h), serieS.slice(-n15h), horaCorta, 3600000);
   graficasEspejo('dia', t0, t1, serieL, serieS, horaCorta, 7200000);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
-  metodoDoble(p7, puntos1m);
+  metodoDoble(p7);
 }
 
 if (typeof document !== 'undefined') {
