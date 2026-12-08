@@ -31,7 +31,7 @@ const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-// Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Cuatro gráficas (6 horas, 15 horas, 1 día, desde la compra), cada una con el eje en dorado brillante y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: fijas ±1,5 en verde vivo / rojo vivo y ±2 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo lectura: no cambia otras gráficas.
+// Doble franja (6-dic-2026, método vigente): ventana 15 h, eje = raíz de máx × mín de la razón SOXL/SOXS. Apagado si el grosor de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor mayor de 4 % manda la franja fija de ±2 %. Tres gráficas (1 hora, 15 horas, 1 día), cada una con el eje en dorado brillante y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: fijas ±1,5 en verde vivo / rojo vivo y ±2 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo lectura: no cambia otras gráficas.
 function metodoDoble(todas) {
   const N = 60, F = 0.3625;
   const pts = todas.length && todas[todas.length - 1].t + 900000 > Date.now() ? todas.slice(0, -1) : todas;
@@ -54,10 +54,9 @@ function metodoDoble(todas) {
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2, p.t1, p.t2]), lo = Math.min(...todos, ...v.map((p) => p.c * 0.945)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.055)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1: v[v.length - 1].t + 900000, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ds('vu'), color: '#c8a23d' }, { datos: ds('vl'), color: '#c8a23d' }, { datos: ds('a1'), color: '#54e083' }, { datos: ds('a2'), color: '#ff6a5e' }, { datos: ds('u1'), color: '#54e083' }, { datos: ds('u2'), color: '#00ff00' }, { datos: ds('l1'), color: '#ff6a5e' }, { datos: ds('l2'), color: '#ff0000' }, { datos: ds('t1'), color: '#00ff00' }, { datos: ds('t2'), color: '#ff0000' }, { datos: ds('c'), color: '#ffe066' }, { datos: ds('r'), color: '#e8e3d3' }] }); };
-  pinta('g-dbl-v6h', d.slice(-24), 3600000);
+  pinta('g-dbl-v1h', d.slice(-4), 900000);
   pinta('g-dbl-v15h', d.slice(-60), 7200000);
   pinta('g-dbl-v1d', d.slice(-96), 7200000);
-  pinta('g-dbl-vcompra', d.filter((p) => p.t >= Date.UTC(2026, 11, 4, 4, 0)), 21600000);
 }
 /* ---------- series ---------- */
 
@@ -280,31 +279,6 @@ function curvaPct(datos, modo) {
     return { t: p.t, v: Math.max(-100, Math.min(100, d * 100)) };
   });
 }
-// Desde las 12 am del 4-dic (SOXL 42.52, SOXS 43.15 = cero fijo): -100/+100 con la mayor desviacion desde ese inicio, crece con el tiempo y no se reinicia.
-// Velas de 15 minutos desde una hora fija hasta ahora (varias consultas si el tramo supera 1000 velas).
-async function velasDesde(t0) {
-let a = [], b = [], t = t0;
-for (let k = 0; k < 8; k++) {
-const [x, y] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=1000&startTime=' + t), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=1000&startTime=' + t)]);
-if (!x || !y || !x.length) break;
-a = a.concat(x); b = b.concat(y);
-if (x.length < 1000) break;
-t = x[x.length - 1][0] + 900000;
-}
-return a.length ? alinearVelas(a, b) : [];
-}
-async function desdeHora(pts, tIni, etiquetaLarga) {
-const q = await velasDesde(tIni);
-if (q.length < 4) return;
-const span = q[q.length - 1].t - q[0].t + 900000, H = 3600000;
-const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
-const ref = { l: 42.52, s: 43.15 }, esc = (k) => { let m = 0; for (const p of q) m = Math.max(m, Math.abs(Math.log(p[k] / ref[k]))); return q.map((p) => ({ t: p.t, v: m > 0 ? Math.max(-100, Math.min(100, Math.log(p[k] / ref[k]) / m * 100)) : 0 })); };
-const lL = esc('l'), lS = esc('s');
-const mx = (k) => { let m = 0; for (const p of q) m = Math.max(m, Math.abs(Math.log(p[k] / ref[k]))); return m; };
-const cono = (f, M, serie, col) => { const lado = Math.sign(serie[serie.length - 1].v) || -1; return { color: col, datos: q.map((p) => { const m = (Math.log(p.l / q[0].l) + Math.log(p.s / q[0].s)) / 3; return { t: p.t, v: M > 0 ? Math.max(-100, Math.min(100, f * m / M * 100)) : 0 }; }) }; };
-const bandas = [cono(1, mx('l'), lL, '#7fb069'), cono(2, mx('s'), lS, '#c46a5a')];
-dibujaGrafica(document.getElementById('g-le-hoy'), { t0: q[0].t, t1: q[0].t + span, tramos: span <= 100 * H, centro: 0, bandas, formatoY: pc, etiquetaX: span > 30 * H ? etiquetaLarga : horaCorta, pasoX: span <= 10 * H ? H : span <= 30 * H ? 2 * H : span <= 84 * H ? 6 * H : 12 * H, fijo: { min: -100, max: 100, paso: 25 }, series: [{ datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
-}
 // Espejo logarítmico con ventana móvil: cada punto se escala contra el mínimo y el máximo de sus 24 h anteriores.
 function espejoMovil(sufijo, pts, etiquetaX, pasoX, N = 96, dt = 900000) {
 
@@ -481,24 +455,15 @@ async function pintar() {
   const serieL = puntos.map((p) => ({ t: p.t, v: p.l })), serieS = puntos.map((p) => ({ t: p.t, v: p.s }));
   const pcD = puntos.map((p) => Math.sqrt(p.l * p.s)), propLD = puntos.map((p, i) => ({ t: p.t, v: p.l / pcD[i] })), propSD = puntos.map((p, i) => ({ t: p.t, v: p.s / pcD[i] })), difD = puntos.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pcD[i] }));
   // Precios reales superpuestos en una sola escala, sin normalizar.
+  // Espejo: 1 hora, 15 horas y 1 día (los últimos 4, 60 y 96 cuartos de hora)
+  const n1h = Math.min(4, puntos.length), n15h = Math.min(60, puntos.length);
+  graficasEspejo('1h', puntos[puntos.length - n1h].t, t1, serieL.slice(-n1h), serieS.slice(-n1h), horaCorta, 900000);
+  graficasEspejo('15h', puntos[puntos.length - n15h].t, t1, serieL.slice(-n15h), serieS.slice(-n15h), horaCorta, 3600000);
   graficasEspejo('dia', t0, t1, serieL, serieS, horaCorta, 7200000);
-  const dH = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
-
-  // Las mismas tres con ventana de 3 días.
-  if (puntos2.length > puntos.length) {
-    const t02 = puntos2[0].t, t12 = puntos2[puntos2.length - 1].t + 900000;
-    const diaHora = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-    const suma2 = serieSuma(puntos2), cociente2 = serieCociente(puntos2);
-    const serieL2 = puntos2.map((p) => ({ t: p.t, v: p.l })), serieS2 = puntos2.map((p) => ({ t: p.t, v: p.s }));
-    const pc2 = puntos2.map((p) => Math.sqrt(p.l * p.s)), propL2 = puntos2.map((p, i) => ({ t: p.t, v: p.l / pc2[i] })), propS2 = puntos2.map((p, i) => ({ t: p.t, v: p.s / pc2[i] })), dif2 = puntos2.map((p, i) => ({ t: p.t, v: (p.l - p.s) / pc2[i] }));
-    graficasEspejo('2d', t02, t12, serieL2, serieS2, diaHora, 43200000);
-    desdeHora(p7, Date.UTC(2026, 11, 4, 4, 0), dH);
-    metodoDoble(p7);
-    
-  }
+  metodoDoble(p7);
 }
 
 if (typeof document !== 'undefined') {
