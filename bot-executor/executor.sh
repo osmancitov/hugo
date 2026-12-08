@@ -495,10 +495,10 @@ comprar() {
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
-# imprime "zona grosor razón eje borde cambio_color eficiencia_1h"; nada si
-# no responde. La eficiencia es el ancho de la razón en la última hora
-# (máx-mín como % del mín) dividido entre el monto negociado en esa hora,
-# en % por millón
+# imprime "zona grosor razón eje borde cambio_color eficiencia_1h monto_1h";
+# nada si no responde. La eficiencia es el ancho de la razón en la última hora
+# (máx-mín como % del mín) dividido entre los millones negociados en esa hora
+# (% por millón); el monto es lo negociado en esa hora, en dólares
 zona_actual() {
   local tmpd p1 p2 soxl soxs t0 dt st
   tmpd=$(mktemp -d)
@@ -546,7 +546,7 @@ zona_actual() {
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
       efi = (s1 > 0) ? (exp(mx1 - mn1) - 1) * 100 / s1 * 1e6 : 0
-      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f\n", estado, g * 100, razon, eje, borde, dcc, efi
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1
     }'
 }
 
@@ -969,6 +969,7 @@ automatico() {
       borde=$(printf '%s' "$sz" | awk '{print $5}')
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
       efi=$(printf '%s' "$sz" | awk '{print $7}')
+      mon=$(printf '%s' "$sz" | awk '{print $8}')
       # ritmo de lectura según la distancia al borde: lejos, una
       # lectura por minuto; pegado al borde, lectura fina de la razón viva
       cad=60
@@ -1023,7 +1024,10 @@ automatico() {
       if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
-      echo "Eficiencia: $(fmt2 "$efi") %/M"
+      # Monto/H: lo negociado en la última hora y la eficiencia de esa hora
+      mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
+      efi_h=$(awk -v x="$efi" 'BEGIN { s = sprintf("%.1f", x); sub(/\./, ",", s); print s }')
+      echo "Monto/h: $mon_h / $efi_h %/M$"
       if [ "$zona" = "dormido" ]; then
         echo "Cambio color: falta $(fmt2 "$dcc") % de grosor para despertar"
       else
