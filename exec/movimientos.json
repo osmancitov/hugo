@@ -5,6 +5,26 @@
     {
       "date": "2026-12-08",
       "label": "8 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": 9.32,
+      "balance": 170.96,
+      "percent": 5.77,
+      "buy": 51.876,
+      "sell": 54.867,
+      "buy_time": "10:41",
+      "buy_date": "2026-12-08",
+      "sell_date": "2026-12-08",
+      "sell_time": "12:16",
+      "balance_confirmed": true,
+      "cantidad": 3.11589,
+      "cantidad_origen": "derivada: saldo / precio de compra (la operación usó todo el saldo)",
+      "time_note": "Operación de la roja hecha a mano el 8-dic: compra hacia las 10:41 am y venta a las 12:16 pm (3,11 SOXS, 161,34 USDT usados de 161,64, wallet 170,9561628 USDT, de su saldos.txt). Precio de entrada efectivo 51,88 derivado de sus saldos y verificado con las velas del momento; la venta se calcula para cuadrar con el saldo avisado, comisión incluida. Tras la venta la wallet quedó en USDT."
+    },
+    {
+      "date": "2026-12-08",
+      "label": "8 de diciembre",
       "asset": "SOXL",
       "codigo": "SOXL",
       "mercado": "stock",
@@ -34,7 +54,7 @@
   ],
   "reconciliation": {
     "date": "2026-12-08",
-    "current_balance": 161.64,
+    "current_balance": 170.96,
     "initial_balance": 160,
     "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
     "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
