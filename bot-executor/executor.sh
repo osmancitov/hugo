@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.14"
+VERSION="v1.15"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -495,7 +495,10 @@ comprar() {
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
-# imprime "zona grosor razón eje borde cambio_color"; nada si no responde
+# imprime "zona grosor razón eje borde cambio_color eficiencia_1h"; nada si
+# no responde. La eficiencia es el ancho de la razón en la última hora
+# (máx-mín como % del mín) dividido entre el monto negociado en esa hora,
+# en % por millón
 zona_actual() {
   local tmpd p1 p2 soxl soxs t0 dt st
   tmpd=$(mktemp -d)
@@ -514,10 +517,10 @@ zona_actual() {
     anotar_tiempo "velas | $dt ms${st:+ | fallo}"
   fi
   [ -n "$st" ] || return 1
-  velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p'; }
-  awk 'NR==FNR { r[$1] = $2; next } ($1 in r) { print $1, log($2 / r[$1]) }' \
+  velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
+  awk 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
-    { lr[NR] = $2; M = NR }
+    { lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
       N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
       if (M < N + 8) exit 1
@@ -540,7 +543,10 @@ zona_actual() {
       else if (estado == "roja") dcc = (fa - razon) / fa * 100
       else dcc = (PISO - g) * 100
       borde = (pos == 1) ? fb : fa
-      printf "%s %.4f %.6f %.6f %.6f %.4f\n", estado, g * 100, razon, eje, borde, dcc
+      mn1 = 1e18; mx1 = -1e18; s1 = 0
+      for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
+      efi = (s1 > 0) ? (exp(mx1 - mn1) - 1) * 100 / s1 * 1e6 : 0
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f\n", estado, g * 100, razon, eje, borde, dcc, efi
     }'
 }
 
@@ -930,13 +936,16 @@ automatico() {
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
-    # todo a la vez en el :00: velas, saldos y precios en paralelo, para que
-    # la lectura (y el disparo) caiga lo más pegado posible al cambio de minuto
+    # en el :00 la consulta firmada de saldo sale sola y primero; velas y
+    # precios salen un instante después, para que no compitan con ella en la
+    # red (un viaje lento de la firmada es rechazado por llegar fuera de su
+    # ventana) y la lectura siga pegada al cambio de minuto
     tmpd=$(mktemp -d)
-    ( zona_actual > "$tmpd/zona" 2>/dev/null ) & pz=$!
     ( leer_saldos
       printf '%s\n%s\n' "$ESTADO_LECTURA" "$RESP_ACT" > "$tmpd/lect"
       printf '%s\n' "$IP_NUEVA" > "$tmpd/ipn" ) & pl=$!
+    sleep 2
+    ( zona_actual > "$tmpd/zona" 2>/dev/null ) & pz=$!
     ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/pp" ) & pp=$!
     wait "$pz" "$pl" "$pp"
     sz=$(cat "$tmpd/zona" 2>/dev/null)
@@ -959,6 +968,7 @@ automatico() {
       eje=$(printf '%s' "$sz" | awk '{print $4}')
       borde=$(printf '%s' "$sz" | awk '{print $5}')
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
+      efi=$(printf '%s' "$sz" | awk '{print $7}')
       # ritmo de lectura según la distancia al borde: lejos, una
       # lectura por minuto; pegado al borde, lectura fina de la razón viva
       cad=60
@@ -1013,6 +1023,7 @@ automatico() {
       if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
       echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       echo "Franja activa: $(fmt2 "$grosor") %"
+      echo "Eficiencia: $(fmt2 "$efi") %/M"
       if [ "$zona" = "dormido" ]; then
         echo "Cambio color: falta $(fmt2 "$dcc") % de grosor para despertar"
       else
