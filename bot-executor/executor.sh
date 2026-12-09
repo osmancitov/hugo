@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.33
+# Executor v1.34
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.33"
+VERSION="v1.34"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1120,19 +1120,22 @@ automatico() {
       else
         suma "Prox. cambio: $(fmt1 "$dcc") %"
       fi
-      suma ""
-      if [ -n "$vela_vieja" ]; then
-        suma "Conclusión: sin vela nueva, no se decide."
-        if [ $(( $(date +%s) - VELA_AVISO_TS )) -ge 1800 ]; then
-          avisar "La fuente no entregó la vela del minuto nuevo en 5 intentos. La vuelta no decide."
-          VELA_AVISO_TS=$(date +%s)
+      # la conclusión se escribe solo cuando hay algo que decir: sin vela
+      # nueva, cruce o dormido. Sin nada de eso el bloque cierra en
+      # "Prox. cambio", sin línea en blanco suelta.
+      if [ -n "$vela_vieja" ] || [ -n "$disparo" ] || [ "$zona" = "dormido" ]; then
+        suma ""
+        if [ -n "$vela_vieja" ]; then
+          suma "Conclusión: sin vela nueva, no se decide."
+          if [ $(( $(date +%s) - VELA_AVISO_TS )) -ge 1800 ]; then
+            avisar "La fuente no entregó la vela del minuto nuevo en 5 intentos. La vuelta no decide."
+            VELA_AVISO_TS=$(date +%s)
+          fi
+        elif [ -n "$disparo" ]; then
+          suma "Conclusión: la zona cambió a $zona."
+        else
+          suma "Conclusión: dormido, sin operar."
         fi
-      elif [ -n "$disparo" ]; then
-        suma "Conclusión: la zona cambió a $zona."
-      elif [ "$zona" = "dormido" ]; then
-        suma "Conclusión: dormido, sin operar."
-      else
-        suma "Conclusión: sin cambio, sigue en $zona."
       fi
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # el saldo se pide solo cuando hay algo que decidir: al encender (una
