@@ -1,6 +1,15 @@
 [
   {
     "fecha": "9 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Piso 30,5 a las 6:39 am, salto a 32,3 a las 8:38 am y techo 32,7 a las 9:47 am, cierra en 32,3",
+    "titulo": "Cuatro horas planas cerca del 30,7 y un salto de mañana que lleva el tramo a 32,3",
+    "visto": "SOXL abrió el tramo en 31,1 a las 4:00 am y bajó de entrada a 30,7 a las 4:30 am. De ahí no salió en cuatro horas: se movió entre 30,5 y 31,2 hasta las 8:30 am, con el piso de 30,5 a las 6:39 am. A las 8:36 am rompió el 31,5 y dos minutos después ya estaba en 32,3. Siguió subiendo hasta el techo de 32,7 a las 9:47 am y cerró a las 10:00 am en 32,3 (+3,9 % en el tramo).",
+    "modelo": "El tramo dejó atrás el 31,1 de la apertura y el 32,3 es ahora el nivel a defender. Para el corte de las 5:00 pm, mirar si sostiene el 32,3 o vuelve al 31,5 que rompió."
+  },
+  {
+    "fecha": "9 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
     "desenlace": "Techo 32,9 a las 6:05 pm, caída a 30,7 antes de medianoche y madrugada quieta, cierra en 31,2",
