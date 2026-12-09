@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.31
+# Executor v1.32
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -9,6 +9,9 @@
 #   Menú: 1) IP  2) Saldo  3) Actualizar  4) Comprar  5) Vender
 #         6) Automático
 #   (Esc o Ctrl+C para salir)
+#   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
+#   precios, se decide la zona, y solo si hay cruce se pide el saldo y se
+#   opera. No hay lectura dentro del minuto.
 #   Espejo: el Automático manda a Slack el mismo bloque que muestra en
 #   pantalla, por la ruta /aviso del Worker del Vigía. Mientras corre
 #   refresca un solo mensaje vivo; en un cruce o al cambiar la IP manda el
@@ -19,7 +22,7 @@
 
 set -u
 
-VERSION="v1.31"
+VERSION="v1.32"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -528,7 +531,7 @@ zona_actual() {
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
   awk 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
-    { lr[NR] = $2; mo[NR] = $3; M = NR }
+    { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
       N = 900; F = 0.3625; PISO = 0.03; TOPE = 0.04; FIJO = 0.02
       if (M < N + 8) exit 1
@@ -554,7 +557,7 @@ zona_actual() {
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
       efi = (exp(mx1 - mn1) - 1) * 100
-      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M]
     }'
 }
 
@@ -968,7 +971,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
+  local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_ms="" minuto_ms=0 intentos=0 vela_vieja=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -978,6 +981,7 @@ automatico() {
      && ! command -v termux-wake-lock >/dev/null 2>&1; then
     echo "Ojo: sin el seguro de pantalla apagada la voz puede no sonar. Revisa TERMUX.md."
   fi
+  local VELA_AVISO_TS=0
   : > "$DIR_CLAVES/.monitoreando"
   printf '\033[?25l'
   trap 'printf "\033[?25h"' EXIT
@@ -988,32 +992,56 @@ automatico() {
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
-    # en el :00 la consulta firmada de saldo sale sola y primero; velas y
-    # precios salen un instante después, para que no compitan con ella en la
-    # red (un viaje lento de la firmada es rechazado por llegar fuera de su
-    # ventana) y la lectura siga pegada al cambio de minuto
-    tmpd=$(mktemp -d)
-    ( leer_saldos
-      printf '%s\n%s\n' "$ESTADO_LECTURA" "$RESP_ACT" > "$tmpd/lect"
-      printf '%s\n' "$IP_NUEVA" > "$tmpd/ipn" ) & pl=$!
+    # dos segundos para que la vela del minuto recién cerrado ya esté
+    # publicada, y salen juntas las velas y los precios. El saldo no se pide
+    # aquí: solo si hay cruce, más abajo, antes de vender.
     sleep 2
+    tmpd=$(mktemp -d)
     ( zona_actual > "$tmpd/zona" 2>/dev/null ) & pz=$!
     ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/pp" ) & pp=$!
-    wait "$pz" "$pl" "$pp"
+    wait "$pz" "$pp"
     sz=$(cat "$tmpd/zona" 2>/dev/null)
-    ESTADO_LECTURA=$(sed -n '1p' "$tmpd/lect" 2>/dev/null)
-    RESP_ACT=$(sed -n '2p' "$tmpd/lect" 2>/dev/null)
-    IP_NUEVA=$(cat "$tmpd/ipn" 2>/dev/null)
     pv=$(sed -n '1p' "$tmpd/pp" 2>/dev/null)
     pr=$(sed -n '2p' "$tmpd/pp" 2>/dev/null)
     rm -rf "$tmpd"
+    # hora real de la lectura: es la que lleva el bloque
+    hora_lectura=$(date '+%-I:%M:%S %P')
+    ESTADO_LECTURA=""; RESP_ACT=""; IP_NUEVA=""; vals=""; vv=""; rv=""; uu=""
     # si la fuente no respondió (pasa con datos móviles), un segundo intento
     # antes de declarar la zona no disponible
     if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual) || sz=""; fi
+    # la vuelta no decide con una vela vieja: la última vela que llega tiene
+    # que ser la del minuto que acaba de empezar, o sea la anterior ya cerró.
+    # Si la fuente todavía entrega la anterior, se espera y se vuelve a pedir,
+    # con tope de 5 intentos y aviso al canal si se agotan.
+    vela_vieja=""
+    if [ -n "$sz" ]; then
+      intentos=0
+      while :; do
+        vela_ms=$(printf '%s' "$sz" | awk '{print $9}')
+        minuto_ms=$(( $(date +%s) / 60 * 60 * 1000 ))
+        [ -n "$vela_ms" ] && [ "$vela_ms" -ge "$minuto_ms" ] && break
+        intentos=$((intentos + 1))
+        if [ "$intentos" -ge 5 ]; then vela_vieja=1; break; fi
+        sleep 1.5
+        sz=$(zona_actual) || sz=""
+        if [ -z "$sz" ]; then vela_vieja=1; break; fi
+      done
+    fi
+    # la hora del bloque es la de la vela que decidió, no la del reloj
+    if [ -n "$vela_ms" ]; then
+      hora_lectura=$(date -d "@$((vela_ms / 1000))" '+%-I:%M %P')
+    else
+      hora_lectura="sin hora"
+    fi
     zona=$(printf '%s' "$sz" | awk '{print $1}')
     ncambios=$(contar_cambios 54000)
     if [ -z "$zona" ]; then
-      echo "Zona: no disponible (la fuente no respondió)."
+      if [ -n "$vela_vieja" ]; then
+        echo "Vela del minuto anterior: la vuelta no decide."
+      else
+        echo "Zona: no disponible (la fuente no respondió)."
+      fi
     else
       grosor=$(printf '%s' "$sz" | awk '{print $2}')
       razon=$(printf '%s' "$sz" | awk '{print $3}')
@@ -1022,21 +1050,19 @@ automatico() {
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
       efi=$(printf '%s' "$sz" | awk '{print $7}')
       mon=$(printf '%s' "$sz" | awk '{print $8}')
-      # ritmo de lectura según la distancia al borde: lejos, una
-      # lectura por minuto; pegado al borde, lectura fina de la razón viva
-      cad=60
-      if [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
-        if awk -v x="$dcc" 'BEGIN { exit !(x <= 0.3) }'; then cad=1
-        elif awk -v x="$dcc" 'BEGIN { exit !(x <= 1) }'; then cad=10
-        elif awk -v x="$dcc" 'BEGIN { exit !(x <= 2) }'; then cad=20
-        fi
-      fi
       # horas que lleva en el color actual: en un cruce nuevo el
       # color acaba de empezar (0, sin pedir datos, para no frenar el
       # disparo); si no, se cuenta hacia atrás en las velas de 1 minuto,
       # a lo sumo una vez cada 30 min
+      # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
+      # En el cruce se vende lo que haya del color saliente (si pasa el
+      # mínimo) y se compra el nuevo con todo.
+      disparo=""
+      [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
+      # con vela vieja no se decide: ni cruce ni orden en esta vuelta
+      [ -n "$vela_vieja" ] && disparo=""
       flip_pend=""
-      [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && flip_pend=1
+      [ -n "$disparo" ] && flip_pend=1
       if [ -n "$flip_pend" ]; then
         lleva_base=0; lleva_tope=0; lleva_ts=$(date +%s); lleva_zona=$zona
       elif [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
@@ -1056,7 +1082,7 @@ automatico() {
         *)     suma "$(printf '\360\237\222\244')" ;;
       esac
       suma ""
-      suma "$(date '+%-I:%M:%S %P')"
+      suma "$hora_lectura"
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
@@ -1091,41 +1117,49 @@ automatico() {
         suma "Prox. cambio: $(fmt1 "$dcc") %"
       fi
       suma ""
-      vals=""
-      [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT") || vals="${vals:-}"
-      if [ -n "$vals" ]; then
-        vv=$(printf '%s' "$vals" | awk '{print $1}')
-        rv=$(printf '%s' "$vals" | awk '{print $2}')
-        uu=$(printf '%s' "$vals" | awk '{print $3}')
-        suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
-        if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
-          avisar "Saldos mixtos: alinearé en el próximo cruce."
+      if [ -n "$vela_vieja" ]; then
+        suma "Conclusión: sin vela nueva, no se decide."
+        if [ $(( $(date +%s) - VELA_AVISO_TS )) -ge 1800 ]; then
+          avisar "La fuente no entregó la vela del minuto nuevo en 5 intentos. La vuelta no decide."
+          VELA_AVISO_TS=$(date +%s)
         fi
-      elif [ "$ESTADO_LECTURA" = "clave" ]; then
-        vv=""; rv=""; uu=""
-        suma "Cambió la IP"
-        suma "${IP_NUEVA:-sin lectura de IP}"
-        suma ""
-        if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
-          avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
-          IP_AVISADA="${IP_NUEVA:-x}"
-          ESPEJO_NUEVO=1
-        fi
+      elif [ -n "$disparo" ]; then
+        suma "Conclusión: la zona cambió a $zona."
+      elif [ "$zona" = "dormido" ]; then
+        suma "Conclusión: dormido, sin operar."
       else
-        vv=""; rv=""; uu=""
-        suma "Saldo: no disponible"
-        fl=$(fallo_linea "$RESP_ACT")
-        [ -n "$fl" ] && suma "$fl"
-        suma ""
+        suma "Conclusión: sin cambio, sigue en $zona."
       fi
-      [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
-      [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
-      # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
-      # En el cruce se vende lo que haya del color saliente (si pasa el
-      # mínimo) y se compra el nuevo con todo.
-      disparo=""
-      [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
+      # el saldo se pide solo cuando hay algo que decidir: al encender (una
+      # vez, para el aviso de saldos mixtos) y en un cruce, antes de vender
+      if [ -n "$disparo" ] || [ -n "$primera" ]; then
+        leer_saldos
+        [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT")
+        suma ""
+        if [ -n "$vals" ]; then
+          vv=$(printf '%s' "$vals" | awk '{print $1}')
+          rv=$(printf '%s' "$vals" | awk '{print $2}')
+          uu=$(printf '%s' "$vals" | awk '{print $3}')
+          suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
+          if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
+            avisar "Saldos mixtos: alinearé en el próximo cruce."
+          fi
+        elif [ "$ESTADO_LECTURA" = "clave" ]; then
+          suma "Cambió la IP"
+          suma "${IP_NUEVA:-sin lectura de IP}"
+          if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
+            avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
+            IP_AVISADA="${IP_NUEVA:-x}"
+            ESPEJO_NUEVO=1
+          fi
+        else
+          suma "Saldo: no disponible"
+          fl=$(fallo_linea "$RESP_ACT")
+          [ -n "$fl" ] && suma "$fl"
+        fi
+        [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
+      fi
       if [ -n "$disparo" ]; then
         suma ""
         vibrar_aviso
@@ -1178,7 +1212,7 @@ automatico() {
         fi
       fi
     fi
-    if [ -n "$zona" ]; then zona_prev="$zona"; dcc_prev="$dcc"; [ "$ESTADO_LECTURA" = "ok" ] && primera=""; fi
+    if [ -n "$zona" ] && [ -z "$vela_vieja" ]; then zona_prev="$zona"; dcc_prev="$dcc"; primera=""; fi
     # espejo: se manda el bloque tal cual, sin que el Worker lo toque. Mensaje
     # nuevo en un cruce o al cambiar la IP; el resto refresca el vivo, que la
     # pantalla redibuja una vez por minuto. El corte de 20 s solo evita mandar
@@ -1205,52 +1239,26 @@ automatico() {
         --content "$noti" --ongoing --alert-once >/dev/null 2>&1
     fi
     [ -n "$alto" ] && break
-    espera=$(( (60 - $(date +'%-S')) % 60 ))
-    if [ "$espera" -gt 0 ]; then
-      if [ "$cad" -ge 60 ]; then
-        paso=$(awk -v e="$espera" 'BEGIN { printf "%.3f", e / 20 }')
-        i=0
-        while [ -z "$alto" ] && [ "$i" -lt 20 ]; do
-          printf '\r  ['
-          printf '%*s' "$i" '' | tr ' ' '#'
-          printf '%*s' "$((20 - i))" '' | tr ' ' '-'
-          printf ']'
-          i=$((i + 1))
-          if IFS= read -rsn 1 -t "$paso" tecla; then
-            if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; fi
-          fi
-        done
-        printf '\n'
-      else
-        # lectura fina: cada $cad segundos se compara la razón viva (precios
-        # públicos) con el borde; si cruza, se confirma con las velas y se
-        # vuelve al bucle para ejecutar. Si la fuente de precios falla o la
-        # vela no confirma, se degrada al ritmo de 1 minuto hasta la próxima
-        # lectura completa.
-        fin=$(( $(date +%s) + espera ))
-        while [ -z "$alto" ]; do
-          [ "$(date +%s)" -ge "$fin" ] && break
-          if IFS= read -rsn 1 -t "$cad" tecla; then
-            if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; break; fi
-          fi
-          [ "$(date +%s)" -ge "$fin" ] && break
-          buscar_precios
-          if [ -z "$pv" ] || [ -z "$pr" ]; then cad=60; continue; fi
-          vivo=""
-          if [ "$zona" = "verde" ] && awk -v a="$pv" -v b="$pr" -v x="$borde" 'BEGIN { exit !(a / b <= x) }'; then vivo=1; fi
-          if [ "$zona" = "roja" ] && awk -v a="$pv" -v b="$pr" -v x="$borde" 'BEGIN { exit !(a / b >= x) }'; then vivo=1; fi
-          if [ -n "$vivo" ]; then
-            sz2=$(zona_actual) || sz2=""
-            zona2=$(printf '%s' "$sz2" | awk '{print $1}')
-            if [ -n "$zona2" ] && [ "$zona2" != "dormido" ] && [ "$zona2" != "$zona" ]; then
-              printf '\n'
-              break
-            fi
-            cad=60
-          fi
-        done
+    # una vuelta por minuto, pegada al :00. La espera se recalcula con el reloj
+    # de pared en cada vuelta, así que no se acumula: si una vuelta se pasa del
+    # minuto, la siguiente se reancla sola al :00 que viene.
+    objetivo=$(( ( $(date +%s) / 60 + 1 ) * 60 ))
+    paso=$(awk -v e="$(( objetivo - $(date +%s) ))" 'BEGIN { printf "%.3f", (e > 0 ? e : 60) / 20 }')
+    i=0
+    while [ -z "$alto" ] && [ "$i" -lt 20 ]; do
+      printf '\r  ['
+      printf '%*s' "$i" '' | tr ' ' '#'
+      printf '%*s' "$((20 - i))" '' | tr ' ' '-'
+      printf ']'
+      i=$((i + 1))
+      if IFS= read -rsn 1 -t "$paso" tecla; then
+        if [ "$tecla" = $'\e' ] && ! IFS= read -rsn 1 -t 0.05 tecla2; then alto=1; fi
       fi
-    fi
+    done
+    printf '\n'
+    # una tecla acorta la barra: se completa la espera hasta el :00
+    resto=$(( objetivo - $(date +%s) ))
+    [ -z "$alto" ] && [ "$resto" -gt 0 ] && sleep "$resto"
   done
   rm -f "$DIR_CLAVES/.monitoreando"
   trap - INT
