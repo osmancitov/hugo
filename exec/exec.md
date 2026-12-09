@@ -4,19 +4,23 @@ Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roj
 
 ## Rendimiento de la cuenta
 
-## Día: 7 dic → 8 dic
+## Día: 8 dic → 9 dic
 
-160,00 USD → 170,96 USD. Variación: +6,85%.
+170,96 USD → 188,01 USD. Variación: +9,97%.
 
-## Semana: 1 dic → 8 dic
+## Semana: 2 dic → 9 dic
 
-0,00 USD → 170,96 USD. Variación: Sin corte.
+0,00 USD → 188,01 USD. Variación: Sin corte.
 
-## Mes: 8 nov → 8 dic
+## Mes: 9 nov → 9 dic
 
-0,00 USD → 170,96 USD. Variación: Sin corte.
+0,00 USD → 188,01 USD. Variación: Sin corte.
 
 ## Historial de movimientos
+
+## 9 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/stock/SOXL/)
+
++17,05 USD. +9,97 %. Saldo inicial: 170,96 USD. Saldo final: 188,01 USD. Compra: 5,31427 * 32,17 = 170,96 USD. Venta: 5,31427 * 35,38 = 188,01 USD.
 
 ## 8 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/stock/SOXS/)
 

@@ -3,6 +3,26 @@
   "year": 2026,
   "records": [
     {
+      "date": "2026-12-09",
+      "label": "9 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": 17.05,
+      "balance": 188.01,
+      "percent": 9.97,
+      "buy": 32.17,
+      "sell": 35.378,
+      "buy_time": "08:38",
+      "buy_date": "2026-12-09",
+      "sell_date": "2026-12-09",
+      "sell_time": "11:09",
+      "balance_confirmed": true,
+      "cantidad": 5.31427,
+      "cantidad_origen": "derivada: saldo / precio de compra (la operación usó todo el saldo)",
+      "time_note": "Operación de la verde del 9-dic: compra hacia las 8:38 am (cruce de la señal a verde; la pantalla del Automático marcaba «En verde: 2,5 h» a las 11:08) y venta a las 11:09 am (5,314 SOXL, wallet 188,0141028 USDT, de su saldos.txt). Precio de entrada efectivo 32,17 derivado de sus saldos (5,314 SOXL por 170,95138 USDT) y verificado con la vela del minuto (8:38: 31,99–32,31); la venta se calcula para cuadrar con el saldo avisado, comisión incluida, y cae dentro de la vela de las 11:09 (35,37–35,52). La compra no quedó anotada en saldos.txt: el Executor no la registró, así que la hora sale del cruce de la señal."
+    },
+    {
       "date": "2026-12-08",
       "label": "8 de diciembre",
       "asset": "SOXS",
@@ -53,8 +73,8 @@
     }
   ],
   "reconciliation": {
-    "date": "2026-12-08",
-    "current_balance": 170.96,
+    "date": "2026-12-09",
+    "current_balance": 188.01,
     "initial_balance": 160,
     "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
     "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
