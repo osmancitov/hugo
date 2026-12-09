@@ -48,6 +48,12 @@ Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo 
 
 Sin claves en el código ni en este repo: el token del bot de Slack vive como secreto de la nube (`SLACK_TOKEN`).
 
+## La ruta /aviso
+
+El Executor usa la misma puerta para avisar por Slack de lo que antes solo se veía en su pantalla: cambio de IP, cruce perdido por lectura caída y Automático parado. Se publica con `POST /aviso`, el texto en `{"texto": "..."}` y la clave en la cabecera `x-aviso-clave`; la clave vive como secreto de la nube (`AVISO_CLAVE`) y su copia en el aparato del Executor es `keys/.aviso-clave`. Sin esa clave la ruta responde 503 y no publica nada.
+
+Esta ruta no toca la decisión ni el estado del Vigía: solo publica el texto, y lo hace en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía. Si el Executor deja de usarla, el Vigía sigue igual.
+
 La fuente de precios de `vigia.mjs` bloquea las IPs de la nube, así que `worker.js` lee la misma pareja en un espejo con precios equivalentes (diferencia menor al 0,1 %, verificada en vivo).
 
 Prueba manual: la página del worker devuelve el estado actual en JSON sin avisar a nadie.

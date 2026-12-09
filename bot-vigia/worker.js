@@ -7,12 +7,14 @@
 // el código: el token del bot vive como secreto de la nube (SLACK_TOKEN) y el
 // estado (estado, msg_ts, cuando) en un almacén de la nube (KV ESTADO). Visita
 // manual: / devuelve el estado en JSON sin tocar Slack; /tick corre la misma
-// revisión del cron. Todo su mundo es esta carpeta: no lee ni toca nada del
+// revisión del cron; /aviso publica un texto corto que le manda el Executor
+// (9-dic-2026) con la clave en la cabecera x-aviso-clave (secreto AVISO_CLAVE). Todo su mundo es esta carpeta: no lee ni toca nada del
 // Observatorio.
 
 const FUENTE = 'https://api.htx.com/market/history/kline';
 const SIMBOLOS = { verde: 'soxlusdt', roja: 'soxsusdt' };
 const CANAL = 'C0CQ2KEME2G';
+const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí van sus avisos
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 const F = 0.3625;     // 36,25 % del semirrango
@@ -148,6 +150,23 @@ async function slack(env, metodo, cuerpo) {
   return r.json();
 }
 
+// /aviso: puerta de publicación para el Executor. No toca la lógica del Vigía
+// ni su estado: solo manda el texto al mismo canal. Sin la clave configurada
+// responde 503 y no publica nada.
+async function publicarAviso(request, env) {
+  if (!env.AVISO_CLAVE) return Response.json({ ok: false, error: 'aviso sin configurar' }, { status: 503 });
+  if (request.method !== 'POST') return Response.json({ ok: false, error: 'solo POST' }, { status: 405 });
+  if ((request.headers.get('x-aviso-clave') || '') !== env.AVISO_CLAVE) {
+    return Response.json({ ok: false, error: 'clave' }, { status: 401 });
+  }
+  let texto = '';
+  try { texto = String((await request.json()).texto || '').trim().slice(0, 800); }
+  catch { return Response.json({ ok: false, error: 'cuerpo' }, { status: 400 }); }
+  if (!texto) return Response.json({ ok: false, error: 'vacio' }, { status: 400 });
+  const r = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto });
+  return Response.json({ ok: !!r.ok, error: r.ok ? undefined : r.error }, { status: r.ok ? 200 : 502 });
+}
+
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
@@ -205,7 +224,9 @@ export default {
   // Visita manual: responde el estado actual en JSON (no toca Slack ni KV).
   async fetch(request, env) {
     try {
-      if (new URL(request.url).pathname === '/tick') {
+      const ruta = new URL(request.url).pathname;
+      if (ruta === '/aviso') return await publicarAviso(request, env);
+      if (ruta === '/tick') {
         const d = await revisar(env);
         return Response.json({ revisado: true, d });
       }

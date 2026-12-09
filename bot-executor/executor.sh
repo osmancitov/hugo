@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.27
+# Executor v1.28
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -14,7 +14,7 @@
 
 set -u
 
-VERSION="v1.27"
+VERSION="v1.28"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -23,6 +23,8 @@ DIR_REGISTROS="$DIR_BASE/registros"
 # los registros viven visibles en registros/ (la carpeta se crea si falta)
 mkdir -p "$DIR_REGISTROS"
 API="https://api.binance.com"
+# aviso lejos: la ruta del Worker del Vigía que habla con Slack
+AVISO_URL="https://vigia.osmanvielma.workers.dev/aviso"
 
 LATIDO_PID=""
 LATIDO_V=1
@@ -272,6 +274,7 @@ mostrar_ip_nueva() {
   aprender_ip "${ipn:-}" mala
   echo "Cambió la IP"
   echo "${ipn:-sin lectura de IP}"
+  avisar_ip_lejos "${ipn:-}"
 }
 
 error_api() {
@@ -670,6 +673,37 @@ ip_publica() {
   printf '%s' "$RESP_T"
 }
 
+# permisos reales de la llave, consultados a la casa (9-dic-2026): lectura,
+# spot, retiro e IP restringida. Sirve para comprobarlo en la fuente y no de
+# memoria: la llave opera el saldo y no puede sacarlo.
+permisos_llave() {
+  local ts consulta firma txt lect spot ret ipr
+  leer_claves || { echo "Permisos: no disponible (faltan las claves)."; return; }
+  ts=$(date +%s%3N)
+  consulta="timestamp=${ts}&recvWindow=15000"
+  firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+  mide permisos curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
+    "$API/sapi/v1/account/apiRestrictions?${consulta}&signature=${firma}"
+  if ! printf '%s' "$RESP_T" | grep -q '"ipRestrict"'; then
+    echo "Permisos: no disponible"
+    return
+  fi
+  lect=$(printf '%s' "$RESP_T" | sed -n 's/.*"enableReading": *\(true\|false\).*/\1/p')
+  # el nombre del permiso de spot cambió con los años en la casa: valen los dos
+  spot=$(printf '%s' "$RESP_T" | grep -o '"enableSpotAndMarginTrading": *true\|"enableSpotAndFuturesTrading": *true' | head -1)
+  ret=$(printf '%s' "$RESP_T" | sed -n 's/.*"enableWithdrawals": *\(true\|false\).*/\1/p')
+  ipr=$(printf '%s' "$RESP_T" | sed -n 's/.*"ipRestrict": *\(true\|false\).*/\1/p')
+  txt=""
+  [ "$lect" = "true" ] && txt="lectura"
+  [ -n "$spot" ] && txt="${txt:+$txt y }spot"
+  [ -z "$txt" ] && txt="solo lo mínimo"
+  if [ "$ret" = "true" ]; then txt="$txt · con retiro"; else txt="$txt · sin retiro"; fi
+  printf '%s' "$RESP_T" | grep -q '"enableFutures": *true' && txt="$txt · futuros"
+  printf '%s' "$RESP_T" | grep -q '"enableMargin": *true' && txt="$txt · margen"
+  [ "$ipr" = "true" ] || txt="$txt · IP sin restringir"
+  echo "Permisos: $txt"
+}
+
 # registro de IP del programa (keys/.ips): con $2 = ok aprende la IP,
 # con $2 = mala la saca del registro
 aprender_ip() {
@@ -751,6 +785,29 @@ avisar() {
   fi
   printf '\a'; sleep 1; printf '\a'; sleep 1; printf '\a'
   anotar "Automático" "$1"
+}
+
+# aviso lejos (9-dic-2026): manda una línea al canal por la ruta /aviso del
+# Worker del Vigía, que es quien tiene el token de Slack. La clave vive en
+# keys/.aviso-clave y nunca se imprime ni entra al repo. Si falta o no hay
+# red, sigue sin estorbar: la pantalla y el registro ya avisaron.
+avisar_lejos() {
+  local clave json
+  clave=$(cat "$DIR_CLAVES/.aviso-clave" 2>/dev/null) || clave=""
+  [ -n "$clave" ] || return 0
+  json=$(printf 'Executor · %s' "$1" | awk '{gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); s = s (NR > 1 ? "\\n" : "") $0} END { print "{\"texto\":\"" s "\"}" }')
+  mide aviso curl -sS --max-time 5 -X POST -H "x-aviso-clave: $clave" \
+    -H "Content-Type: application/json" -d "$json" "$AVISO_URL"
+}
+
+# el cambio de IP se avisa lejos una sola vez por IP nueva
+avisar_ip_lejos() {
+  local ip="$1" f="$DIR_CLAVES/.ip-avisada" ult
+  [ -n "$ip" ] || return 0
+  ult=$(cat "$f" 2>/dev/null) || ult=""
+  [ "$ult" = "$ip" ] && return 0
+  printf '%s\n' "$ip" > "$f" 2>/dev/null
+  avisar_lejos "cambió la IP: $ip. Pégala en la lista de la llave de la casa."
 }
 
 # un cruce a un color: vende lo que haya del color saliente y compra el
@@ -1072,6 +1129,7 @@ automatico() {
         if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
           avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
           IP_AVISADA="${IP_NUEVA:-x}"
+          avisar_ip_lejos "${IP_NUEVA:-}"
         fi
       else
         vv=""; rv=""; uu=""
@@ -1105,12 +1163,14 @@ automatico() {
         fi
         if [ -n "$conv" ] && [ "$ncambios" -ge 6 ]; then
           avisar "Tope de 6 cambios en 15 h. Automático parado."
+          avisar_lejos "el Automático se paró: tope de 6 cambios en 15 h."
           alto=1
         elif [ "$ESTADO_LECTURA" != "ok" ]; then
           # cruce con la lectura caída: se DESCARTA (decidido por Osman).
           # Se avisa con calma, se anota y se espera el siguiente cruce.
           echo "Cruce a $zona perdido: sin lectura de saldos."
           avisar "Se perdió un cruce a $zona: la lectura de saldos estaba caída. Tú decides si conviertes a mano; yo espero el siguiente cruce."
+          avisar_lejos "se perdió un cruce a $zona: la lectura de saldos estaba caída. Espero el siguiente."
           zona_prev="$zona"
         else
           echo "Cruce a $zona."
@@ -1126,6 +1186,7 @@ automatico() {
               avisar "Cambio hecho a $zona ($ncambios de 6 en 15 h)."
               if [ "$ncambios" -ge 6 ]; then
                 avisar "Tope de 6 cambios en 15 h. Automático parado."
+                avisar_lejos "el Automático se paró: tope de 6 cambios en 15 h."
                 alto=1
               fi
             fi
@@ -1136,6 +1197,7 @@ automatico() {
             echo
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (falló)" "$CRUCE_LOG"
             avisar "Una orden falló 3 veces seguidas. Automático parado."
+            avisar_lejos "el Automático se paró: una orden falló 3 veces seguidas."
             alto=1
           fi
         fi
@@ -1306,7 +1368,7 @@ while true; do
   if [ $rc -ne 0 ]; then break; fi
   eleccion=$REPLY
   case "$eleccion" in
-    1) echo; ip_publica ;;
+    1) echo; ip_publica; echo; permisos_llave ;;
     2) echo; saldo ;;
     3) echo; actualizar ;;
     4) echo; comprar ;;

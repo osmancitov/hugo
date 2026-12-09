@@ -13,6 +13,13 @@ Pegar las dos claves (solo viven en el teléfono):
     nano keys/.binance-secret-key
     chmod 600 keys/.binance-api-key keys/.binance-secret-key
 
+Para que los avisos importantes (cambió la IP, se perdió un cruce, el Automático se paró) lleguen también al canal de Slack, la clave del aviso va en `keys/.aviso-clave`:
+
+    nano keys/.aviso-clave
+    chmod 600 keys/.aviso-clave
+
+Es la misma que el secreto `AVISO_CLAVE` del Worker del Vigía. Si el archivo no está, el programa funciona igual y solo avisa en pantalla.
+
 Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 
     ./executor.sh
