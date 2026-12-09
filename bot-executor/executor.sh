@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.30
+# Executor v1.31
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -10,14 +10,16 @@
 #         6) Automático
 #   (Esc o Ctrl+C para salir)
 #   Espejo: el Automático manda a Slack el mismo bloque que muestra en
-#   pantalla, por la ruta /aviso del Worker del Vigía. Mensaje nuevo en un
-#   cruce o al cambiar la IP; el resto refresca el mensaje vivo.
+#   pantalla, por la ruta /aviso del Worker del Vigía. Mientras corre
+#   refresca un solo mensaje vivo; en un cruce o al cambiar la IP manda el
+#   aviso de corte: ese bloque queda como mensaje propio y el mensaje vivo
+#   se suelta, así que el refresco siguiente abre uno nuevo.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v1.30"
+VERSION="v1.31"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1183,10 +1185,10 @@ automatico() {
     # dos veces en el mismo segundo cuando la espera cae justo en el :00.
     if [ -n "$bloque" ]; then
       marca="refresco"
-      [ -n "$disparo" ] && marca="nuevo"
-      [ "$ESPEJO_NUEVO" = "1" ] && marca="nuevo"
+      [ -n "$disparo" ] && marca="corte"
+      [ "$ESPEJO_NUEVO" = "1" ] && marca="corte"
       ahora=$(date +%s)
-      if [ "$marca" = "nuevo" ] || [ $((ahora - ESPEJO_TS)) -ge 20 ]; then
+      if [ "$marca" = "corte" ] || [ $((ahora - ESPEJO_TS)) -ge 20 ]; then
         espejo "$marca" "$bloque"
         ESPEJO_TS=$ahora
         ESPEJO_NUEVO=""

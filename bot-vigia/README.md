@@ -54,7 +54,7 @@ Sin claves en el código ni en este repo: el token del bot de Slack vive como se
 
 ## La ruta /aviso
 
-Es un tubo para el Executor. El Executor arma el bloque de texto igual que lo muestra en su pantalla y lo manda con `POST /aviso` en `{"marca": "nuevo" | "refresco", "texto": "..."}`. Aquí no se formatea ni se decide nada: con `"nuevo"` publica un mensaje, con `"refresco"` edita el mensaje vivo que tiene guardado (su identificador vive en el mismo almacén de la nube). Si el mensaje vivo ya no existe, publica uno nuevo y se queda con ese. Publica en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía.
+Es un tubo para el Executor. El Executor arma el bloque de texto igual que lo muestra en su pantalla y lo manda con `POST /aviso` en `{"marca": "corte" | "nuevo" | "refresco", "texto": "..."}`. Aquí no se formatea ni se decide nada: con `"nuevo"` publica un mensaje y se queda con él como mensaje vivo; con `"refresco"` edita el mensaje vivo que tiene guardado (su identificador vive en el mismo almacén de la nube) y, si ya no existe, publica uno nuevo y se queda con ese; con `"corte"` publica el texto como mensaje propio y suelta el mensaje vivo, así que el refresco siguiente abre uno nuevo. Es lo que usa el Executor para que un cruce o un cambio de IP quede en el canal como registro. Publica en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía.
 
 El aviso sale firmado por el bot del Executor: esta ruta usa `EXECUTOR_TOKEN` y no el token del Vigía, así que el mensaje aparece con su nombre y su cara y solo él puede editarlo. Si `EXECUTOR_TOKEN` no está configurado, firma con `SLACK_TOKEN` como antes.
 

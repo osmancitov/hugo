@@ -214,8 +214,9 @@ function huellaAceptada(h, lista) {
 }
 
 // /aviso: tubo para el Executor. Recibe el bloque ya armado (lo mismo que el
-// Executor muestra en su pantalla) y una marca: "nuevo" publica un mensaje,
-// "refresco" edita el vivo. Aquí no se formatea ni se decide nada. La llave se
+// Executor muestra en su pantalla) y una marca: "corte" publica el texto como
+// mensaje propio y suelta el vivo, "nuevo" publica un mensaje y se queda con
+// él, "refresco" edita el vivo. Aquí no se formatea ni se decide nada. La llave se
 // comprueba por su huella (AVISO_HUELLA, una o varias separadas por comas); sin
 // huella configurada responde 503.
 async function publicarAviso(request, env) {
@@ -230,8 +231,16 @@ async function publicarAviso(request, env) {
   catch { return Response.json({ ok: false, error: 'cuerpo' }, { status: 400 }); }
   const texto = String((cuerpo && cuerpo.texto) || '').slice(0, 3500);
   if (!texto.trim()) return Response.json({ ok: false, error: 'vacio' }, { status: 400 });
-  const marca = cuerpo.marca === 'nuevo' ? 'nuevo' : 'refresco';
+  const marca = cuerpo.marca === 'corte' ? 'corte' : cuerpo.marca === 'nuevo' ? 'nuevo' : 'refresco';
   const token = env.EXECUTOR_TOKEN || env.SLACK_TOKEN;
+  if (marca === 'corte') {
+    // el aviso de corte: el texto se publica como mensaje propio y el mensaje
+    // vivo se suelta, para que el refresco siguiente abra uno nuevo
+    const rc = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto }, token);
+    if (!rc.ok) return Response.json({ ok: false, error: rc.error }, { status: 502 });
+    await env.ESTADO.delete('aviso_ts');
+    return Response.json({ ok: true, accion: 'corte', ts: rc.ts });
+  }
   const ts = await env.ESTADO.get('aviso_ts');
   if (marca === 'nuevo' || !ts) {
     const r = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto }, token);
