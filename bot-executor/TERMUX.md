@@ -19,8 +19,6 @@ Para que el espejo del Automático llegue al canal de Slack, la llave del aviso 
 
 Con esa huella registrada, el espejo queda andando. Sin registrar, el programa funciona igual y no manda nada.
 
-Es la misma que el secreto `AVISO_CLAVE` del Worker del Vigía. Si el archivo no está, el programa funciona igual y solo avisa en pantalla.
-
 Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 
     ./executor.sh
