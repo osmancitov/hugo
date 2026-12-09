@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.35
+# Executor v1.36
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.35"
+VERSION="v1.36"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -966,7 +966,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E, franja 15 h, prox. cambio) más los saldos;
+# color, precios con el corte, R/E, grosor, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1116,7 +1116,7 @@ automatico() {
       efi_h=$(fmt1 "$efi")
       suma "Monto hora: $mon_h"
       suma "Mov. hora: $efi_h %"
-      suma "Franja 15 h: $(fmt1 "$grosor") %"
+      suma "Grosor: $(fmt1 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
         suma "Prox. cambio: falta $(fmt1 "$dcc") % de grosor para despertar"
       else

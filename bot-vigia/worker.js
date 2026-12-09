@@ -148,7 +148,7 @@ function textoAviso(d, cambio) {
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. hora: ${coma1(d.movHora)} %`,
-    `Franja 15 h: ${coma1(parseFloat(d.grosor))} %`,
+    `Grosor: ${coma1(parseFloat(d.grosor))} %`,
     `Prox. cambio: ${prox}`,
   );
   return lineas.join('\n');
