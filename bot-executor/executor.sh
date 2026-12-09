@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.28
+# Executor v1.29
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -9,12 +9,15 @@
 #   Menú: 1) IP  2) Saldo  3) Actualizar  4) Comprar  5) Vender
 #         6) Automático
 #   (Esc o Ctrl+C para salir)
+#   Espejo: el Automático manda a Slack el mismo bloque que muestra en
+#   pantalla, por la ruta /aviso del Worker del Vigía. Mensaje nuevo en un
+#   cruce o al cambiar la IP; el resto refresca el mensaje vivo.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v1.28"
+VERSION="v1.29"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -23,8 +26,10 @@ DIR_REGISTROS="$DIR_BASE/registros"
 # los registros viven visibles en registros/ (la carpeta se crea si falta)
 mkdir -p "$DIR_REGISTROS"
 API="https://api.binance.com"
-# aviso lejos: la ruta del Worker del Vigía que habla con Slack
+# espejo: la ruta del Worker del Vigía, que publica o edita el mensaje en Slack
 AVISO_URL="https://vigia.osmanvielma.workers.dev/aviso"
+
+NL=$'\n'
 
 LATIDO_PID=""
 LATIDO_V=1
@@ -274,7 +279,6 @@ mostrar_ip_nueva() {
   aprender_ip "${ipn:-}" mala
   echo "Cambió la IP"
   echo "${ipn:-sin lectura de IP}"
-  avisar_ip_lejos "${ipn:-}"
 }
 
 error_api() {
@@ -676,34 +680,6 @@ ip_publica() {
 # permisos reales de la llave, consultados a la casa (9-dic-2026): lectura,
 # spot, retiro e IP restringida. Sirve para comprobarlo en la fuente y no de
 # memoria: la llave opera el saldo y no puede sacarlo.
-permisos_llave() {
-  local ts consulta firma txt lect spot ret ipr
-  leer_claves || { echo "Permisos: no disponible (faltan las claves)."; return; }
-  ts=$(date +%s%3N)
-  consulta="timestamp=${ts}&recvWindow=15000"
-  firma=$(printf '%s' "$consulta" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
-  mide permisos curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" \
-    "$API/sapi/v1/account/apiRestrictions?${consulta}&signature=${firma}"
-  if ! printf '%s' "$RESP_T" | grep -q '"ipRestrict"'; then
-    echo "Permisos: no disponible"
-    return
-  fi
-  lect=$(printf '%s' "$RESP_T" | sed -n 's/.*"enableReading": *\(true\|false\).*/\1/p')
-  # el nombre del permiso de spot cambió con los años en la casa: valen los dos
-  spot=$(printf '%s' "$RESP_T" | grep -o '"enableSpotAndMarginTrading": *true\|"enableSpotAndFuturesTrading": *true' | head -1)
-  ret=$(printf '%s' "$RESP_T" | sed -n 's/.*"enableWithdrawals": *\(true\|false\).*/\1/p')
-  ipr=$(printf '%s' "$RESP_T" | sed -n 's/.*"ipRestrict": *\(true\|false\).*/\1/p')
-  txt=""
-  [ "$lect" = "true" ] && txt="lectura"
-  [ -n "$spot" ] && txt="${txt:+$txt y }spot"
-  [ -z "$txt" ] && txt="solo lo mínimo"
-  if [ "$ret" = "true" ]; then txt="$txt · con retiro"; else txt="$txt · sin retiro"; fi
-  printf '%s' "$RESP_T" | grep -q '"enableFutures": *true' && txt="$txt · futuros"
-  printf '%s' "$RESP_T" | grep -q '"enableMargin": *true' && txt="$txt · margen"
-  [ "$ipr" = "true" ] || txt="$txt · IP sin restringir"
-  echo "Permisos: $txt"
-}
-
 # registro de IP del programa (keys/.ips): con $2 = ok aprende la IP,
 # con $2 = mala la saca del registro
 aprender_ip() {
@@ -774,6 +750,14 @@ decir() {
   printf '%s\n' "$1"
   CRUCE_LOG="${CRUCE_LOG:-}${1}
 "
+  bloque="${bloque:+$bloque$NL}$1"
+}
+
+# imprime una línea y la acumula en $bloque, para que el espejo mande
+# exactamente lo que se vio en pantalla
+suma() {
+  printf '%s\n' "$1"
+  bloque="${bloque:+$bloque$NL}$1"
 }
 
 # el aviso importante: notificación con sonido, beeps y queda anotado
@@ -787,27 +771,18 @@ avisar() {
   anotar "Automático" "$1"
 }
 
-# aviso lejos (9-dic-2026): manda una línea al canal por la ruta /aviso del
-# Worker del Vigía, que es quien tiene el token de Slack. La clave vive en
-# keys/.aviso-clave y nunca se imprime ni entra al repo. Si falta o no hay
-# red, sigue sin estorbar: la pantalla y el registro ya avisaron.
-avisar_lejos() {
-  local clave json
+# espejo (9-dic-2026): manda a Slack el mismo bloque que la pantalla acaba de
+# mostrar, ya armado: el Worker del Vigía solo publica o edita, no formatea. La
+# marca dice si abre mensaje nuevo o refresca el vivo. La llave vive en
+# keys/.aviso-clave y nunca se imprime ni entra al repo. Si falta o no hay red,
+# no estorba: la pantalla y el registro ya están.
+espejo() {
+  local marca="$1" texto="$2" clave json
   clave=$(cat "$DIR_CLAVES/.aviso-clave" 2>/dev/null) || clave=""
   [ -n "$clave" ] || return 0
-  json=$(printf 'Executor · %s' "$1" | awk '{gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); s = s (NR > 1 ? "\\n" : "") $0} END { print "{\"texto\":\"" s "\"}" }')
+  json=$(printf '%s' "$texto" | awk -v m="$marca" '{gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); s = s (NR > 1 ? "\\n" : "") $0} END { print "{\"marca\":\"" m "\",\"texto\":\"" s "\"}" }')
   mide aviso curl -sS --max-time 5 -X POST -H "x-aviso-clave: $clave" \
     -H "Content-Type: application/json" -d "$json" "$AVISO_URL"
-}
-
-# el cambio de IP se avisa lejos una sola vez por IP nueva
-avisar_ip_lejos() {
-  local ip="$1" f="$DIR_CLAVES/.ip-avisada" ult
-  [ -n "$ip" ] || return 0
-  ult=$(cat "$f" 2>/dev/null) || ult=""
-  [ "$ult" = "$ip" ] && return 0
-  printf '%s\n' "$ip" > "$f" 2>/dev/null
-  avisar_lejos "cambió la IP: $ip. Pégala en la lista de la llave de la casa."
 }
 
 # un cruce a un color: vende lo que haya del color saliente y compra el
@@ -993,6 +968,7 @@ automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz sz2 zona2="" vivo="" cad=60 fin=0 vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
+  local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
@@ -1006,6 +982,7 @@ automatico() {
   trap 'alto=1' INT
   while [ -z "$alto" ]; do
     clear
+    bloque=""
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
@@ -1072,19 +1049,20 @@ automatico() {
         lleva_zona=""
       fi
       case "$zona" in
-        verde) printf '\360\237\237\242\n' ;;
-        roja)  printf '\360\237\224\264\n' ;;
-        *)     printf '\360\237\222\244\n' ;;
+        verde) suma "$(printf '\360\237\237\242')" ;;
+        roja)  suma "$(printf '\360\237\224\264')" ;;
+        *)     suma "$(printf '\360\237\222\244')" ;;
       esac
-      echo
-      date '+%-I:%M:%S %P'
+      suma ""
+      suma "$(date '+%-I:%M:%S %P')"
+
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
         if [ "$lleva_tope" = "1" ]; then
-          echo "En $zona_p: más de $hh h"
+          suma "En $zona_p: más de $hh h"
         else
-          echo "En $zona_p: $hh h"
+          suma "En $zona_p: $hh h"
         fi
       fi
       # precio y corte aproximado por color: "Verde: 35,07 / 33,56"
@@ -1094,49 +1072,49 @@ automatico() {
         ccv=$(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')
         ccr=$(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')
       fi
-      echo
-      if [ -n "$pv" ]; then echo "Verde: $(fmt2 "$pv")${ccv:+ / $ccv}"; else echo "Verde: no disponible"; fi
-      if [ -n "$pr" ]; then echo "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else echo "Rojo: no disponible"; fi
-      echo "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
-      echo
+      suma ""
+      if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")${ccv:+ / $ccv}"; else suma "Verde: no disponible"; fi
+      if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else suma "Rojo: no disponible"; fi
+      suma "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
+      suma ""
       # Monto hora y Mov. hora: lo negociado en la última hora y cuánto se movió la razón en esa hora
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
-      echo "Monto hora: $mon_h"
-      echo "Mov. hora: $efi_h %"
-      echo "Franja 15 h: $(fmt1 "$grosor") %"
+      suma "Monto hora: $mon_h"
+      suma "Mov. hora: $efi_h %"
+      suma "Franja 15 h: $(fmt1 "$grosor") %"
       if [ "$zona" = "dormido" ]; then
-        echo "Prox. cambio: falta $(fmt1 "$dcc") % de grosor para despertar"
+        suma "Prox. cambio: falta $(fmt1 "$dcc") % de grosor para despertar"
       else
-        echo "Prox. cambio: $(fmt1 "$dcc") %"
+        suma "Prox. cambio: $(fmt1 "$dcc") %"
       fi
-      echo
+      suma ""
       vals=""
       [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT") || vals="${vals:-}"
       if [ -n "$vals" ]; then
         vv=$(printf '%s' "$vals" | awk '{print $1}')
         rv=$(printf '%s' "$vals" | awk '{print $2}')
         uu=$(printf '%s' "$vals" | awk '{print $3}')
-        echo "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
+        suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
         if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
           avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
       elif [ "$ESTADO_LECTURA" = "clave" ]; then
         vv=""; rv=""; uu=""
-        echo "Cambió la IP"
-        echo "${IP_NUEVA:-sin lectura de IP}"
-        echo
+        suma "Cambió la IP"
+        suma "${IP_NUEVA:-sin lectura de IP}"
+        suma ""
         if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
           avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
           IP_AVISADA="${IP_NUEVA:-x}"
-          avisar_ip_lejos "${IP_NUEVA:-}"
+          ESPEJO_NUEVO=1
         fi
       else
         vv=""; rv=""; uu=""
-        echo "Saldo: no disponible"
+        suma "Saldo: no disponible"
         fl=$(fallo_linea "$RESP_ACT")
-        [ -n "$fl" ] && printf '  \033[2m%s\033[0m\n' "$fl"
-        echo
+        [ -n "$fl" ] && suma "$fl"
+        suma ""
       fi
       [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       [ "$cad" -lt 60 ] && printf '  \033[2mLectura rápida: cada %s s\033[0m\n' "$cad"
@@ -1147,7 +1125,7 @@ automatico() {
       disparo=""
       [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       if [ -n "$disparo" ]; then
-        echo
+        suma ""
         vibrar_aviso
         hablar_aviso "Cambio de tendencia"
         # ¿hay algo que convertir? si no, el cruce no cuesta nada ni cuenta
@@ -1163,17 +1141,14 @@ automatico() {
         fi
         if [ -n "$conv" ] && [ "$ncambios" -ge 6 ]; then
           avisar "Tope de 6 cambios en 15 h. Automático parado."
-          avisar_lejos "el Automático se paró: tope de 6 cambios en 15 h."
           alto=1
         elif [ "$ESTADO_LECTURA" != "ok" ]; then
           # cruce con la lectura caída: se DESCARTA (decidido por Osman).
-          # Se avisa con calma, se anota y se espera el siguiente cruce.
-          echo "Cruce a $zona perdido: sin lectura de saldos."
-          avisar "Se perdió un cruce a $zona: la lectura de saldos estaba caída. Tú decides si conviertes a mano; yo espero el siguiente cruce."
-          avisar_lejos "se perdió un cruce a $zona: la lectura de saldos estaba caída. Espero el siguiente."
+          # Queda en pantalla y anotado, y se espera el siguiente cruce.
+          suma "Cruce a $zona perdido: sin lectura de saldos."
           zona_prev="$zona"
         else
-          echo "Cruce a $zona."
+          suma "Cruce a $zona."
           echo
           CRUCE_LOG=""
           ejecutar_cambio "$zona"; rc=$?
@@ -1186,7 +1161,6 @@ automatico() {
               avisar "Cambio hecho a $zona ($ncambios de 6 en 15 h)."
               if [ "$ncambios" -ge 6 ]; then
                 avisar "Tope de 6 cambios en 15 h. Automático parado."
-                avisar_lejos "el Automático se paró: tope de 6 cambios en 15 h."
                 alto=1
               fi
             fi
@@ -1197,13 +1171,27 @@ automatico() {
             echo
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (falló)" "$CRUCE_LOG"
             avisar "Una orden falló 3 veces seguidas. Automático parado."
-            avisar_lejos "el Automático se paró: una orden falló 3 veces seguidas."
             alto=1
           fi
         fi
       fi
     fi
     if [ -n "$zona" ]; then zona_prev="$zona"; dcc_prev="$dcc"; [ "$ESTADO_LECTURA" = "ok" ] && primera=""; fi
+    # espejo: se manda el bloque tal cual, sin que el Worker lo toque. Mensaje
+    # nuevo en un cruce o al cambiar la IP; el resto refresca el vivo, que la
+    # pantalla redibuja una vez por minuto. El corte de 20 s solo evita mandar
+    # dos veces en el mismo segundo cuando la espera cae justo en el :00.
+    if [ -n "$bloque" ]; then
+      marca="refresco"
+      [ -n "$disparo" ] && marca="nuevo"
+      [ "$ESPEJO_NUEVO" = "1" ] && marca="nuevo"
+      ahora=$(date +%s)
+      if [ "$marca" = "nuevo" ] || [ $((ahora - ESPEJO_TS)) -ge 20 ]; then
+        espejo "$marca" "$bloque"
+        ESPEJO_TS=$ahora
+        ESPEJO_NUEVO=""
+      fi
+    fi
     echo
     if command -v termux-notification >/dev/null 2>&1; then
       if [ -n "$dcc" ] && [ "$zona" != "dormido" ]; then
@@ -1368,7 +1356,7 @@ while true; do
   if [ $rc -ne 0 ]; then break; fi
   eleccion=$REPLY
   case "$eleccion" in
-    1) echo; ip_publica; echo; permisos_llave ;;
+    1) echo; ip_publica ;;
     2) echo; saldo ;;
     3) echo; actualizar ;;
     4) echo; comprar ;;

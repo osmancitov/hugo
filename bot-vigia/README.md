@@ -50,9 +50,11 @@ Sin claves en el código ni en este repo: el token del bot de Slack vive como se
 
 ## La ruta /aviso
 
-El Executor usa la misma puerta para avisar por Slack de lo que antes solo se veía en su pantalla: cambio de IP, cruce perdido por lectura caída y Automático parado. Se publica con `POST /aviso`, el texto en `{"texto": "..."}` y la clave en la cabecera `x-aviso-clave`; la clave vive como secreto de la nube (`AVISO_CLAVE`) y su copia en el aparato del Executor es `keys/.aviso-clave`. Sin esa clave la ruta responde 503 y no publica nada.
+Es un tubo para el Executor. El Executor arma el bloque de texto igual que lo muestra en su pantalla y lo manda con `POST /aviso` en `{"marca": "nuevo" | "refresco", "texto": "..."}`. Aquí no se formatea ni se decide nada: con `"nuevo"` publica un mensaje, con `"refresco"` edita el mensaje vivo que tiene guardado (su identificador vive en el mismo almacén de la nube). Si el mensaje vivo ya no existe, publica uno nuevo y se queda con ese. Publica en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía.
 
-Esta ruta no toca la decisión ni el estado del Vigía: solo publica el texto, y lo hace en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía. Si el Executor deja de usarla, el Vigía sigue igual.
+La llave va en la cabecera `x-aviso-clave` y se comprueba contra su huella sha256, que vive como secreto de la nube (`AVISO_HUELLA`). La llave misma no se guarda en ningún lado: se genera en el aparato del Executor y de ahí no sale. Sin la huella registrada la ruta responde 503 y no publica nada.
+
+No toca la decisión ni el estado del Vigía, y si el Executor deja de usarla el Vigía sigue igual.
 
 La fuente de precios de `vigia.mjs` bloquea las IPs de la nube, así que `worker.js` lee la misma pareja en un espejo con precios equivalentes (diferencia menor al 0,1 %, verificada en vivo).
 

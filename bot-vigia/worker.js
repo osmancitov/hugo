@@ -1,4 +1,4 @@
-// Vigía, paso 4 (6-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
+// Vigía, paso 5 (9-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
 // minuto) y mantiene UN mensaje en el canal que edita cada minuto con los datos
 // vivos; al cambiar de estado (verde, roja o dormido) suelta un mensaje nuevo que
 // pasa a ser el que edita. Misma decisión que vigia.mjs. La fuente original de
@@ -7,9 +7,13 @@
 // el código: el token del bot vive como secreto de la nube (SLACK_TOKEN) y el
 // estado (estado, msg_ts, cuando) en un almacén de la nube (KV ESTADO). Visita
 // manual: / devuelve el estado en JSON sin tocar Slack; /tick corre la misma
-// revisión del cron; /aviso publica un texto corto que le manda el Executor
-// (9-dic-2026) con la clave en la cabecera x-aviso-clave (secreto AVISO_CLAVE). Todo su mundo es esta carpeta: no lee ni toca nada del
-// Observatorio.
+// revisión del cron.
+// /aviso es un tubo para el Executor: recibe el bloque de texto ya armado (lo
+// mismo que el Executor muestra en su pantalla) y una marca, "nuevo" o
+// "refresco": publica un mensaje o edita el vivo. Aquí no se formatea nada. La
+// llave se comprueba por su huella sha256 (secreto AVISO_HUELLA), así que la
+// llave misma no se guarda en ningún lado. Todo su mundo es esta carpeta: no lee
+// ni toca nada del Observatorio.
 
 const FUENTE = 'https://api.htx.com/market/history/kline';
 const SIMBOLOS = { verde: 'soxlusdt', roja: 'soxsusdt' };
@@ -150,21 +154,55 @@ async function slack(env, metodo, cuerpo) {
   return r.json();
 }
 
-// /aviso: puerta de publicación para el Executor. No toca la lógica del Vigía
-// ni su estado: solo manda el texto al mismo canal. Sin la clave configurada
-// responde 503 y no publica nada.
+// huella sha256 en hexadecimal: de la llave que manda el Executor se guarda
+// solo esto, nunca la llave
+async function huella(texto) {
+  const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(texto));
+  return [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
+
+// comparación que no se corta en el primer carácter distinto
+function iguales(a, b) {
+  const x = String(a), y = String(b || '').toLowerCase();
+  if (!x || x.length !== y.length) return false;
+  let d = 0;
+  for (let i = 0; i < x.length; i++) d |= x.charCodeAt(i) ^ y.charCodeAt(i);
+  return d === 0;
+}
+
+// /aviso: tubo para el Executor. Recibe el bloque ya armado (lo mismo que el
+// Executor muestra en su pantalla) y una marca: "nuevo" publica un mensaje,
+// "refresco" edita el vivo. Aquí no se formatea ni se decide nada. La llave se
+// comprueba por su huella (AVISO_HUELLA); sin huella configurada responde 503.
 async function publicarAviso(request, env) {
-  if (!env.AVISO_CLAVE) return Response.json({ ok: false, error: 'aviso sin configurar' }, { status: 503 });
+  if (!env.AVISO_HUELLA) return Response.json({ ok: false, error: 'aviso sin configurar' }, { status: 503 });
   if (request.method !== 'POST') return Response.json({ ok: false, error: 'solo POST' }, { status: 405 });
-  if ((request.headers.get('x-aviso-clave') || '') !== env.AVISO_CLAVE) {
+  const clave = request.headers.get('x-aviso-clave') || '';
+  if (!iguales(await huella(clave), env.AVISO_HUELLA)) {
     return Response.json({ ok: false, error: 'clave' }, { status: 401 });
   }
-  let texto = '';
-  try { texto = String((await request.json()).texto || '').trim().slice(0, 800); }
+  let cuerpo;
+  try { cuerpo = await request.json(); }
   catch { return Response.json({ ok: false, error: 'cuerpo' }, { status: 400 }); }
-  if (!texto) return Response.json({ ok: false, error: 'vacio' }, { status: 400 });
-  const r = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto });
-  return Response.json({ ok: !!r.ok, error: r.ok ? undefined : r.error }, { status: r.ok ? 200 : 502 });
+  const texto = String((cuerpo && cuerpo.texto) || '').slice(0, 3500);
+  if (!texto.trim()) return Response.json({ ok: false, error: 'vacio' }, { status: 400 });
+  const marca = cuerpo.marca === 'nuevo' ? 'nuevo' : 'refresco';
+  const ts = await env.ESTADO.get('aviso_ts');
+  if (marca === 'nuevo' || !ts) {
+    const r = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto });
+    if (!r.ok) return Response.json({ ok: false, error: r.error }, { status: 502 });
+    await env.ESTADO.put('aviso_ts', r.ts);
+    return Response.json({ ok: true, accion: 'nuevo', ts: r.ts });
+  }
+  const r = await slack(env, 'chat.update', { channel: CANAL_EXECUTOR, ts, text: texto });
+  if (r.ok) return Response.json({ ok: true, accion: 'editado', ts });
+  if (r.error === 'message_not_found' || r.error === 'channel_not_found') {
+    const r2 = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto });
+    if (!r2.ok) return Response.json({ ok: false, error: r2.error }, { status: 502 });
+    await env.ESTADO.put('aviso_ts', r2.ts);
+    return Response.json({ ok: true, accion: 'repuesto', ts: r2.ts });
+  }
+  return Response.json({ ok: false, error: r.error }, { status: 502 });
 }
 
 async function revisar(env) {

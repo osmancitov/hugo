@@ -13,10 +13,11 @@ Pegar las dos claves (solo viven en el teléfono):
     nano keys/.binance-secret-key
     chmod 600 keys/.binance-api-key keys/.binance-secret-key
 
-Para que los avisos importantes (cambió la IP, se perdió un cruce, el Automático se paró) lleguen también al canal de Slack, la clave del aviso va en `keys/.aviso-clave`:
+Para que el espejo del Automático llegue al canal de Slack, la llave del aviso se genera aquí mismo y no sale del teléfono. Este comando la crea y muestra su huella (la huella es lo único que se registra del lado de la nube; la llave no se copia a ningún lado):
 
-    nano keys/.aviso-clave
-    chmod 600 keys/.aviso-clave
+    mkdir -p keys && openssl rand -hex 16 > keys/.aviso-clave && chmod 600 keys/.aviso-clave && sha256sum keys/.aviso-clave
+
+Con esa huella registrada, el espejo queda andando. Sin registrar, el programa funciona igual y no manda nada.
 
 Es la misma que el secreto `AVISO_CLAVE` del Worker del Vigía. Si el archivo no está, el programa funciona igual y solo avisa en pantalla.
 
