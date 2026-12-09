@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.32
+# Executor v1.33
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.32"
+VERSION="v1.33"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -529,7 +529,9 @@ zona_actual() {
   fi
   [ -n "$st" ] || return 1
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
-  awk 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
+  # solo velas cerradas: la última de la lista es la del minuto en curso y no
+  # entra en la cuenta (la franja de 15 h se arma con velas cerradas)
+  awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
@@ -1021,7 +1023,8 @@ automatico() {
       while :; do
         vela_s=$(printf '%s' "$sz" | awk '{print $9}')
         minuto_s=$(( $(date +%s) / 60 * 60 ))
-        [ -n "$vela_s" ] && [ "$vela_s" -ge "$minuto_s" ] && break
+        # la última cerrada tiene que ser la que cerró al empezar este minuto
+        [ -n "$vela_s" ] && [ "$vela_s" -ge "$((minuto_s - 60))" ] && break
         intentos=$((intentos + 1))
         if [ "$intentos" -ge 5 ]; then vela_vieja=1; break; fi
         sleep 1.5
@@ -1029,7 +1032,7 @@ automatico() {
         if [ -z "$sz" ]; then vela_vieja=1; break; fi
       done
     fi
-    # la hora del bloque es la de la vela que decidió, no la del reloj
+    # la hora del bloque es la de la vela cerrada que decidió, no la del reloj
     if [ -n "$vela_s" ]; then
       hora_lectura=$(date -d "@$vela_s" '+%-I:%M %P')
     else
