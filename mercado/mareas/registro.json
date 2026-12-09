@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "9 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo 32,9 a las 6:05 pm, caída a 30,7 antes de medianoche y madrugada quieta, cierra en 31,2",
+    "titulo": "La noche rompió el 31,7 de la tarde y se quedó en el 30,4: cierra en 31,2",
+    "visto": "SOXL abrió el tramo en 32,7 a las 5:00 pm y subió poco hasta un techo de 32,9 a las 6:05 pm. Se movió entre 31,7 y 32,7 hasta las 10:00 pm; a las 10:32 pm rompió el 31,7 que había aguantado toda la tarde de ayer y antes de medianoche ya estaba en 30,7 (−6,1 % desde la apertura). De ahí no se movió: pasó la madrugada entre 30,4 y 31,3, con el piso de 30,4 a las 2:46 am, y cerró en 31,2 a las 4:00 am (−4,6 % en el tramo).",
+    "modelo": "El 31,7 que aguantó la tarde de ayer no aguantó la noche y el 30,4 quedó como piso de la madrugada. Para el corte de las 10:30 am, mirar si el 31,2 se sostiene o la bajada sigue hacia el 30."
+  },
+  {
     "fecha": "8 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
