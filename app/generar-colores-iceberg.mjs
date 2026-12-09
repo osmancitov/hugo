@@ -26,13 +26,22 @@ export function detalleIguales(dirVelas, clase, ahora = Date.now()) {
  }
  return dias;
 }
-export function generarDetalles(raiz) {
+export function generarDetalles(raiz, ahora = Date.now()) {
  const salida={};
+ // Solo se exige la ventana vigente (fin = última jornada cerrada), la que el visor prefiere.
+ // Las anteriores quedan congeladas (sin sobrescribir, decisión del usuario 20-nov-2026): una
+ // vela que llega tarde o el historial de un activo nuevo las deja viejas frente a las velas
+ // actuales, y eso no debe tumbar la publicación; el visor ya tolera un archivo incompatible
+ // y prueba el día anterior.
+ const finVigente = Math.floor(ahora / DIA) * DIA - DIA;
  for(const clase of ['stock','cripto']){
-  salida[clase]=detalleIguales(path.join(raiz,'registros/velas-24h'),clase);
+  salida[clase]=detalleIguales(path.join(raiz,'registros/velas-24h'),clase,ahora);
   const pre=path.join(raiz,'registros/pre-calculado',clase,'iceberg-90d');
   if(fs.existsSync(pre))for(const n of fs.readdirSync(pre)){
-   if(!n.endsWith('_iceberg'))continue;
+   const m = n.match(/^(\d{6})-(\d{6})_iceberg$/);
+   if(!m)continue;
+   const fin = Date.UTC(2000 + Number(m[2].slice(0,2)), Number(m[2].slice(2,4)) - 1, Number(m[2].slice(4,6)));
+   if(fin !== finVigente)continue;
    for(const [ts,sub,baj] of JSON.parse(fs.readFileSync(path.join(pre,n),'utf8'))){
     const d=salida[clase][ts];
     if(!d || d[0]!==sub || d[1]!==baj)throw Error(`Detalle no coincide con ${clase}/${n}/${ts}`);
