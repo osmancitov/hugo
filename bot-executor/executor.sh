@@ -971,7 +971,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_ms="" minuto_ms=0 intentos=0 vela_vieja=""
+  local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1013,14 +1013,15 @@ automatico() {
     # la vuelta no decide con una vela vieja: la última vela que llega tiene
     # que ser la del minuto que acaba de empezar, o sea la anterior ya cerró.
     # Si la fuente todavía entrega la anterior, se espera y se vuelve a pedir,
-    # con tope de 5 intentos y aviso al canal si se agotan.
+    # con tope de 5 intentos y aviso al canal si se agotan. La hora de la vela
+    # viene en segundos (así la da la fuente).
     vela_vieja=""
     if [ -n "$sz" ]; then
       intentos=0
       while :; do
-        vela_ms=$(printf '%s' "$sz" | awk '{print $9}')
-        minuto_ms=$(( $(date +%s) / 60 * 60 * 1000 ))
-        [ -n "$vela_ms" ] && [ "$vela_ms" -ge "$minuto_ms" ] && break
+        vela_s=$(printf '%s' "$sz" | awk '{print $9}')
+        minuto_s=$(( $(date +%s) / 60 * 60 ))
+        [ -n "$vela_s" ] && [ "$vela_s" -ge "$minuto_s" ] && break
         intentos=$((intentos + 1))
         if [ "$intentos" -ge 5 ]; then vela_vieja=1; break; fi
         sleep 1.5
@@ -1029,8 +1030,8 @@ automatico() {
       done
     fi
     # la hora del bloque es la de la vela que decidió, no la del reloj
-    if [ -n "$vela_ms" ]; then
-      hora_lectura=$(date -d "@$((vela_ms / 1000))" '+%-I:%M %P')
+    if [ -n "$vela_s" ]; then
+      hora_lectura=$(date -d "@$vela_s" '+%-I:%M %P')
     else
       hora_lectura="sin hora"
     fi
