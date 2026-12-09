@@ -23,10 +23,11 @@ const CANAL = 'C0CQ2KEME2G';
 const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí van sus avisos
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
-const F = 0.3625;     // 36,25 % del semirrango
+const F = 0.3625;     // 36,25 % del semirrango: manda en el piso y el tope
+const K = 5 / 3 * F;  // 60,417 % del semirrango: la franja y el disparo
 const PISO = 0.03;    // debajo de este grosor, dormido
 const TOPE = 0.04;    // encima, franja fija
-const FIJO = 0.02;    // franja fija: ±2 % sobre el eje
+const FIJO = 1 / 30;  // franja recortada: ±3,3333 % sobre el eje
 
 async function precios(simbolo) {
   const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);
@@ -62,7 +63,7 @@ export async function decidir() {
     let modo, sube = false, baja = false;
     if (grosor < PISO) modo = 'apagado';
     else if (grosor > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
-    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= F; baja = h > 0 && (lr[i] - c) / h <= -F; }
+    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     const antes = pos;
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
@@ -72,19 +73,19 @@ export async function decidir() {
       salida = {
         estado,
         distancia: grosor < PISO ? null : (pos === 1
-          ? +(((razon - (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))) / (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))) * 100).toFixed(2)
-          : +((((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h)) - razon) / (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h))) * 100).toFixed(2)),
+          ? +(((razon - (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))) / (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))) * 100).toFixed(2)
+          : +((((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h)) - razon) / (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h))) * 100).toFixed(2)),
         modo,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
         eje: +eje.toFixed(4),
         grosor: +(grosor * 100).toFixed(2) + ' %',
-        franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h))).toFixed(4),
-        franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))).toFixed(4),
+        franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h))).toFixed(4),
+        franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))).toFixed(4),
         borde: pos === 1
-          ? (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))
-          : (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h)),
+          ? (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))
+          : (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h)),
         ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
         minutosLeidos: minutos.length,
         minutosVentana: minutos.length - (N - 1),

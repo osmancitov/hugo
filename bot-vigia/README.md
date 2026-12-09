@@ -16,10 +16,10 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable al 36,25 % del semirrango.
+- Franja variable al 60,417 % del semirrango (equivale a ±2,5 % a ±3,333 % del eje, según el rango de la ventana).
 - Grosor menor de 3 %: dormido.
 - Grosor de 3 a 4 %: manda la franja variable (cambia cuando la razón la cruza).
-- Grosor mayor de 4 %: manda la franja fija de ±2 %.
+- Grosor mayor de 4 %: manda la franja recortada de ±3,333 %.
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.
 
@@ -33,7 +33,7 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 
 - `vigia.mjs`: el bot local. Lee los precios cada corrida, calcula la razón, el eje y las franjas de 15 horas con velas cerradas de 1 minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el grosor y el último cruce visto.
 - `worker.js`: el bot en la nube. Misma decisión, corriendo sola.
-- `config.json`: toda la configuración de `vigia.mjs` en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas, franja 36,25 %, piso 3 %, tope 4 %, franja fija ±2 %).
+- `config.json`: toda la configuración de `vigia.mjs` en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas, franja 60,417 %, grosor 36,25 %, piso 3 %, tope 4 %, franja recortada ±3,333 %).
 
 ## En la nube
 

@@ -13,7 +13,8 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
-const F = cfg.franja;                       // 36,25 % del semirrango
+const F = cfg.franjaGrosor;                 // 36,25 % del semirrango: manda en el piso y el tope
+const K = cfg.franjaDisparo;                // 60,417 % del semirrango: la franja y el disparo (5/3 de F)
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {
@@ -43,7 +44,7 @@ for (let i = N - 1; i < minutos.length; i++) {
   let modo, sube = false, baja = false;
   if (grosor < cfg.pisoGrosor) modo = 'apagado';
   else if (grosor > cfg.topeGrosor) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + cfg.fijoSobreEje); baja = lr[i] <= c + Math.log(1 - cfg.fijoSobreEje); }
-  else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= F; baja = h > 0 && (lr[i] - c) / h <= -F; }
+  else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
   const antes = pos;
   if (sube) pos = 1; else if (baja) pos = -1;
   if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
@@ -56,8 +57,8 @@ for (let i = N - 1; i < minutos.length; i++) {
       razon: +razon.toFixed(4),
       eje: +eje.toFixed(4),
       grosor: +(grosor * 100).toFixed(2) + ' %',
-      franjaAlta: +((modo === 'fija' ? eje * (1 + cfg.fijoSobreEje) : Math.exp(c + F * h))).toFixed(4),
-      franjaBaja: +((modo === 'fija' ? eje * (1 - cfg.fijoSobreEje) : Math.exp(c - F * h))).toFixed(4),
+      franjaAlta: +((modo === 'fija' ? eje * (1 + cfg.fijoSobreEje) : Math.exp(c + K * h))).toFixed(4),
+      franjaBaja: +((modo === 'fija' ? eje * (1 - cfg.fijoSobreEje) : Math.exp(c - K * h))).toFixed(4),
       ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
       minutosLeidos: minutos.length,
       ahora: new Date().toISOString(),

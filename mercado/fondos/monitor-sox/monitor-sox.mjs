@@ -37,13 +37,13 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor
 // mayor de 4 % manda la franja fija de ±2 %. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
-// derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: fijas ±1,5
-// en verde vivo / rojo vivo y ±2 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje
+// derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: ±2,5
+// en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje
 // con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo
 // lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, franjas, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
-  const N = 900, F = 0.3625;
+  const N = 900, F = 0.3625, K = 5 / 3 * F, FIJO = 1 / 30;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
@@ -56,11 +56,11 @@ function metodoDoble(fina) {
     gro = grosor; ran = (Math.exp(mx) - Math.exp(mn)) / eje;
     let sube = false, baja = false;
     if (grosor < 0.03) modo = 'apagado';
-    else if (grosor > 0.04) { modo = 'fija'; sube = r >= eje * 1.02; baja = r <= eje * 0.98; }
-    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= F; baja = h > 0 && (lr[i] - c) / h <= -F; }
+    else if (grosor > 0.04) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
+    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + F * h), vl: Math.exp(c - F * h), u2: eje * 1.02, l2: eje * 0.98, u1: eje * 1.015, l1: eje * 0.985, a1: eje * 1.0415, a2: eje * 0.9585, t1: eje * 1.055, t2: eje * 0.945 });
+    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + K * h), vl: Math.exp(c - K * h), u2: eje * (1 + FIJO), l2: eje * (1 - FIJO), u1: eje * 1.025, l1: eje * 0.975, a1: eje * 1.0415, a2: eje * 0.9585, t1: eje * 1.055, t2: eje * 0.945 });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const serieR = ds('r'); const t1 = v[v.length - 1].t + 60000; const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr; const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2, p.t1, p.t2]).concat(serieR.map((p) => p.v)), lo = Math.min(...todos, ...v.map((p) => p.c * 0.945)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.055)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' }, { datos: ext(ds('a1')), color: '#54e083' }, { datos: ext(ds('a2')), color: '#ff6a5e' }, { datos: ext(ds('u1')), color: '#54e083' }, { datos: ext(ds('u2')), color: '#00ff00' }, { datos: ext(ds('l1')), color: '#ff6a5e' }, { datos: ext(ds('l2')), color: '#ff0000' }, { datos: ext(ds('t1')), color: '#00ff00' }, { datos: ext(ds('t2')), color: '#ff0000' }, { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' }] }); };
