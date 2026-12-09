@@ -1,6 +1,15 @@
 [
   {
     "fecha": "9 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja bajista",
+    "desenlace": "Piso 31,9 a las 10:27 am, salto a 34,8 a las 10:36 am, caída a 32,0 a las 4:22 pm y techo 36,2 a las 4:59 pm, cierra en 36,2",
+    "titulo": "Salto de media mañana a 34,8 y cierre en el techo de 36,2 tras dos caídas grandes en la tarde",
+    "visto": "SOXL abrió el tramo en 32,3 a las 10:00 am y se movió plano entre 32,2 y 32,7 hasta las 10:20 am. A las 10:27 am marcó el piso de 31,9 y a las 10:30 am arrancó: en seis minutos pasó de 32,0 a 34,8. Siguió hasta 35,6 a las 12:05 pm, bajó sin prisa hasta 34,2 a las 12:55 pm y pasó las dos horas siguientes entre 34,3 y 34,8. A las 3:00 pm se cayó a 33,2 en media hora, rebotó a 34,8 a las 3:34 pm y a las 4:00 pm volvió a caer: a las 4:22 pm tocó 32,0, el piso de la tarde. De ahí salió disparado: a las 4:59 pm marcó el techo de 36,2 y cerró a las 5:00 pm en 36,2 (+11,9 % en el tramo).",
+    "modelo": "El tramo dejó atrás el 32,3 de la apertura y el 36,2 es ahora el nivel a defender. Para el corte de las 4:00 am, mirar si sostiene el 36 o vuelve al 34,5 que rompió a las 10:36 am."
+  },
+  {
+    "fecha": "9 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja bajista",
     "desenlace": "Piso 30,5 a las 6:39 am, salto a 32,3 a las 8:38 am y techo 32,7 a las 9:47 am, cierra en 32,3",
