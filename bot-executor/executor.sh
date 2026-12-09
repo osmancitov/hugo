@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.29
+# Executor v1.30
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -17,7 +17,7 @@
 
 set -u
 
-VERSION="v1.29"
+VERSION="v1.30"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1289,7 +1289,7 @@ actualizar() {
   fi
   vnueva=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' "$tmp")
   chmod +x "$tmp"
-  cp "$yo" "$yo.respaldo" 2>/dev/null
+  cp "$yo" "$DIR_REGISTROS/executor.sh.respaldo" 2>/dev/null
   if ! mv -f "$tmp" "$yo" 2>/dev/null; then
     echo "Descargué la ${vnueva:-versión nueva} pero no pude reemplazar el archivo (permisos)."
     rm -f "$tmp"

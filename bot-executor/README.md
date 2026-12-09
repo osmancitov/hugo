@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.29 = 129 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". En el cambio de minuto la consulta firmada de saldo sale sola y primero, y las de velas y precios salen un instante después, para que ninguna descarga compita con ella en la red y el disparo siga lo más pegado posible al :00. Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.30 = 130 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". En el cambio de minuto la consulta firmada de saldo sale sola y primero, y las de velas y precios salen un instante después, para que ninguna descarga compita con ella en la red y el disparo siga lo más pegado posible al :00. Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
 
 ## Menú actual
 
@@ -48,8 +48,8 @@ En el Automático, el programa arma el mismo bloque que muestra en pantalla y lo
 - Para bajar lo último, el script primero pregunta a la API de GitHub cuál es el commit exacto más reciente del archivo y baja el raw fijado a ese commit, que no cambia nunca.
 - Revisa la sintaxis de la versión nueva antes de instalarla; si viene con errores, no la instala.
 - Si el contenido es igual al de la copia local, solo muestra la marca de la copia y no toca nada.
-- Si instala, deja la versión anterior en `executor.sh.respaldo` (en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión.
-- La versión al lado del título (v1.29) sirve para saber si la copia local es la última.
+- Si instala, deja la versión anterior en `registros/executor.sh.respaldo` (un solo archivo, se sobrescribe, en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión.
+- La versión al lado del título (v1.30) sirve para saber si la copia local es la última.
 
 ## Claves
 
