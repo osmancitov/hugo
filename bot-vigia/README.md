@@ -52,7 +52,7 @@ Sin claves en el código ni en este repo: el token del bot de Slack vive como se
 
 Es un tubo para el Executor. El Executor arma el bloque de texto igual que lo muestra en su pantalla y lo manda con `POST /aviso` en `{"marca": "nuevo" | "refresco", "texto": "..."}`. Aquí no se formatea ni se decide nada: con `"nuevo"` publica un mensaje, con `"refresco"` edita el mensaje vivo que tiene guardado (su identificador vive en el mismo almacén de la nube). Si el mensaje vivo ya no existe, publica uno nuevo y se queda con ese. Publica en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía.
 
-La llave va en la cabecera `x-aviso-clave` y se comprueba contra su huella sha256, que vive como secreto de la nube (`AVISO_HUELLA`). La llave misma no se guarda en ningún lado: se genera en el aparato del Executor y de ahí no sale. Sin la huella registrada la ruta responde 503 y no publica nada.
+La llave va en la cabecera `x-aviso-clave` y se comprueba contra su huella sha256, que vive como secreto de la nube (`AVISO_HUELLA`). Puede llevar varias huellas separadas por comas, una por aparato que corra el Executor, y basta con que una coincida. La llave misma no se guarda en ningún lado: se genera en el aparato y de ahí no sale. Sin ninguna huella válida la ruta responde 503 y no publica nada.
 
 No toca la decisión ni el estado del Vigía, y si el Executor deja de usarla el Vigía sigue igual.
 

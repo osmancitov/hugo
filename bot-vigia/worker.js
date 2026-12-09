@@ -11,8 +11,9 @@
 // /aviso es un tubo para el Executor: recibe el bloque de texto ya armado (lo
 // mismo que el Executor muestra en su pantalla) y una marca, "nuevo" o
 // "refresco": publica un mensaje o edita el vivo. Aquí no se formatea nada. La
-// llave se comprueba por su huella sha256 (secreto AVISO_HUELLA), así que la
-// llave misma no se guarda en ningún lado. Todo su mundo es esta carpeta: no lee
+// llave se comprueba por su huella sha256 (secreto AVISO_HUELLA, una o varias
+// separadas por comas, una por aparato), así que la llave misma no se guarda en
+// ningún lado. Todo su mundo es esta carpeta: no lee
 // ni toca nada del Observatorio.
 
 const FUENTE = 'https://api.htx.com/market/history/kline';
@@ -170,15 +171,29 @@ function iguales(a, b) {
   return d === 0;
 }
 
+// AVISO_HUELLA puede traer varias huellas separadas por comas (una por
+// aparato que corre el Executor); basta con que una coincida. Sin ninguna
+// huella válida la ruta queda sin configurar.
+function huellasDe(lista) {
+  return String(lista || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
+}
+
+function huellaAceptada(h, lista) {
+  const buscada = String(h || '').toLowerCase();
+  if (!buscada) return false;
+  return huellasDe(lista).some((x) => iguales(buscada, x));
+}
+
 // /aviso: tubo para el Executor. Recibe el bloque ya armado (lo mismo que el
 // Executor muestra en su pantalla) y una marca: "nuevo" publica un mensaje,
 // "refresco" edita el vivo. Aquí no se formatea ni se decide nada. La llave se
-// comprueba por su huella (AVISO_HUELLA); sin huella configurada responde 503.
+// comprueba por su huella (AVISO_HUELLA, una o varias separadas por comas); sin
+// huella configurada responde 503.
 async function publicarAviso(request, env) {
-  if (!env.AVISO_HUELLA) return Response.json({ ok: false, error: 'aviso sin configurar' }, { status: 503 });
+  if (!huellasDe(env.AVISO_HUELLA).length) return Response.json({ ok: false, error: 'aviso sin configurar' }, { status: 503 });
   if (request.method !== 'POST') return Response.json({ ok: false, error: 'solo POST' }, { status: 405 });
   const clave = request.headers.get('x-aviso-clave') || '';
-  if (!iguales(await huella(clave), env.AVISO_HUELLA)) {
+  if (!huellaAceptada(await huella(clave), env.AVISO_HUELLA)) {
     return Response.json({ ok: false, error: 'clave' }, { status: 401 });
   }
   let cuerpo;
