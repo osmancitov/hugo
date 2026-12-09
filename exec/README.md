@@ -28,4 +28,4 @@ Reglas:
 - Solo se asientan operaciones completas: con entrada y salida. La moneda recién comprada queda abierta hasta su cierre en el próximo cambio.
 - Solo se le pregunta algo cuando no se puede deducir de sus saldos.
 - La página muestra precios y saldos con dos decimales (32,80 y 161,64).
-- Cada operación muestra dos saldos: el inicial bajo la compra y el final bajo la venta. El Inicio conserva el suyo.
+- Cada operación muestra el monto una sola vez: arriba la cuenta de la compra y la de la venta (cantidad × precio), y debajo una sola línea con el saldo inicial a la izquierda y el saldo final a la derecha. El Inicio conserva su saldo.
