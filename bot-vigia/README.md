@@ -16,7 +16,7 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable al 60,417 % del semirrango (equivale a ±2,5 % a ±3,333 % del eje, según el rango de la ventana).
+- Franja variable al 60,417 % del semirrango (con el grosor entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje).
 - Grosor menor de 3 %: dormido.
 - Grosor de 3 a 4 %: manda la franja variable (cambia cuando la razón la cruza).
 - Grosor mayor de 4 %: manda la franja recortada de ±3,333 %.

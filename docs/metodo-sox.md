@@ -7,8 +7,8 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 1. Razón = SOXL / SOXS, con velas cerradas de 1 minuto.
 2. Ventana de 15 h (900 velas de 1 minuto). Se toma el máximo y el mínimo de la razón (en logaritmo) y con ellos el semi-rango: (máximo − mínimo) / 2.
 3. Eje = raíz de (máx × mín).
-4. Franja variable: eje ± 60,417 % del semi-rango de la ventana (en logaritmo, eje × exp(±0,604167 × semi-rango)). En porcentaje del eje va de ±2,5 % a ±3,333 %, según el rango de las últimas 15 h.
-5. Grosor: el ancho relativo al eje de una franja de referencia a 36,25 % del semi-rango: (borde alto − borde bajo) / eje con esos bordes. Va de 3 % a 4 % y es la medida que manda en el piso y en el tope.
+4. Franja variable: eje ± 60,417 % del semi-rango de la ventana (en logaritmo, eje × exp(±0,604167 × semi-rango)). Con el grosor entre 3 % y 4 %, que es cuando el método opera, va de ±2,5 % a ±3,333 % del eje.
+5. Grosor: el ancho relativo al eje de una franja de referencia a 36,25 % del semi-rango: (borde alto − borde bajo) / eje con esos bordes. Es la medida que manda en el piso y en el tope: el método opera entre 3 % y 4 %.
 6. Piso: si el grosor baja de 3 %, el método se apaga y mantiene la posición.
 7. Tope: si el grosor pasa de 4 %, la franja no crece más y se recorta a ±3,333 % del eje (eje × 1,033333 y eje × 0,966667).
 8. Entre 3 y 4 % de grosor manda la franja variable (que en esa franja de rangos va de ±2,5 % a ±3,333 %).
@@ -25,7 +25,7 @@ Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últ
 
 - Blanca: la razón SOXL / SOXS, con velas cerradas de 1 minuto.
 - Dorada brillante: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h, con velas cerradas de 1 minuto.
-- Doradas apagadas (dos): la franja variable, eje ± 60,417 % del semi-rango de 15 h, que en porcentaje del eje va de ±2,5 % a ±3,333 %. Cuando el grosor está entre 3 y 4 %, estos bordes son los que mandan.
+- Doradas apagadas (dos): la franja variable, eje ± 60,417 % del semi-rango de 15 h; con el grosor entre 3 y 4 % va de ±2,5 % a ±3,333 % del eje, y en esa zona estos bordes son los que mandan.
 - Verdes (cuatro, en dos parejas con los mismos tonos): la pareja interna son los dos bordes de la franja llevados al eje, +2,5 % (verde vivo, la franja con el grosor en el piso) y +3,333 % (verde puro, la franja recortada con el grosor en el tope); la pareja externa son la línea de activación a +4,15 % (verde vivo) y la línea de tope a +5,5 % (verde puro). Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
 - Rojas (cuatro, en dos parejas con los mismos tonos): lo mismo por debajo del eje, −2,5 % y −3,333 % por dentro, activación a −4,15 % y tope a −5,5 % por fuera. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
 
