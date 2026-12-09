@@ -50,11 +50,13 @@ El tiempo en la zona se cuenta como en el Executor, con los minutos seguidos en 
 
 Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo par. El estado vivo (estado, mensaje a editar y hora del último cambio) se guarda en un almacén de la nube (Workers KV).
 
-Sin claves en el código ni en este repo: el token del bot de Slack vive como secreto de la nube (`SLACK_TOKEN`).
+Sin claves en el código ni en este repo: el token del bot de Slack vive como secreto de la nube (`SLACK_TOKEN`), y el del bot del Executor en otro (`EXECUTOR_TOKEN`).
 
 ## La ruta /aviso
 
 Es un tubo para el Executor. El Executor arma el bloque de texto igual que lo muestra en su pantalla y lo manda con `POST /aviso` en `{"marca": "nuevo" | "refresco", "texto": "..."}`. Aquí no se formatea ni se decide nada: con `"nuevo"` publica un mensaje, con `"refresco"` edita el mensaje vivo que tiene guardado (su identificador vive en el mismo almacén de la nube). Si el mensaje vivo ya no existe, publica uno nuevo y se queda con ese. Publica en el canal del Executor (`C0CPUD7B8N9`), no en el del Vigía.
+
+El aviso sale firmado por el bot del Executor: esta ruta usa `EXECUTOR_TOKEN` y no el token del Vigía, así que el mensaje aparece con su nombre y su cara y solo él puede editarlo. Si `EXECUTOR_TOKEN` no está configurado, firma con `SLACK_TOKEN` como antes.
 
 La llave va en la cabecera `x-aviso-clave` y se comprueba contra su huella sha256, que vive como secreto de la nube (`AVISO_HUELLA`). Puede llevar varias huellas separadas por comas, una por aparato que corra el Executor, y basta con que una coincida. La llave misma no se guarda en ningún lado: se genera en el aparato y de ahí no sale. Sin ninguna huella válida la ruta responde 503 y no publica nada.
 
