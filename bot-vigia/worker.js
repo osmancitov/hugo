@@ -4,7 +4,8 @@
 // pasa a ser el que edita. Misma decisión que vigia.mjs. La fuente original de
 // precios bloquea las IPs de la nube, así que la versión nube lee la misma pareja
 // en otro espejo con los mismos precios (diferencia menor a 0,1 %). Sin claves en
-// el código: el token del bot vive como secreto de la nube (SLACK_TOKEN) y el
+// el código: el token del bot vive como secreto de la nube (SLACK_TOKEN; el tubo
+// /aviso firma con el suyo, EXECUTOR_TOKEN, para que el aviso salga con su cara) y el
 // estado (estado, msg_ts, cuando) en un almacén de la nube (KV ESTADO). Visita
 // manual: / devuelve el estado en JSON sin tocar Slack; /tick corre la misma
 // revisión del cron.
@@ -32,7 +33,7 @@ async function precios(simbolo) {
   if (!r.ok) throw new Error(`la fuente respondió ${r.status} para ${simbolo}`);
   const k = await r.json();
   if (k.status !== 'ok' || !Array.isArray(k.data)) throw new Error(`la fuente no dio velas para ${simbolo}`);
-  return new Map(k.data.map((v) => [v.id * 1000, +v.close]));
+  return new Map(k.data.map((v) => [v.id * 1000, { c: +v.close, v: +v.vol }]));
 }
 
 export async function decidir() {
@@ -41,7 +42,17 @@ export async function decidir() {
   if (minutos.length < N + 8) {
     return { estado: 'sin datos', detalle: `solo ${minutos.length} minutos alineados` };
   }
-  const lr = minutos.map((t) => Math.log(verde.get(t) / roja.get(t)));
+  const lr = minutos.map((t) => Math.log(verde.get(t).c / roja.get(t).c));
+  // Monto hora y Mov. hora (9-dic-2026, la misma cuenta del Executor): lo
+  // negociado por las dos monedas en los últimos 60 minutos y el recorrido de la
+  // razón en esa misma hora. Sale de las velas que ya se bajan, sin otra consulta.
+  let mn1 = Infinity, mx1 = -Infinity, monto = 0;
+  for (let j = minutos.length - 60; j < minutos.length; j++) {
+    if (lr[j] < mn1) mn1 = lr[j];
+    if (lr[j] > mx1) mx1 = lr[j];
+    monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
+  }
+  const movHora = +((Math.exp(mx1 - mn1) - 1) * 100).toFixed(2);
   let pos = 1, desde = null, ultimo = null, salida = null;
   for (let i = N - 1; i < minutos.length; i++) {
     let mn = Infinity, mx = -Infinity;
@@ -64,8 +75,8 @@ export async function decidir() {
           ? +(((razon - (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))) / (modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - F * h))) * 100).toFixed(2)
           : +((((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h)) - razon) / (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h))) * 100).toFixed(2)),
         modo,
-        pVerde: verde.get(minutos[minutos.length - 1]),
-        pRoja: roja.get(minutos[minutos.length - 1]),
+        pVerde: verde.get(minutos[minutos.length - 1]).c,
+        pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
         eje: +eje.toFixed(4),
         grosor: +(grosor * 100).toFixed(2) + ' %',
@@ -76,6 +87,9 @@ export async function decidir() {
           : (modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + F * h)),
         ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
         minutosLeidos: minutos.length,
+        minutosVentana: minutos.length - (N - 1),
+        movHora,
+        montoHora: Math.round(monto),
         ahora: new Date().toISOString(),
       };
     }
@@ -84,44 +98,59 @@ export async function decidir() {
 }
 
 const TITULO = {
-  verde: { emoji: ':large_green_circle:', cambio: 'Zona: cambia a verde', fijo: 'Zona: verde' },
-  roja: { emoji: ':red_circle:', cambio: 'Zona: cambia a roja', fijo: 'Zona: roja' },
-  dormido: { emoji: '💤', cambio: 'Zona: se durmió', fijo: 'Zona: dormido' },
+  verde: { emoji: ':large_green_circle:' },
+  roja: { emoji: ':red_circle:' },
+  dormido: { emoji: '💤' },
 };
 
-const coma = (x, d = 4) => x.toFixed(d).replace('.', ',');
-const comaPrecio = (x) => (+x).toFixed(8).replace(/0+$/, '').replace(/\.$/, '').replace('.', ',');
+const coma1 = (x) => (+x).toFixed(1).replace('.', ',');
 const coma2 = (x) => x.toFixed(2).replace('.', ',');
-const comaPct = (x) => x.toFixed(2).replace('.', ',') + ' %';
+// horas con un decimal, sin el ,0 cuando la cuenta da justa ("2 h", "2,5 h")
+const horas = (min) => {
+  const s = (min / 60).toFixed(1);
+  return (s.endsWith('.0') ? s.slice(0, -2) : s).replace('.', ',') + ' h';
+};
+// lo negociado en la hora, como lo escribe el Executor: "$402 mil" o "$1,2 M"
+const montoTxt = (m) => (m >= 1000000
+  ? `$${(m / 1000000).toFixed(1).replace('.', ',')} M`
+  : `$${Math.round(m / 1000)} mil`);
 
-function horaLocal(ms) {
+function horaLocal(ms, conSegundos) {
   const t = new Date(ms - 4 * 3600000); // hora de Caracas (UTC-4)
   let h = t.getUTCHours();
   const m = String(t.getUTCMinutes()).padStart(2, '0');
+  const s = String(t.getUTCSeconds()).padStart(2, '0');
   const ampm = h >= 12 ? 'pm' : 'am';
   h = h % 12 || 12;
-  return `${h}:${m} ${ampm}`;
+  return `${h}:${m}${conSegundos ? ':' + s : ''} ${ampm}`;
 }
 
-// Un dato por línea (formato aprobado 6-dic-2026). `cambio` pone el título de aviso.
-function textoAviso(d, cuando, cambio) {
-  let dist;
-  if (d.estado === 'dormido') dist = 'falta ' + comaPct(PISO * 100 - parseFloat(d.grosor)) + ' de grosor para despertar';
-  else dist = comaPct(d.distancia);
+// El bloque del mensaje vivo del Executor (9-dic-2026), todo menos el saldo:
+// bloques separados por una línea en blanco, la hora sola, el tiempo en la zona,
+// precio y corte de cada color en la misma línea, lo negociado y el recorrido de
+// la razón en la hora, y "Prox. cambio" en vez de "Cambio color". Con `cambio`
+// el renglón del tiempo en la zona lleva el aviso del cruce.
+function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
-  return [
-    t.emoji,
-    `Hora: ${horaLocal(Date.now())}`,
-    t[cambio ? 'cambio' : 'fijo'],
-    `Verde: ${coma2(d.pVerde)}`,
-    `Rojo: ${coma2(d.pRoja)}`,
-    `Razón: ${coma(d.razon, 3)}`,
-    `Eje: ${coma(d.eje, 3)}`,
-    `Franja activa: ${comaPct(parseFloat(d.grosor))}`,
-    `Cambio color: ${dist}`,
-    `Cc. verde: ${coma2(d.pVerde * Math.sqrt(d.borde / (d.pVerde / d.pRoja)))}`,
-    `Cc. rojo: ${coma2(d.pRoja / Math.sqrt(d.borde / (d.pVerde / d.pRoja)))}`,
-  ].join('\n');
+  const u = Math.sqrt(d.borde / (d.pVerde / d.pRoja));
+  const prox = d.estado === 'dormido'
+    ? `falta ${coma1(PISO * 100 - parseFloat(d.grosor))} % de grosor para despertar`
+    : `${coma1(d.distancia)} %`;
+  const lineas = [t.emoji, '', horaLocal(Date.now(), true)];
+  if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
+  else if (d.enZona) lineas.push(d.enZona);
+  lineas.push(
+    '',
+    `Verde: ${coma2(d.pVerde)} / ${coma2(d.pVerde * u)}`,
+    `Rojo: ${coma2(d.pRoja)} / ${coma2(d.pRoja / u)}`,
+    `R/E: ${coma2(d.razon)} / ${coma2(d.eje)}`,
+    '',
+    `Monto hora: ${montoTxt(d.montoHora)}`,
+    `Mov. hora: ${coma1(d.movHora)} %`,
+    `Franja 15 h: ${coma1(parseFloat(d.grosor))} %`,
+    `Prox. cambio: ${prox}`,
+  );
+  return lineas.join('\n');
 }
 
 // Aviso de cercania al cambio de color (aprobado 6-dic-2026): mensaje NUEVO al
@@ -146,10 +175,10 @@ export function textoCercania(d) {
   ].join('\n');
 }
 
-async function slack(env, metodo, cuerpo) {
+async function slack(env, metodo, cuerpo, token) {
   const r = await fetch(`https://slack.com/api/${metodo}`, {
     method: 'POST',
-    headers: { authorization: `Bearer ${env.SLACK_TOKEN}`, 'content-type': 'application/json' },
+    headers: { authorization: `Bearer ${token || env.SLACK_TOKEN}`, 'content-type': 'application/json' },
     body: JSON.stringify(cuerpo),
   });
   return r.json();
@@ -202,17 +231,18 @@ async function publicarAviso(request, env) {
   const texto = String((cuerpo && cuerpo.texto) || '').slice(0, 3500);
   if (!texto.trim()) return Response.json({ ok: false, error: 'vacio' }, { status: 400 });
   const marca = cuerpo.marca === 'nuevo' ? 'nuevo' : 'refresco';
+  const token = env.EXECUTOR_TOKEN || env.SLACK_TOKEN;
   const ts = await env.ESTADO.get('aviso_ts');
   if (marca === 'nuevo' || !ts) {
-    const r = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto });
+    const r = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto }, token);
     if (!r.ok) return Response.json({ ok: false, error: r.error }, { status: 502 });
     await env.ESTADO.put('aviso_ts', r.ts);
     return Response.json({ ok: true, accion: 'nuevo', ts: r.ts });
   }
-  const r = await slack(env, 'chat.update', { channel: CANAL_EXECUTOR, ts, text: texto });
+  const r = await slack(env, 'chat.update', { channel: CANAL_EXECUTOR, ts, text: texto }, token);
   if (r.ok) return Response.json({ ok: true, accion: 'editado', ts });
   if (r.error === 'message_not_found' || r.error === 'channel_not_found') {
-    const r2 = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto });
+    const r2 = await slack(env, 'chat.postMessage', { channel: CANAL_EXECUTOR, text: texto }, token);
     if (!r2.ok) return Response.json({ ok: false, error: r2.error }, { status: 502 });
     await env.ESTADO.put('aviso_ts', r2.ts);
     return Response.json({ ok: true, accion: 'repuesto', ts: r2.ts });
@@ -228,6 +258,18 @@ async function revisar(env) {
     env.ESTADO.get('aviso_nivel'),
   ]);
   const cambio = antes !== d.estado;
+  // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
+  // estado, contados hacia atrás sobre las velas que ya se bajan. Esas velas
+  // alcanzan para unos 100 minutos; si el cruce quedó más atrás, se usa la hora
+  // del último cambio que el Vigía guarda al cambiar de zona, y si tampoco hay se
+  // dice "más de" lo que alcanza la historia. Nunca se pide otra consulta.
+  if (d.estado !== 'dormido') {
+    const nombre = d.estado === 'verde' ? 'verde' : 'rojo';
+    let desde = d.ultimoCruce && d.ultimoCruce.hacia === d.estado ? Date.parse(d.ultimoCruce.a) : null;
+    if (!desde && antes === d.estado && cuandoTxt) desde = +cuandoTxt;
+    const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
+    d.enZona = min === null ? `En ${nombre}: más de ${horas(d.minutosVentana)}` : `En ${nombre}: ${horas(min)}`;
+  }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
   const aviso = nivelAviso(cambio ? null : d.distancia, nivelPrev);
@@ -239,8 +281,8 @@ async function revisar(env) {
     if (!ra.ok) return { ...d, slack: 'aviso de cercania fallo: ' + ra.error };
   }
   const cuando = cambio ? Date.now() : (cuandoTxt ? +cuandoTxt : (d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : Date.now()));
-  const fijo = textoAviso(d, cuando, true);    // "cambia a ...": nace y nunca se edita
-  const vivo = textoAviso(d, cuando, false);   // "acompaña ...": el que se edita cada minuto
+  const fijo = textoAviso(d, true);    // el del cruce: nace y nunca se edita
+  const vivo = textoAviso(d, false);   // el que se edita cada minuto
   if (cambio) {
     await slack(env, 'chat.postMessage', { channel: CANAL, text: fijo });
     const r = await slack(env, 'chat.postMessage', { channel: CANAL, text: vivo });

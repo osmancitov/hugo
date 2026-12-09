@@ -39,10 +39,14 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 
 `worker.js` corre en Cloudflare Workers (nivel gratis), despertado cada minuto por un cron. En el canal de Slack #bot-vigia mantiene dos mensajes por estado:
 
-- Al cambiar de estado nace un mensaje fijo "Zona: cambia a ..." que nunca se edita: queda como registro del momento del cambio.
-- Justo después nace el acompañante "Zona: acompaña ...", el único que se edita cada minuto con los datos vivos (hora de la lectura, precios de las dos monedas, razón, eje, franja activa y distancia al cambio).
+- Al cambiar de estado nace un mensaje fijo con el aviso del cruce ("Cambia a verde", "Cambia a roja", "Se durmió") que nunca se edita: queda como registro del momento del cambio.
+- Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-- Aviso de cercanía al cambio de color: cuando la distancia (Cambio color) baja de 2 % suelta un mensaje NUEVO (":warning: Cerca del cambio de color: ..." con Verde, Rojo y el par Cc.), y otro al bajar de 1 %. Cada aviso sale una sola vez por acercamiento: se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. En dormido no aplica y no avisa. El nivel del aviso vive en el mismo almacén de la nube.
+Los dos usan el mismo bloque del mensaje vivo del Executor: bloques separados por una línea en blanco, la hora sola con segundos, el tiempo en la zona (`En verde: 5,6 h`), el precio y el corte de cambio de cada color en la misma línea (`Verde: 34,57 / 32,62`), la razón y el eje (`R/E: 0,69 / 0,62`), lo negociado en la hora (`Monto hora: $83 mil`), el recorrido de la razón en esa hora (`Mov. hora: 2,6 %`), la franja de 15 horas y la distancia al próximo cambio. Todo sale de las velas de un minuto que ya se bajan, sin otra consulta. La única línea que no va es la del saldo: el Vigía no consulta saldos.
+
+El tiempo en la zona se cuenta como en el Executor, con los minutos seguidos en el mismo estado leídos hacia atrás en las velas; esas velas alcanzan para unos 100 minutos, y si el cruce quedó más atrás se usa la hora del último cambio, que se guarda al cambiar de zona.
+
+- Aviso de cercanía al cambio de color: cuando la distancia al próximo cambio baja de 2 % suelta un mensaje NUEVO (":warning: Cerca del cambio de color: ..." con Verde, Rojo y el par Cc.), y otro al bajar de 1 %. Cada aviso sale una sola vez por acercamiento: se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. En dormido no aplica y no avisa. El nivel del aviso vive en el mismo almacén de la nube.
 
 Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo par. El estado vivo (estado, mensaje a editar y hora del último cambio) se guarda en un almacén de la nube (Workers KV).
 
