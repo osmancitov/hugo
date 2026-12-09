@@ -34,7 +34,11 @@ La escala vertical mínima de cada gráfica es la de las líneas de tope; se abr
 
 ## Resultados (historial completo)
 
-Estudio hecho con velas de 15 minutos, desde el 1-ago-2026 hasta el 5-dic-2026, comisión 0,2 %. 1a y 2a son las dos mitades del historial.
+Dos medidas de la misma historia, del 1-ago-2026 al 5-dic-2026, con comisión 0,2 %. 1a y 2a son las dos mitades del historial, con el corte en el 3-oct-2026.
+
+### Estudio original, con velas de 15 minutos
+
+Es el estudio que fijó los parámetros, medido con velas de 15 minutos cuando el método se afinó.
 
 | Fricción | Total | 1a | 2a | Cambios |
 |---|---|---|---|---|
@@ -46,12 +50,30 @@ Estudio hecho con velas de 15 minutos, desde el 1-ago-2026 hasta el 5-dic-2026, 
 
 Referencias con las mismas fricciones (1 vela de retraso, desliz 0,2 %): sin piso ni tope −24,8 %; piso 3 % sin tope +75,0 %; franja fija ±1,75 % con piso 3 % +68,2 %.
 
+### El método tal como corre hoy, con velas de 1 minuto
+
+Medido con los mismos cálculos y los mismos parámetros que el estudio de 15 minutos, sin recalibrar: la ventana de 15 h son 900 velas de 1 minuto, y la franja, el piso y el tope son los afinados con velas de quince. Es la medida del método tal como corre hoy, no una puesta a punto: los valores de un minuto todavía no están calibrados.
+
+| Fricción | Total | 1a | 2a | Cambios |
+|---|---|---|---|---|
+| Sin retraso, sin desliz | +170,1 % | +16,0 | +132,9 | 250 |
+| Sin retraso, desliz 0,2 % | +63,6 % | −5,3 | +72,7 | 250 |
+| 1 vela de retraso, sin desliz | +113,3 % | +12,2 | +90,1 | 250 |
+| 1 vela de retraso, desliz 0,2 % | +29,2 % | −8,4 | +41,0 | 250 |
+| 1 vela de retraso, desliz 0,3 % | +0,5 % | −17,2 | +21,4 | 250 |
+
+Con velas de un minuto, una vela de retraso es un minuto; con el mismo retraso en tiempo (15 velas) las tres filas de retraso dan +56,1 % sin desliz, −5,5 % con 0,2 % y −26,5 % con 0,3 %.
+
+Referencias con las mismas fricciones (1 vela de retraso, desliz 0,2 %): sin piso ni tope −5,0 %; piso 3 % sin tope +70,9 %; franja fija ±1,75 % con piso 3 % +17,1 %.
+
+La tabla de un minuto sale de un cálculo que, corrido también con velas de quince, da +459,6 % / +305,1 / +193,2 / +112,3 / +80,6 y 161 cambios, entre 1 % y 4 % por debajo de la tabla publicada de 15 minutos, que se midió con su propio código; por eso las dos tablas no se restan como si fueran la misma vara.
+
 ## Aviso
 
 - Una sola historia y muchas combinaciones probadas: el riesgo de sobreajuste es alto.
 - El beneficio se concentra en la 2a mitad.
-- El resultado depende de ejecutar en la vela que dispara: con 1 vela de retraso baja a menos de la mitad.
-- El sobrepaso medio de la banda en la vela que dispara es 1,7 % del eje, así que el disparo no es fino.
+- El resultado depende de ejecutar en la vela que dispara: con 1 vela de retraso, el estudio de 15 minutos baja a menos de la mitad (+474,6 % a +190,0 %) y la medida de un minuto baja a dos tercios (+170,1 % a +113,3 %).
+- El sobrepaso medio de la banda en la vela que dispara es 1,7 % del eje en el estudio de 15 minutos, así que allí el disparo no es fino; con velas de un minuto es 0,64 %, más fino pero más frecuente: 250 cambios contra 161.
 
 ## Lo que se probó y no funcionó
 
