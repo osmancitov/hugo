@@ -46,11 +46,12 @@ function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
   //   K = 5/3: franja, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce
   //   en el piso, ±3,333 % con el cauce en el tope).
-  //   DISPARO = 0,60417 x K = 1,00695: punto de disparo, en fracción del semirango;
-  //   queda al 60,417 % del borde de la franja.
+  //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
+  //   anterior la razón disparo/banda medía 1,000 con el cauce en el piso y en el
+  //   tope: el disparo cae en el borde de la franja.
   //   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje; FIJO = TOPE/2 es
   //   la franja recortada.
-  const N = 900, K = 5 / 3, DISPARO = 0.60417 * K, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
+  const N = 900, K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
   // Líneas de activación y de tope, calculadas del piso y del tope, no literales: el semirango
   // que hace falta para llegar a cada uno, a cada lado del eje (±1,5 % y ±2 % del eje).
   const ACTIVA = PISO / 2, TOPELINEA = TOPE / 2;

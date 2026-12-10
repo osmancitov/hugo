@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.50
+# Executor v1.51
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.50"
+VERSION="v1.51"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -538,15 +538,16 @@ zona_actual() {
   # entra en la cuenta (la franja de 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio:
   #   K = 5/3: franja, a 5/3 del semirango del rango de 15 h.
-  #   DISPARO = 0,60417 x K = 1,00695: punto de disparo, en fraccion del
-  #   semirango; queda al 60,417 % del borde de la franja.
+  #   DISPARO = K: punto de disparo, en fraccion del semirango. En el codigo
+  #   anterior la razon disparo/banda media 1,000 con el cauce en el piso y en
+  #   el tope: el disparo cae en el borde de la franja.
   #   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje;
   #   FIJO = TOPE/2 es la franja recortada.
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; K = 5 / 3; DISPARO = 0.60417 * K; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
+      N = 900; K = 5 / 3; DISPARO = K; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
@@ -598,7 +599,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; K = 5 / 3; DISPARO = 0.60417 * K; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
+        N = 900; K = 5 / 3; DISPARO = K; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {

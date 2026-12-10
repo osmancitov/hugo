@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.50 = 150 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Una vuelta por minuto, pegada al :00: a los 2 segundos se piden juntas las velas y los precios, con eso se decide la zona, y el saldo se pide también en cada vuelta: el bloque lo muestra siempre y, si hay un cruce, se opera con esa misma lectura (una sola petición por vuelta). Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.51 = 151 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Una vuelta por minuto, pegada al :00: a los 2 segundos se piden juntas las velas y los precios, con eso se decide la zona, y el saldo se pide también en cada vuelta: el bloque lo muestra siempre y, si hay un cruce, se opera con esa misma lectura (una sola petición por vuelta). Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
 
 ## Menú actual
 
@@ -34,7 +34,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 | Constante | Valor | De dónde sale |
 |---|---|---|
 | K: franja | 5/3 = 1,6667 | pone los bordes de la franja a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope |
-| DISPARO: punto de disparo | 0,60417 × K = 1,00695 | el 0,60417 viene del método anterior, sin origen documentado; escalado 5/3 queda al 60,417 % del borde de la franja: ±1,510 % del eje con el cauce en el piso y ±2,014 % con el cauce en el tope |
+| DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con el cauce en el piso y en el tope, o sea el disparo caía en el borde de la franja; con la banda nueva da ese mismo borde: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope |
 | PISO: cauce mínimo | 0,03 | por debajo, el método se apaga |
 | TOPE: cauce máximo | 0,04 | por encima, la franja se recorta |
 | FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje |
@@ -59,7 +59,7 @@ En el Automático, el programa arma el mismo bloque que muestra en pantalla y lo
 - Revisa la sintaxis de la versión nueva antes de instalarla; si viene con errores, no la instala.
 - Si el contenido es igual al de la copia local, solo muestra la marca de la copia y no toca nada.
 - Si instala, deja la versión anterior en `registros/executor.sh.respaldo` (un solo archivo, se sobrescribe, en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión.
-- La versión al lado del título (v1.50) sirve para saber si la copia local es la última.
+- La versión al lado del título (v1.51) sirve para saber si la copia local es la última.
 
 ## Claves
 
