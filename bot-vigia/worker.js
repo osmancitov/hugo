@@ -91,6 +91,7 @@ export async function decidir() {
         movHora,
         montoHora: Math.round(monto),
         ahora: new Date().toISOString(),
+        vela: new Date(minutos[minutos.length - 1]).toISOString(),
       };
     }
   }
@@ -125,18 +126,29 @@ function horaLocal(ms, conSegundos) {
   return `${h}:${m}${conSegundos ? ':' + s : ''} ${ampm}`;
 }
 
+// la hora de la última vela leída, la que decide: la hora sola, sin nada
+// delante, y "atrasada" si esa vela no es la del minuto en curso (la vela
+// sale del dato que ya se baja, sin pedir nada nuevo)
+function horaVela(iso) {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return horaLocal(Date.now(), false);
+  const atras = Math.floor(ms / 60000) !== Math.floor(Date.now() / 60000);
+  return horaLocal(ms, false) + (atras ? ' atrasada' : '');
+}
+
 // El bloque del mensaje vivo del Executor (9-dic-2026), todo menos el saldo:
-// bloques separados por una línea en blanco, la hora sola, el tiempo en la zona,
-// precio y corte de cada color en la misma línea, lo negociado y el recorrido de
-// la razón en la hora, y "Prox. cambio" en vez de "Cambio color". Con `cambio`
-// el renglón del tiempo en la zona lleva el aviso del cruce.
+// bloques separados por una línea en blanco, la hora de la última vela leída,
+// el tiempo en la zona, precio y corte de cada color en la misma línea, lo
+// negociado y el recorrido de la razón en la hora, y "Prox. cambio" en vez de
+// "Cambio color". Con `cambio` el renglón del tiempo en la zona lleva el aviso
+// del cruce.
 function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const u = Math.sqrt(d.borde / (d.pVerde / d.pRoja));
   const prox = d.estado === 'dormido'
     ? `falta ${coma1(PISO * 100 - parseFloat(d.cauce))} % de distancia para despertar`
     : `${coma1(d.distancia)} %`;
-  const lineas = [t.emoji, '', horaLocal(Date.now(), true)];
+  const lineas = [t.emoji, '', horaVela(d.vela)];
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
   else if (d.enZona) lineas.push(d.enZona);
   lineas.push(
