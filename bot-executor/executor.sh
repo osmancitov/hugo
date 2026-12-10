@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.39
+# Executor v1.40
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.39"
+VERSION="v1.40"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -532,13 +532,13 @@ zona_actual() {
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (la franja de 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio:
-  #   K = 5/3 x 0,3625 = 0,6041667: pone el borde de la franja a 2,53 % del eje, y ahi dispara.
+  #   K = 0,618: de aqui salen los bordes de la franja y el disparo.
   #   TOPE = (4/3) x PISO y FIJO = TOPE/2 salen de PISO.
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; K = 0.6041666666666667; PISO = 0.05; TOPE = (4 / 3) * PISO; FIJO = TOPE / 2
+      N = 900; K = 0.618; PISO = 0.05; TOPE = (4 / 3) * PISO; FIJO = TOPE / 2
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
@@ -590,7 +590,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; K = 0.6041666666666667; PISO = 0.05; TOPE = (4 / 3) * PISO; FIJO = TOPE / 2
+        N = 900; K = 0.618; PISO = 0.05; TOPE = (4 / 3) * PISO; FIJO = TOPE / 2
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {

@@ -24,9 +24,9 @@ const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 5/3 × 0,3625 = 0,6041667: pone el borde de la franja a 2,53 % del eje, y ahí dispara.
+//   K = 0,618: de aquí salen los bordes de la franja y el disparo.
 //   TOPE = (4/3) × PISO y FIJO = TOPE/2 salen de PISO.
-const K = 0.6041666666666667, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
+const K = 0.618, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
 
 async function precios(simbolo) {
   const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);

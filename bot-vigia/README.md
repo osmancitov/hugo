@@ -16,7 +16,7 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable a K = 0,6041667 del semirrango (con la distancia entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
+- Franja variable a K = 0,618 del semirrango (con la distancia entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
 - Distancia menor de 5 %: dormido.
 - Distancia de 5 a 6,667 %: manda la franja variable (cambia cuando la razón la cruza).
 - Distancia mayor de 6,667 %: manda la franja recortada de ±3,333 %.
@@ -25,7 +25,7 @@ Constantes del método, en un solo bloque (el único origen de los números; la 
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: franja y disparo | 0,6041667 | 5/3 × 0,3625: el borde de la franja queda a 2,53 % del eje |
+| K: franja y disparo | 0,618 | lo fija el dueño: de K salen los bordes de la franja y el disparo |
 | PISO: distancia mínima | 0,05 | por debajo, el método se apaga |
 | TOPE: distancia máxima | (4/3) × PISO = 0,066667 | por encima, la franja se recorta |
 | FIJO: franja recortada | TOPE/2 = 0,033333 | la mitad del tope por lado: ±3,333 % del eje |
