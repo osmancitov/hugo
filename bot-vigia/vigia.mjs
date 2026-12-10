@@ -1,6 +1,6 @@
 // Vigía, paso 1 (6-dic-2026): monitoreo y decisión con la Doble franja, un dato por minuto.
-// Lee los precios de la moneda verde y la roja, calcula la razón, el eje y la franja de
-// 15 h, y devuelve verde, roja o dormido. No avisa a nadie ni opera: solo responde.
+// Lee los precios de la moneda verde y la roja, calcula la razón, el eje y el rango 15 h,
+// y devuelve verde, roja o dormido. No avisa a nadie ni opera: solo responde.
 // Uso: node vigia.mjs   (Node 18 o superior; sin dependencias, sin claves)
 // Todo su mundo es esta carpeta: no lee ni toca nada del Observatorio.
 
@@ -14,13 +14,13 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con la franja de 15 h
-//   en el piso, ±3,333 % con la franja de 15 h en el tope).
+//   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con el rango 15 h
+//   en el piso, ±3,333 % con el rango 15 h en el tope).
 //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-//   anterior la razón disparo/banda medía 1,000 con la franja de 15 h en el piso y en el
+//   anterior la razón disparo/banda medía 1,000 con el rango 15 h en el piso y en el
 //   tope: el disparo cae en el borde de la banda.
-//   PISO = 0,03 y TOPE = 0,04: franja de 15 h, el ancho del rango sobre el eje;
-//   FIJO = K x TOPE/2 es la banda recortada (la banda con la franja de 15 h en el tope).
+//   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
+//   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el tope).
 const K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.

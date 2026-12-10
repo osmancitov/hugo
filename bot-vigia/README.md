@@ -16,20 +16,20 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Banda variable a K = 5/3 del semirango (con la franja de 15 h entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y dispara en ese mismo borde.
-- Franja de 15 h menor de 3 %: dormido.
-- Franja de 15 h de 3 a 4 %: manda la banda variable (cambia cuando la razón cruza el borde de la banda).
-- Franja de 15 h mayor de 4 %: manda la banda recortada de ±3,333 %.
+- Banda variable a K = 5/3 del semirango (con el rango 15 h entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y dispara en ese mismo borde.
+- Rango 15 h menor de 3 %: dormido.
+- Rango 15 h de 3 a 4 %: manda la banda variable (cambia cuando la razón cruza el borde de la banda).
+- Rango 15 h mayor de 4 %: manda la banda recortada de ±3,333 %.
 
 Constantes del método, en un solo bloque (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: banda | 5/3 = 1,6667 | pone los bordes de la banda a 5/3 del semirango: ±2,5 % del eje con la franja de 15 h en el piso y ±3,333 % con la franja de 15 h en el tope |
-| DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con la franja de 15 h en el piso y en el tope, o sea el disparo caía en el borde de la banda |
-| PISO: franja de 15 h mínima | 0,03 | por debajo, el método se apaga |
-| TOPE: franja de 15 h máxima | 0,04 | por encima, la banda se recorta |
-| FIJO: banda recortada | K × TOPE/2 = 0,033333 | la banda con la franja de 15 h en el tope: ±3,333 % del eje |
+| K: banda | 5/3 = 1,6667 | pone los bordes de la banda a 5/3 del semirango: ±2,5 % del eje con el rango 15 h en el piso y ±3,333 % con el rango 15 h en el tope |
+| DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con el rango 15 h en el piso y en el tope, o sea el disparo caía en el borde de la banda |
+| PISO: rango 15 h mínimo | 0,03 | por debajo, el método se apaga |
+| TOPE: rango 15 h máximo | 0,04 | por encima, la banda se recorta |
+| FIJO: banda recortada | K × TOPE/2 = 0,033333 | la banda con el rango 15 h en el tope: ±3,333 % del eje |
 
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.
@@ -42,7 +42,7 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 
 ## Archivos
 
-- `vigia.mjs`: el bot local. Lee los precios cada corrida, calcula la razón, el eje y la franja de 15 h con velas cerradas de 1 minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, la franja de 15 h (la clave `franja de 15 h` del JSON) y el último cruce visto.
+- `vigia.mjs`: el bot local. Lee los precios cada corrida, calcula la razón, el eje y el rango 15 h con velas cerradas de 1 minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el rango 15 h (la clave `rango 15 h` del JSON) y el último cruce visto.
 - `worker.js`: el bot en la nube. Misma decisión, corriendo sola.
 - `config.json`: toda la configuración de `vigia.mjs` en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas e historia extra; las constantes del método no van ahí: viven en la tabla de docs/metodo-sox.md y en el bloque de arriba de vigia.mjs).
 
@@ -53,7 +53,7 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce ("Cambia a verde", "Cambia a roja", "Se durmió") que nunca se edita: queda como registro del momento del cambio.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-Los dos usan el mismo bloque del mensaje vivo del Executor: bloques separados por una línea en blanco, la hora de la última vela leída, la que decide (`9:16 pm`, sin nada delante, con ` atrasada` si esa vela no es la del minuto en curso), el tiempo en la zona (`En verde: 5,6 h`), el precio y el corte de cambio de cada color en la misma línea (`Verde: 34,57 / 32,62`), la razón y el eje (`R/E: 0,69 / 0,62`), lo negociado en la hora (`Monto hora: $83 mil`), el recorrido de la razón en esa hora (`Mov. hora: 2,6 %`), la franja de 15 h y el próximo cambio. Todo sale de las velas de un minuto que ya se bajan, sin otra consulta. La única línea que no va es la del saldo: el Vigía no consulta saldos.
+Los dos usan el mismo bloque del mensaje vivo del Executor: bloques separados por una línea en blanco, la hora de la última vela leída, la que decide (`9:16 pm`, sin nada delante, con ` atrasada` si esa vela no es la del minuto en curso), el tiempo en la zona (`En verde: 5,6 h`), el precio y el corte de cambio de cada color en la misma línea (`Verde: 34,57 / 32,62`), la razón y el eje (`R/E: 0,69 / 0,62`), lo negociado en la hora (`Monto hora: $83 mil`), el recorrido de la razón en esa hora (`Mov. hora: 2,6 %`), el rango 15 h y el próximo cambio. Todo sale de las velas de un minuto que ya se bajan, sin otra consulta. La única línea que no va es la del saldo: el Vigía no consulta saldos.
 
 El tiempo en la zona se cuenta como en el Executor, con los minutos seguidos en el mismo estado leídos hacia atrás en las velas; esas velas alcanzan para unos 100 minutos, y si el cruce quedó más atrás se usa la hora del último cambio, que se guarda al cambiar de zona.
 

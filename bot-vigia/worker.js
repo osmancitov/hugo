@@ -24,13 +24,13 @@ const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con la franja de 15 h
-//   en el piso, ±3,333 % con la franja de 15 h en el tope).
+//   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con el rango 15 h
+//   en el piso, ±3,333 % con el rango 15 h en el tope).
 //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-//   anterior la razón disparo/banda medía 1,000 con la franja de 15 h en el piso y en el
+//   anterior la razón disparo/banda medía 1,000 con el rango 15 h en el piso y en el
 //   tope: el disparo cae en el borde de la banda.
-//   PISO = 0,03 y TOPE = 0,04: franja de 15 h, el ancho del rango sobre el eje;
-//   FIJO = K x TOPE/2 es la banda recortada (la banda con la franja de 15 h en el tope).
+//   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
+//   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el tope).
 const K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
 
 async function precios(simbolo) {
@@ -166,7 +166,7 @@ function textoAviso(d, cambio) {
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. hora: ${coma1(d.movHora)} %`,
-    `Franja de 15 h: ${coma1(parseFloat(d.franja15))} %`,
+    `Rango 15 h: ${coma1(parseFloat(d.franja15))} %`,
     `Por cruzar: ${prox}`,
   );
   return lineas.join('\n');

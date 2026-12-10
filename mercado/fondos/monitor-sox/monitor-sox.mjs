@@ -37,23 +37,23 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // del rango es menor que 3 %; con ancho de 3 a 4 % manda la banda variable (entre ±2,5 y ±3,333 %); con ancho
 // mayor de 4 % manda la banda recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
-// derecho; y la franja de 15 h en dorado apagado (los dos extremos del rango). Alrededor del eje, por lado, dos
-// líneas verde-rojo: la de ±2,5 % (la banda con la franja de 15 h en el piso), que queda de referencia, fina,
-// continua y apagada, y la de la banda en vigor, que es la fuerte: hoy ±3,333 % (la recortada, la banda con la franja de 15 h
-// en el tope). Si la franja de 15 h queda entre el piso y el tope, la banda en vigor se dibuja entre esas dos y la
-// fuerte es ella; la de ±2,5 % sigue de referencia. Ocho líneas: precio, eje, franja de 15 h (2), ±2,5 % (2) y
+// derecho; y el rango 15 h en dorado apagado (los dos extremos del rango). Alrededor del eje, por lado, dos
+// líneas verde-rojo: la de ±2,5 % (la banda con el rango 15 h en el piso), que queda de referencia, fina,
+// continua y apagada, y la de la banda en vigor, que es la fuerte: hoy ±3,333 % (la recortada, la banda con el rango 15 h
+// en el tope). Si el rango 15 h queda entre el piso y el tope, la banda en vigor se dibuja entre esas dos y la
+// fuerte es ella; la de ±2,5 % sigue de referencia. Ocho líneas: precio, eje, rango 15 h (2), ±2,5 % (2) y
 // banda en vigor (2). La escala mínima es la de la banda recortada y se abre solo si algo queda fuera. Solo
 // lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, banda, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
-  //   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con la franja de 15 h
-  //   en el piso, ±3,333 % con la franja de 15 h en el tope).
+  //   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con el rango 15 h
+  //   en el piso, ±3,333 % con el rango 15 h en el tope).
   //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-  //   anterior la razón disparo/banda medía 1,000 con la franja de 15 h en el piso y en el
+  //   anterior la razón disparo/banda medía 1,000 con el rango 15 h en el piso y en el
   //   tope: el disparo cae en el borde de la banda.
-  //   PISO = 0,03 y TOPE = 0,04: franja de 15 h, el ancho del rango sobre el eje;
-  //   FIJO = K x TOPE/2 es la banda recortada (la banda con la franja de 15 h en el tope).
+  //   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
+  //   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el tope).
   const N = 900, K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
@@ -71,7 +71,7 @@ function metodoDoble(fina) {
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
-    // Banda en vigor: la variable entre el piso y el tope, la de ±2,5 % con la franja en el piso y la recortada por encima del tope.
+    // Banda en vigor: la variable entre el piso y el tope, la de ±2,5 % con el rango 15 h en el piso y la recortada por encima del tope.
     const semibanda = K * Math.min(Math.max(distancia, PISO), TOPE) / 2;
     d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), p1: eje * (1 + K * PISO / 2), p2: eje * (1 - K * PISO / 2), uv: eje * (1 + semibanda), lv: eje * (1 - semibanda) });
   }
