@@ -57,7 +57,7 @@ Los dos usan el mismo bloque del mensaje vivo del Executor: bloques separados po
 
 El tiempo en la zona se cuenta como en el Executor, con los minutos seguidos en el mismo estado leídos hacia atrás en las velas; esas velas alcanzan para unos 100 minutos, y si el cruce quedó más atrás se usa la hora del último cambio, que se guarda al cambiar de zona.
 
-- Aviso de cercanía al cambio de color: cuando la distancia al próximo cambio baja de 2 % suelta un mensaje NUEVO (":warning: Cerca del cambio de color: ..." con Verde, Rojo y el par Cc.), y otro al bajar de 1 %. Cada aviso sale una sola vez por acercamiento: se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. En dormido no aplica y no avisa. El nivel del aviso vive en el mismo almacén de la nube.
+- Aviso de cercanía al cambio de color: cuando la distancia al próximo cambio baja de 2 % suelta un mensaje NUEVO (el emoji de advertencia solo en su línea, una línea en blanco y una sola línea "Prox. cambio: 1,0 %", con la misma abreviatura del bloque vivo), y otro al bajar de 1 %. Cada aviso sale una sola vez por acercamiento: se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. En dormido no aplica y no avisa. El nivel del aviso vive en el mismo almacén de la nube.
 
 Al siguiente cambio, el acompañante anterior queda como está y nacen un nuevo par. El estado vivo (estado, mensaje a editar y hora del último cambio) se guarda en un almacén de la nube (Workers KV).
 
