@@ -58,7 +58,7 @@ for (let i = N - 1; i < minutos.length; i++) {
       modo,
       razon: +razon.toFixed(4),
       eje: +eje.toFixed(4),
-      distanciaFranja: +(anchoFranja * 100).toFixed(2) + ' %',
+      cauce: +(anchoFranja * 100).toFixed(2) + ' %',
       franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h))).toFixed(4),
       franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))).toFixed(4),
       ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,

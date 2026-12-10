@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.41
+# Executor v1.42
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.41"
+VERSION="v1.42"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1117,7 +1117,7 @@ automatico() {
       efi_h=$(fmt1 "$efi")
       suma "Monto hora: $mon_h"
       suma "Mov. hora: $efi_h %"
-      suma "Distancia: $(fmt1 "$ancho") %"
+      suma "Cauce: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then
         suma "Prox. cambio: falta $(fmt1 "$dcc") % de distancia para despertar"
       else

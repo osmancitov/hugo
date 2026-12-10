@@ -79,7 +79,7 @@ export async function decidir() {
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
         eje: +eje.toFixed(4),
-        distanciaFranja: +(anchoFranja * 100).toFixed(2) + ' %',
+        cauce: +(anchoFranja * 100).toFixed(2) + ' %',
         franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h))).toFixed(4),
         franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))).toFixed(4),
         borde: pos === 1
@@ -134,7 +134,7 @@ function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const u = Math.sqrt(d.borde / (d.pVerde / d.pRoja));
   const prox = d.estado === 'dormido'
-    ? `falta ${coma1(PISO * 100 - parseFloat(d.distanciaFranja))} % de distancia para despertar`
+    ? `falta ${coma1(PISO * 100 - parseFloat(d.cauce))} % de distancia para despertar`
     : `${coma1(d.distancia)} %`;
   const lineas = [t.emoji, '', horaLocal(Date.now(), true)];
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
@@ -147,7 +147,7 @@ function textoAviso(d, cambio) {
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. hora: ${coma1(d.movHora)} %`,
-    `Distancia: ${coma1(parseFloat(d.distanciaFranja))} %`,
+    `Cauce: ${coma1(parseFloat(d.cauce))} %`,
     `Prox. cambio: ${prox}`,
   );
   return lineas.join('\n');
