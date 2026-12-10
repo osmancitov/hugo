@@ -19,7 +19,7 @@ El mismo Doble franja del monitor:
 - Franja variable a K = 5/3 del semirango (con el cauce entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y dispara en ese mismo borde.
 - Cauce menor de 3 %: dormido.
 - Cauce de 3 a 4 %: manda la franja variable (cambia cuando la razón cruza el borde de la franja).
-- Cauce mayor de 4 %: manda la franja recortada de ±2 %.
+- Cauce mayor de 4 %: manda la franja recortada de ±3,333 %.
 
 Constantes del método, en un solo bloque (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
 
@@ -29,7 +29,7 @@ Constantes del método, en un solo bloque (el único origen de los números; la 
 | DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con el cauce en el piso y en el tope, o sea el disparo caía en el borde de la franja |
 | PISO: cauce mínimo | 0,03 | por debajo, el método se apaga |
 | TOPE: cauce máximo | 0,04 | por encima, la franja se recorta |
-| FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje |
+| FIJO: franja recortada | K × TOPE/2 = 0,033333 | la banda con el cauce en el tope: ±3,333 % del eje |
 
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.

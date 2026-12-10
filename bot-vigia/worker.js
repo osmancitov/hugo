@@ -29,9 +29,9 @@ const EXTRA = 90;     // historia extra para ver el último cruce
 //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
 //   anterior la razón disparo/banda medía 1,000 con el cauce en el piso y en el
 //   tope: el disparo cae en el borde de la franja.
-//   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje; FIJO = TOPE/2 es
-//   la franja recortada.
-const K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
+//   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje;
+//   FIJO = K x TOPE/2 es la franja recortada (la banda con el cauce en el tope).
+const K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
 
 async function precios(simbolo) {
   const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);

@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.51 = 151 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Una vuelta por minuto, pegada al :00: a los 2 segundos se piden juntas las velas y los precios, con eso se decide la zona, y el saldo se pide también en cada vuelta: el bloque lo muestra siempre y, si hay un cruce, se opera con esa misma lectura (una sola petición por vuelta). Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.52 = 152 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Una vuelta por minuto, pegada al :00: a los 2 segundos se piden juntas las velas y los precios, con eso se decide la zona, y el saldo se pide también en cada vuelta: el bloque lo muestra siempre y, si hay un cruce, se opera con esa misma lectura (una sola petición por vuelta). Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
 
 ## Menú actual
 
@@ -37,7 +37,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 | DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con el cauce en el piso y en el tope, o sea el disparo caía en el borde de la franja; con la banda nueva da ese mismo borde: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope |
 | PISO: cauce mínimo | 0,03 | por debajo, el método se apaga |
 | TOPE: cauce máximo | 0,04 | por encima, la franja se recorta |
-| FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje |
+| FIJO: franja recortada | K × TOPE/2 = 0,033333 | la banda con el cauce en el tope: ±3,333 % del eje |
 
 - Cada minuto calcula la zona del semáforo con las velas cerradas de 1 minuto (la misma cuenta del Vigía): la vela del minuto en curso no entra en la cuenta, así que la franja de 15 h son las últimas 900 velas cerradas y la razón que decide es el cierre de la última cerrada. No decide con una vela vieja: si la última vela que llega es la del minuto anterior, espera y vuelve a pedir, hasta 5 intentos; si se agotan, avisa al canal (una vez cada 30 minutos) y esa vuelta no decide ni opera. Los saldos reales de la cuenta se leen al encender y en cada cruce, antes de vender.
 - Solo opera en un cruce nuevo de la señal: vende lo que haya del color saliente y compra el nuevo con todo el saldo. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja en el saldo, espera 5 segundos y relee, hasta 3 lecturas (avisa solo "Actualizando saldo"), antes de decir que no hay con qué comprar. Si está dormido, no opera. Si solo tiene dólares, solo compra. Si en un cruce no hay nada que convertir, no hace nada.
@@ -59,7 +59,7 @@ En el Automático, el programa arma el mismo bloque que muestra en pantalla y lo
 - Revisa la sintaxis de la versión nueva antes de instalarla; si viene con errores, no la instala.
 - Si el contenido es igual al de la copia local, solo muestra la marca de la copia y no toca nada.
 - Si instala, deja la versión anterior en `registros/executor.sh.respaldo` (un solo archivo, se sobrescribe, en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión.
-- La versión al lado del título (v1.51) sirve para saber si la copia local es la última.
+- La versión al lado del título (v1.52) sirve para saber si la copia local es la última.
 
 ## Claves
 
