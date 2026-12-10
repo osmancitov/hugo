@@ -718,16 +718,17 @@ fallo_linea() {
 }
 
 # motivo corto de una lectura de saldo fallida, para la línea del bloque:
-# con -2015 distingue IP nueva de clave, y con otro código da el código
+# con -2015 da la IP sola cuando es nueva y el rechazo de clave cuando no,
+# y con otro código da el código
 # $1 = respuesta de la casa, $2 = IP leída (solo en el rechazo de clave)
 motivo_saldo() {
   local cod
   cod=$(printf '%s' "$1" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
   if [ -n "$cod" ]; then
     if [ "$cod" = "-2015" ] && [ -n "$2" ]; then
-      if grep -qx "$2" "$DIR_CLAVES/.ips" 2>/dev/null; then printf 'por clave (-2015)'
-      else printf 'por IP nueva'; fi
-    else printf 'por la casa (%s)' "$cod"; fi
+      if grep -qx "$2" "$DIR_CLAVES/.ips" 2>/dev/null; then printf 'clave rechazada (-2015)'
+      else printf '%s' "$2"; fi
+    else printf 'la casa (%s)' "$cod"; fi
   elif [ -z "$1" ]; then printf 'sin respuesta'
   elif printf '%s' "$1" | grep -q '"asset"'; then printf 'sin precios'
   else printf 'sin lista'; fi
@@ -1193,13 +1194,10 @@ automatico() {
         suma ""
         suma "Saldo: no disponible"
         suma "$saldo_fallo"
-        # la IP se ve siempre que el saldo falle, si se pudo leer
-        if [ "$ESTADO_LECTURA" = "clave" ]; then
-          suma ""
-          suma "Cambió la IP"
-          suma "${IP_NUEVA:-sin lectura de IP}"
-        elif [ -n "$IP_NUEVA" ]; then
-          suma "IP: $IP_NUEVA"
+        # la IP se ve siempre que el saldo falle y se haya podido leer;
+        # cuando el motivo es la IP misma (IP nueva) no se repite
+        if [ -n "$IP_NUEVA" ] && [ "$saldo_fallo" != "$IP_NUEVA" ]; then
+          suma "$IP_NUEVA"
         fi
       fi
       if [ "$ESTADO_LECTURA" = "clave" ]; then
