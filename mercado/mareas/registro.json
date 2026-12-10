@@ -1,6 +1,15 @@
 [
   {
     "fecha": "10 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Piso 33,2 a las 4:50 am, subida a 35,8 a las 7:21 am y pico de 36,0 a las 9:30 am que se devolvió, cierra en 34,2",
+    "titulo": "De 33,2 al amanecer a un pico de 36,0 a las 9:30 am que se devolvió entero",
+    "visto": "SOXL abrió el tramo en 34,3 a las 4:00 am y bajó hasta el piso de 33,2 a las 4:50 am. Entre las 5:00 am y las 6:00 am se movió poco, entre 33,4 y 34,5, y a las 7:00 am arrancó: a las 7:21 am marcó 35,8. De ahí bajó a 34,9 a las 7:45 am y a 34,2 a las 8:06 am, y las dos horas siguientes las pasó entre 34,2 y 35,0. A las 9:30 am pegó un pico de 36,0 y en ese mismo minuto volvió a 34,7; siguió bajando hasta 33,8 a las 9:55 am y cerró en 34,2 a las 10:00 am (−0,3 % en el tramo).",
+    "modelo": "El 35,8 lo probó dos veces y las dos veces volvió, y el 33,2 del amanecer quedó como piso. Para el corte de las 5:00 pm, mirar si el 34,2 aguanta o vuelve a buscar el 33,2."
+  },
+  {
+    "fecha": "10 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
     "desenlace": "Piso 33,1 a las 5:40 pm, techo 38,5 a las 6:47 pm, caída a 33,1 a las 10:10 pm y madrugada entre 33,7 y 35,5, cierra en 34,3",
