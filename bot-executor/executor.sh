@@ -1177,8 +1177,7 @@ automatico() {
         vv=$(printf '%s' "$vals" | awk '{print $1}')
         rv=$(printf '%s' "$vals" | awk '{print $2}')
         uu=$(printf '%s' "$vals" | awk '{print $3}')
-        suma "Saldo: $(fmt2 "$vv")"
-        suma "$(fmt2 "$rv") / $(fmt2 "$uu")"
+        suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
         if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
           avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
