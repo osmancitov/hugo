@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.61
+# Executor v1.62
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.61"
+VERSION="v1.62"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"

@@ -55,6 +55,9 @@ function metodoDoble(fina) {
   //   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
   //   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el tope).
   const N = 900, K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
+  // Adorno (10-dic-2026, pedido del dueño): dos líneas a ±6,18 % del eje, verde arriba y roja abajo, solo para ver
+  // cómo queda. No entra en el método ni en los documentos: se quitan borrando sus dos series de la lista de abajo.
+  const ADORNO = 0.0618;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
@@ -73,7 +76,7 @@ function metodoDoble(fina) {
     if (pos !== antes) desde = pts[i].t;
     // Banda en vigor: la variable entre el piso y el tope, la de ±2,5 % con el rango 15 h en el piso y la recortada por encima del tope.
     const semibanda = K * Math.min(Math.max(distancia, PISO), TOPE) / 2;
-    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), p1: eje * (1 + K * PISO / 2), p2: eje * (1 - K * PISO / 2), uv: eje * (1 + semibanda), lv: eje * (1 - semibanda) });
+    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), p1: eje * (1 + K * PISO / 2), p2: eje * (1 - K * PISO / 2), uv: eje * (1 + semibanda), lv: eje * (1 - semibanda), da: eje * (1 + ADORNO), db: eje * (1 - ADORNO) });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const pinta = (id, v, paso) => {
@@ -82,13 +85,14 @@ function metodoDoble(fina) {
     const serieR = ds('r'), t1 = v[v.length - 1].t + 60000;
     const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr;
     const ult = v[v.length - 1], conPiso = Math.abs(ult.uv - ult.p1) > 1e-9; // con la banda en vigor en el piso las dos coinciden y se dibuja una sola
-    const todos = v.flatMap((p) => [p.vu, p.vl, p.uv, p.lv, p.p1, p.p2, p.r]).concat(serieR.map((p) => p.v));
+    const todos = v.flatMap((p) => [p.vu, p.vl, p.uv, p.lv, p.p1, p.p2, p.da, p.db, p.r]).concat(serieR.map((p) => p.v));
     const lo = Math.min(...todos, ...v.map((p) => p.c * (1 - FIJO))), hi = Math.max(...todos, ...v.map((p) => p.c * (1 + FIJO)));
     const pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad;
     const series = [];
     if (conPiso) series.push({ datos: ext(ds('p1')), color: '#00ff00', ancho: 2.6, guion: '7 6' }, { datos: ext(ds('p2')), color: '#ff0000', ancho: 2.6, guion: '7 6' });
     series.push({ datos: ext(ds('uv')), color: '#00ff00', ancho: 2.6 }, { datos: ext(ds('lv')), color: '#ff0000', ancho: 2.6 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
+      { datos: ext(ds('da')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('db')), color: '#ff0000', ancho: 1.6 },
       { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' });
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
   };
