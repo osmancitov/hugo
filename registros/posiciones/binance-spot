@@ -2,7 +2,7 @@
   "version": 1,
   "plataforma": "Binance Spot",
   "moneda": "USDT",
-  "nota": "SOXL y SOXS siempre estan en la pagina; solo cambian las cantidades. Con cantidad 0 la fila queda como indicador \"en cero\": precio_compra es el precio de su ultimo cierre, comprada la hora de ese cierre y la curva mide desde ahi. Al 10-dic-2026: wallet en USDT (190,61). SOXS en cero desde el cierre del 10-dic a las 00:08 (operacion doble del 9-10 dic asentada como un solo retroceso: entrada efectiva 48,58 hacia las 5:08 pm del 9-dic y salida calculada 49,252 para cuadrar con el saldo avisado, 190,61). SOXL en cero desde su cierre del 9-dic a las 11:09 am a 35,38 (operacion de compra y venta del mismo dia: 5,314 SOXL compradas hacia las 8:38 am a un precio efectivo de 32,17, derivado de sus saldos y verificado con las velas del momento). wallet_partida (160.00 USDT) es el saldo confirmado por Osmancito el 7-dic. Sin credencial API de Binance para verificacion independiente.",
+  "nota": "SOXL y SOXS siempre estan en la pagina; solo cambian las cantidades. Con cantidad 0 la fila queda como indicador \"en cero\": precio_compra es el precio de su ultimo cierre, comprada la hora de ese cierre y la curva mide desde ahi. Al 9-dic-2026: wallet en USDT (188,01). SOXL en cero desde su cierre del 9-dic a las 11:09 am a 35,38 (operacion de compra y venta del mismo dia: 5,314 SOXL compradas hacia las 8:38 am a un precio efectivo de 32,17, derivado de sus saldos y verificado con las velas del momento). SOXS en cero desde su cierre del 8-dic a las 12:16 pm a 54,87 (operacion hecha a mano: 3,11 compradas hacia las 10:41 am a un precio efectivo de 51,88, derivado de sus saldos y verificado con las velas del momento). wallet_partida (160.00 USDT) es el saldo confirmado por Osmancito el 7-dic. Sin credencial API de Binance para verificacion independiente.",
   "wallet_partida": 160,
   "posiciones": [
     {
@@ -17,9 +17,9 @@
     {
       "codigo": "SOXS",
       "simbolo": "SOXSBUSDT",
-      "comprada": "2026-12-10T00:08:00-04:00",
+      "comprada": "2026-12-08T12:16:00-04:00",
       "hora_aproximada": false,
-      "precio_compra": 49.252,
+      "precio_compra": 54.87,
       "cantidad": 0,
       "referencia": "ultimo_cierre"
     }
