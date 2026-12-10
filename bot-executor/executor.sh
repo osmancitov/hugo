@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.37
+# Executor v1.38
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.37"
+VERSION="v1.38"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -507,7 +507,7 @@ comprar() {
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
-# imprime "zona grosor razón eje borde cambio_color movimiento_1h monto_1h";
+# imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
 # nada si no responde. El movimiento es el ancho de la razón en la última hora
 # (máx-mín como % del mín); el monto es lo negociado en esa hora, en dólares
 zona_actual() {
@@ -531,13 +531,15 @@ zona_actual() {
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (la franja de 15 h se arma con velas cerradas).
-  # Franja y disparo: 60,417 % del semirrango (K). El ancho que se muestra y
-  # con el que se miden el piso (5 %) y el tope (6,667 %) es esa misma franja.
+  # Constantes del metodo, en fraccion exacta y en un solo sitio:
+  #   K = 29/48 = 5/3 x 29/80: la franja y el disparo (60,4167 % del semirrango).
+  #   PISO = 1/20 y TOPE = 1/15: el ancho minimo y el maximo; FIJO = TOPE/2.
+  #   29/80 (36,25 % del semirrango) es la base de la escala.
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; K = 0.6041666666666667; PISO = 0.05; TOPE = 0.066667; FIJO = 1 / 30
+      N = 900; K = 29 / 48; PISO = 1 / 20; TOPE = 1 / 15; FIJO = TOPE / 2
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
@@ -589,7 +591,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; K = 0.6041666666666667; PISO = 0.05; TOPE = 0.066667; FIJO = 1 / 30
+        N = 900; K = 29 / 48; PISO = 1 / 20; TOPE = 1 / 15; FIJO = TOPE / 2
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {
@@ -966,7 +968,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E, grosor, prox. cambio) más los saldos;
+# color, precios con el corte, R/E, distancia, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -975,7 +977,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" grosor="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja=""
+  local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1049,7 +1051,7 @@ automatico() {
         echo "Zona: no disponible (la fuente no respondió)."
       fi
     else
-      grosor=$(printf '%s' "$sz" | awk '{print $2}')
+      ancho=$(printf '%s' "$sz" | awk '{print $2}')
       razon=$(printf '%s' "$sz" | awk '{print $3}')
       eje=$(printf '%s' "$sz" | awk '{print $4}')
       borde=$(printf '%s' "$sz" | awk '{print $5}')
@@ -1116,9 +1118,9 @@ automatico() {
       efi_h=$(fmt1 "$efi")
       suma "Monto hora: $mon_h"
       suma "Mov. hora: $efi_h %"
-      suma "Grosor: $(fmt1 "$grosor") %"
+      suma "Distancia: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then
-        suma "Prox. cambio: falta $(fmt1 "$dcc") % de grosor para despertar"
+        suma "Prox. cambio: falta $(fmt1 "$dcc") % de distancia para despertar"
       else
         suma "Prox. cambio: $(fmt1 "$dcc") %"
       fi

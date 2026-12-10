@@ -35,7 +35,7 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Doble franja (6-dic-2026; velas de 1 minuto desde el 9-dic-2026, pedido del dueño): ventana de 15 h, o sea 900
 // velas de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho
 // de la franja es menor que 5 %; con ancho de 5 a 6,667 % manda esa franja (entre ±2,5 y ±3,333 %); con ancho
-// mayor de 6,667 % manda la franja recortada de ±3,333 %. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
+// mayor de 6,667 % manda la franja recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
 // derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: ±2,5
 // en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje
@@ -43,20 +43,24 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, franjas, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
-  const N = 900, K = 0.6041666666666667, PISO = 0.05, TOPE = 0.066667, FIJO = 1 / 30;
+  // Constantes del método, en fracción exacta y en un solo sitio.
+  // K = 29/48 = 5/3 × 29/80: la franja y el disparo (60,4167 % del semirrango).
+  // PISO = 1/20 y TOPE = 1/15: el ancho mínimo y el máximo; FIJO = TOPE/2.
+  // 29/80 (36,25 % del semirrango) es la base de la escala.
+  const N = 900, K = 29 / 48, PISO = 1 / 20, TOPE = 1 / 15, FIJO = TOPE / 2;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
-  let pos = 1, desde = null, modo = '', gro = 0, ran = 0;
+  let pos = 1, desde = null, modo = '', ran = 0;
   for (let i = N - 1; i < pts.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]), antes = pos;
-    const grosor = (Math.exp(c + K * h) - Math.exp(c - K * h)) / eje;
-    gro = grosor; ran = (Math.exp(mx) - Math.exp(mn)) / eje;
+    const distancia = (Math.exp(c + K * h) - Math.exp(c - K * h)) / eje;
+    ran = (Math.exp(mx) - Math.exp(mn)) / eje;
     let sube = false, baja = false;
-    if (grosor < PISO) modo = 'apagado';
-    else if (grosor > TOPE) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
+    if (distancia < PISO) modo = 'apagado';
+    else if (distancia > TOPE) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;

@@ -16,10 +16,21 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable al 60,417 % del semirrango (con el ancho entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
-- Ancho menor de 5 %: dormido.
-- Ancho de 5 a 6,667 %: manda la franja variable (cambia cuando la razón la cruza).
-- Ancho mayor de 6,667 %: manda la franja recortada de ±3,333 %.
+- Franja variable al 29/48 del semirrango (60,417 %; con la distancia entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
+- Distancia menor de 5 %: dormido.
+- Distancia de 5 a 6,667 %: manda la franja variable (cambia cuando la razón la cruza).
+- Distancia mayor de 6,667 %: manda la franja recortada de ±3,333 %.
+
+Constantes del método, en fracción exacta (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
+
+| Constante | Fracción | Decimal | De dónde sale |
+|---|---|---|---|
+| Base de la escala | 29/80 | 0,3625 | 36,25 % del semirango |
+| K: franja y disparo | 29/48 | 0,6041667 | 5/3 de la base (5/3 × 29/80) |
+| PISO: distancia mínima | 1/20 | 0,05 | por debajo, el método se apaga |
+| TOPE: distancia máxima | 1/15 | 0,066667 | por encima, la franja se recorta |
+| FIJO: franja recortada | TOPE/2 = 1/30 | 0,033333 | la mitad del tope por lado: ±3,333 % del eje |
+
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.
 
@@ -31,9 +42,9 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 
 ## Archivos
 
-- `vigia.mjs`: el bot local. Lee los precios cada corrida, calcula la razón, el eje y las franjas de 15 horas con velas cerradas de 1 minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el grosor y el último cruce visto.
+- `vigia.mjs`: el bot local. Lee los precios cada corrida, calcula la razón, el eje y las franjas de 15 horas con velas cerradas de 1 minuto, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, la distancia y el último cruce visto.
 - `worker.js`: el bot en la nube. Misma decisión, corriendo sola.
-- `config.json`: toda la configuración de `vigia.mjs` en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas, franja 60,417 %, piso 5 %, tope 6,667 %, franja recortada ±3,333 %).
+- `config.json`: toda la configuración de `vigia.mjs` en un solo archivo, simple de cambiar (símbolos, ventana de 15 horas e historia extra; las constantes del método no van ahí: viven en la tabla de docs/metodo-sox.md y en el bloque de arriba de vigia.mjs).
 
 ## En la nube
 
@@ -42,7 +53,7 @@ Solo avisos. Operar por API queda para una fase posterior, cuando la decisión e
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce ("Cambia a verde", "Cambia a roja", "Se durmió") que nunca se edita: queda como registro del momento del cambio.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-Los dos usan el mismo bloque del mensaje vivo del Executor: bloques separados por una línea en blanco, la hora sola con segundos, el tiempo en la zona (`En verde: 5,6 h`), el precio y el corte de cambio de cada color en la misma línea (`Verde: 34,57 / 32,62`), la razón y el eje (`R/E: 0,69 / 0,62`), lo negociado en la hora (`Monto hora: $83 mil`), el recorrido de la razón en esa hora (`Mov. hora: 2,6 %`), el grosor y la distancia al próximo cambio. Todo sale de las velas de un minuto que ya se bajan, sin otra consulta. La única línea que no va es la del saldo: el Vigía no consulta saldos.
+Los dos usan el mismo bloque del mensaje vivo del Executor: bloques separados por una línea en blanco, la hora sola con segundos, el tiempo en la zona (`En verde: 5,6 h`), el precio y el corte de cambio de cada color en la misma línea (`Verde: 34,57 / 32,62`), la razón y el eje (`R/E: 0,69 / 0,62`), lo negociado en la hora (`Monto hora: $83 mil`), el recorrido de la razón en esa hora (`Mov. hora: 2,6 %`), la distancia y el próximo cambio. Todo sale de las velas de un minuto que ya se bajan, sin otra consulta. La única línea que no va es la del saldo: el Vigía no consulta saldos.
 
 El tiempo en la zona se cuenta como en el Executor, con los minutos seguidos en el mismo estado leídos hacia atrás en las velas; esas velas alcanzan para unos 100 minutos, y si el cruce quedó más atrás se usa la hora del último cambio, que se guarda al cambiar de zona.
 

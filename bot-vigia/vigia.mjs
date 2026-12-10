@@ -13,7 +13,11 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
-const K = cfg.franja;                       // 60,417 % del semirrango: la franja, el disparo, el piso y el tope
+// Constantes del método, en fracción exacta y en un solo sitio.
+// K = 29/48 = 5/3 × 29/80: la franja y el disparo (60,4167 % del semirrango).
+// PISO = 1/20 y TOPE = 1/15: el ancho mínimo y el máximo; FIJO = TOPE/2.
+// 29/80 (36,25 % del semirrango) es la base de la escala.
+const K = 29 / 48, PISO = 1 / 20, TOPE = 1 / 15, FIJO = TOPE / 2;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {
@@ -39,25 +43,25 @@ for (let i = N - 1; i < minutos.length; i++) {
   let mn = Infinity, mx = -Infinity;
   for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
   const c = (mx + mn) / 2, h = (mx - mn) / 2;
-  const grosor = (Math.exp(c + K * h) - Math.exp(c - K * h)) / Math.exp(c);
+  const anchoFranja = (Math.exp(c + K * h) - Math.exp(c - K * h)) / Math.exp(c);
   let modo, sube = false, baja = false;
-  if (grosor < cfg.pisoGrosor) modo = 'apagado';
-  else if (grosor > cfg.topeGrosor) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + cfg.fijoSobreEje); baja = lr[i] <= c + Math.log(1 - cfg.fijoSobreEje); }
+  if (anchoFranja < PISO) modo = 'apagado';
+  else if (anchoFranja > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
   else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
   const antes = pos;
   if (sube) pos = 1; else if (baja) pos = -1;
   if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
   if (i === minutos.length - 1) {
     const eje = Math.exp(c), razon = Math.exp(lr[i]);
-    const estado = grosor < cfg.pisoGrosor ? 'dormido' : pos === 1 ? 'verde' : 'roja';
+    const estado = anchoFranja < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
     const salida = {
       estado,
       modo,
       razon: +razon.toFixed(4),
       eje: +eje.toFixed(4),
-      grosor: +(grosor * 100).toFixed(2) + ' %',
-      franjaAlta: +((modo === 'fija' ? eje * (1 + cfg.fijoSobreEje) : Math.exp(c + K * h))).toFixed(4),
-      franjaBaja: +((modo === 'fija' ? eje * (1 - cfg.fijoSobreEje) : Math.exp(c - K * h))).toFixed(4),
+      distanciaFranja: +(anchoFranja * 100).toFixed(2) + ' %',
+      franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : Math.exp(c + K * h))).toFixed(4),
+      franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : Math.exp(c - K * h))).toFixed(4),
       ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
       minutosLeidos: minutos.length,
       ahora: new Date().toISOString(),
