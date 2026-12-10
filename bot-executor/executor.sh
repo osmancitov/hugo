@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.45
+# Executor v1.46
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.45"
+VERSION="v1.46"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -718,25 +718,19 @@ fallo_linea() {
 }
 
 # motivo corto de una lectura de saldo fallida, para la línea del bloque:
-# el código de la casa tal cual, o el tipo de falla cuando no hay código
+# con -2015 distingue IP nueva de clave, y con otro código da el código
+# $1 = respuesta de la casa, $2 = IP leída (solo en el rechazo de clave)
 motivo_saldo() {
   local cod
   cod=$(printf '%s' "$1" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
-  if [ -n "$cod" ]; then printf '%s' "$cod"
-  elif [ -z "$1" ]; then printf 'sin resp.'
+  if [ -n "$cod" ]; then
+    if [ "$cod" = "-2015" ] && [ -n "$2" ]; then
+      if grep -qx "$2" "$DIR_CLAVES/.ips" 2>/dev/null; then printf 'por clave (-2015)'
+      else printf 'por IP nueva'; fi
+    else printf 'por la casa (%s)' "$cod"; fi
+  elif [ -z "$1" ]; then printf 'sin respuesta'
   elif printf '%s' "$1" | grep -q '"asset"'; then printf 'sin precios'
   else printf 'sin lista'; fi
-}
-
-# hora en que empezó el fallo de saldo, con el día cuando no es hoy
-fmt_desde() {
-  local t=${1:-0} hoy
-  hoy=$(date '+%Y-%m-%d')
-  if [ "$(date -d "@$t" '+%Y-%m-%d')" = "$hoy" ]; then
-    date -d "@$t" '+%-I:%M %P'
-  else
-    date -d "@$t" '+%-d/%-m %-I:%M %P'
-  fi
 }
 
 # anota una lectura fallida en registros/saldos.txt: clasificación, código y mensaje
@@ -768,7 +762,10 @@ leer_saldos() {
   fi
   case "$ESTADO_LECTURA" in
     ok) aprender_ip "$(ip_publica)" ok ;;
-    clave) IP_NUEVA=$(ip_publica); aprender_ip "$IP_NUEVA" mala ;;
+    clave) IP_NUEVA=$(ip_publica)
+           MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "$IP_NUEVA")
+           aprender_ip "$IP_NUEVA" mala ;;
+    *) MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "") ;;
   esac
 }
 
@@ -1003,7 +1000,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" saldo_desde=""
+  local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1184,11 +1181,10 @@ automatico() {
           avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
         # la lectura salió bien: se olvida el fallo, sin dejar rastro
-        saldo_fallo=""; saldo_desde=""
+        saldo_fallo=""
       else
-        # se recuerda el motivo y desde cuándo, para mostrarlo en cada vuelta
-        [ -n "$saldo_fallo" ] || saldo_desde=$(date +%s)
-        saldo_fallo=$(motivo_saldo "$RESP_ACT")
+        # se recuerda el motivo, para mostrarlo en cada vuelta
+        saldo_fallo=${MOTIVO_SALDO:-sin lista}
       fi
       if [ "$ESTADO_LECTURA" = "clave" ]; then
         suma ""
@@ -1205,7 +1201,7 @@ automatico() {
       if [ -n "$saldo_fallo" ]; then
         suma ""
         suma "Saldo: no disponible"
-        suma "$saldo_fallo desde $(fmt_desde "$saldo_desde")"
+        suma "$saldo_fallo"
       fi
       if [ -n "$disparo" ]; then
         suma ""
