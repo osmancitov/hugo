@@ -35,6 +35,8 @@ jobs:
           node app/generar-rutas-mercado.mjs
       - name: Comprobar la estructura del sitio
         run: node --test pruebas/estructura-sitio.mjs
+      - name: Sellar la versión de los archivos que carga cada página
+        run: node app/sellar-versiones.mjs
       - name: Preparar Pages
         uses: actions/configure-pages@v6
       - name: Empaquetar el sitio estático

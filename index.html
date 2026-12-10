@@ -391,7 +391,7 @@ document.getElementById('portada-observatorio').hidden = (function(){
 
 </script>
 <script type="module">
-import { parentesisLectura } from './app/modulos/lectura-latina.mjs?v=1';
+import { parentesisLectura } from './app/modulos/lectura-latina.mjs?v=9654621c05';
 import { listaStocks } from './app/modulos/navegacion-observatorio.mjs';
 import { estadoBolsa, textoBolsa, textoCorto, haySesion } from './app/modulos/bolsa-nyse.mjs';
 import { ordenarCampana, campana } from './app/modulos/campana-orden.mjs';
@@ -399,9 +399,9 @@ import { fechaLegibleUTC } from './app/modulos/fechas-visor.mjs';
 import { CODIGO_TODOS, idTodos, esTodos, promediarSeries, potenciaConstancia, campanaDe } from './app/modulos/todos-promedio.mjs';
 import { reglaDe, RAMAS, MODOS, listaDeRuta, rutaMercado, urlLista, urlTodas, urlMaestro, CLAVES_TODOS_MAESTRO, archivoActualLista, nombreTodas, nombreRamaModo, nombreClaveTodos, urlConjunto, idTodosMaestro, IDS_TODOS_MAESTRO, esTodosMaestro, partesTodosMaestro } from './app/modulos/nucleo-regla.mjs';
 import { CONJUNTOS, CLAVES_CONJUNTO, CLAVES_CONJUNTO_FONDOS, CODIGOS_FUERA_DE_FONDOS, idsConjunto, conjuntoDeCodigo } from './app/modulos/conjuntos.mjs'; // SOX y QQQ dentro de Fondos; Fear es botón propio de Mercado // rango de duraciones del núcleo (un solo lugar)
-import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=2';
-import { montarRachas } from './visor-rachas.mjs?v=10'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
-import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=3';
+import { COLORES_LECTURA, LEYENDA_LECTURA, separarConteos, cifrasConteos, separarSerieIceberg } from './app/modulos/colores-lectura.mjs?v=9977e72b33';
+import { montarRachas } from './visor-rachas.mjs?v=349d7a3ee8'; // la versión en la URL fuerza la copia nueva en cada publicación (Pages cachea 10 min)
+import { montarSuperficie, montarRelojObservatorio } from './visor-relieve.mjs?v=4a279f394f';
 import { leerDia, leerIndice, rutaDia, diaUTC, lecturasConFrontera, diaVisible } from './app/modulos/intradia-datos.mjs';
 import { leerCanonico } from './app/modulos/canonico-lectura.mjs';
 import { cubeta } from './app/modulos/ritmo-lectura.mjs';
@@ -615,7 +615,7 @@ const INDICADORES = [
 // (app/modulos/indicadores-rotulos.mjs), la misma que importa Hugo para sus reportes
 // (decisión del usuario, 19-nov-2026: el nombre se cambia en un solo sitio y vale para menú,
 // gráficos y reportes). Aquí solo se importa; si no se puede traer, se muestra el código técnico.
-const rotulosListos = import('./app/modulos/indicadores-rotulos.mjs?v=3').then((m) => {
+const rotulosListos = import('./app/modulos/indicadores-rotulos.mjs?v=7168b395a3').then((m) => {
   const j = m.default || {};
   for (const e of INDICADORES) e.nombre = j[e.codigo] || e.codigo;
 }).catch(() => {
@@ -2468,7 +2468,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
 async function montarMonitorLista(caja,grupo,alElegirActivo=null){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=27');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=4f8a158620');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   let sinteticosMon=null,activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null;
   if(PAGINA_FIJA?.maestro){ // el maestro: la tabla en vivo muestra los 21 «Todos»; los precios son los de todos los miembros de las listas
