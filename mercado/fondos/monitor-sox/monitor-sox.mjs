@@ -33,9 +33,9 @@ const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replac
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Doble franja (6-dic-2026; velas de 1 minuto desde el 9-dic-2026, pedido del dueño): ventana de 15 h, o sea 900
-// velas de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el grosor
-// de la franja de 36,25 % es menor que 3 %; con grosor de 3 a 4 % manda esa franja (entre ±1,5 y ±2 %); con grosor
-// mayor de 4 % manda la franja fija de ±2 %. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
+// velas de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho
+// de la franja es menor que 5 %; con ancho de 5 a 6,667 % manda esa franja (entre ±2,5 y ±3,333 %); con ancho
+// mayor de 6,667 % manda la franja recortada de ±3,333 %. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
 // derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: ±2,5
 // en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje
@@ -43,7 +43,7 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, franjas, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
-  const N = 900, F = 0.3625, K = 5 / 3 * F, FIJO = 1 / 30;
+  const N = 900, K = 0.6041666666666667, PISO = 0.05, TOPE = 0.066667, FIJO = 1 / 30;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
@@ -52,11 +52,11 @@ function metodoDoble(fina) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]), antes = pos;
-    const grosor = (Math.exp(c + F * h) - Math.exp(c - F * h)) / eje;
+    const grosor = (Math.exp(c + K * h) - Math.exp(c - K * h)) / eje;
     gro = grosor; ran = (Math.exp(mx) - Math.exp(mn)) / eje;
     let sube = false, baja = false;
-    if (grosor < 0.03) modo = 'apagado';
-    else if (grosor > 0.04) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
+    if (grosor < PISO) modo = 'apagado';
+    else if (grosor > TOPE) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;

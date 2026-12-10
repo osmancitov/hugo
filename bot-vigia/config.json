@@ -3,9 +3,8 @@
   "simbolos": { "verde": "SOXLBUSDT", "roja": "SOXSBUSDT" },
   "ventanaMinutos": 900,
   "historiaExtraMinutos": 90,
-  "franjaGrosor": 0.3625,
-  "franjaDisparo": 0.6041666666666666,
-  "pisoGrosor": 0.03,
-  "topeGrosor": 0.04,
+  "franja": 0.6041666666666666,
+  "pisoGrosor": 0.05,
+  "topeGrosor": 0.066667,
   "fijoSobreEje": 0.0333333333333333
 }

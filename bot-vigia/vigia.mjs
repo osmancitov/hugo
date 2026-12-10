@@ -13,8 +13,7 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
-const F = cfg.franjaGrosor;                 // 36,25 % del semirrango: manda en el piso y el tope
-const K = cfg.franjaDisparo;                // 60,417 % del semirrango: la franja y el disparo (5/3 de F)
+const K = cfg.franja;                       // 60,417 % del semirrango: la franja, el disparo, el piso y el tope
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {
@@ -40,7 +39,7 @@ for (let i = N - 1; i < minutos.length; i++) {
   let mn = Infinity, mx = -Infinity;
   for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
   const c = (mx + mn) / 2, h = (mx - mn) / 2;
-  const grosor = (Math.exp(c + F * h) - Math.exp(c - F * h)) / Math.exp(c);
+  const grosor = (Math.exp(c + K * h) - Math.exp(c - K * h)) / Math.exp(c);
   let modo, sube = false, baja = false;
   if (grosor < cfg.pisoGrosor) modo = 'apagado';
   else if (grosor > cfg.topeGrosor) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + cfg.fijoSobreEje); baja = lr[i] <= c + Math.log(1 - cfg.fijoSobreEje); }

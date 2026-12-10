@@ -23,10 +23,9 @@ const CANAL = 'C0CQ2KEME2G';
 const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí van sus avisos
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
-const F = 0.3625;     // 36,25 % del semirrango: manda en el piso y el tope
-const K = 5 / 3 * F;  // 60,417 % del semirrango: la franja y el disparo
-const PISO = 0.03;    // debajo de este grosor, dormido
-const TOPE = 0.04;    // encima, franja fija
+const K = 0.6041666666666667;  // 60,417 % del semirrango: la franja, el disparo, el piso y el tope
+const PISO = 0.05;    // debajo de este ancho, dormido
+const TOPE = 0.066667;  // encima, franja recortada
 const FIJO = 1 / 30;  // franja recortada: ±3,3333 % sobre el eje
 
 async function precios(simbolo) {
@@ -59,7 +58,7 @@ export async function decidir() {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2;
-    const grosor = (Math.exp(c + F * h) - Math.exp(c - F * h)) / Math.exp(c);
+    const grosor = (Math.exp(c + K * h) - Math.exp(c - K * h)) / Math.exp(c);
     let modo, sube = false, baja = false;
     if (grosor < PISO) modo = 'apagado';
     else if (grosor > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }

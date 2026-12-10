@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.36
+# Executor v1.37
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.36"
+VERSION="v1.37"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -531,20 +531,20 @@ zona_actual() {
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (la franja de 15 h se arma con velas cerradas).
-  # Disparo y franja: K = 5/3 de F (60,417 % del semirrango); el piso y el
-  # tope siguen midiendose con F (36,25 %).
+  # Franja y disparo: 60,417 % del semirrango (K). El ancho que se muestra y
+  # con el que se miden el piso (5 %) y el tope (6,667 %) es esa misma franja.
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; F = 0.3625; K = 5 / 3 * F; PISO = 0.03; TOPE = 0.04; FIJO = 1 / 30
+      N = 900; K = 0.6041666666666667; PISO = 0.05; TOPE = 0.066667; FIJO = 1 / 30
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
         mn = 1e18; mx = -1e18
         for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
         c = (mx + mn) / 2; h = (mx - mn) / 2
-        g = exp(F * h) - exp(-F * h)
+        g = exp(K * h) - exp(-K * h)
         sube = 0; baja = 0
         if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
         else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= K); baja = (h > 0 && (lr[i] - c) / h <= -K) }
@@ -589,14 +589,14 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; F = 0.3625; K = 5 / 3 * F; PISO = 0.03; TOPE = 0.04; FIJO = 1 / 30
+        N = 900; K = 0.6041666666666667; PISO = 0.05; TOPE = 0.066667; FIJO = 1 / 30
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {
           mn = lr[i - N + 1]; mx = mn
           for (j = i - N + 2; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
           c = (mx + mn) / 2; h = (mx - mn) / 2
-          g = exp(F * h) - exp(-F * h); sube = 0; baja = 0
+          g = exp(K * h) - exp(-K * h); sube = 0; baja = 0
           if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
           else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= K); baja = (h > 0 && (lr[i] - c) / h <= -K) }
           if (sube) pos = 1; else if (baja) pos = -1
