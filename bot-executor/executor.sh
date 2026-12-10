@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.59
+# Executor v1.60
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.59"
+VERSION="v1.60"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -999,7 +999,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E, distancia, por cruzar) más los saldos;
+# color, precios con el corte, R/E, distancia, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1151,13 +1151,13 @@ automatico() {
       suma "Mov. hora: $efi_h %"
       suma "Rango 15 h: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then
-        suma "Por cruzar: falta $(fmt1 "$dcc") % de distancia para despertar"
+        suma "Prox. cambio: falta $(fmt1 "$dcc") % de distancia para despertar"
       else
-        suma "Por cruzar: $(fmt1 "$dcc") %"
+        suma "Prox. cambio: $(fmt1 "$dcc") %"
       fi
       # la conclusión se escribe solo cuando hay algo que decir: sin vela
       # nueva, cruce o dormido. Sin nada de eso el bloque cierra en
-      # "Por cruzar", sin línea en blanco suelta.
+      # "Prox. cambio", sin línea en blanco suelta.
       if [ -n "$vela_vieja" ] || [ -n "$disparo" ] || [ "$zona" = "dormido" ]; then
         suma ""
         if [ -n "$vela_vieja" ]; then

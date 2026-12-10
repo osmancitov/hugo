@@ -146,7 +146,7 @@ function horaVela(iso) {
 // El bloque del mensaje vivo del Executor (9-dic-2026), todo menos el saldo:
 // bloques separados por una línea en blanco, la hora de la última vela leída,
 // el tiempo en la zona, precio y corte de cada color en la misma línea, lo
-// negociado y el recorrido de la razón en la hora, y "Por cruzar" en vez de
+// negociado y el recorrido de la razón en la hora, y "Prox. cambio" en vez de
 // "Cambio color". Con `cambio` el renglón del tiempo en la zona lleva el aviso
 // del cruce.
 function textoAviso(d, cambio) {
@@ -167,7 +167,7 @@ function textoAviso(d, cambio) {
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. hora: ${coma1(d.movHora)} %`,
     `Rango 15 h: ${coma1(parseFloat(d.franja15))} %`,
-    `Por cruzar: ${prox}`,
+    `Prox. cambio: ${prox}`,
   );
   return lineas.join('\n');
 }
