@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.46
+# Executor v1.47
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.46"
+VERSION="v1.47"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1146,13 +1146,13 @@ automatico() {
       suma "Mov. hora: $efi_h %"
       suma "Cauce: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then
-        suma "Prox. cambio: falta $(fmt1 "$dcc") % de distancia para despertar"
+        suma "Por cruzar: falta $(fmt1 "$dcc") % de distancia para despertar"
       else
-        suma "Prox. cambio: $(fmt1 "$dcc") %"
+        suma "Por cruzar: $(fmt1 "$dcc") %"
       fi
       # la conclusión se escribe solo cuando hay algo que decir: sin vela
       # nueva, cruce o dormido. Sin nada de eso el bloque cierra en
-      # "Prox. cambio", sin línea en blanco suelta.
+      # "Por cruzar", sin línea en blanco suelta.
       if [ -n "$vela_vieja" ] || [ -n "$disparo" ] || [ "$zona" = "dormido" ]; then
         suma ""
         if [ -n "$vela_vieja" ]; then
