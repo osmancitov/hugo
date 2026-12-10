@@ -34,26 +34,26 @@ const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Doble franja (6-dic-2026; velas de 1 minuto desde el 9-dic-2026, pedido del dueño): ventana de 15 h, o sea 900
 // velas de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho
-// del rango es menor que 3 %; con ancho de 3 a 4 % manda la franja variable (entre ±2,5 y ±3,333 %); con ancho
-// mayor de 4 % manda la franja recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
+// del rango es menor que 3 %; con ancho de 3 a 4 % manda la banda variable (entre ±2,5 y ±3,333 %); con ancho
+// mayor de 4 % manda la banda recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
-// derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: ±2,5
+// derecho; y la banda variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: ±2,5
 // en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro; la externa: activación a ±1,5 % y tope a ±3,333 % del eje
 // con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo
-// lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, franjas, líneas de
+// lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, banda, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
-  //   K = 5/3: franja, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce
-  //   en el piso, ±3,333 % con el cauce en el tope).
+  //   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con la franja de 15 h
+  //   en el piso, ±3,333 % con la franja de 15 h en el tope).
   //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-  //   anterior la razón disparo/banda medía 1,000 con el cauce en el piso y en el
-  //   tope: el disparo cae en el borde de la franja.
-  //   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje;
-  //   FIJO = K x TOPE/2 es la franja recortada (la banda con el cauce en el tope).
+  //   anterior la razón disparo/banda medía 1,000 con la franja de 15 h en el piso y en el
+  //   tope: el disparo cae en el borde de la banda.
+  //   PISO = 0,03 y TOPE = 0,04: franja de 15 h, el ancho del rango sobre el eje;
+  //   FIJO = K x TOPE/2 es la banda recortada (la banda con la franja de 15 h en el tope).
   const N = 900, K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
   // Línea de activación: el semirango que hace falta para llegar al piso (±1,5 % del eje).
-  // Las dos de fuera marcan la recortada, que es la banda con el cauce en el tope (±3,333 %).
+  // Las dos de fuera marcan la recortada, que es la banda con la franja de 15 h en el tope (±3,333 %).
   const ACTIVA = PISO / 2;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;

@@ -24,13 +24,13 @@ const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 5/3: franja, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce
-//   en el piso, ±3,333 % con el cauce en el tope).
+//   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con la franja de 15 h
+//   en el piso, ±3,333 % con la franja de 15 h en el tope).
 //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-//   anterior la razón disparo/banda medía 1,000 con el cauce en el piso y en el
-//   tope: el disparo cae en el borde de la franja.
-//   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje;
-//   FIJO = K x TOPE/2 es la franja recortada (la banda con el cauce en el tope).
+//   anterior la razón disparo/banda medía 1,000 con la franja de 15 h en el piso y en el
+//   tope: el disparo cae en el borde de la banda.
+//   PISO = 0,03 y TOPE = 0,04: franja de 15 h, el ancho del rango sobre el eje;
+//   FIJO = K x TOPE/2 es la banda recortada (la banda con la franja de 15 h en el tope).
 const K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
 
 async function precios(simbolo) {
@@ -63,34 +63,34 @@ export async function decidir() {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2;
-    const anchoFranja = 2 * h;
+    const franja15 = 2 * h;
     let modo, sube = false, baja = false;
-    if (anchoFranja < PISO) modo = 'apagado';
-    else if (anchoFranja > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
+    if (franja15 < PISO) modo = 'apagado';
+    else if (franja15 > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
     const antes = pos;
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
     if (i === minutos.length - 1) {
       const eje = Math.exp(c), razon = Math.exp(lr[i]);
-      const estado = anchoFranja < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
-      const franjaAlta = modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h);
-      const franjaBaja = modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h);
+      const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
+      const bandaAlta = modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h);
+      const bandaBaja = modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h);
       const borde = pos === 1
         ? (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - DISPARO * h))
         : (modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + DISPARO * h));
       salida = {
         estado,
-        distancia: anchoFranja < PISO ? null
+        distancia: franja15 < PISO ? null
           : +(((pos === 1 ? razon - borde : borde - razon) / borde) * 100).toFixed(2),
         modo,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
         eje: +eje.toFixed(4),
-        cauce: +(anchoFranja * 100).toFixed(2) + ' %',
-        franjaAlta: +franjaAlta.toFixed(4),
-        franjaBaja: +franjaBaja.toFixed(4),
+        franja15: +(franja15 * 100).toFixed(2) + ' %',
+        bandaAlta: +bandaAlta.toFixed(4),
+        bandaBaja: +bandaBaja.toFixed(4),
         borde,
         ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
         minutosLeidos: minutos.length,
@@ -153,7 +153,7 @@ function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const u = Math.sqrt(d.borde / (d.pVerde / d.pRoja));
   const prox = d.estado === 'dormido'
-    ? `falta ${coma1(PISO * 100 - parseFloat(d.cauce))} % de distancia para despertar`
+    ? `falta ${coma1(PISO * 100 - parseFloat(d.franja15))} % de distancia para despertar`
     : `${coma1(d.distancia)} %`;
   const lineas = [t.emoji, '', horaVela(d.vela)];
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
@@ -166,7 +166,7 @@ function textoAviso(d, cambio) {
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. hora: ${coma1(d.movHora)} %`,
-    `Cauce: ${coma1(parseFloat(d.cauce))} %`,
+    `Franja de 15 h: ${coma1(parseFloat(d.franja15))} %`,
     `Por cruzar: ${prox}`,
   );
   return lineas.join('\n');

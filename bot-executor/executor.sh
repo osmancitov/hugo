@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Executor v1.52
+# Executor v1.53
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
-#   cruce nuevo de la franja vende lo que haya del color saliente (si la
+#   cruce nuevo de la banda vende lo que haya del color saliente (si la
 #   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
 #   reintenta y a la tercera falla seguida para y avisa).
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.52"
+VERSION="v1.53"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -507,7 +507,7 @@ comprar() {
 }
 
 
-# --- Automático (etapa 3): cambio completo de moneda al cruce de la franja ---
+# --- Automático (etapa 3): cambio completo de moneda al cruce de la banda ---
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
@@ -537,12 +537,12 @@ zona_actual() {
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (la franja de 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio:
-  #   K = 5/3: franja, a 5/3 del semirango del rango de 15 h.
+  #   K = 5/3: banda, a 5/3 del semirango del rango de 15 h.
   #   DISPARO = K: punto de disparo, en fraccion del semirango. En el codigo
-  #   anterior la razon disparo/banda media 1,000 con el cauce en el piso y en
-  #   el tope: el disparo cae en el borde de la franja.
-  #   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje;
-  #   FIJO = K x TOPE/2 es la franja recortada (la banda con el cauce en el
+  #   anterior la razon disparo/banda media 1,000 con la franja de 15 h en el piso y en
+  #   el tope: el disparo cae en el borde de la banda.
+  #   PISO = 0,03 y TOPE = 0,04: franja de 15 h, el ancho del rango sobre el eje;
+  #   FIJO = K x TOPE/2 es la banda recortada (la banda con la franja de 15 h en el
   #   tope): ±3,333 % del eje.
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
@@ -1149,7 +1149,7 @@ automatico() {
       efi_h=$(fmt1 "$efi")
       suma "Monto hora: $mon_h"
       suma "Mov. hora: $efi_h %"
-      suma "Cauce: $(fmt1 "$ancho") %"
+      suma "Franja de 15 h: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then
         suma "Por cruzar: falta $(fmt1 "$dcc") % de distancia para despertar"
       else
