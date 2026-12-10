@@ -3,6 +3,26 @@
   "year": 2026,
   "records": [
     {
+      "date": "2026-12-10",
+      "label": "10 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": 2.6,
+      "balance": 190.61,
+      "percent": 1.38,
+      "buy": 48.58,
+      "sell": 49.252,
+      "buy_time": "17:08",
+      "buy_date": "2026-12-09",
+      "sell_date": "2026-12-10",
+      "sell_time": "00:08",
+      "balance_confirmed": true,
+      "cantidad": 3.87011,
+      "cantidad_origen": "derivada: saldo / precio de compra (la operación usó todo el saldo)",
+      "time_note": "Operación doble del 9 y 10 de diciembre, asentada como un solo retroceso: la roja comprada el 9-dic hacia las 5:08 pm (188,01 USDT, 3,87 SOXS a un precio efectivo de 48,58, derivado de sus saldos y verificado con la vela del minuto) subió hasta 51,22 y él se bajó con el saldo en 198,23; después hizo dos jugadas más que no cruzaron el borde del verde y lo dejaron en 190,61. El Executor cerró el 10-dic a las 00:08 am: vendió 3,87 SOXS por 191,0909 USDT y la vuelta quedó en 190,61, así que la venta se calcula para cuadrar con ese saldo, comisión incluida. Las dos jugadas intermedias no se asientan aparte: quedan dentro de esta, como él pidió."
+    },
+    {
       "date": "2026-12-09",
       "label": "9 de diciembre",
       "asset": "SOXL",
@@ -73,8 +93,8 @@
     }
   ],
   "reconciliation": {
-    "date": "2026-12-09",
-    "current_balance": 188.01,
+    "date": "2026-12-10",
+    "current_balance": 190.61,
     "initial_balance": 160,
     "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
     "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
