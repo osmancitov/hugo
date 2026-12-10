@@ -25,7 +25,7 @@ Constantes del método, en un solo bloque (el único origen de los números; la 
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: franja y disparo | 0,618 | pone los bordes de la franja a 2,53 % del eje y ahí dispara |
+| K: franja y disparo | 0,618 | φ − 1 redondeado; pone los bordes de la franja a 2,53 % del eje |
 | PISO: distancia mínima | 0,05 | por debajo, el método se apaga |
 | TOPE: distancia máxima | (4/3) × PISO = 0,066667 | por encima, la franja se recorta |
 | FIJO: franja recortada | TOPE/2 = 0,033333 | la mitad del tope por lado: ±3,333 % del eje |

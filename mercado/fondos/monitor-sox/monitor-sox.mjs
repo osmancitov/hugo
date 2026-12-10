@@ -38,7 +38,7 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // mayor de 6,667 % manda la franja recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
 // derecho; y la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos (la interna: ±2,5
-// en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro; la externa: activación a ±4,15 % y tope a ±5,5 % del eje
+// en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro; la externa: activación a ±4,05 % y tope a ±5,4 % del eje
 // con los mismos colores). La escala mínima es la de las líneas de tope y se abre solo si algo queda fuera. Solo
 // lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, franjas, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
@@ -47,6 +47,9 @@ function metodoDoble(fina) {
   //   K = 0,618: franja y disparo; bordes a 2,53 % del eje.
   //   TOPE = (4/3) × PISO y FIJO = TOPE/2 salen de PISO.
   const N = 900, K = 0.618, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
+  // Líneas de activación y de tope, calculadas del piso y del tope, no literales: el rango de 15 h
+  // que hace falta para llegar a cada uno, a cada lado del eje (±4,046 % y ±5,395 % del eje).
+  const ACTIVA = Math.sinh(Math.asinh(PISO / 2) / K), TOPELINEA = Math.sinh(Math.asinh(TOPE / 2) / K);
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
@@ -63,10 +66,10 @@ function metodoDoble(fina) {
     else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
-    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + K * h), vl: Math.exp(c - K * h), u2: eje * (1 + FIJO), l2: eje * (1 - FIJO), u1: eje * 1.025, l1: eje * 0.975, a1: eje * 1.0415, a2: eje * 0.9585, t1: eje * 1.055, t2: eje * 0.945 });
+    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + K * h), vl: Math.exp(c - K * h), u2: eje * (1 + FIJO), l2: eje * (1 - FIJO), u1: eje * 1.025, l1: eje * 0.975, a1: eje * (1 + ACTIVA), a2: eje * (1 - ACTIVA), t1: eje * (1 + TOPELINEA), t2: eje * (1 - TOPELINEA) });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
-  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const serieR = ds('r'); const t1 = v[v.length - 1].t + 60000; const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr; const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2, p.t1, p.t2]).concat(serieR.map((p) => p.v)), lo = Math.min(...todos, ...v.map((p) => p.c * 0.945)), hi = Math.max(...todos, ...v.map((p) => p.c * 1.055)), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' }, { datos: ext(ds('a1')), color: '#54e083' }, { datos: ext(ds('a2')), color: '#ff6a5e' }, { datos: ext(ds('u1')), color: '#54e083' }, { datos: ext(ds('u2')), color: '#00ff00' }, { datos: ext(ds('l1')), color: '#ff6a5e' }, { datos: ext(ds('l2')), color: '#ff0000' }, { datos: ext(ds('t1')), color: '#00ff00' }, { datos: ext(ds('t2')), color: '#ff0000' }, { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' }] }); };
+  const pinta = (id, v, paso) => { const c = document.getElementById(id); if (!c || v.length < 2) return; const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] })); const serieR = ds('r'); const t1 = v[v.length - 1].t + 60000; const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr; const todos = v.flatMap((p) => [p.vu, p.vl, p.u2, p.l2, p.r, p.a1, p.a2, p.t1, p.t2]).concat(serieR.map((p) => p.v)), lo = Math.min(...todos, ...v.map((p) => p.c * (1 - TOPELINEA))), hi = Math.max(...todos, ...v.map((p) => p.c * (1 + TOPELINEA))), pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad; dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series: [{ datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' }, { datos: ext(ds('a1')), color: '#54e083' }, { datos: ext(ds('a2')), color: '#ff6a5e' }, { datos: ext(ds('u1')), color: '#54e083' }, { datos: ext(ds('u2')), color: '#00ff00' }, { datos: ext(ds('l1')), color: '#ff6a5e' }, { datos: ext(ds('l2')), color: '#ff0000' }, { datos: ext(ds('t1')), color: '#00ff00' }, { datos: ext(ds('t2')), color: '#ff0000' }, { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' }] }); };
   pinta('g-dbl-v15h', d.slice(-900), 7200000);
   pinta('g-dbl-v1d', d.slice(-1440), 7200000);
 }
