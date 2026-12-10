@@ -14,7 +14,7 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 0,618: de aquí salen los bordes de la franja y el disparo.
+//   K = 0,618: franja y disparo; bordes a 2,53 % del eje.
 //   TOPE = (4/3) × PISO y FIJO = TOPE/2 salen de PISO.
 const K = 0.618, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
 

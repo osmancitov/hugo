@@ -44,7 +44,7 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
-  //   K = 0,618: de aquí salen los bordes de la franja y el disparo.
+  //   K = 0,618: franja y disparo; bordes a 2,53 % del eje.
   //   TOPE = (4/3) × PISO y FIJO = TOPE/2 salen de PISO.
   const N = 900, K = 0.618, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
