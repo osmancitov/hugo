@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.60
+# Executor v1.61
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.60"
+VERSION="v1.61"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -511,8 +511,9 @@ comprar() {
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
-# nada si no responde. El movimiento es el ancho de la razón en la última hora
-# (máx-mín como % del mín); el monto es lo negociado en esa hora, en dólares
+# nada si no responde. El movimiento es el ancho del rango de la última hora
+# relativo al eje ((máximo − mínimo) × 100 en logaritmo, igual que el rango de
+# 15 h); el monto es lo negociado en esa hora, en dólares
 zona_actual() {
   local tmpd p1 p2 soxl soxs t0 dt st suf
   tmpd=$(mktemp -d)
@@ -571,7 +572,7 @@ zona_actual() {
       borde = (pos == 1) ? fb : fa
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
-      efi = (exp(mx1 - mn1) - 1) * 100
+      efi = (mx1 - mn1) * 100
       printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M]
     }'
 }
@@ -1144,12 +1145,12 @@ automatico() {
       if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else suma "Rojo: no disponible"; fi
       suma "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       suma ""
-      # Monto hora y Mov. hora: lo negociado en la última hora y cuánto se movió la razón en esa hora
+      # Monto hora y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
       suma "Monto hora: $mon_h"
-      suma "Mov. hora: $efi_h %"
-      suma "Rango 15 h: $(fmt1 "$ancho") %"
+      suma "Mov. 1 h: $efi_h %"
+      suma "Mov. 15 h: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then
         suma "Prox. cambio: falta $(fmt1 "$dcc") % de distancia para despertar"
       else

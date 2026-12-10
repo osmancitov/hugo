@@ -4,7 +4,7 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 
 ## Los nombres
 
-- Rango 15 h: el ancho del rango de 15 h relativo al eje (2 × semirango, con el semirango en logaritmo). Es la medida que manda en el piso y en el tope, y la que sale en el bloque como «Rango 15 h: X %».
+- Mov. 15 h: el ancho del rango de 15 h relativo al eje (2 × semirango, con el semirango en logaritmo). Es la medida que manda en el piso y en el tope, y la que sale en el bloque como «Mov. 15 h: X %».
 - Banda: los dos bordes de disparo, eje × (1 ± K × semirango), con K = 5/3. Cuando el rango 15 h pasa el tope, la banda se recorta y se llama banda recortada.
 - Disparo: el borde de la banda que manda. La razón que lo cruza hacia arriba cambia a SOXL (verde); hacia abajo, a SOXS (roja).
 

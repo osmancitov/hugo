@@ -48,16 +48,17 @@ export async function decidir() {
     return { estado: 'sin datos', detalle: `solo ${minutos.length} minutos alineados` };
   }
   const lr = minutos.map((t) => Math.log(verde.get(t).c / roja.get(t).c));
-  // Monto hora y Mov. hora (9-dic-2026, la misma cuenta del Executor): lo
-  // negociado por las dos monedas en los últimos 60 minutos y el recorrido de la
-  // razón en esa misma hora. Sale de las velas que ya se bajan, sin otra consulta.
+  // Monto hora y Mov. 1 h (9-dic-2026, la misma cuenta del Executor): lo
+  // negociado por las dos monedas en los últimos 60 minutos y el ancho del rango
+  // de esa hora relativo al eje, (máximo − mínimo) × 100 en logaritmo, la misma
+  // medida del rango de 15 h. Sale de las velas que ya se bajan, sin otra consulta.
   let mn1 = Infinity, mx1 = -Infinity, monto = 0;
   for (let j = minutos.length - 60; j < minutos.length; j++) {
     if (lr[j] < mn1) mn1 = lr[j];
     if (lr[j] > mx1) mx1 = lr[j];
     monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
   }
-  const movHora = +((Math.exp(mx1 - mn1) - 1) * 100).toFixed(2);
+  const movHora = +((mx1 - mn1) * 100).toFixed(2);
   let pos = 1, desde = null, ultimo = null, salida = null;
   for (let i = N - 1; i < minutos.length; i++) {
     let mn = Infinity, mx = -Infinity;
@@ -165,8 +166,8 @@ function textoAviso(d, cambio) {
     `R/E: ${coma2(d.razon)} / ${coma2(d.eje)}`,
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
-    `Mov. hora: ${coma1(d.movHora)} %`,
-    `Rango 15 h: ${coma1(parseFloat(d.franja15))} %`,
+    `Mov. 1 h: ${coma1(d.movHora)} %`,
+    `Mov. 15 h: ${coma1(parseFloat(d.franja15))} %`,
     `Prox. cambio: ${prox}`,
   );
   return lineas.join('\n');
