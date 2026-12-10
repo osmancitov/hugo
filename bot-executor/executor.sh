@@ -746,7 +746,8 @@ registrar_falla() {
 
 # lee los activos, clasifica la lectura y aprende o limpia la IP.
 # Deja RESP_ACT con la respuesta y ESTADO_LECTURA con ok|clave|caida;
-# con clave deja IP_NUEVA con la IP actual, lista para agregar en la clave.
+# si la lectura falla deja IP_NUEVA con la IP actual (vacía si no se pudo
+# leer), para que el bloque la muestre con cualquier motivo.
 # Toda lectura que no pasa queda anotada con su código y mensaje exactos.
 # Un rechazo de clave se confirma con un segundo intento antes de avisar:
 # si se recupera, fue transitorio y no hay aviso (queda anotado igual).
@@ -765,7 +766,8 @@ leer_saldos() {
     clave) IP_NUEVA=$(ip_publica)
            MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "$IP_NUEVA")
            aprender_ip "$IP_NUEVA" mala ;;
-    *) MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "") ;;
+    *) IP_NUEVA=$(ip_publica)
+       MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "") ;;
   esac
 }
 
@@ -1192,11 +1194,16 @@ automatico() {
         suma ""
         suma "Saldo: no disponible"
         suma "$saldo_fallo"
+        # la IP se ve siempre que el saldo falle, si se pudo leer
+        if [ "$ESTADO_LECTURA" = "clave" ]; then
+          suma ""
+          suma "Cambió la IP"
+          suma "${IP_NUEVA:-sin lectura de IP}"
+        elif [ -n "$IP_NUEVA" ]; then
+          suma "IP: $IP_NUEVA"
+        fi
       fi
       if [ "$ESTADO_LECTURA" = "clave" ]; then
-        suma ""
-        suma "Cambió la IP"
-        suma "${IP_NUEVA:-sin lectura de IP}"
         if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
           avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
           IP_AVISADA="${IP_NUEVA:-x}"
