@@ -16,19 +16,20 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable a K = 0,618 del semirrango (con el cauce entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
-- Cauce menor de 5 %: dormido.
-- Cauce de 5 a 6,667 %: manda la franja variable (cambia cuando la razón la cruza).
-- Cauce mayor de 6,667 %: manda la franja recortada de ±3,333 %.
+- Franja variable a K = 5/3 del semirango (con el cauce entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y disparo a 0,60417 del semirango, antes que el borde de la franja.
+- Cauce menor de 3 %: dormido.
+- Cauce de 3 a 4 %: manda la franja variable (cambia cuando la razón cruza el punto de disparo).
+- Cauce mayor de 4 %: manda la franja recortada de ±2 %.
 
 Constantes del método, en un solo bloque (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: franja y disparo | 0,618 | φ − 1 redondeado; pone los bordes de la franja a 2,53 % del eje |
-| PISO: cauce mínimo | 0,05 | por debajo, el método se apaga |
-| TOPE: cauce máximo | (4/3) × PISO = 0,066667 | por encima, la franja se recorta |
-| FIJO: franja recortada | TOPE/2 = 0,033333 | la mitad del tope por lado: ±3,333 % del eje |
+| K: franja | 5/3 = 1,6667 | pone los bordes de la franja a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope |
+| DISPARO: punto de disparo | 0,60417 | en fracción del semirango: dispara antes que el borde de la franja (±0,906 % con el cauce en el piso) |
+| PISO: cauce mínimo | 0,03 | por debajo, el método se apaga |
+| TOPE: cauce máximo | 0,04 | por encima, la franja se recorta |
+| FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje |
 
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.

@@ -4,51 +4,52 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 
 ## Las constantes
 
-En un solo bloque, sin literales sueltos por el archivo. K va en decimal con su origen; los dos umbrales y el recorte salen de PISO. Esta tabla es el único origen de los números; los programas la repiten idéntica donde no pueden compartirla (el Executor en bash, el Vigía local, el Worker de la nube y la página).
+En un solo bloque, sin literales sueltos por el archivo. K y DISPARO van en decimal con su origen; PISO va declarado, y TOPE y FIJO salen de él. Esta tabla es el único origen de los números; los programas la repiten idéntica donde no pueden compartirla (el Executor en bash, el Vigía local, el Worker de la nube y la página).
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: franja y disparo | 0,618 | φ − 1 redondeado; pone los bordes de la franja a 2,53 % del eje y ahí dispara. |
-| PISO: cauce mínimo | 0,05 | por debajo, el método se apaga. |
-| TOPE: cauce máximo | (4/3) × PISO = 0,066667 | por encima, la franja se recorta. |
-| FIJO: franja recortada | TOPE/2 = 0,033333 | la mitad del tope por lado: ±3,333 % del eje. |
+| K: franja | 5/3 = 1,6667 | 3/5 y 5/3 son las proporciones del dueño; pone los bordes de la franja a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope. |
+| DISPARO: punto de disparo | 0,60417 | en fracción del semirango; dispara antes que el borde de la franja: ±0,906 % del eje con el cauce en el piso y ±1,208 % con el cauce en el tope. |
+| PISO: cauce mínimo | 0,03 | por debajo, el método se apaga. |
+| TOPE: cauce máximo | 0,04 | por encima, la franja se recorta. |
+| FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje. |
 
-El cauce no se puede sacar de K sin logaritmo (cauce = exp(K × s) − exp(−K × s), con s el semirango en logaritmo), así que PISO va declarado y TOPE y FIJO se derivan de él.
+El cauce es el ancho del rango de 15 h sobre el eje (cauce = 2 × semirango, con el semirango en logaritmo), así que PISO y TOPE se leen directo sobre el rango: con el cauce en 3 % el semirango es 1,5 % y la franja queda en ±2,5 %; con el cauce en 4 % el semirango es 2 % y la franja queda en ±3,333 %.
 
 ## La regla
 
 1. Razón = SOXL / SOXS, con velas cerradas de 1 minuto.
 2. Ventana de 15 h (900 velas de 1 minuto). Se toma el máximo y el mínimo de la razón (en logaritmo) y con ellos el semirango: (máximo − mínimo) / 2.
 3. Eje = raíz de (máx × mín).
-4. Franja variable: eje ± K del semirango (K = 0,618; en logaritmo, eje × exp(±K × semirango)). Con el cauce entre 5 % y 6,667 %, que es cuando el método opera, va de ±2,5 % a ±3,333 % del eje.
-5. Cauce: (borde alto − borde bajo) / eje, el ancho de la franja relativo al eje. Es la medida que manda en el piso y en el tope: el método opera entre 5 % y 6,667 %. En el bloque del Executor y del Vigía sale como «Cauce: X %».
-6. Piso: si el cauce baja de 5 %, el método se apaga y mantiene la posición.
-7. Tope: si el cauce pasa de 6,667 %, la franja no crece más y se recorta a ±3,333 % del eje (eje × 1,033333 y eje × 0,966667).
-8. Entre 5 % y 6,667 % de cauce manda la franja variable (que en esa zona va de ±2,5 % a ±3,333 % del eje).
-9. La razón sobre el borde alto de la franja que manda cambia a SOXL (verde); bajo el borde bajo, a SOXS (roja). Dentro de la franja se mantiene la posición.
+4. Franja variable: eje × (1 ± K × semirango), con K = 5/3. Con el cauce entre 3 % y 4 %, que es cuando el método opera, va de ±2,5 % a ±3,333 % del eje.
+5. Cauce: el ancho del rango de 15 h relativo al eje (2 × semirango). Es la medida que manda en el piso y en el tope: el método opera entre 3 % y 4 %. En el bloque del Executor y del Vigía sale como «Cauce: X %».
+6. Piso: si el cauce baja de 3 %, el método se apaga y mantiene la posición.
+7. Tope: si el cauce pasa de 4 %, la franja no crece más y se recorta a ±2 % del eje (eje × 1,02 y eje × 0,98).
+8. Entre 3 % y 4 % de cauce manda la franja variable (que en esa zona va de ±2,5 % a ±3,333 % del eje).
+9. La razón cruza el punto de disparo, a 0,60417 del semirango (±0,906 % del eje con el cauce en el piso, ±1,208 % con el cauce en el tope; con el cauce sobre el tope, el disparo es el borde de la recortada, ±2 %): arriba cambia a SOXL (verde), abajo a SOXS (roja). Entre los dos puntos se mantiene la posición.
 10. Comisión: 0,2 % por cambio.
-11. Líneas de activación: donde el cauce llega al piso de 5 %, el rango de 15 h mide 8,09 % del eje; el monitor dibuja esas dos líneas a ±4,05 % del eje.
-12. Líneas de tope: donde el cauce llega al tope de 6,667 %, el rango de 15 h mide 10,79 % del eje; el monitor dibuja esas dos líneas a ±5,4 % del eje. Es donde el rango llega al tope y la franja deja de crecer.
+11. Líneas de activación: donde el cauce llega al piso de 3 %, el rango de 15 h mide 3 % del eje; el monitor dibuja esas dos líneas a ±1,5 % del eje.
+12. Líneas de tope: donde el cauce llega al tope de 4 %, el rango de 15 h mide 4 % del eje; el monitor dibuja esas dos líneas a ±2 % del eje. Es donde el rango llega al tope y la franja deja de crecer.
 
 ## Qué hace, en palabras simples
 
-Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. Si la razón cruza el borde de arriba de la franja que manda, la posición pasa a la moneda verde (SOXL); si cruza el borde de abajo, pasa a la moneda roja (SOXS); mientras esté dentro, no cambia. Con poco movimiento (cauce bajo 5 %) se apaga y mantiene lo que tenga; con mucho movimiento (cauce sobre 6,667 %) la franja no crece más y manda la recortada de ±3,333 %.
+Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. La franja se dibuja a 5/3 del semirango, pero el disparo llega antes, a 0,60417 del semirango: si la razón sube hasta el punto de disparo de arriba, la posición pasa a la moneda verde (SOXL); si baja hasta el de abajo, a la moneda roja (SOXS); mientras esté entre los dos, no cambia. Con poco movimiento (cauce bajo 3 %) se apaga y mantiene lo que tenga; con mucho movimiento (cauce sobre 4 %) la franja no crece más y manda la recortada de ±2 %.
 
 ## Qué significa cada línea y color
 
 - Blanca: la razón SOXL / SOXS, con velas cerradas de 1 minuto.
 - Dorada brillante: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h, con velas cerradas de 1 minuto.
-- Doradas apagadas (dos): la franja variable, eje ± K del semirango de 15 h; con el cauce entre 5 % y 6,667 % va de ±2,5 % a ±3,333 % del eje, y en esa zona estos bordes son los que mandan.
-- Verdes (cuatro, en dos parejas con los mismos tonos): la pareja interna son los dos bordes de la franja llevados al eje, +2,5 % (verde vivo, la franja con el cauce en el piso) y +3,333 % (verde puro, la franja recortada con el cauce en el tope); la pareja externa son la línea de activación a +4,05 % (verde vivo) y la línea de tope a +5,4 % (verde puro). Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
-- Rojas (cuatro, en dos parejas con los mismos tonos): lo mismo por debajo del eje, −2,5 % y −3,333 % por dentro, activación a −4,05 % y tope a −5,4 % por fuera. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
+- Doradas apagadas (dos): la franja variable, eje × (1 ± K × semirango) con K = 5/3; con el cauce entre 3 % y 4 % va de ±2,5 % a ±3,333 % del eje.
+- Verdes (cuatro, en dos parejas con los mismos tonos): la pareja interna son los dos bordes de la franja llevados al eje, +2,5 % (verde vivo, la franja con el cauce en el piso) y +3,333 % (verde puro, la franja con el cauce en el tope); la pareja externa son la línea de activación a +1,5 % (verde vivo, el semirango con el cauce en el piso) y la línea de tope a +2 % (verde puro, el semirango con el cauce en el tope). Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
+- Rojas (cuatro, en dos parejas con los mismos tonos): lo mismo por debajo del eje, −2,5 % y −3,333 % por dentro, activación a −1,5 % y tope a −2 % por fuera. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
 
-La activación marca el rango de 15 h de 8,09 %, justo donde el cauce llega al piso de 5 %: si el máximo y el mínimo de la ventana tocaran esas líneas, el método estaría en el borde de apagarse. El tope marca el rango de 10,79 %, donde el cauce llega a 6,667 % y la franja deja de crecer.
+La activación marca el semirango de 1,5 %, justo donde el cauce llega al piso de 3 %: si el máximo y el mínimo de la ventana tocaran esas líneas, el método estaría en el borde de apagarse. El tope marca el semirango de 2 %, donde el cauce llega a 4 % y la franja deja de crecer.
 
 La escala vertical mínima de cada gráfica es la de las líneas de tope; se abre solo lo necesario para que ninguna línea quede fuera.
 
 ## Resultados (historial completo)
 
-Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Los parámetros son los de este documento: recorte a ±3,333 %, piso 5 % y tope 6,667 %.
+Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Ojo: la medida se hizo con los parámetros anteriores del método (piso 5 %, tope 6,667 %, recorte a ±3,333 %); con los de ahora (piso 3 %, tope 4 %, franja 5/3, disparo a 0,60417) no está medida.
 
 | Fricción | Total | 1a | 2a | Cambios |
 |---|---|---|---|---|
@@ -72,6 +73,6 @@ El método de este documento se llama «Doble franja» y es la sección de abajo
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (franja variable de K = 0,618 del semirango, que va de ±2,5 % a ±3,333 % del eje; cauce de 5 % a 6,667 %; piso 5 % y tope 6,667 %; franja recortada de ±3,333 % sobre el eje; líneas de activación a ±4,05 % y líneas de tope a ±5,4 % del eje dibujadas; la escala vertical mínima es la de las líneas de tope y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
-- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con dos gráficas y sin texto explicativo: «15 horas» y «1 día», bajo el título único «Doble franja». Colores: eje en dorado brillante con la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos, la interna (±2,5 en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro) y la externa (activación a ±4,05 % y tope a ±5,4 %, mismos colores).
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (franja variable de K = 5/3 del semirango, que va de ±2,5 % a ±3,333 % del eje; cauce, el ancho del rango, de 3 % a 4 %; piso 3 % y tope 4 %; franja recortada de ±2 % sobre el eje; líneas de activación a ±1,5 % y líneas de tope a ±2 % del eje dibujadas; la escala vertical mínima es la de las líneas de tope y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
+- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con dos gráficas y sin texto explicativo: «15 horas» y «1 día», bajo el título único «Doble franja». Colores: eje en dorado brillante con la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos, la interna (±2,5 en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro) y la externa (activación a ±1,5 % y tope a ±2 %, mismos colores).
 - Las mismas constantes, en el mismo bloque, están en `bot-executor/executor.sh` (los dos programas de cálculo de la zona), `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. `bot-vigia/config.json` no lleva números del método: solo fuente, símbolos, ventana e historia extra.
