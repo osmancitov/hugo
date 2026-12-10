@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.44
+# Executor v1.45
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -10,10 +10,11 @@
 #         6) Automático
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
-#   precios, se decide la zona, y solo si hay cruce se pide el saldo y se
-#   opera. No hay lectura dentro del minuto. La última lectura de saldo
-#   fallida se recuerda y el bloque la muestra en cada refresco, con su
-#   motivo y desde cuándo, hasta que una salga bien.
+#   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
+#   bloque lo muestra siempre, y si hay cruce se opera con esa misma lectura.
+#   No hay lectura dentro del minuto. La última lectura de saldo fallida se
+#   recuerda y el bloque la muestra en cada refresco, con su motivo y desde
+#   cuándo, hasta que una salga bien.
 #   Espejo: el Automático manda a Slack el mismo bloque que muestra en
 #   pantalla, por la ruta /aviso del Worker del Vigía. Mientras corre
 #   refresca un solo mensaje vivo; en un cruce o al cambiar la IP manda el
@@ -24,7 +25,7 @@
 
 set -u
 
-VERSION="v1.44"
+VERSION="v1.45"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -717,12 +718,12 @@ fallo_linea() {
 }
 
 # motivo corto de una lectura de saldo fallida, para la línea del bloque:
-# el código de la casa, o el tipo de falla cuando no hay código
+# el código de la casa tal cual, o el tipo de falla cuando no hay código
 motivo_saldo() {
   local cod
   cod=$(printf '%s' "$1" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
-  if [ -n "$cod" ]; then printf 'cod %s' "$cod"
-  elif [ -z "$1" ]; then printf 'sin respuesta'
+  if [ -n "$cod" ]; then printf '%s' "$cod"
+  elif [ -z "$1" ]; then printf 'sin resp.'
   elif printf '%s' "$1" | grep -q '"asset"'; then printf 'sin precios'
   else printf 'sin lista'; fi
 }
@@ -1167,44 +1168,43 @@ automatico() {
         fi
       fi
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
-      # el saldo se pide solo cuando hay algo que decidir: al encender (una
-      # vez, para el aviso de saldos mixtos) y en un cruce, antes de vender
-      if [ -n "$disparo" ] || [ -n "$primera" ]; then
-        leer_saldos
-        [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT")
-        if [ -n "$vals" ]; then
-          suma ""
-          vv=$(printf '%s' "$vals" | awk '{print $1}')
-          rv=$(printf '%s' "$vals" | awk '{print $2}')
-          uu=$(printf '%s' "$vals" | awk '{print $3}')
-          suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
-          if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
-            avisar "Saldos mixtos: alinearé en el próximo cruce."
-          fi
-          # la lectura salió bien: se olvida el fallo, sin dejar rastro
-          saldo_fallo=""; saldo_desde=""
-        else
-          # se recuerda el motivo y desde cuándo, para mostrarlo en cada vuelta
-          [ -n "$saldo_fallo" ] || saldo_desde=$(date +%s)
-          saldo_fallo=$(motivo_saldo "$RESP_ACT")
+      # el saldo se lee en cada vuelta, siempre, para que el bloque diga
+      # cómo está la cuenta aunque no haya nada que decidir. Una sola
+      # lectura por vuelta: el cruce usa la misma, no pide otra.
+      leer_saldos
+      [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT")
+      if [ -n "$vals" ]; then
+        suma ""
+        vv=$(printf '%s' "$vals" | awk '{print $1}')
+        rv=$(printf '%s' "$vals" | awk '{print $2}')
+        uu=$(printf '%s' "$vals" | awk '{print $3}')
+        suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
+        if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
+          avisar "Saldos mixtos: alinearé en el próximo cruce."
         fi
-        if [ "$ESTADO_LECTURA" = "clave" ]; then
-          suma ""
-          suma "Cambió la IP"
-          suma "${IP_NUEVA:-sin lectura de IP}"
-          if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
-            avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
-            IP_AVISADA="${IP_NUEVA:-x}"
-            ESPEJO_NUEVO=1
-          fi
+        # la lectura salió bien: se olvida el fallo, sin dejar rastro
+        saldo_fallo=""; saldo_desde=""
+      else
+        # se recuerda el motivo y desde cuándo, para mostrarlo en cada vuelta
+        [ -n "$saldo_fallo" ] || saldo_desde=$(date +%s)
+        saldo_fallo=$(motivo_saldo "$RESP_ACT")
+      fi
+      if [ "$ESTADO_LECTURA" = "clave" ]; then
+        suma ""
+        suma "Cambió la IP"
+        suma "${IP_NUEVA:-sin lectura de IP}"
+        if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
+          avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
+          IP_AVISADA="${IP_NUEVA:-x}"
+          ESPEJO_NUEVO=1
         fi
-        [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       fi
       # la última lectura de saldo fallida se muestra en cada refresco hasta
       # que una salga bien; entonces desaparece sin decir nada
       if [ -n "$saldo_fallo" ]; then
         suma ""
-        suma "Saldo: no disponible ($saldo_fallo, desde $(fmt_desde "$saldo_desde"))"
+        suma "Saldo: no disp."
+        suma "$saldo_fallo desde $(fmt_desde "$saldo_desde")"
       fi
       if [ -n "$disparo" ]; then
         suma ""
