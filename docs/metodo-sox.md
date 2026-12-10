@@ -34,8 +34,8 @@ La franja de 15 h es el ancho del rango sobre el eje (2 × semirango, con el sem
 8. Entre 3 % y 4 % de franja de 15 h manda la banda variable (que en esa zona va de ±2,5 % a ±3,333 % del eje).
 9. La razón cruza el borde de la banda que manda, que es también el punto de disparo (±2,5 % del eje con la franja de 15 h en el piso, ±3,333 % con la franja de 15 h en el tope, y lo mismo con la recortada): arriba cambia a SOXL (verde), abajo a SOXS (roja). Entre los dos bordes se mantiene la posición.
 10. Comisión: 0,2 % por cambio.
-11. Líneas de activación: donde la franja de 15 h llega al piso de 3 %, el rango de 15 h mide 3 % del eje; el monitor dibuja esas dos líneas a ±1,5 % del eje.
-12. Líneas de tope: las dos de fuera marcan la banda recortada, ±3,333 % del eje: es donde la banda deja de crecer cuando la franja de 15 h pasa el tope de 4 %.
+11. Lo que se dibuja alrededor del eje, por lado: dos líneas verde-rojo. Una es la banda en vigor, la que manda, y va fuerte: hoy ±3,333 % del eje, la recortada. La otra es la de ±2,5 %, la banda con la franja de 15 h en el piso, y va fina, apagada y punteada, como referencia.
+12. Si la franja de 15 h queda entre el piso y el tope, la banda en vigor se dibuja entre esos dos valores (de ±2,5 % a ±3,333 % del eje) y la fuerte es ella; la de ±2,5 % sigue de referencia. Con la franja en el piso las dos coinciden y se dibuja una sola línea.
 
 ## Qué hace, en palabras simples
 
@@ -46,12 +46,12 @@ Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últ
 - Blanca: la razón SOXL / SOXS, con velas cerradas de 1 minuto.
 - Dorada brillante: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h, con velas cerradas de 1 minuto.
 - Doradas apagadas (dos): la franja de 15 h, eje × e^(±semirango): el máximo y el mínimo de la razón en las 900 velas de la ventana. Su separación es la franja de 15 h que manda en el piso y en el tope.
-- Verdes (cuatro, en dos parejas con los mismos tonos): la pareja interna son los dos bordes de la banda llevados al eje, +2,5 % (verde vivo, la banda con la franja de 15 h en el piso) y +3,333 % (verde puro, la banda con la franja de 15 h en el tope); la pareja externa son la línea de activación a +1,5 % (verde vivo, el semirango con la franja de 15 h en el piso) y la línea de tope a +3,333 % (verde puro, la banda recortada). Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
-- Rojas (cuatro, en dos parejas con los mismos tonos): lo mismo por debajo del eje, −2,5 % y −3,333 % por dentro, activación a −1,5 % y tope a −3,333 % por fuera. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
+- Verde y roja fuertes: el borde de arriba y el de abajo de la banda en vigor, la que manda. Hoy, con la franja de 15 h sobre el tope, son +3,333 % y −3,333 % del eje (la recortada). Cruzar el verde hacia arriba favorece a SOXL; cruzar el rojo hacia abajo, a SOXS.
+- Verde y roja finas, apagadas y punteadas: la referencia de ±2,5 % del eje, que es la banda con la franja de 15 h en el piso. Cuando la franja de 15 h queda entre el piso y el tope, la banda en vigor baja del ±3,333 % hacia el ±2,5 % y la línea fuerte es la que manda.
 
-La activación marca el semirango de 1,5 %, justo donde la franja de 15 h llega al piso de 3 %: si el máximo y el mínimo de la ventana tocaran esas líneas, el método estaría en el borde de apagarse. La línea de tope marca la banda recortada, ±3,333 %: es donde la banda deja de crecer cuando la franja de 15 h pasa el tope de 4 %.
+La línea fuerte siempre es la banda en vigor: es donde la banda deja de crecer y donde dispara el cambio de moneda.
 
-La escala vertical mínima de cada gráfica es la de las líneas de tope; se abre solo lo necesario para que ninguna línea quede fuera.
+La escala vertical mínima de cada gráfica es la de la banda recortada (±3,333 %); se abre solo lo necesario para que ninguna línea quede fuera.
 
 ## Resultados (historial completo)
 
@@ -79,6 +79,6 @@ El método de este documento se llama «Doble franja» y es la sección de abajo
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (banda variable de K = 5/3 del semirango, que va de ±2,5 % a ±3,333 % del eje; disparo en ese mismo borde (DISPARO = K); franja de 15 h dibujada como los dos extremos del rango, eje × e^(±semirango), de 3 % a 4 % de ancho; piso 3 % y tope 4 %; banda recortada de ±3,333 % sobre el eje; líneas de activación a ±1,5 % y líneas de tope a ±3,333 % del eje dibujadas; la escala vertical mínima es la de las líneas de tope y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
-- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con dos gráficas y sin texto explicativo: «15 horas» y «1 día», bajo el título único «Doble franja». Colores: eje en dorado brillante con la franja de 15 h en dorado apagado; dos parejas verde-rojo con los mismos tonos, la interna (±2,5 en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro) y la externa (activación a ±1,5 % y tope a ±3,333 %, mismos colores).
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (banda variable de K = 5/3 del semirango, que va de ±2,5 % a ±3,333 % del eje; disparo en ese mismo borde (DISPARO = K); franja de 15 h dibujada como los dos extremos del rango, eje × e^(±semirango), de 3 % a 4 % de ancho; piso 3 % y tope 4 %; banda recortada de ±3,333 % sobre el eje; por lado se dibujan dos líneas, la banda en vigor (fuerte, hoy ±3,333 %) y la referencia de ±2,5 % (fina, apagada y punteada); la escala vertical mínima es la de la banda recortada y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
+- `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con dos gráficas y sin texto explicativo: «15 horas» y «1 día», bajo el título único «Doble franja». Colores: eje en dorado brillante con la franja de 15 h en dorado apagado; por lado, verde y roja fuertes para la banda en vigor y verde y roja finas, apagadas y punteadas para la referencia de ±2,5 %.
 - Las mismas constantes, en el mismo bloque, están en `bot-executor/executor.sh` (los dos programas de cálculo de la zona), `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. `bot-vigia/config.json` no lleva números del método: solo fuente, símbolos, ventana e historia extra.
