@@ -13,11 +13,10 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
-// Constantes del método, en fracción exacta y en un solo sitio.
-// K = 29/48 = 5/3 × 29/80: la franja y el disparo (60,4167 % del semirrango).
-// PISO = 1/20 y TOPE = 1/15: el ancho mínimo y el máximo; FIJO = TOPE/2.
-// 29/80 (36,25 % del semirrango) es la base de la escala.
-const K = 29 / 48, PISO = 1 / 20, TOPE = 1 / 15, FIJO = TOPE / 2;
+// Constantes del método, en un solo sitio:
+//   K = 5/3 × 0,3625 = 0,6041667: pone el borde de la franja a 2,53 % del eje, y ahí dispara.
+//   TOPE = (4/3) × PISO y FIJO = TOPE/2 salen de PISO.
+const K = 0.6041666666666667, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {

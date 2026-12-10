@@ -43,11 +43,10 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, franjas, líneas de
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
-  // Constantes del método, en fracción exacta y en un solo sitio.
-  // K = 29/48 = 5/3 × 29/80: la franja y el disparo (60,4167 % del semirrango).
-  // PISO = 1/20 y TOPE = 1/15: el ancho mínimo y el máximo; FIJO = TOPE/2.
-  // 29/80 (36,25 % del semirrango) es la base de la escala.
-  const N = 900, K = 29 / 48, PISO = 1 / 20, TOPE = 1 / 15, FIJO = TOPE / 2;
+  // Constantes del método, en un solo sitio:
+  //   K = 5/3 × 0,3625 = 0,6041667: pone el borde de la franja a 2,53 % del eje, y ahí dispara.
+  //   TOPE = (4/3) × PISO y FIJO = TOPE/2 salen de PISO.
+  const N = 900, K = 0.6041666666666667, PISO = 0.05, TOPE = (4 / 3) * PISO, FIJO = TOPE / 2;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];

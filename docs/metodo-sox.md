@@ -4,24 +4,23 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 
 ## Las constantes
 
-Todo sale de una sola base, en fracción exacta. Esta tabla es el único origen de los números; los programas la repiten idéntica donde no pueden compartirla (el Executor en bash, el Vigía local, el Worker de la nube y la página).
+En un solo bloque, sin literales sueltos por el archivo. K va en decimal con su origen; los dos umbrales y el recorte salen de PISO. Esta tabla es el único origen de los números; los programas la repiten idéntica donde no pueden compartirla (el Executor en bash, el Vigía local, el Worker de la nube y la página).
 
-| Constante | Fracción | Decimal | De dónde sale |
-|---|---|---|---|
-| Base de la escala | 29/80 | 0,3625 | 36,25 % del semirango: el reparto que fija la escala del método, medida con la tabla de Resultados. |
-| K: franja y disparo | 29/48 | 0,6041667 | 5/3 de la base (5/3 × 29/80): la franja que manda y el disparo. |
-| PISO: distancia mínima | 1/20 | 0,05 | por debajo, el método se apaga. |
-| TOPE: distancia máxima | 1/15 | 0,066667 | por encima, la franja se recorta. |
-| FIJO: franja recortada | TOPE/2 = 1/30 | 0,033333 | la mitad del tope por lado: ±3,333 % del eje. |
+| Constante | Valor | De dónde sale |
+|---|---|---|
+| K: franja y disparo | 0,6041667 | 5/3 × 0,3625: pone el borde de la franja a 2,53 % del eje, y ahí dispara. |
+| PISO: distancia mínima | 0,05 | por debajo, el método se apaga. |
+| TOPE: distancia máxima | (4/3) × PISO = 0,066667 | por encima, la franja se recorta. |
+| FIJO: franja recortada | TOPE/2 = 0,033333 | la mitad del tope por lado: ±3,333 % del eje. |
 
-La distancia no se puede sacar de K sin logaritmo (distancia = exp(K × s) − exp(−K × s), con s el semirango en logaritmo), así que PISO, TOPE y FIJO se declaran al lado de K, cada uno con su origen en esta tabla.
+La distancia no se puede sacar de K sin logaritmo (distancia = exp(K × s) − exp(−K × s), con s el semirango en logaritmo), así que PISO va declarado y TOPE y FIJO se derivan de él.
 
 ## La regla
 
 1. Razón = SOXL / SOXS, con velas cerradas de 1 minuto.
 2. Ventana de 15 h (900 velas de 1 minuto). Se toma el máximo y el mínimo de la razón (en logaritmo) y con ellos el semirango: (máximo − mínimo) / 2.
 3. Eje = raíz de (máx × mín).
-4. Franja variable: eje ± K del semirango (K = 29/48; en logaritmo, eje × exp(±K × semirango)). Con la distancia entre 5 % y 6,667 %, que es cuando el método opera, va de ±2,5 % a ±3,333 % del eje.
+4. Franja variable: eje ± K del semirango (K = 0,6041667; en logaritmo, eje × exp(±K × semirango)). Con la distancia entre 5 % y 6,667 %, que es cuando el método opera, va de ±2,5 % a ±3,333 % del eje.
 5. Distancia: (borde alto − borde bajo) / eje, el ancho de la franja relativo al eje. Es la medida que manda en el piso y en el tope: el método opera entre 5 % y 6,667 %.
 6. Piso: si la distancia baja de 5 %, el método se apaga y mantiene la posición.
 7. Tope: si la distancia pasa de 6,667 %, la franja no crece más y se recorta a ±3,333 % del eje (eje × 1,033333 y eje × 0,966667).
@@ -49,7 +48,7 @@ La escala vertical mínima de cada gráfica es la de las líneas de tope; se abr
 
 ## Resultados (historial completo)
 
-Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Los parámetros son los de este documento: franja y disparo en K = 29/48, recorte a ±3,333 %, piso 5 % y tope 6,667 %.
+Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Los parámetros son los de este documento: franja y disparo en K = 0,6041667, recorte a ±3,333 %, piso 5 % y tope 6,667 %.
 
 | Fricción | Total | 1a | 2a | Cambios |
 |---|---|---|---|---|
@@ -73,6 +72,6 @@ El método de este documento se llama «Doble franja» y es la sección de abajo
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (franja variable de K = 29/48 del semirango, que va de ±2,5 % a ±3,333 % del eje; distancia de 5 % a 6,667 %; piso 5 % y tope 6,667 %; franja recortada de ±3,333 % sobre el eje; líneas de activación a ±4,15 % y líneas de tope a ±5,5 % del eje dibujadas; la escala vertical mínima es la de las líneas de tope y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (franja variable de K = 0,6041667 del semirango, que va de ±2,5 % a ±3,333 % del eje; distancia de 5 % a 6,667 %; piso 5 % y tope 6,667 %; franja recortada de ±3,333 % sobre el eje; líneas de activación a ±4,15 % y líneas de tope a ±5,5 % del eje dibujadas; la escala vertical mínima es la de las líneas de tope y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
 - `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con dos gráficas y sin texto explicativo: «15 horas» y «1 día», bajo el título único «Doble franja». Colores: eje en dorado brillante con la franja variable en dorado apagado; dos parejas verde-rojo con los mismos tonos, la interna (±2,5 en verde vivo / rojo vivo y ±3,333 en verde puro / rojo puro) y la externa (activación a ±4,15 % y tope a ±5,5 %, mismos colores).
-- Las mismas constantes, en el mismo bloque de cuatro líneas, están en `bot-executor/executor.sh` (los dos programas de cálculo de la zona), `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. `bot-vigia/config.json` no lleva números del método: solo fuente, símbolos, ventana e historia extra.
+- Las mismas constantes, en el mismo bloque, están en `bot-executor/executor.sh` (los dos programas de cálculo de la zona), `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. `bot-vigia/config.json` no lleva números del método: solo fuente, símbolos, ventana e historia extra.

@@ -16,20 +16,19 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable al 29/48 del semirrango (60,417 %; con la distancia entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
+- Franja variable a K = 0,6041667 del semirrango (con la distancia entre 5 y 6,667 % equivale a ±2,5 % a ±3,333 % del eje).
 - Distancia menor de 5 %: dormido.
 - Distancia de 5 a 6,667 %: manda la franja variable (cambia cuando la razón la cruza).
 - Distancia mayor de 6,667 %: manda la franja recortada de ±3,333 %.
 
-Constantes del método, en fracción exacta (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
+Constantes del método, en un solo bloque (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
 
-| Constante | Fracción | Decimal | De dónde sale |
-|---|---|---|---|
-| Base de la escala | 29/80 | 0,3625 | 36,25 % del semirango |
-| K: franja y disparo | 29/48 | 0,6041667 | 5/3 de la base (5/3 × 29/80) |
-| PISO: distancia mínima | 1/20 | 0,05 | por debajo, el método se apaga |
-| TOPE: distancia máxima | 1/15 | 0,066667 | por encima, la franja se recorta |
-| FIJO: franja recortada | TOPE/2 = 1/30 | 0,033333 | la mitad del tope por lado: ±3,333 % del eje |
+| Constante | Valor | De dónde sale |
+|---|---|---|
+| K: franja y disparo | 0,6041667 | 5/3 × 0,3625: el borde de la franja queda a 2,53 % del eje |
+| PISO: distancia mínima | 0,05 | por debajo, el método se apaga |
+| TOPE: distancia máxima | (4/3) × PISO = 0,066667 | por encima, la franja se recorta |
+| FIJO: franja recortada | TOPE/2 = 0,033333 | la mitad del tope por lado: ±3,333 % del eje |
 
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.
