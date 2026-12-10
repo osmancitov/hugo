@@ -44,12 +44,11 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // referencia) se calcula con las mismas velas de 1 minuto cerradas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
-  //   K = 5/3: franja, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce en el piso,
-  //   ±3,333 % con el cauce en el tope).
-  //   DISPARO = 0,60417: punto de disparo, en fracción del semirango.
+  //   K = 5/3: franja y disparo, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce
+  //   en el piso, ±3,333 % con el cauce en el tope).
   //   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje; FIJO = TOPE/2 es
   //   la franja recortada.
-  const N = 900, K = 5 / 3, DISPARO = 0.60417, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
+  const N = 900, K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
   // Líneas de activación y de tope, calculadas del piso y del tope, no literales: el semirango
   // que hace falta para llegar a cada uno, a cada lado del eje (±1,5 % y ±2 % del eje).
   const ACTIVA = PISO / 2, TOPELINEA = TOPE / 2;
@@ -66,7 +65,7 @@ function metodoDoble(fina) {
     let sube = false, baja = false;
     if (distancia < PISO) modo = 'apagado';
     else if (distancia > TOPE) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
-    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
+    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) desde = pts[i].t;
     d.push({ t: pts[i].t, r, c: eje, vu: eje * (1 + K * h), vl: eje * (1 - K * h), u2: eje * (1 + K * TOPE / 2), l2: eje * (1 - K * TOPE / 2), u1: eje * (1 + K * PISO / 2), l1: eje * (1 - K * PISO / 2), a1: eje * (1 + ACTIVA), a2: eje * (1 - ACTIVA), t1: eje * (1 + TOPELINEA), t2: eje * (1 - TOPELINEA) });

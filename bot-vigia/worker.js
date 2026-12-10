@@ -24,12 +24,11 @@ const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 5/3: franja, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce en el piso,
-//   ±3,333 % con el cauce en el tope).
-//   DISPARO = 0,60417: punto de disparo, en fracción del semirango.
+//   K = 5/3: franja y disparo, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce
+//   en el piso, ±3,333 % con el cauce en el tope).
 //   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje; FIJO = TOPE/2 es
 //   la franja recortada.
-const K = 5 / 3, DISPARO = 0.60417, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
+const K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
 
 async function precios(simbolo) {
   const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);
@@ -65,7 +64,7 @@ export async function decidir() {
     let modo, sube = false, baja = false;
     if (anchoFranja < PISO) modo = 'apagado';
     else if (anchoFranja > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
-    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
+    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
     const antes = pos;
     if (sube) pos = 1; else if (baja) pos = -1;
     if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
@@ -75,8 +74,8 @@ export async function decidir() {
       salida = {
         estado,
         distancia: anchoFranja < PISO ? null : (pos === 1
-          ? +(((razon - (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - DISPARO * h))) / (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - DISPARO * h))) * 100).toFixed(2)
-          : +((((modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + DISPARO * h)) - razon) / (modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + DISPARO * h))) * 100).toFixed(2)),
+          ? +(((razon - (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h))) / (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h))) * 100).toFixed(2)
+          : +((((modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h)) - razon) / (modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h))) * 100).toFixed(2)),
         modo,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
@@ -86,8 +85,8 @@ export async function decidir() {
         franjaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h))).toFixed(4),
         franjaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h))).toFixed(4),
         borde: pos === 1
-          ? (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - DISPARO * h))
-          : (modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + DISPARO * h)),
+          ? (modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h))
+          : (modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h)),
         ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
         minutosLeidos: minutos.length,
         minutosVentana: minutos.length - (N - 1),

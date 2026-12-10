@@ -14,12 +14,11 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
 // Constantes del método, en un solo sitio:
-//   K = 5/3: franja, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce en el piso,
-//   ±3,333 % con el cauce en el tope).
-//   DISPARO = 0,60417: punto de disparo, en fracción del semirango.
+//   K = 5/3: franja y disparo, a 5/3 del semirango del rango de 15 h (±2,5 % con el cauce
+//   en el piso, ±3,333 % con el cauce en el tope).
 //   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje; FIJO = TOPE/2 es
 //   la franja recortada.
-const K = 5 / 3, DISPARO = 0.60417, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
+const K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = TOPE / 2;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {
@@ -49,7 +48,7 @@ for (let i = N - 1; i < minutos.length; i++) {
   let modo, sube = false, baja = false;
   if (anchoFranja < PISO) modo = 'apagado';
   else if (anchoFranja > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
-  else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
+  else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= K; baja = h > 0 && (lr[i] - c) / h <= -K; }
   const antes = pos;
   if (sube) pos = 1; else if (baja) pos = -1;
   if (pos !== antes) { desde = minutos[i]; ultimo = pos; }

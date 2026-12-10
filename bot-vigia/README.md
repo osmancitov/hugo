@@ -16,17 +16,16 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Franja variable a K = 5/3 del semirango (con el cauce entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y disparo a 0,60417 del semirango, antes que el borde de la franja.
+- Franja variable a K = 5/3 del semirango (con el cauce entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y dispara en ese mismo borde.
 - Cauce menor de 3 %: dormido.
-- Cauce de 3 a 4 %: manda la franja variable (cambia cuando la razón cruza el punto de disparo).
+- Cauce de 3 a 4 %: manda la franja variable (cambia cuando la razón cruza el borde de la franja).
 - Cauce mayor de 4 %: manda la franja recortada de ±2 %.
 
 Constantes del método, en un solo bloque (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: franja | 5/3 = 1,6667 | pone los bordes de la franja a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope |
-| DISPARO: punto de disparo | 0,60417 | en fracción del semirango: dispara antes que el borde de la franja (±0,906 % con el cauce en el piso) |
+| K: franja y disparo | 5/3 = 1,6667 | pone los bordes de la franja, que son los del disparo, a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope |
 | PISO: cauce mínimo | 0,03 | por debajo, el método se apaga |
 | TOPE: cauce máximo | 0,04 | por encima, la franja se recorta |
 | FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje |

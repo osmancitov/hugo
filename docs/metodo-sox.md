@@ -4,12 +4,11 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 
 ## Las constantes
 
-En un solo bloque, sin literales sueltos por el archivo. K y DISPARO van en decimal con su origen; PISO va declarado, y TOPE y FIJO salen de él. Esta tabla es el único origen de los números; los programas la repiten idéntica donde no pueden compartirla (el Executor en bash, el Vigía local, el Worker de la nube y la página).
+En un solo bloque, sin literales sueltos por el archivo. K va en decimal con su origen; PISO va declarado, y TOPE y FIJO salen de él. Esta tabla es el único origen de los números; los programas la repiten idéntica donde no pueden compartirla (el Executor en bash, el Vigía local, el Worker de la nube y la página).
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: franja | 5/3 = 1,6667 | 3/5 y 5/3 son las proporciones del dueño; pone los bordes de la franja a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope. |
-| DISPARO: punto de disparo | 0,60417 | en fracción del semirango; dispara antes que el borde de la franja: ±0,906 % del eje con el cauce en el piso y ±1,208 % con el cauce en el tope. |
+| K: franja y disparo | 5/3 = 1,6667 | 3/5 y 5/3 son las proporciones del dueño; pone los bordes de la franja, que son los del disparo, a 5/3 del semirango: ±2,5 % del eje con el cauce en el piso y ±3,333 % con el cauce en el tope. |
 | PISO: cauce mínimo | 0,03 | por debajo, el método se apaga. |
 | TOPE: cauce máximo | 0,04 | por encima, la franja se recorta. |
 | FIJO: franja recortada | TOPE/2 = 0,02 | la mitad del tope por lado: ±2 % del eje. |
@@ -26,20 +25,20 @@ El cauce es el ancho del rango de 15 h sobre el eje (cauce = 2 × semirango, con
 6. Piso: si el cauce baja de 3 %, el método se apaga y mantiene la posición.
 7. Tope: si el cauce pasa de 4 %, la franja no crece más y se recorta a ±2 % del eje (eje × 1,02 y eje × 0,98).
 8. Entre 3 % y 4 % de cauce manda la franja variable (que en esa zona va de ±2,5 % a ±3,333 % del eje).
-9. La razón cruza el punto de disparo, a 0,60417 del semirango (±0,906 % del eje con el cauce en el piso, ±1,208 % con el cauce en el tope; con el cauce sobre el tope, el disparo es el borde de la recortada, ±2 %): arriba cambia a SOXL (verde), abajo a SOXS (roja). Entre los dos puntos se mantiene la posición.
+9. La razón cruza el borde de la franja que manda, que es también el punto de disparo (±2,5 % del eje con el cauce en el piso, ±3,333 % con el cauce en el tope, ±2 % con la recortada): arriba cambia a SOXL (verde), abajo a SOXS (roja). Entre los dos bordes se mantiene la posición.
 10. Comisión: 0,2 % por cambio.
 11. Líneas de activación: donde el cauce llega al piso de 3 %, el rango de 15 h mide 3 % del eje; el monitor dibuja esas dos líneas a ±1,5 % del eje.
 12. Líneas de tope: donde el cauce llega al tope de 4 %, el rango de 15 h mide 4 % del eje; el monitor dibuja esas dos líneas a ±2 % del eje. Es donde el rango llega al tope y la franja deja de crecer.
 
 ## Qué hace, en palabras simples
 
-Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. La franja se dibuja a 5/3 del semirango, pero el disparo llega antes, a 0,60417 del semirango: si la razón sube hasta el punto de disparo de arriba, la posición pasa a la moneda verde (SOXL); si baja hasta el de abajo, a la moneda roja (SOXS); mientras esté entre los dos, no cambia. Con poco movimiento (cauce bajo 3 %) se apaga y mantiene lo que tenga; con mucho movimiento (cauce sobre 4 %) la franja no crece más y manda la recortada de ±2 %.
+Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. La franja se dibuja a 5/3 del semirango y ahí mismo dispara: si la razón sube hasta el borde de arriba, la posición pasa a la moneda verde (SOXL); si baja hasta el de abajo, a la moneda roja (SOXS); mientras esté dentro, no cambia. Con poco movimiento (cauce bajo 3 %) se apaga y mantiene lo que tenga; con mucho movimiento (cauce sobre 4 %) la franja no crece más y manda la recortada de ±2 %.
 
 ## Qué significa cada línea y color
 
 - Blanca: la razón SOXL / SOXS, con velas cerradas de 1 minuto.
 - Dorada brillante: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h, con velas cerradas de 1 minuto.
-- Doradas apagadas (dos): la franja variable, eje × (1 ± K × semirango) con K = 5/3; con el cauce entre 3 % y 4 % va de ±2,5 % a ±3,333 % del eje.
+- Doradas apagadas (dos): la franja variable, eje × (1 ± K × semirango) con K = 5/3; con el cauce entre 3 % y 4 % va de ±2,5 % a ±3,333 % del eje, y esos bordes son los que disparan.
 - Verdes (cuatro, en dos parejas con los mismos tonos): la pareja interna son los dos bordes de la franja llevados al eje, +2,5 % (verde vivo, la franja con el cauce en el piso) y +3,333 % (verde puro, la franja con el cauce en el tope); la pareja externa son la línea de activación a +1,5 % (verde vivo, el semirango con el cauce en el piso) y la línea de tope a +2 % (verde puro, el semirango con el cauce en el tope). Zona de la moneda verde: cruzarlas hacia arriba favorece a SOXL.
 - Rojas (cuatro, en dos parejas con los mismos tonos): lo mismo por debajo del eje, −2,5 % y −3,333 % por dentro, activación a −1,5 % y tope a −2 % por fuera. Zona de la moneda roja: cruzarlas hacia abajo favorece a SOXS.
 
@@ -49,7 +48,7 @@ La escala vertical mínima de cada gráfica es la de las líneas de tope; se abr
 
 ## Resultados (historial completo)
 
-Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Ojo: la medida se hizo con los parámetros anteriores del método (piso 5 %, tope 6,667 %, recorte a ±3,333 %); con los de ahora (piso 3 %, tope 4 %, franja 5/3, disparo a 0,60417) no está medida.
+Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Ojo: la medida se hizo con los parámetros anteriores del método (piso 5 %, tope 6,667 %, recorte a ±3,333 %); con los de ahora (piso 3 %, tope 4 %, franja y disparo a 5/3 del semirango) no está medida.
 
 | Fricción | Total | 1a | 2a | Cambios |
 |---|---|---|---|---|

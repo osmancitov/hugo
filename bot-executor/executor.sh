@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.48
+# Executor v1.49
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.48"
+VERSION="v1.49"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -537,15 +537,14 @@ zona_actual() {
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (la franja de 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio:
-  #   K = 5/3: franja, a 5/3 del semirango del rango de 15 h.
-  #   DISPARO = 0,60417: punto de disparo, en fraccion del semirango.
+  #   K = 5/3: franja y disparo, a 5/3 del semirango del rango de 15 h.
   #   PISO = 0,03 y TOPE = 0,04: cauce, el ancho del rango sobre el eje;
   #   FIJO = TOPE/2 es la franja recortada.
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; K = 5 / 3; DISPARO = 0.60417; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
+      N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
@@ -555,13 +554,13 @@ zona_actual() {
         g = 2 * h
         sube = 0; baja = 0
         if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
-        else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= DISPARO); baja = (h > 0 && (lr[i] - c) / h <= -DISPARO) }
+        else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= K); baja = (h > 0 && (lr[i] - c) / h <= -K) }
         if (sube) pos = 1; else if (baja) pos = -1
       }
       estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
       eje = exp(c); razon = exp(lr[M])
-      fa = (g > TOPE) ? eje * (1 + FIJO) : eje * (1 + DISPARO * h)
-      fb = (g > TOPE) ? eje * (1 - FIJO) : eje * (1 - DISPARO * h)
+      fa = (g > TOPE) ? eje * (1 + FIJO) : eje * (1 + K * h)
+      fb = (g > TOPE) ? eje * (1 - FIJO) : eje * (1 - K * h)
       if (estado == "verde") dcc = (razon - fb) / fb * 100
       else if (estado == "roja") dcc = (fa - razon) / fa * 100
       else dcc = (PISO - g) * 100
@@ -597,7 +596,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; K = 5 / 3; DISPARO = 0.60417; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
+        N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = TOPE / 2
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {
@@ -606,7 +605,7 @@ minutos_en_color() {
           c = (mx + mn) / 2; h = (mx - mn) / 2
           g = 2 * h; sube = 0; baja = 0
           if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
-          else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= DISPARO); baja = (h > 0 && (lr[i] - c) / h <= -DISPARO) }
+          else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= K); baja = (h > 0 && (lr[i] - c) / h <= -K) }
           if (sube) pos = 1; else if (baja) pos = -1
           est[i] = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
         }
