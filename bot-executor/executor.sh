@@ -994,7 +994,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E, distancia, prox. cambio) más los saldos;
+# color, precios con el corte, R/E, distancia, por cruzar) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
