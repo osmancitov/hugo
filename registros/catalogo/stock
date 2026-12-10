@@ -1,6 +1,6 @@
 {
  "mercado": "stock",
- "generado": "2026-12-09",
+ "generado": "2026-12-10",
  "activos": [
   {
    "codigo": "AAOI",
@@ -469,6 +469,13 @@
     "2609",
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "COST",
+   "nombre": "Costco",
+   "meses": [
     "2612"
    ]
   },
@@ -1932,11 +1939,25 @@
    ]
   },
   {
+   "codigo": "XIAOMI",
+   "nombre": "Xiaomi Corp",
+   "meses": [
+    "2612"
+   ]
+  },
+  {
    "codigo": "ZHIPU",
    "nombre": "Z.AI",
    "tipo": "empresa",
    "lectura": "Zhìpǔ",
    "traduccion": "registro de sabiduría",
+   "meses": [
+    "2612"
+   ]
+  },
+  {
+   "codigo": "ZHONGJI",
+   "nombre": "Zhongji Innolight Co Ltd",
    "meses": [
     "2612"
    ]
