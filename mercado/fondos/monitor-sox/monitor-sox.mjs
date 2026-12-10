@@ -38,8 +38,8 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // mayor de 4 % manda la banda recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
 // y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
 // derecho; y la franja de 15 h en dorado apagado (los dos extremos del rango). Alrededor del eje, por lado, dos
-// líneas verde-rojo: la de ±2,5 % (la banda con la franja de 15 h en el piso), que queda de referencia, fina y
-// apagada, y la de la banda en vigor, que es la fuerte: hoy ±3,333 % (la recortada, la banda con la franja de 15 h
+// líneas verde-rojo: la de ±2,5 % (la banda con la franja de 15 h en el piso), que queda de referencia, fina,
+// continua y apagada, y la de la banda en vigor, que es la fuerte: hoy ±3,333 % (la recortada, la banda con la franja de 15 h
 // en el tope). Si la franja de 15 h queda entre el piso y el tope, la banda en vigor se dibuja entre esas dos y la
 // fuerte es ella; la de ±2,5 % sigue de referencia. Ocho líneas: precio, eje, franja de 15 h (2), ±2,5 % (2) y
 // banda en vigor (2). La escala mínima es la de la banda recortada y se abre solo si algo queda fuera. Solo
@@ -86,7 +86,7 @@ function metodoDoble(fina) {
     const lo = Math.min(...todos, ...v.map((p) => p.c * (1 - FIJO))), hi = Math.max(...todos, ...v.map((p) => p.c * (1 + FIJO)));
     const pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad;
     const series = [];
-    if (conPiso) series.push({ datos: ext(ds('p1')), color: '#54e083', ancho: 1.4, opacidad: 0.5, guion: '5 5' }, { datos: ext(ds('p2')), color: '#ff6a5e', ancho: 1.4, opacidad: 0.5, guion: '5 5' });
+    if (conPiso) series.push({ datos: ext(ds('p1')), color: '#54e083', ancho: 1.4, opacidad: 0.45 }, { datos: ext(ds('p2')), color: '#ff6a5e', ancho: 1.4, opacidad: 0.45 });
     series.push({ datos: ext(ds('uv')), color: '#00ff00', ancho: 2.6 }, { datos: ext(ds('lv')), color: '#ff0000', ancho: 2.6 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
       { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' });
@@ -257,7 +257,7 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
   for (const s of series) {
     let d = '';
     s.datos.forEach((p, i) => { d += (i === 0 ? 'M ' : ' L ') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1); });
-    svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2, 'stroke-linejoin': 'round', opacity: s.opacidad === undefined ? 1 : s.opacidad, ...(s.guion ? { 'stroke-dasharray': s.guion } : {}) }));
+    svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2, 'stroke-linejoin': 'round', opacity: s.opacidad === undefined ? 1 : s.opacidad }));
     const u = s.datos[s.datos.length - 1];
     if (u) svg.append(el('circle', { cx: X(u.t), cy: Y(u.v), r: 3.5, fill: s.color, opacity: s.opacidad === undefined ? 1 : s.opacidad }));
   }
