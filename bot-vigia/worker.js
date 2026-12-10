@@ -178,7 +178,8 @@ function textoAviso(d, cambio) {
 // pasar de 3 %. En dormido no aplica: se limpia y no avisa. nivel guardado en
 // KV: 0 = armado, 2 = ya aviso 2 %, 1 = ya aviso 1 %.
 // Texto (10-dic-2026, pedido del dueño): el emoji solo en su línea, una línea en
-// blanco y una sola línea con la distancia, abreviada como en el bloque vivo.
+// blanco, la hora de la última vela leída (la misma de los reportes) y debajo una
+// sola línea con la distancia, abreviada como en el bloque vivo.
 export function nivelAviso(distancia, nivelPrev) {
   if (distancia === null || distancia === undefined) return { nivel: 0, avisar: 0 };
   let nivel = nivelPrev;
@@ -189,7 +190,7 @@ export function nivelAviso(distancia, nivelPrev) {
 }
 
 export function textoCercania(d) {
-  return [':warning:', '', `Prox. cambio: ${coma1(d.distancia)} %`].join('\n');
+  return [':warning:', '', horaVela(d.vela), `Prox. cambio: ${coma1(d.distancia)} %`].join('\n');
 }
 
 async function slack(env, metodo, cuerpo, token) {
