@@ -13,15 +13,11 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
-// Constantes del método, en un solo sitio:
-//   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con el rango 15 h
-//   en el piso, ±3,333 % con el rango 15 h en el tope).
-//   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-//   anterior la razón disparo/banda medía 1,000 con el rango 15 h en el piso y en el
-//   tope: el disparo cae en el borde de la banda.
-//   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
-//   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el tope).
-const K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
+// Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
+//   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
+//   K = 5/3 y TOPE = 0,04: de ahí sale FIJO = K x TOPE/2 = 0,033333, la banda fija y el
+//   único disparo, a ±3,333 % del eje: verde arriba (SOXL), roja abajo (SOXS).
+const K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {
@@ -48,10 +44,9 @@ for (let i = N - 1; i < minutos.length; i++) {
   for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
   const c = (mx + mn) / 2, h = (mx - mn) / 2;
   const franja15 = 2 * h;
-  let modo, sube = false, baja = false;
-  if (franja15 < PISO) modo = 'apagado';
-  else if (franja15 > TOPE) { modo = 'fija'; sube = lr[i] >= c + Math.log(1 + FIJO); baja = lr[i] <= c + Math.log(1 - FIJO); }
-  else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
+  const modo = franja15 < PISO ? 'apagado' : 'fija';
+  const sube = modo === 'fija' && lr[i] >= c + Math.log(1 + FIJO);
+  const baja = modo === 'fija' && lr[i] <= c + Math.log(1 - FIJO);
   const antes = pos;
   if (sube) pos = 1; else if (baja) pos = -1;
   if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
@@ -64,8 +59,8 @@ for (let i = N - 1; i < minutos.length; i++) {
       razon: +razon.toFixed(4),
       eje: +eje.toFixed(4),
       franja15: +(franja15 * 100).toFixed(2) + ' %',
-      bandaAlta: +((modo === 'fija' ? eje * (1 + FIJO) : eje * (1 + K * h))).toFixed(4),
-      bandaBaja: +((modo === 'fija' ? eje * (1 - FIJO) : eje * (1 - K * h))).toFixed(4),
+      bandaAlta: +(eje * (1 + FIJO)).toFixed(4),
+      bandaBaja: +(eje * (1 - FIJO)).toFixed(4),
       ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
       minutosLeidos: minutos.length,
       ahora: new Date().toISOString(),

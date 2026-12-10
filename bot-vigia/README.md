@@ -16,20 +16,18 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Banda variable a K = 5/3 del semirango (con el rango 15 h entre 3 y 4 % equivale a ±2,5 % a ±3,333 % del eje), y dispara en ese mismo borde.
+- Banda fija a ±3,333 % del eje (FIJO = K × TOPE/2), y dispara en ese mismo borde: uno solo por lado (banda fija, 10-dic-2026).
 - Mov. 15 h menor de 3 %: dormido.
-- Mov. 15 h de 3 a 4 %: manda la banda variable (cambia cuando la razón cruza el borde de la banda).
-- Mov. 15 h mayor de 4 %: manda la banda recortada de ±3,333 %.
+- Mov. 15 h de 3 % o más: manda la banda fija (cambia cuando la razón cruza el borde de la banda).
 
 Constantes del método, en un solo bloque (el único origen de los números; la tabla completa, con lo que significa cada una, está en `docs/metodo-sox.md`):
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: banda | 5/3 = 1,6667 | pone los bordes de la banda a 5/3 del semirango: ±2,5 % del eje con el rango 15 h en el piso y ±3,333 % con el rango 15 h en el tope |
-| DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con el rango 15 h en el piso y en el tope, o sea el disparo caía en el borde de la banda |
+| K: proporción | 5/3 = 1,6667 | con ella y el tope sale el tamaño de la banda |
+| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que se fijó el tamaño de la banda |
+| FIJO: banda y disparo | K × TOPE/2 = 0,033333 | ±3,333 % del eje: la única banda y el único disparo; no depende del rango 15 h |
 | PISO: rango 15 h mínimo | 0,03 | por debajo, el método se apaga |
-| TOPE: rango 15 h máximo | 0,04 | por encima, la banda se recorta |
-| FIJO: banda recortada | K × TOPE/2 = 0,033333 | la banda con el rango 15 h en el tope: ±3,333 % del eje |
 
 
 El monitor usa las mismas velas cerradas de 1 minuto sobre la misma ventana, así que los extremos salen de los mismos datos. El bot mira además el precio en curso, para avisar en el momento del cruce: puede adelantarse dentro del minuto que todavía no cierra. Es lo esperado.

@@ -537,19 +537,15 @@ zona_actual() {
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (el rango 15 h se arma con velas cerradas).
-  # Constantes del metodo, en un solo sitio:
-  #   K = 5/3: banda, a 5/3 del semirango del rango de 15 h.
-  #   DISPARO = K: punto de disparo, en fraccion del semirango. En el codigo
-  #   anterior la razon disparo/banda media 1,000 con el rango 15 h en el piso y en
-  #   el tope: el disparo cae en el borde de la banda.
-  #   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
-  #   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el
-  #   tope): ±3,333 % del eje.
+  # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
+  #   PISO = 0,03: rango 15 h minimo; por debajo el metodo se apaga y mantiene la posicion.
+  #   K = 5/3 y TOPE = 0,04: de ahi sale FIJO = K x TOPE/2 = 0,033333, la banda fija
+  #   y el unico disparo: ±3,333 % del eje, verde arriba (SOXL) y roja abajo (SOXS).
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; K = 5 / 3; DISPARO = K; PISO = 0.03; TOPE = 0.04; FIJO = K * TOPE / 2
+      N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = K * TOPE / 2
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
@@ -558,14 +554,13 @@ zona_actual() {
         c = (mx + mn) / 2; h = (mx - mn) / 2
         g = 2 * h
         sube = 0; baja = 0
-        if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
-        else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= DISPARO); baja = (h > 0 && (lr[i] - c) / h <= -DISPARO) }
+        if (g >= PISO) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
         if (sube) pos = 1; else if (baja) pos = -1
       }
       estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
       eje = exp(c); razon = exp(lr[M])
-      fa = (g > TOPE) ? eje * (1 + FIJO) : eje * (1 + DISPARO * h)
-      fb = (g > TOPE) ? eje * (1 - FIJO) : eje * (1 - DISPARO * h)
+      fa = eje * (1 + FIJO)
+      fb = eje * (1 - FIJO)
       if (estado == "verde") dcc = (razon - fb) / fb * 100
       else if (estado == "roja") dcc = (fa - razon) / fa * 100
       else dcc = (PISO - g) * 100
@@ -601,7 +596,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; K = 5 / 3; DISPARO = K; PISO = 0.03; TOPE = 0.04; FIJO = K * TOPE / 2
+        N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = K * TOPE / 2
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {
@@ -609,8 +604,7 @@ minutos_en_color() {
           for (j = i - N + 2; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
           c = (mx + mn) / 2; h = (mx - mn) / 2
           g = 2 * h; sube = 0; baja = 0
-          if (g > TOPE) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
-          else if (g >= PISO) { sube = (h > 0 && (lr[i] - c) / h >= DISPARO); baja = (h > 0 && (lr[i] - c) / h <= -DISPARO) }
+          if (g >= PISO) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
           if (sube) pos = 1; else if (baja) pos = -1
           est[i] = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
         }

@@ -33,11 +33,10 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: banda | 5/3 = 1,6667 | pone los bordes de la banda a 5/3 del semirango: ±2,5 % del eje con el rango 15 h en el piso y ±3,333 % con el rango 15 h en el tope |
-| DISPARO: punto de disparo | 5/3 = 1,6667 (igual que K) | medido en el código anterior: la razón disparo/banda era 1,000 con el rango 15 h en el piso y en el tope, o sea el disparo caía en el borde de la banda; con la banda nueva da ese mismo borde: ±2,5 % del eje con el rango 15 h en el piso y ±3,333 % con el rango 15 h en el tope |
+| K: proporción | 5/3 = 1,6667 | con ella y el tope sale el tamaño de la banda |
+| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que se fijó el tamaño de la banda |
+| FIJO: banda y disparo | K × TOPE/2 = 0,033333 | ±3,333 % del eje: la única banda y el único disparo; no depende del rango 15 h |
 | PISO: rango 15 h mínimo | 0,03 | por debajo, el método se apaga |
-| TOPE: rango 15 h máximo | 0,04 | por encima, la banda se recorta |
-| FIJO: banda recortada | K × TOPE/2 = 0,033333 | la banda con el rango 15 h en el tope: ±3,333 % del eje |
 
 - Cada minuto calcula la zona del semáforo con las velas cerradas de 1 minuto (la misma cuenta del Vigía): la vela del minuto en curso no entra en la cuenta, así que el rango 15 h son las últimas 900 velas cerradas y la razón que decide es el cierre de la última cerrada. No decide con una vela vieja: si la última vela que llega es la del minuto anterior, espera y vuelve a pedir, hasta 5 intentos; si se agotan, avisa al canal (una vez cada 30 minutos) y esa vuelta no decide ni opera. Los saldos reales de la cuenta se leen al encender y en cada cruce, antes de vender.
 - Solo opera en un cruce nuevo de la señal: vende lo que haya del color saliente y compra el nuevo con todo el saldo. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja en el saldo, espera 5 segundos y relee, hasta 3 lecturas (avisa solo "Actualizando saldo"), antes de decir que no hay con qué comprar. Si está dormido, no opera. Si solo tiene dólares, solo compra. Si en un cruce no hay nada que convertir, no hace nada.

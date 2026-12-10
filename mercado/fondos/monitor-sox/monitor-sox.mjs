@@ -32,33 +32,23 @@ const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-// Doble franja (6-dic-2026; velas de 1 minuto desde el 9-dic-2026, pedido del dueño): ventana de 15 h, o sea 900
-// velas de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho
-// del rango es menor que 3 %; con ancho de 3 a 4 % manda la banda variable (entre ±2,5 y ±3,333 %); con ancho
-// mayor de 4 % manda la banda recortada de ±3,333 %. Las constantes salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado brillante
-// y con todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el extremo
-// derecho; y el rango 15 h en dorado apagado (los dos extremos del rango). Alrededor del eje, por lado, dos
-// líneas verde-rojo, las dos con el mismo verde y el mismo rojo, el mismo grosor fino y el mismo trazo: la de la
-// banda en vigor y la de ±2,5 % (la banda con el rango 15 h en el piso). La banda en vigor hoy es ±3,333 % (la
-// recortada, la banda con el rango 15 h en el tope). Si el rango 15 h queda entre el piso y el tope, la banda en vigor se dibuja entre esas dos y la
-// fuerte es ella; la de ±2,5 % sigue de referencia. Ocho líneas: precio, eje, rango 15 h (2), ±2,5 % (2) y
-// banda en vigor (2). La escala mínima es la de la banda recortada y se abre solo si algo queda fuera. Solo
-// lectura: no cambia otras gráficas. La línea de la razón y todo lo que sale de la ventana (eje, banda, líneas de
-// referencia) se calcula con las mismas velas de 1 minuto cerradas.
+// Doble franja (6-dic-2026; banda fija desde el 10-dic-2026, pedido del dueño): ventana de 15 h, o sea 900 velas
+// de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho del
+// rango es menor que 3 %. El disparo es uno solo: la banda fija de ±3,333 % del eje (FIJO = K × TOPE/2), verde
+// arriba y roja abajo; cruzar el verde hacia arriba cambia a SOXL y la roja hacia abajo, a SOXS. Las constantes
+// salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado
+// brillante y todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el
+// extremo derecho; el rango 15 h en dorado apagado (los dos extremos del rango). Seis líneas: razón, eje,
+// rango 15 h (2) y banda fija (2). Fuera el adorno y la doble línea (la banda variable y la referencia de
+// ±2,5 %). La escala mínima es la de la banda fija y se abre solo si algo queda fuera. Solo lectura: no cambia
+// otras gráficas. La línea de la razón y todo lo que sale de la ventana se calcula con las mismas velas de 1
+// minuto cerradas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
-  //   K = 5/3: banda, a 5/3 del semirango del rango de 15 h (±2,5 % con el rango 15 h
-  //   en el piso, ±3,333 % con el rango 15 h en el tope).
-  //   DISPARO = K: punto de disparo, en fracción del semirango. En el código
-  //   anterior la razón disparo/banda medía 1,000 con el rango 15 h en el piso y en el
-  //   tope: el disparo cae en el borde de la banda.
-  //   PISO = 0,03 y TOPE = 0,04: rango 15 h, el ancho del rango sobre el eje;
-  //   FIJO = K x TOPE/2 es la banda recortada (la banda con el rango 15 h en el tope).
-  const N = 900, K = 5 / 3, DISPARO = K, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
-  // Adorno (10-dic-2026, pedido del dueño): dos parejas de líneas, a ±6,18 % y a ±10 % del eje, verde arriba y roja
-  // abajo, solo para ver cómo queda. No entra en el método ni en los documentos: se quitan borrando estas constantes
-  // y sus cuatro series de la lista de abajo.
-  const ADORNO = 0.0618, ADORNO2 = 0.10;
+  //   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
+  //   K = 5/3 y TOPE = 0,04: de ahí sale FIJO = K × TOPE/2 = 0,033333, la banda fija y el
+  //   único disparo, a ±3,333 % del eje.
+  const N = 900, K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
@@ -69,15 +59,11 @@ function metodoDoble(fina) {
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]), antes = pos;
     const distancia = 2 * h;
     ran = (Math.exp(mx) - Math.exp(mn)) / eje;
-    let sube = false, baja = false;
-    if (distancia < PISO) modo = 'apagado';
-    else if (distancia > TOPE) { modo = 'fija'; sube = r >= eje * (1 + FIJO); baja = r <= eje * (1 - FIJO); }
-    else { modo = 'variable'; sube = h > 0 && (lr[i] - c) / h >= DISPARO; baja = h > 0 && (lr[i] - c) / h <= -DISPARO; }
-    if (sube) pos = 1; else if (baja) pos = -1;
+    // Disparo único (10-dic-2026): la banda fija de ±3,333 % del eje, con el método despierto (rango 15 h de 3 % o más).
+    modo = distancia < PISO ? 'apagado' : 'fija';
+    if (modo === 'fija') { if (r >= eje * (1 + FIJO)) pos = 1; else if (r <= eje * (1 - FIJO)) pos = -1; }
     if (pos !== antes) desde = pts[i].t;
-    // Banda en vigor: la variable entre el piso y el tope, la de ±2,5 % con el rango 15 h en el piso y la recortada por encima del tope.
-    const semibanda = K * Math.min(Math.max(distancia, PISO), TOPE) / 2;
-    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), p1: eje * (1 + K * PISO / 2), p2: eje * (1 - K * PISO / 2), uv: eje * (1 + semibanda), lv: eje * (1 - semibanda), da: eje * (1 + ADORNO), db: eje * (1 - ADORNO), dc: eje * (1 + ADORNO2), dd: eje * (1 - ADORNO2) });
+    d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), fv: eje * (1 + FIJO), fr: eje * (1 - FIJO) });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const pinta = (id, v, paso) => {
@@ -85,17 +71,15 @@ function metodoDoble(fina) {
     const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] }));
     const serieR = ds('r'), t1 = v[v.length - 1].t + 60000;
     const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr;
-    const ult = v[v.length - 1], conPiso = Math.abs(ult.uv - ult.p1) > 1e-9; // con la banda en vigor en el piso las dos coinciden y se dibuja una sola
-    const todos = v.flatMap((p) => [p.vu, p.vl, p.uv, p.lv, p.p1, p.p2, p.da, p.db, p.dc, p.dd, p.r]).concat(serieR.map((p) => p.v));
+    const todos = v.flatMap((p) => [p.vu, p.vl, p.fv, p.fr, p.r]).concat(serieR.map((p) => p.v));
     const lo = Math.min(...todos, ...v.map((p) => p.c * (1 - FIJO))), hi = Math.max(...todos, ...v.map((p) => p.c * (1 + FIJO)));
     const pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad;
-    const series = [];
-    if (conPiso) series.push({ datos: ext(ds('p1')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('p2')), color: '#ff0000', ancho: 1.6 });
-    series.push({ datos: ext(ds('uv')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('lv')), color: '#ff0000', ancho: 1.6 },
+    // Seis líneas: la banda fija (verde y roja), el rango 15 h (dos doradas apagadas), el eje y la razón.
+    const series = [
+      { datos: ext(ds('fv')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1.6 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
-      { datos: ext(ds('da')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('db')), color: '#ff0000', ancho: 1.6 },
-      { datos: ext(ds('dc')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('dd')), color: '#ff0000', ancho: 1.6 },
-      { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' });
+      { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' },
+    ];
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
   };
   pinta('g-dbl-v15h', d.slice(-900), 7200000);
