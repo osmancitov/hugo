@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.42
+# Executor v1.43
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la franja vende lo que haya del color saliente (si la
@@ -22,7 +22,7 @@
 
 set -u
 
-VERSION="v1.42"
+VERSION="v1.43"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -511,7 +511,7 @@ comprar() {
 # nada si no responde. El movimiento es el ancho de la razón en la última hora
 # (máx-mín como % del mín); el monto es lo negociado en esa hora, en dólares
 zona_actual() {
-  local tmpd p1 p2 soxl soxs t0 dt st
+  local tmpd p1 p2 soxl soxs t0 dt st suf
   tmpd=$(mktemp -d)
   t0=$(date +%s%3N)
   curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
@@ -525,7 +525,9 @@ zona_actual() {
   printf '%s' "$soxl" | grep -q '"status":"ok"' || st=""
   printf '%s' "$soxs" | grep -q '"status":"ok"' || st=""
   if [ "$dt" -gt 2000 ] || [ -z "$st" ]; then
-    anotar_tiempo "velas | $dt ms${st:+ | fallo}"
+    suf=""
+    [ -n "$st" ] || suf=" | fallo"
+    anotar_tiempo "velas | $dt ms$suf"
   fi
   [ -n "$st" ] || return 1
   velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
