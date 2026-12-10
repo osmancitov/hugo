@@ -1186,6 +1186,13 @@ automatico() {
         # se recuerda el motivo, para mostrarlo en cada vuelta
         saldo_fallo=${MOTIVO_SALDO:-sin lista}
       fi
+      # la última lectura de saldo fallida se muestra en cada refresco hasta
+      # que una salga bien; entonces desaparece sin decir nada
+      if [ -n "$saldo_fallo" ]; then
+        suma ""
+        suma "Saldo: no disponible"
+        suma "$saldo_fallo"
+      fi
       if [ "$ESTADO_LECTURA" = "clave" ]; then
         suma ""
         suma "Cambió la IP"
@@ -1196,13 +1203,7 @@ automatico() {
           ESPEJO_NUEVO=1
         fi
       fi
-      # la última lectura de saldo fallida se muestra en cada refresco hasta
-      # que una salga bien; entonces desaparece sin decir nada
-      if [ -n "$saldo_fallo" ]; then
-        suma ""
-        suma "Saldo: no disponible"
-        suma "$saldo_fallo"
-      fi
+      [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       if [ -n "$disparo" ]; then
         suma ""
         vibrar_aviso
