@@ -546,6 +546,8 @@ function figuraComprobacion(cont, { serie, max, ahora, barras }) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
     svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, diaMes(t)));
   }
+  // Una rayita corta por día, además de las etiquetas de fecha.
+  for (let t = Math.ceil(t0 / 86400000) * 86400000; t <= t1; t += 86400000) svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 3, stroke: '#2a3140', 'stroke-width': 1 }));
   cont.append(svg);
 }
 
