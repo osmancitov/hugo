@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.67
+# Executor v1.68
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.67"
+VERSION="v1.68"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -996,7 +996,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E, distancia, prox. cambio) más los saldos;
+# color, precios con el corte, R/E/P, distancia, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1006,7 +1006,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
-  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona=""
+  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1139,7 +1139,20 @@ automatico() {
       suma ""
       if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")${ccv:+ / $ccv}"; else suma "Verde: no disponible"; fi
       if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else suma "Rojo: no disponible"; fi
-      suma "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
+      # R/E/P: la razón, el eje y el porcentaje que la razón lleva sobre el eje,
+      # con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4):
+      # signo explícito en los dos sentidos y un decimal (pedido del dueño,
+      # 11-dic-2026). Sin datos, el renglón queda como estaba.
+      pct=""
+      if [ -n "$razon" ] && [ -n "$eje" ]; then
+        pct=$(awk -v r="$razon" -v e="$eje" 'BEGIN {
+          if (e == 0) exit
+          s = sprintf("%.1f", (r / e - 1) * 100)
+          if (s == "-0.0") s = "0.0"
+          if (substr(s, 1, 1) != "-") s = "+" s
+          sub(/\./, ",", s); print s }')
+      fi
+      suma "R/E/P: $(fmt2 "$razon") / $(fmt2 "$eje")${pct:+ / $pct}"
       suma ""
       # Monto hora y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')

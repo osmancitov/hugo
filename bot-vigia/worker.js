@@ -83,6 +83,10 @@ export async function decidir() {
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
         eje: +eje.toFixed(4),
+        // el porcentaje que la razón lleva sobre el eje, con el mismo criterio
+        // de la banda (un borde a eje × 1,04 se lee 4). Pedido del dueño,
+        // 11-dic-2026: sale en el bloque como tercer término del renglón R/E/P.
+        porcentaje: +((razon / eje - 1) * 100).toFixed(1),
         franja15: +(franja15 * 100).toFixed(2) + ' %',
         bandaAlta: +bandaAlta.toFixed(4),
         bandaBaja: +bandaBaja.toFixed(4),
@@ -108,6 +112,12 @@ const TITULO = {
 
 const coma1 = (x) => (+x).toFixed(1).replace('.', ',');
 const coma2 = (x) => x.toFixed(2).replace('.', ',');
+// el porcentaje de la razón sobre el eje: signo explícito en los dos sentidos
+// (+ encima del eje, - debajo) y un decimal
+const pct = (p) => {
+  const s = Math.abs(p).toFixed(1).replace('.', ',');
+  return (p < 0 && s !== '0,0' ? '-' : '+') + s;
+};
 // horas con un decimal, sin el ,0 cuando la cuenta da justa ("2 h", "2,5 h")
 const horas = (min) => {
   const s = (min / 60).toFixed(1);
@@ -157,7 +167,7 @@ function textoAviso(d, cambio) {
     '',
     `Verde: ${coma2(d.pVerde)} / ${coma2(d.pVerde * u)}`,
     `Rojo: ${coma2(d.pRoja)} / ${coma2(d.pRoja / u)}`,
-    `R/E: ${coma2(d.razon)} / ${coma2(d.eje)}`,
+    `R/E/P: ${coma2(d.razon)} / ${coma2(d.eje)} / ${pct(d.porcentaje)}`,
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,

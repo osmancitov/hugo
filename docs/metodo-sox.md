@@ -7,6 +7,7 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 - Mov. 15 h: el ancho del rango de 15 h relativo al eje (2 × semirango, con el semirango en logaritmo). Es la medida que manda en el piso, y la que sale en el bloque como «Mov. 15 h: X %».
 - Banda: los dos bordes de disparo, eje × (1 ± FIJO), con FIJO = 0,04, o sea ±4 % del eje (8 % de borde a borde). Es una sola banda, fija: no cambia con el rango de 15 h.
 - Disparo: el borde de la banda que manda, uno solo por lado. La razón que lo cruza hacia arriba cambia a SOXL (verde); hacia abajo, a SOXS (roja).
+- Razón sobre el eje: el porcentaje que la razón lleva por encima o por debajo del eje, (razón / eje − 1) × 100, con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4). Sale en el bloque como tercer término del renglón «R/E/P: 0,69 / 0,62 / +7,6», con signo explícito en los dos sentidos y un decimal.
 
 ## Las constantes
 
