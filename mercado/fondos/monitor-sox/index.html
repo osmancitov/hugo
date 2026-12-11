@@ -66,6 +66,9 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p id="tramo-actual" class="estado"></p>
 <div id="stats"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
+<h2>El método Osmancitov</h2>
+<p class="bajada">Recorrido de cada cruce y acumulado, 1-ago a hoy.</p>
+<div id="g-recorrido" class="lienzo"></div>
 <h2>Espejo</h2>
 <h3>15 horas</h3>
 <div id="g-le-15h" class="lienzo"></div>
@@ -82,9 +85,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 
 <div id="g-fr-dia" class="lienzo"></div>
 <div id="erosion" class="erosion" hidden></div>
-<h2>La comprobación</h2>
-<p class="bajada">Recorrido de cada cruce y acumulado, 1-ago a hoy.</p>
-<div id="g-recorrido" class="lienzo"></div>
 <h2>Erosión acumulada</h2>
 
 <div id="g-acum" class="lienzo"></div>
@@ -96,6 +96,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=77b0c1d28f"></script>
+<script type="module" src="./monitor-sox.mjs?v=cfc7d8aec6"></script>
 </body>
 </html>
