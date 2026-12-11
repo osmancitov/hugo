@@ -38,4 +38,4 @@ Claves, `node_modules/` y los registros locales del Executor. Nunca se publican.
 
 ## Pruebas
 
-`node --test pruebas/*.mjs`, sin red, en algo más de un minuto. Son 549 pruebas.
+`node app/generar-rutas-mercado.mjs` y después `node --test pruebas/*.mjs`, sin red, en algo más de un minuto. Son 548 pruebas. La primera orden genera `app/observatorio.mjs`, que no se versiona y que una de las pruebas revisa.
