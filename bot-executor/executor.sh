@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.72
+# Executor v1.73
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.72"
+VERSION="v1.73"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -642,6 +642,44 @@ minutos_en_color() {
   if [ "$n" -lt "$tot" ]; then printf '%s 0 %s %s\n' "$n" "$rc" "$pc"; else printf '%s 1 %s %s\n' "$n" "$rc" "$pc"; fi
 }
 
+# Tabla de los últimos 30 cruces (11-dic-2026): la publica todos los días el
+# trabajo "Tabla de cruces" del repositorio y la leen el Executor y el Vigía.
+# De aquí salen las dos probabilidades que van pegadas a la PR: cuántos de esos
+# cruces cerraron en ese nivel o más, y cuántos llegaron a ese nivel en su mejor
+# momento. Se guarda en keys/.tabla-cruces.json y se refresca una vez al día;
+# si la descarga falla, queda la anterior y no se reintenta por una hora.
+TABLA_URL="https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/tabla-cruces.json"
+tabla_cruces() {
+  local f="$DIR_CLAVES/.tabla-cruces.json" it="$DIR_CLAVES/.tabla-intento" edad
+  if [ -f "$f" ]; then
+    edad=$(( $(date +%s) - $(date -r "$f" +%s 2>/dev/null || echo 0) ))
+    [ "$edad" -lt 86400 ] && return 0
+  fi
+  if [ -f "$it" ]; then
+    edad=$(( $(date +%s) - $(date -r "$it" +%s 2>/dev/null || echo 0) ))
+    [ "$edad" -lt 3600 ] && return 0
+  fi
+  date +%s > "$it" 2>/dev/null
+  curl -sS --max-time 15 "$TABLA_URL" -o "$f.nueva" 2>/dev/null \
+    && grep -q '"cruces"' "$f.nueva" 2>/dev/null \
+    && mv "$f.nueva" "$f" 2>/dev/null
+  rm -f "$f.nueva" 2>/dev/null
+}
+
+# dos porcentajes para una PR dada: imprime "cierre max" (enteros), o nada si no
+# hay tabla. Misma cuenta que el Vigía: cuenta sobre los cruces de la tabla.
+probs() {
+  local p="$1" f="$DIR_CLAVES/.tabla-cruces.json"
+  [ -f "$f" ] || return 0
+  awk -v p="$p" '
+    {
+      if (match($0, /"max": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nm++; if (s + 0 >= p) am++ }
+      if (match($0, /"fin": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nf++; if (s + 0 >= p) af++ }
+    }
+    END { if (nm < 1 || nf < 1) exit; printf "%d %d", int(100 * af / nf + 0.5), int(100 * am / nm + 0.5) }
+  ' "$f"
+}
+
 # precio de cierre de la ficha que se tiene (SOXL en verde, SOXS en roja) en un
 # minuto pasado, de la misma serie que usa el Vigía y la gráfica del monitor
 # (la fuente devuelve las últimas 1000 velas: alcanza unas 16 horas atrás).
@@ -1047,7 +1085,7 @@ automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" dcruce="" cz="" cr="" linea_zona=""
-  local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep=""
+  local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1067,6 +1105,8 @@ automatico() {
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
+    # la tabla de cruces se refresca una vez al día (una consulta, y solo si toca)
+    tabla_cruces
     # dos segundos para que la vela del minuto recién cerrado ya esté
     # publicada, y salen juntas las velas y los precios. El saldo no se pide
     # aquí: solo si hay cruce, más abajo, antes de vender.
@@ -1181,7 +1221,7 @@ automatico() {
       # Es el cambio del precio de la ficha que se tiene desde el cierre de la
       # vela del cruce, menos los 0,4 de fricción de la entrada, sin voltear el
       # signo; arranca en -0,4 en el cruce. Sin precio de cruce, un guion.
-      pneto=""
+      pneto=""; prtxt=""
       if [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
         # la razón y el precio del cruce se guardan en keys/.cruce para que la
         # distancia recorrida y el precio real sobrevivan a un reinicio; se
@@ -1219,9 +1259,23 @@ automatico() {
            && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
           pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
         fi
-        if [ -n "$pneto" ]; then suma "PR: $pneto"; else suma "PR: —"; fi
-        # el aviso de vivo del teléfono muestra este mismo número
-        printf '%s\n' "$pneto" > "$DIR_CLAVES/.pr" 2>/dev/null
+        # dos probabilidades pegadas a la PR (11-dic-2026, pedido del dueño):
+        # de los últimos 30 cruces, cuántos cerraron en este nivel o más y
+        # cuántos llegaron a este nivel en su mejor momento. Se recalculan en
+        # cada vuelta con la PR del momento.
+        pcierre=""; pmax=""
+        if [ -n "$pneto" ]; then
+          # la PR con punto y sin el "+", que es como la compara awk
+          pnum="${pneto/,/.}"; pnum="${pnum#+}"
+          read -r pcierre pmax <<< "$(probs "$pnum")"
+        fi
+        # el renglón, el archivo del aviso y la notificación llevan lo mismo
+        if [ -n "$pneto" ]; then
+          prtxt="$pneto"
+          [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · $pcierre % / $pmax %"
+        fi
+        if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
+        printf '%s\n' "$prtxt" > "$DIR_CLAVES/.pr" 2>/dev/null
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
@@ -1408,8 +1462,8 @@ automatico() {
     fi
     echo
     if command -v termux-notification >/dev/null 2>&1; then
-      if [ -n "$pneto" ]; then
-        noti="$(date '+%-I:%M') · PR $pneto"
+      if [ -n "$prtxt" ]; then
+        noti="$(date '+%-I:%M') · PR $prtxt"
       else
         noti="$(date '+%-I:%M')"
       fi

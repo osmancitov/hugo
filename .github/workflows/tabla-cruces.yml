@@ -1,0 +1,42 @@
+# Tabla de los 30 cruces para las dos probabilidades del bloque (11-dic-2026).
+# Corre una vez al día y deja mercado/fondos/monitor-sox/tabla-cruces.json.
+# El Executor y el Worker del Vigía la leen de la página y la guardan; así los
+# dos enseñan el mismo número sin bajar historia en cada vuelta.
+name: Tabla de cruces
+
+on:
+  schedule:
+    - cron: '17 9 * * *'      # 09:17 UTC, 05:17 de Caracas
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: tabla-cruces
+  cancel-in-progress: false
+
+jobs:
+  tabla:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Calcular la tabla
+        run: node .github/tabla-cruces.mjs
+      - name: Guardar si cambió
+        run: |
+          if git diff --quiet -- mercado/fondos/monitor-sox/tabla-cruces.json; then
+            echo "La tabla no cambió."
+          else
+            git config user.name "Osmancito"
+            git config user.email "osmanvielma@gmail.com"
+            git add mercado/fondos/monitor-sox/tabla-cruces.json
+            git commit -m "Tabla de los 30 cruces para las probabilidades del bloque"
+            git push
+          fi

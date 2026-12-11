@@ -21,6 +21,13 @@ const FUENTE = 'https://api.htx.com/market/history/kline';
 const SIMBOLOS = { verde: 'soxlusdt', roja: 'soxsusdt' };
 const CANAL = 'C0CQ2KEME2G';
 const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí van sus avisos
+// Tabla de los últimos 30 cruces (11-dic-2026): la publica todos los días el
+// trabajo "Tabla de cruces" del repositorio y aquí se guarda en KV. Con ella
+// salen, pegadas a la PR, las dos probabilidades: cuántos de esos cruces
+// cerraron en ese nivel o más y cuántos llegaron a ese nivel en su mejor
+// momento. Se refresca una vez al día como mucho; si la descarga falla, queda
+// la anterior y no se reintenta por una hora.
+const TABLA_URL = 'https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/tabla-cruces.json';
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
@@ -121,6 +128,41 @@ const TITULO = {
   dormido: { emoji: '💤' },
 };
 
+// los dos porcentajes de la tabla para una PR dada: [cierre, máximo], enteros;
+// null si no hay tabla o no hay PR. Misma cuenta que el Executor.
+function probs(tablaTxt, pr) {
+  if (!tablaTxt || pr === null || pr === undefined) return null;
+  let t;
+  try { t = JSON.parse(tablaTxt); } catch { return null; }
+  if (!t || !Array.isArray(t.cruces) || !t.cruces.length) return null;
+  const n = t.cruces.length;
+  const cierre = t.cruces.filter((x) => +x.fin >= pr).length;
+  const max = t.cruces.filter((x) => +x.max >= pr).length;
+  return [Math.round((100 * cierre) / n), Math.round((100 * max) / n)];
+}
+
+// la tabla guardada en KV; si está vieja se baja (una vez al día como mucho y
+// sin reintentar antes de una hora). Nunca rompe la vuelta: si falla, sigue la
+// que había.
+async function tablaVigente(env) {
+  const guardada = await env.ESTADO.get('tabla');
+  const generado = (() => { try { return Date.parse(JSON.parse(guardada).generado); } catch { return 0; } })();
+  if (guardada && Date.now() - generado < 26 * 3600000) return guardada;
+  const intento = +(await env.ESTADO.get('tabla_intento')) || 0;
+  if (Date.now() - intento < 3600000) return guardada;
+  await env.ESTADO.put('tabla_intento', String(Date.now()));
+  try {
+    const r = await fetch(TABLA_URL);
+    if (!r.ok) return guardada;
+    const t = await r.text();
+    JSON.parse(t);
+    await env.ESTADO.put('tabla', t);
+    return t;
+  } catch {
+    return guardada;
+  }
+}
+
 const coma1 = (x) => (+x).toFixed(1).replace('.', ',');
 const coma2 = (x) => x.toFixed(2).replace('.', ',');
 // el porcentaje de la razón sobre el eje: signo explícito en los dos sentidos
@@ -175,9 +217,12 @@ function textoAviso(d, cambio) {
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
   else if (d.enZona) {
     // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
-    // debajo de la hora y encima del tiempo en la zona, porque siempre cabe
-    // ("PR: +5,6" son 8 columnas). Sin precio de cruce guardado, un guion.
-    lineas.push(`PR: ${d.pr === null || d.pr === undefined ? '—' : pct(d.pr)}`);
+    // debajo de la hora y encima del tiempo en la zona. Detrás van los dos
+    // porcentajes de la tabla de cruces: el de cierre y el de máximo. Sin
+    // precio de cruce guardado, un guion; sin tabla, solo la PR.
+    const prTxt = d.pr === null || d.pr === undefined ? '—' : pct(d.pr);
+    const pb = d.probs && d.probs.length === 2 ? ` · ${d.probs[0]} % / ${d.probs[1]} %` : '';
+    lineas.push(`PR: ${prTxt}${pb}`);
     // la distancia recorrida desde el cruce va pegada al tiempo en la zona; si a
     // 36 columnas no cabe, el número baja a su propio renglón sin partir la línea
     const dist = d.desdeCruce === null || d.desdeCruce === undefined ? '—' : pct(d.desdeCruce);
@@ -361,6 +406,8 @@ async function revisar(env) {
     } else if (guardadoP === null && nuevoP !== null) {
       await env.ESTADO.put('cruce_precio', String(nuevoP));
     }
+    // los dos porcentajes de la tabla de cruces, con la PR del momento
+    d.probs = probs(await tablaVigente(env), d.pr);
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);

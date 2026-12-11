@@ -1,0 +1,125 @@
+// Tabla de los últimos cruces para las dos probabilidades del bloque (11-dic-2026).
+//
+// El bloque del Vigía y del Executor muestra, pegado a la PR del momento, dos
+// porcentajes: cuántos de los últimos cruces cerraron en ese nivel o más, y
+// cuántos llegaron a ese nivel en su mejor momento. Los dos se calculan aquí una
+// vez y se publican como tabla; los dos programas solo comparan la PR contra la
+// tabla, sin bajar historia.
+//
+// La historia es de velas de 1 minuto de Binance (SOXLBUSDT / SOXSBUSDT), la
+// única fuente con meses de historial: la de la gráfica (HTX) solo da 16 horas.
+// Mismo motor que el método: ventana de 15 h (N = 900), banda fija al 4 %
+// (FIJO = 0,04), piso del 3 % (PISO = 0,03). Un cruce es un cambio de posición;
+// el episodio va del cruce al cruce siguiente. La PR de un episodio es el cambio
+// del precio de la ficha que se tiene (SOXL en verde, SOXS en roja) desde el
+// cierre de la vela del cruce, menos los 0,4 de fricción de la entrada.
+//
+// Escribe mercado/fondos/monitor-sox/tabla-cruces.json. Si la variable DATOS
+// trae un archivo con las velas ya bajadas ({SOXLBUSDT:{ts:cierre},...}) se usa
+// ese en vez de pedirlas, para probar sin gastar consultas.
+
+import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+const FUENTE = 'https://data-api.binance.vision/api/v3/klines';
+const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
+const N = 900, PISO = 0.03, FIJO = 0.04;
+const CRUCES = 30;          // los últimos 30 cruces cerrados
+const DIAS = 175;           // historia que se baja para llegar a 30 cruces de sobra
+const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
+
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pagina(simbolo, fin) {
+  const url = `${FUENTE}?symbol=${simbolo}&interval=1m&limit=1000&endTime=${fin}`;
+  for (let i = 0; i < 4; i++) {
+    try {
+      const r = await fetch(url);
+      if (!r.ok) throw new Error(`la fuente respondió ${r.status}`);
+      return await r.json();
+    } catch (e) {
+      if (i === 3) throw e;
+      await dormir(600 * (i + 1));
+    }
+  }
+}
+
+// { minuto: cierre } desde `desdeMs` hasta ahora, de atrás hacia adelante
+async function velas(simbolo, desdeMs) {
+  const salida = new Map();
+  let fin = Date.now();
+  for (;;) {
+    const d = await pagina(simbolo, fin);
+    if (!Array.isArray(d) || !d.length) break;
+    for (const v of d) salida.set(Math.floor(v[0] / 1000), +v[4]);
+    const primera = d[0][0];
+    if (primera <= desdeMs || d.length < 2) break;
+    fin = primera - 1;
+  }
+  return salida;
+}
+
+const desde = Date.now() - DIAS * 86400000;
+let verde, roja;
+if (process.env.DATOS) {
+  const d = JSON.parse(readFileSync(process.env.DATOS, 'utf8'));
+  verde = new Map(Object.entries(d[SIMBOLOS.verde]).map(([t, c]) => [+t, c]));
+  roja = new Map(Object.entries(d[SIMBOLOS.roja]).map(([t, c]) => [+t, c]));
+} else {
+  verde = await velas(SIMBOLOS.verde, desde);
+  roja = await velas(SIMBOLOS.roja, desde);
+}
+
+const minutos = [...verde.keys()].filter((t) => roja.has(t)).sort((a, b) => a - b);
+if (minutos.length < N + 60) {
+  console.error(`solo ${minutos.length} minutos alineados: no alcanza`);
+  process.exit(1);
+}
+const lr = minutos.map((t) => Math.log(verde.get(t) / roja.get(t)));
+
+// misma cuenta que decidir() del Worker y que zona_actual del Executor
+let pos = 1;
+const eps = [];
+for (let i = N - 1; i < minutos.length; i++) {
+  let mn = Infinity, mx = -Infinity;
+  for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
+  const c = (mx + mn) / 2, h = (mx - mn) / 2, franja = 2 * h;
+  let sube = false, baja = false;
+  if (franja >= PISO) {
+    sube = lr[i] >= c + Math.log(1 + FIJO);
+    baja = lr[i] <= c + Math.log(1 - FIJO);
+  }
+  const antes = pos;
+  if (sube) pos = 1; else if (baja) pos = -1;
+  if (pos !== antes) {
+    const zona = pos === 1 ? 'verde' : 'roja';
+    eps.push({ t: minutos[i], zona, precio: (pos === 1 ? verde : roja).get(minutos[i]), max: null, fin: null });
+  }
+  if (eps.length) {
+    const e = eps[eps.length - 1];
+    const precio = (pos === 1 ? verde : roja).get(minutos[i]);
+    const pr = (precio / e.precio - 1) * 100 - 0.4;
+    if (e.max === null || pr > e.max) e.max = pr;
+    e.fin = pr;
+  }
+}
+
+const cerrados = eps.slice(0, -1);          // el último sigue abierto
+const ultimos = cerrados.slice(-CRUCES);
+if (ultimos.length < CRUCES) {
+  console.error(`solo ${ultimos.length} cruces cerrados: se publican esos`);
+}
+const iso = (s) => new Date(s * 1000).toISOString();
+const r1 = (x) => +x.toFixed(1);
+const tabla = {
+  generado: new Date().toISOString(),
+  fuente: 'binance.vision velas de 1 minuto',
+  metodo: { ventana: N, piso: PISO, fijo: FIJO, friccion: 0.4 },
+  n: ultimos.length,
+  desde: iso(ultimos[0].t),
+  hasta: iso(ultimos[ultimos.length - 1].t),
+  cruces: ultimos.map((e) => ({ t: iso(e.t), zona: e.zona, max: r1(e.max), fin: r1(e.fin) })),
+};
+mkdirSync(dirname(SALIDA), { recursive: true });
+writeFileSync(SALIDA, JSON.stringify(tabla, null, 1) + '\n');
+console.log(`${ultimos.length} cruces, de ${tabla.desde} a ${tabla.hasta} -> ${SALIDA}`);
