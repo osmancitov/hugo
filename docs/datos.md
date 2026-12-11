@@ -1,70 +1,35 @@
-# Datos: carpeta `registros/`
+# Datos: la carpeta `registros/`
 
-Referencia técnica de consulta. El porqué de cada pieza está en [construccion.md](construccion.md).
-
-## Términos de este documento
-
-- **UTC**: hora universal, sin cambio de horario; cada día de velas va de las 00:00 a las 23:59 UTC.
-- **Vela diaria**: los precios de apertura, máximo, mínimo y cierre de un activo en un día, más su volumen.
-- **Binance**: plataforma que lista activos y publica sus precios.
-- **JSON**: formato de texto para guardar datos: pares nombre y valor, y listas ordenadas de valores.
-- **Commit**: un cambio guardado en el historial de un repositorio, con autor, fecha y mensaje.
-- **GitHub Pages**: servicio de GitHub que publica los archivos de un repositorio como página web.
-- **Repositorio**: carpeta de archivos con su historial de cambios, alojada en GitHub.
-- **AAMM y AAMMDD**: año, mes y día con dos cifras cada uno: `2611` es noviembre de 2026, `261124` el 24 de noviembre de 2026.
-- **ms (milisegundo)**: milésima de segundo; las fechas internas cuentan milisegundos desde el 1 de enero de 1970 UTC (época Unix).
-- **Piso**: fecha más antigua que se guarda y se calcula: 1 de agosto de 2026.
-- **Carrera y puesto**: una carrera es un día de comparación; ese día se ordenan todos los activos por variación y el puesto es la posición (1 es la mejor variación).
-- **Campaña, P y C**: P es la potencia (suma de variaciones positivas entre el valor absoluto de la suma de las negativas) y C la constancia (días al alza entre días a la baja); Campaña = raíz((P² + C²) / 2).
-- **Iceberg**: para cada día, cuántos activos subieron (cierre igual o mayor que apertura) y cuántos bajaron.
-- **Persistencia**: promedio simple de los puestos de un activo en las carreras donde participó.
-- **Ranking**: lista de activos con su variación porcentual de un día.
-- **Pre-calculado**: resultado calculado de antemano y guardado como archivo para que el visor lo lea sin calcular.
-- **Mercado**: `stock` (acciones y fondos tokenizados) o `cripto` (criptomonedas).
-- **`cap`**: capitalización: valor total de mercado de un activo.
-- **G/P**: razón entre la suma de variaciones positivas y el valor absoluto de la suma de las negativas.
-
-
-Todo lo que publica el Observatorio vive aquí como archivos JSON sin extensión. Las fechas internas son milisegundos UTC (época Unix). Piso fijo: 1-ago-2026. Los registros históricos no se reescriben (excepción: el regrupado de `grupo` del 25-nov-2026, abajo): los generadores de Pages escriben solo derivados fuera de esta carpeta.
+Todo lo que publica el Observatorio vive aquí, como archivos JSON sin extensión. Las fechas internas son milisegundos UTC. Piso fijo: 1-ago-2026. Los registros históricos no se reescriben: los derivados se generan aparte y nunca pisan un día guardado.
 
 | Carpeta | Archivo | Contenido | Escribe | Lee |
 |---|---|---|---|---|
-| `velas-24h/<mercado>/<COD>/` | `<AAMM>_<COD>` | Velas diarias cerradas de Binance, un mes por archivo. Cada vela es el arreglo de 12 campos de Binance (apertura en ms, abrir, máx, mín, cerrar, volumen, cierre en ms, ...). | ingesta diaria (`velas`, `registro-motor`) | visor, iceberg, persistencia, campaña |
-| `catalogo/` | `stock`, `cripto` | `{mercado, generado, activos:[{codigo, nombre, tipo, cap, cap_sub, edgar, web, ficha, lectura, traduccion, meses}]}`. Lista quién participa en vistas y cálculos. | pasada de sincronización (`catalogo.mjs`), con la capa curada `app/modulos/activos-curados.json` | visor y cálculos |
-| `iceberg-<mercado>/` | `<AAMM>` | Serie diaria `[día, activos en alza, activos a la baja]`, del módulo `iceberg.mjs` (no cuenta la vela plana). **Serie congelada; el visor no la lee** (usa `pre-calculado/.../iceberg-90d`). | ninguno hoy | ninguno |
-| `alternative-fear-greed/` | `<AAMM>` | Miedo y codicia de cripto: `[día, valor 0-100]`. | pasada (`indicadores.mjs`) | visor |
+| `velas-24h/<mercado>/<CÓD>/` | `<AAMM>_<CÓD>` | Velas diarias cerradas de Binance, un mes por archivo: el arreglo de 12 campos de Binance (apertura en ms, abrir, máx, mín, cerrar, volumen, cierre en ms, ...). | ingesta diaria | visor, pre-cálculos, persistencia, Campaña |
+| `catalogo/` | `stock`, `cripto` | `{mercado, generado, activos:[{codigo, nombre, tipo, cap, cap_sub, edgar, web, ficha, lectura, traduccion, meses}], retirados}`. La lista oficial de quién participa. | pasada de sincronización, con la capa curada | visor y todos los cálculos |
+| `pre-calculado/<mercado>/iceberg-90d/` | `<inicio>-<fin>_iceberg` | Iceberg de la ventana de 90 días: `[día, alza, baja]`, con la vela plana contada como alza. | pasada | visor |
+| `pre-calculado/<mercado>/lectura-dia-90d/` | `<AAMMDD>_lectura-dia` | Lectura del día por activo: dirección, acumulado, variación, razón G/P, límites. | pasada | visor |
+| `ranking-24h/<mercado>/` | `<AAMMDD>_ranking-24h` | La jornada: `[código, variación %]`, de la mayor caída a la mayor subida. | pasada | visor |
+| `inventario/` | `stock`, `cripto` | Días registrados por activo desde el piso. Formato en su README. | pasada | admisión por días |
+| `nucleo/<mercado>/` | `<AAMMDD>_nucleo`, `actual_nucleo` | Núcleo del cierre: `cierre`, `regla`, `nucleo` (códigos) y `activos` (código, apariciones, evaluables, sin_bajas, indefinidas). | `.github/nucleo-diario.mjs` | visor, lectura viva, balance, historial, canónico |
+| `constancia/<mercado>/` | `<AAMMDD>_constancia`, `actual_constancia` | Misma forma que el núcleo, con el criterio de cercanía de la constancia a 1 y el `desvio` de cada activo. | `.github/constancia-diaria.mjs` | visor (Constancia · Medianos) |
+| `listas/<clave>/<mercado>/` | `<AAMMDD>`, `actual` | Las otras cuatro listas, con la forma del núcleo. Claves: `campana-medianos`, `potencia-lideres`, `potencia-medianos`, `constancia-lideres`. | `.github/listas-diaria.mjs` | visor |
+| `todos/<grupo>/` | `todas.json` | Serie diaria del «Todos» de cada grupo (`empresas`, `fondos`, `cripto`): `cierre`, `dias`, `miembros`, `fechas`, `valores`, `conteo`. | `.github/todos-diaria.mjs` | visor |
+| `categorias/` | `<inicio>-<fin>_carrera-30d` | Un día de la Campaña de 30 días: `carrera` (encabezado con las reglas), `clasificados` (puesto, promedio, potencia, constancia, grupo) y `no_clasificados`. Un archivo por día cerrado; no se reescribe. | `.github/campana-diaria.mjs` | visor |
+| `categorias/` | `serie_carrera-30d` | La serie compacta: fechas y, por activo, `[puesto, potencia, constancia]` por día, `null` si no clasificó. Sin el campo `grupo`. | `.github/campana-diaria.mjs` | visor |
+| `categorias/` | `balance_carrera-30d` | Conteo por día del núcleo seguido 30 días atrás: cuántos suben, bajan e igualan. | `.github/campana-diaria.mjs` | sin lector en el visor |
+| `historial-monitor/<mercado>/` | `<AAMM>`, `indice` | Historial diario del Monitor, desde la jornada 2026-09-30: la lista del cierre anterior y el rendimiento de la vela del día. | `.github/historial-monitor.mjs` | visor (selector «Día») |
+| `historial-monitor/<clave>/<mercado>/` | igual | Lo mismo para las otras cinco listas, desde el 30-nov-2026. | `.github/historial-monitor.mjs` | visor |
+| `intradia/<mercado>/` | `<AAAA-MM-DD>.json`, `indice.json` | Fotos de la barra móvil de 24 h: `{version, dia, lecturas:[{generada, texto}]}`; el índice lleva `dias` y `ultima`. | lectura de cada 15 minutos | visor (relieve del día) |
+| `intradia/<mercado>/canonico/` | `<AAAA-MM-DD>.json` | Día cerrado reconstruido: 97 puntos de 15 minutos con `ritmo_min: 15`, `{version, canonico, dia, mercado, lecturas:[{generada, texto}]}`. | `.github/canonico-diario.mjs` | visor |
+| `alternative-fear-greed/` | `<AAMM>` | Miedo y codicia de cripto: `[día, valor 0-100]`. | pasada | visor |
 | `feargreedchart-bolsa/` | `<AAMM>` | Miedo y codicia de bolsa, mismo formato. | pasada | visor |
-| `ranking-24h/<mercado>/` | `<AAMMDD>_ranking-24h` | Ranking de la jornada: `[código, variación %]`, de la mayor caída a la mayor subida (orden creciente). | pasada (`pre-calculado.mjs`) | visor |
-| `pre-calculado/<mercado>/lectura-dia-90d/` | `<AAMMDD>_lectura-dia` | Lectura del día sobre la ventana de 90 días: por activo, dirección, acumulado, variación, razón G/P, límites. | pasada | visor |
-| `pre-calculado/<mercado>/iceberg-90d/` | `<inicio>-<fin>_iceberg` | Iceberg de la ventana de 90 días, `[día, alza, baja]`. | pasada | visor |
-| `inventario/` | `stock`, `cripto`, `README.md` | Días registrados acumulados por activo desde el piso. Formato y reglas en su README. | pasada (`inventario-dias.mjs`) | uso de admisión por días |
-| `intradia/<mercado>/canonico/` | `<AAAA-MM-DD>.json` | Registro canónico del día cerrado (97 puntos de 15 min con `ritmo_min: 15`; sin ese campo, 25 puntos de 60 min): `{version, canonico: true, dia, mercado, lecturas:[{generada, texto}]}` con 25 puntos (00:00 a 24:00 UTC), reconstruidos al cierre con velas de 1 h de Binance para los activos de la lista del núcleo. Convive con los vivos, que no se tocan. | cierre diario (`canonico-diario.mjs`) | visor (Mercado, día cerrado) |
-| `intradia/stock/` | `<AAAA-MM-DD>.json`, `indice.json` | Fotos de la barra móvil de 24 h: `{version, dia, lecturas:[{generada, texto, ...}]}`. `indice.json`: `{version, dias, ultima}`. | lectura horaria | visor (barra móvil) |
-| `categorias/` | `<inicio>-<fin>_carrera-30d` | Un día de la Campaña (ventana de 30 días). Contiene `carrera` (encabezado con reglas), `clasificados` (puesto, `promedio`, `potencia`, `constancia`, `grupo`) y `no_clasificados`. Un archivo por día cerrado; no se reescribe si existe. | `.github/campana-diaria.mjs` (`campana-carrera.mjs`) | visor |
-| `categorias/` | `serie_carrera-30d` | La serie compacta de la carrera: fechas y, por activo, `[puesto, potencia, constancia]` por día (`null` si no clasificó). No lleva el campo `grupo`. | `campana-serie.mjs` | visor |
-| `categorias/` | `balance_carrera-30d` | Conteo por día del conjunto núcleo seguido hacia atrás durante 30 días calendario cerrados: cuántos suben (cierre > apertura), bajan y quedan iguales; un activo sin vela ese día no cuenta. Se recalcula entero en cada cierre (mismo cierre, mismo archivo). Hoy no lo lee ninguna vista del visor: el «Balance del mes» del Monitor calcula su serie desde la carrera de 30 días y el núcleo. | `.github/campana-diaria.mjs` (`campana-balance.mjs`) | (sin lector actual) |
+| `vix/` | `<AAMM>` | Cierre diario del VIX, mismo formato. | pasada | visor |
+| `posiciones/` | `binance-spot` | Posiciones del dueño en Binance Spot: `codigo`, `simbolo`, `cantidad`, `precio_compra`, `comprada`. Lo usa el registro de Exec. | a mano, al asentar cada operación | Exec |
 
 ## Detalles que importan
-- **Mercado**: `stock` o `cripto`. Los códigos de cripto pueden estar en caracteres chinos (hoy `币安人生` y `牛来`): en rutas y archivos van codificados en URL; el visor muestra su lectura latina (ver `visor.md`).
-- **Grupo de campaña**: el campo `grupo` de cada clasificado sale de una sola función, `grupoDe` en `app/modulos/campana-carrera.mjs`. La regla vigente está en `visor.md`. Los 171 archivos diarios anteriores se regruparon el 25-nov-2026 (commit `cc539d9`). El script de ese regrupado no está en el repositorio; el detalle del único caso que difiere está en `construccion.md`, apartado 7.6.
-- **Cuántos archivos hay**: `velas-24h` es la carpeta grande (miles de archivos mensuales); `categorias` tiene 93 archivos (91 diarios más la serie y el balance) al 29-nov-2026.
-- **Derivados fuera de `registros/`** (generados en Pages, no versionados como historia): `iceberg-colores.json`, `cimiento/historial/index.html`, `exec/index.html`.
 
-### `nucleo/<mercado>/`
-`<AAMMDD>_nucleo` y `actual_nucleo` (copia del más reciente): núcleo (46 campañas, de 15 a 60 días), por mercado (`stock`, `cripto`). Campos: `cierre`, `regla`, `nucleo` (códigos) y `activos` (código, apariciones, evaluables, sin_bajas, indefinidas). Lo escribe `.github/nucleo-diario.mjs`; lo lee `app/modulos/nucleo.mjs` (`leerNucleo` lanza si falta o está atrasado).
-
-### `constancia/<mercado>/`
-`<AAMMDD>_constancia` y `actual_constancia`: lista de constancia (pestaña Constancia, 30-nov-2026), por mercado. Misma forma que `nucleo/`, con las mismas 46 campañas de 15 a 60 días y el 75 %, pero cada aparición es una campaña con |constancia - 1| <= 0,15 (`regla.delta`); cada activo lleva su `desvio` medio |C - 1|. Lo escribe `.github/constancia-diaria.mjs` y lo lee el visor en `/mercado/<grupo>/constancia/medianos/`. Un cierre guardado no se reescribe.
-
-### `todos/<grupo>/`
-`<clave>.json` (un archivo por grupo y lista, 21 en total): la serie diaria del «Todos» de cada lista del menú Mercado por grupo (`empresas`, `fondos`, `cripto`) más «todas», el catálogo entero del grupo (megareto del 30-nov-2026, módulo 1). La variación de cada día es el promedio simple de las variaciones de los miembros vigentes de la lista que tienen vela ese día, la misma regla del visor (`todos-promedio.mjs`). Campos: `cierre`, `dias` (120; cubre las ventanas de 30, 60 y 90), `miembros`, `fechas`, `valores` (% o null) y `conteo` (cuántos entraron en cada promedio). Lo escribe `.github/todos-diaria.mjs` (módulo `app/modulos/todos-series.mjs`) tras las Listas; idempotente por cierre: un cierre guardado no se reescribe.
-
-### `historial-monitor/<mercado>/`
-`<AAMM>` (un mes por archivo) e `indice`: historial diario consultable del Monitor, desde la jornada 2026-09-30 (primer cierre con 60 velas desde el piso del 1-ago: el del 29-sep). Cada jornada D guarda la lista núcleo calculada AL CIERRE DE D-1 y el rendimiento de la vela diaria de D (apertura 00:00 UTC, cierre 23:59:59 UTC): nunca se elige la lista con la subida del propio día. Por día: `lista` (`cierre` D-1, `origen` `guardado` si es el archivo `nucleo/<mercado>/<D-1>_nucleo` publicado o `reconstruido` si se recalculó con la regla actual, fijada el 27-nov-2026, y las velas guardadas; `total`), `rendimiento` (siempre de las velas diarias guardadas), `resumen` (suben, bajan, iguales, sin_vela, media simple de variaciones) y `activos` con las columnas de `campos` (código, apariciones sobre el total de la regla de ese cierre (46; 54 hasta el cierre del 29-nov), apertura, cierre, variación %). Universo: activos del catálogo con velas guardadas hasta D-1, no el universo completo de Binance. Antes del 27-nov-2026 no existía núcleo guardado: esas jornadas son reconstruidas. Lo escribe `.github/historial-monitor.mjs` (módulo `app/modulos/historial-monitor.mjs`); no reescribe días guardados.
-
-## registros/posiciones/binance-spot
-
-JSON con las posiciones del dueño en Binance Spot: `codigo`, `simbolo` (par BUSDT), `cantidad`, `precio_compra`, `comprada` (hora de Caracas, con `hora_aproximada` cuando la hora es estimada). Lo consulta el registro de Exec: el precio de compra de cada cambio de moneda es el de la entrada guardada aquí. `cantidad` 0 deja la fila como indicador «en cero» (SOXL y SOXS están siempre en la página): `precio_compra` es entonces el precio del último cierre y `comprada` la hora de ese cierre (`referencia: "ultimo_cierre"`). `wallet_partida` es el saldo confirmado por el dueño (160.00 USD al 7-dic-2026).
-
-### `listas/<clave>/<mercado>/`
-`<AAMMDD>` y `actual`: las listas nuevas (30-nov-2026), con la forma del núcleo. Claves: `campana-medianos`, `potencia-lideres`, `potencia-medianos`, `constancia-lideres`. Ver «Mercado: ramas y listas» en `visor.md`.
+- **Mercado**: `stock` o `cripto`. Los códigos de cripto pueden venir en caracteres chinos; en rutas y archivos van codificados en URL y el visor muestra su lectura latina.
+- **El día en curso no entra**: los registros diarios guardan solo días UTC cerrados. La lectura de cada 15 minutos es la única que mira el día vivo.
+- **Un archivo por día, sin sobrescribir**: núcleo, constancia, listas, Campaña e historial se escriben una vez. Repetir la corrida no cambia lo guardado.
+- **Derivados fuera de `registros/`**, generados en Pages y nunca versionados como historia: `iceberg-colores.json`, `cimiento/historial/index.html`, `exec/index.html`, `exec/exec.md` y `cimiento/historial/historial.md`.
+- **Lo que no se publica**: claves, `node_modules/` y los registros locales del Executor. Nunca entran al repositorio.
