@@ -54,9 +54,18 @@ test('la carrera ya escrita no se reescribe y las existentes coinciden con su re
     generarCarreras({ raiz: process.cwd(), hasta: fin, ventana: n, salida: tmp });
     for (const f of pub) {
       const reg = new Map(JSON.parse(fs.readFileSync(path.join(tmp, f), 'utf8')).clasificados.map((x) => [x.id, x.grupo]));
-      const guardado = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')).clasificados;
-      assert.equal(guardado.length, reg.size, f);
-      for (const x of guardado) assert.equal(x.grupo, reg.get(x.id), `${f} ${x.id}`);
+      const guardado = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8'));
+      const escrito = new Set(guardado.clasificados.map((x) => x.id));
+      // El día congelado no se reescribe. Al recalcularlo con las velas de hoy solo se admite una
+      // diferencia: un activo cuyas velas se completaron después. Por eso se exige que ningún
+      // clasificado cambie de grupo, y que el que hoy clasifica y el archivo dejó fuera esté en su
+      // no_clasificados con menos carreras de las que pide la ventana.
+      for (const x of guardado.clasificados) assert.equal(x.grupo, reg.get(x.id), `${f} ${x.id}`);
+      const fuera = new Map(guardado.no_clasificados.map((x) => [x.id, x.carreras]));
+      for (const id of reg.keys()) {
+        if (escrito.has(id)) continue;
+        assert.ok(fuera.has(id) && fuera.get(id) < n, `${f} ${id}: clasifica hoy y el archivo no lo dejó fuera con menos de ${n} carreras`);
+      }
     }
   }
 });
