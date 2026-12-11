@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.68
+# Executor v1.69
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.68"
+VERSION="v1.69"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -549,7 +549,7 @@ zona_actual() {
     END {
       N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = 0.04
       if (M < N + 8) exit 1
-      pos = 1
+      pos = 1; ic = 0
       for (i = N; i <= M; i++) {
         mn = 1e18; mx = -1e18
         for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
@@ -557,7 +557,9 @@ zona_actual() {
         g = 2 * h
         sube = 0; baja = 0
         if (g >= PISO) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
+        antes = pos
         if (sube) pos = 1; else if (baja) pos = -1
+        if (pos != antes) ic = i
       }
       estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
       eje = exp(c); razon = exp(lr[M])
@@ -570,18 +572,22 @@ zona_actual() {
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
       efi = (mx1 - mn1) * 100
-      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M]
+      # décimo campo: la razón en la vela del último cambio de color, 0 si el
+      # cambio quedó más atrás que el historial que se bajó
+      rc = (ic > 0) ? exp(lr[ic]) : 0
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc
     }'
 }
 
 # minutos que la señal lleva en el color actual ($1 = verde|roja), contados
 # hacia atrás en el historial de velas de 1 minuto (se piden páginas hacia
 # atrás si el color viene de lejos; tope 11 páginas, unos 7 días). Imprime
-# "minutos tope": tope=1 si el color es más viejo que lo alcanzado.
+# "minutos tope razón_cruce": tope=1 si el color es más viejo que lo alcanzado,
+# y la razón en la vela del cruce (0 si no se alcanza a ver).
 minutos_en_color() {
   local zona="$1"
   [ "$zona" = "verde" ] || [ "$zona" = "roja" ] || return 1
-  local tmpd fin pag=0 antes despues n tot primero res=""
+  local tmpd fin pag=0 antes despues n tot primero res="" rc=""
   tmpd=$(mktemp -d) || return 1
   fin=$(( $(date +%s) * 1000 ))
   : > "$tmpd/l"; : > "$tmpd/s"
@@ -612,10 +618,13 @@ minutos_en_color() {
         }
         n = 0
         for (i = M; i >= N; i--) { if (est[i] == zona) n++; else break }
-        printf "%d %d", n, M - N + 1
+        # tercer campo: la razón en la vela del cruce a esta zona (0 si el
+        # historial bajado no alcanza a verlo)
+        rc = (n < M - N + 1) ? exp(lr[M - n + 1]) : 0
+        printf "%d %d %.6f", n, M - N + 1, rc
       }' "$tmpd/s" "$tmpd/l")
     [ -n "$res" ] || break
-    n=${res% *}; tot=${res#* }
+    read -r n tot rc <<< "$res"
     [ "$n" -lt "$tot" ] && break
     [ "$despues" -gt "$antes" ] || break
     primero=$(head -n 1 "$tmpd/l" | cut -d' ' -f1)
@@ -625,9 +634,10 @@ minutos_en_color() {
   done
   rm -rf "$tmpd"
   [ -n "$res" ] || return 1
-  n=${res% *}; tot=${res#* }
+  read -r n tot rc <<< "$res"
   [ "$n" -ge 1 ] || return 1
-  if [ "$n" -lt "$tot" ]; then printf '%s 0\n' "$n"; else printf '%s 1\n' "$n"; fi
+  #  minutos tope razón_cruce
+  if [ "$n" -lt "$tot" ]; then printf '%s 0 %s\n' "$n" "$rc"; else printf '%s 1 %s\n' "$n" "$rc"; fi
 }
 
 # valores en dólares de lo que tiene: imprime "verde roja usdt"; falla si
@@ -650,6 +660,17 @@ fmt2() {
 
 fmt1() {
   awk -v x="$1" 'BEGIN { s = sprintf("%.1f", x); sub(/\./, ",", s); print s }'
+}
+
+# porcentaje con signo explícito y un decimal: "+7,6" encima del eje,
+# "-1,2" debajo. Sin número no imprime nada.
+pct1() {
+  awk -v x="$1" 'BEGIN {
+    if (x == "") exit
+    s = sprintf("%.1f", x)
+    if (s == "-0.0") s = "0.0"
+    if (substr(s, 1, 1) != "-") s = "+" s
+    sub(/\./, ",", s); print s }'
 }
 
 # clasifica la respuesta de la lectura de saldos: ok (lista de activos),
@@ -1006,7 +1027,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
-  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct=""
+  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" dcruce="" cz="" cr="" linea_zona=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1086,6 +1107,8 @@ automatico() {
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
       efi=$(printf '%s' "$sz" | awk '{print $7}')
       mon=$(printf '%s' "$sz" | awk '{print $8}')
+      # la razón en la vela del cruce, si el historial bajado alcanza a verlo
+      razon_cruce=$(printf '%s' "$sz" | awk '{print $10}')
       # horas que lleva en el color actual: en un cruce nuevo el
       # color acaba de empezar (0, sin pedir datos, para no frenar el
       # disparo); si no, se cuenta hacia atrás en las velas de 1 minuto,
@@ -1105,7 +1128,10 @@ automatico() {
         if [ "$zona" != "$lleva_zona" ] || [ $(( $(date +%s) - lleva_ts )) -ge 1800 ]; then
           lm=$(minutos_en_color "$zona")
           if [ -n "$lm" ]; then
-            lleva_base=${lm% *}; lleva_tope=${lm#* }
+            read -r lleva_base lleva_tope rc_lm <<< "$lm"
+            # si el cruce quedó más atrás que el historial de la vuelta, este
+            # valor (que viene de más lejos) manda
+            awk -v x="$rc_lm" 'BEGIN { exit !(x > 0) }' && razon_cruce="$rc_lm"
             lleva_ts=$(date +%s); lleva_zona=$zona
           fi
         fi
@@ -1123,10 +1149,42 @@ automatico() {
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
-        if [ "$lleva_tope" = "1" ]; then
-          suma "En $zona_p: más de $hh h"
+        # la razón en el cruce se guarda en keys/.cruce (zona y razón) para que
+        # la distancia recorrida sobreviva a un reinicio del programa; se
+        # rearma de las velas cuando el historial de la vuelta lo alcanza
+        cz=""; cr=""
+        [ -f "$DIR_CLAVES/.cruce" ] && read -r cz cr < "$DIR_CLAVES/.cruce" 2>/dev/null
+        if [ "$cz" != "$zona" ] || [ -z "$cr" ]; then
+          if [ -n "$razon_cruce" ] && awk -v x="$razon_cruce" 'BEGIN { exit !(x > 0) }'; then
+            printf '%s %s\n' "$zona" "$razon_cruce" > "$DIR_CLAVES/.cruce" 2>/dev/null
+            cz=$zona; cr=$razon_cruce
+          else
+            # el cruce a esta zona no se alcanza a ver: no se inventa nada y se
+            # borra el valor de la zona anterior para que no se lea por error
+            rm -f "$DIR_CLAVES/.cruce" 2>/dev/null
+            cz=""; cr=""
+          fi
+        fi
+        # distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el
+        # cambio de la razón desde el valor que tenía al cruzar, (razón de ahora /
+        # razón en el cruce − 1) × 100, con signo y un decimal. No lleva fricción:
+        # es el movimiento de la razón, no el resultado neto.
+        dcruce=""
+        if [ "$cz" = "$zona" ] && [ -n "$cr" ] && [ -n "$razon" ]; then
+          dcruce=$(pct1 "$(awk -v r="$razon" -v b="$cr" 'BEGIN { if (b == 0) exit; print (r / b - 1) * 100 }')")
+        fi
+        linea_zona="En $zona_p: $hh h"
+        [ "$lleva_tope" = "1" ] && linea_zona="En $zona_p: más de $hh h"
+        # con el número pegado si cabe en la pantalla angosta; si no, baja a su
+        # propio renglón justo debajo (sin partir la línea). Sin valor de cruce
+        # todavía, va un guion.
+        if [ -z "$dcruce" ]; then
+          suma "$linea_zona / —"
+        elif [ $(( ${#linea_zona} + 3 + ${#dcruce} )) -le 36 ]; then
+          suma "$linea_zona / $dcruce"
         else
-          suma "En $zona_p: $hh h"
+          suma "$linea_zona"
+          suma "$dcruce"
         fi
       fi
       # precio y corte aproximado por color: "Verde: 35,07 / 33,56"
@@ -1145,12 +1203,7 @@ automatico() {
       # 11-dic-2026). Sin datos, el renglón queda como estaba.
       pct=""
       if [ -n "$razon" ] && [ -n "$eje" ]; then
-        pct=$(awk -v r="$razon" -v e="$eje" 'BEGIN {
-          if (e == 0) exit
-          s = sprintf("%.1f", (r / e - 1) * 100)
-          if (s == "-0.0") s = "0.0"
-          if (substr(s, 1, 1) != "-") s = "+" s
-          sub(/\./, ",", s); print s }')
+        pct=$(pct1 "$(awk -v r="$razon" -v e="$eje" 'BEGIN { if (e == 0) exit; print (r / e - 1) * 100 }')")
       fi
       suma "R/E/P: $(fmt2 "$razon") / $(fmt2 "$eje")${pct:+ / $pct}"
       suma ""

@@ -56,7 +56,7 @@ export async function decidir() {
     monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
   }
   const movHora = +((mx1 - mn1) * 100).toFixed(2);
-  let pos = 1, desde = null, ultimo = null, salida = null;
+  let pos = 1, desde = null, ultimo = null, razonCruce = null, salida = null;
   for (let i = N - 1; i < minutos.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
@@ -67,7 +67,7 @@ export async function decidir() {
     const baja = modo === 'fija' && lr[i] <= c + Math.log(1 - FIJO);
     const antes = pos;
     if (sube) pos = 1; else if (baja) pos = -1;
-    if (pos !== antes) { desde = minutos[i]; ultimo = pos; }
+    if (pos !== antes) { desde = minutos[i]; ultimo = pos; razonCruce = Math.exp(lr[i]); }
     if (i === minutos.length - 1) {
       const eje = Math.exp(c), razon = Math.exp(lr[i]);
       const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
@@ -92,6 +92,9 @@ export async function decidir() {
         bandaBaja: +bandaBaja.toFixed(4),
         borde,
         ultimoCruce: desde ? { a: new Date(desde).toISOString(), hacia: ultimo === 1 ? 'verde' : 'roja' } : null,
+        // la razón en la vela del cruce (null si el cruce quedó más atrás que
+        // la historia que se bajó): con ella sale la distancia recorrida
+        razonCruce: razonCruce === null ? null : +razonCruce.toFixed(6),
         minutosLeidos: minutos.length,
         minutosVentana: minutos.length - (N - 1),
         movHora,
@@ -162,7 +165,14 @@ function textoAviso(d, cambio) {
     : `${coma1(d.distancia)} %`;
   const lineas = [t.emoji, '', horaVela(d.vela)];
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
-  else if (d.enZona) lineas.push(d.enZona);
+  else if (d.enZona) {
+    // la distancia recorrida desde el cruce va pegada al tiempo en la zona; si a
+    // 36 columnas no cabe, el número baja a su propio renglón sin partir la línea
+    const dist = d.desdeCruce === null || d.desdeCruce === undefined ? '—' : pct(d.desdeCruce);
+    const junto = `${d.enZona} / ${dist}`;
+    if (junto.length <= 36) lineas.push(junto);
+    else { lineas.push(d.enZona); lineas.push(dist); }
+  }
   lineas.push(
     '',
     `Verde: ${coma2(d.pVerde)} / ${coma2(d.pVerde * u)}`,
@@ -284,9 +294,9 @@ async function publicarAviso(request, env) {
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
-  const [antes, msgTs, cuandoTxt, nivelTxt] = await Promise.all([
+  const [antes, msgTs, cuandoTxt, nivelTxt, cruceTxt] = await Promise.all([
     env.ESTADO.get('estado'), env.ESTADO.get('msg_ts'), env.ESTADO.get('cuando'),
-    env.ESTADO.get('aviso_nivel'),
+    env.ESTADO.get('aviso_nivel'), env.ESTADO.get('cruce_razon'),
   ]);
   const cambio = antes !== d.estado;
   // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
@@ -300,6 +310,26 @@ async function revisar(env) {
     if (!desde && antes === d.estado && cuandoTxt) desde = +cuandoTxt;
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
     d.enZona = min === null ? `En ${nombre}: más de ${horas(d.minutosVentana)}` : `En ${nombre}: ${horas(min)}`;
+  }
+  // Distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el cambio
+  // de la razón desde el valor que tenía al cruzar, (razón de ahora / razón en el
+  // cruce − 1) × 100, con signo y un decimal. No lleva fricción: es el movimiento
+  // de la razón, no el resultado neto. El valor del cruce se guarda en KV al
+  // cambiar de zona y se rearma de las velas cuando el cruce sigue en la historia
+  // que ya se bajó; sin valor todavía, el bloque muestra un guion.
+  if (d.estado !== 'dormido') {
+    const guardado = cruceTxt && +cruceTxt > 0 ? +cruceTxt : null;
+    const nuevo = d.razonCruce > 0 ? d.razonCruce : null;
+    const base = cambio ? nuevo : (guardado !== null ? guardado : nuevo);
+    d.desdeCruce = base === null ? null : +(((d.razon / base) - 1) * 100).toFixed(1);
+    if (cambio) {
+      // al cambiar de zona manda el cruce nuevo; si no se alcanza a ver, se
+      // borra el valor viejo para no leerlo contra la zona equivocada
+      if (nuevo !== null) await env.ESTADO.put('cruce_razon', String(nuevo));
+      else await env.ESTADO.delete('cruce_razon');
+    } else if (guardado === null && nuevo !== null) {
+      await env.ESTADO.put('cruce_razon', String(nuevo));
+    }
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
