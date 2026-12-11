@@ -45,7 +45,7 @@ import { CLASES, EXCLUIDOS } from './activos.mjs';
 import { retirarExcluidos } from './retirar-eur.mjs';
 import { compararSeries, mesDeRuta, validarSerie, publicarSerie } from './registro-serie.mjs';
 import { SERIES, PREFIJOS_IND, RUTA_IND, ARCHIVO_IND, leerIndicador, relacionIndicador, escribirIndicador, actualizarIndicadores, opcionesInd } from './indicadores.mjs';
-import { esRutaPre, validarPre, localesPre, destinoPre, actualizarPreCalculos, preCalculosFrescos } from './pre-calculado.mjs';
+import { esRutaPre, validarPre, localesPre, destinoPre, actualizarPreCalculos, preCalculosFrescos, rehacerIcebergVigente } from './pre-calculado.mjs';
 import { esRutaInventario, dirInventario, validarInventario, actualizarInventarios } from './inventario-dias.mjs';
 import { esRutaCatalogo, dirCatalogo, validarCatalogo, actualizarCatalogos } from './catalogo.mjs';
 import { validarArchivoIntradia, combinarArchivoIntradia, combinarIntradiaPorHora, reconstruirIndice } from './registro-intradia.mjs';
@@ -712,6 +712,15 @@ export function registrar(ctx) {
         if (baj.hechos.length) hizoAlgo = true;
         res.push(`baj\u00e9 ${baj.hechos.length} archivo(s)`);
         if (baj.fallos.length) problemas.push(`no pude bajar: ${baj.fallos.join('; ')}`);
+        // El pre-cálculo del período se calculó antes de esta comparación. Si la bajada trajo velas
+        // nuevas, se rehace aquí para que el commit lleve velas y pre-cálculo de acuerdo: el visor
+        // rechaza un pre-cálculo que no cuadre con las velas (fallo del 11-dic-2026). Solo se toca
+        // lo que esta pasada va a subir; un pre-cálculo ya publicado con otro contenido no se pisa.
+        const rehechos = rehacerIcebergVigente({ dirRaiz: path.dirname(dirBase()), ahora: Date.now(), permitidos: subenRel });
+        if (rehechos.length) {
+          hizoAlgo = true;
+          novedades.push(`pre-cálculo del iceberg rehecho con las velas bajadas (${cortas(rehechos).join(', ')})`);
+        }
       }
       if (subir.length && subidaLista) {
         try {

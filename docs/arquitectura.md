@@ -59,7 +59,7 @@ Un visor público estático (GitHub Pages) con los registros de mercado que lo a
 | `index.html` | El visor completo (HTML, CSS y el script principal). |
 | `visor-rachas.mjs`, `visor-relieve.mjs` | Vistas que viven en su propio módulo. Se importan con `?v=N`; hay que subir N al cambiarlas para saltar la caché de Pages. |
 | `app/modulos/` | Lógica compartida por el visor y los flujos. Detalle en la tabla siguiente. |
-| `app/generar-*.mjs` | Generadores que corren en Pages: `generar-colores-iceberg` (`iceberg-colores.json`). Son derivados: nunca escriben `registros/`. |
+| `app/generar-*.mjs` | Generadores que corren en Pages: `generar-colores-iceberg` (`iceberg-colores.json`). Son derivados: nunca escriben `registros/`. Única excepción (11-dic-2026): si el pre-cálculo del iceberg de la ventana vigente no cuadra con las velas, se rehace ese archivo en la copia de la publicación (no en el repositorio) para que el build no se detenga; un desfase de otra clase sigue fallando. |
 | `.github/workflows/` | Los tres flujos. |
 | `.github/*.mjs` | Los scripts que ejecutan los flujos. |
 | `registros/` | Todos los datos publicados. Ver `datos.md`. |

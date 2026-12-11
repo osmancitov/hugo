@@ -262,6 +262,39 @@ export function actualizarPreCalculos({ dirRaiz, ahora = Date.now() }) {
   return { lineas };
 }
 
+// Rehace el pre-cálculo del iceberg de la ventana vigente cuando la comparación con GitHub bajó
+// velas nuevas DESPUÉS de haberlo calculado (fallo del 11-dic-2026: el commit subió velas y un
+// pre-cálculo que ya no cuadraba con ellas, y la publicación del visor se detuvo). Se llama con
+// la lista de archivos que la pasada va a subir: solo se rehace lo que aún no está publicado con
+// otro contenido, porque un pre-cálculo ya publicado no se pisa. Los de ventanas anteriores
+// siguen congelados: aquí solo se mira la ventana de este período.
+export function rehacerIcebergVigente({ dirRaiz, ahora = Date.now(), permitidos = null }) {
+  const dirVelas = path.join(dirRaiz, 'velas-24h');
+  const corte = Math.floor(ahora / DIA) * DIA;
+  const calc = CALCULOS.find((c) => c.calculo === 'iceberg');
+  const v = ventana(ahora, calc.cantidad, calc.unidad);
+  const rehechos = [];
+  for (const clase of CLASES) {
+    const rel = `registros/pre-calculado/${clase}/${calc.carpeta}/${aammddDe(v.inicio)}-${aammddDe(v.fin)}_iceberg`;
+    if (permitidos && !permitidos.has(rel)) continue;
+    const ruta = path.join(dirRaiz, ...rel.split('/').slice(1));
+    if (!fs.existsSync(ruta)) continue;
+    let texto;
+    try {
+      const serie = calcularIcebergVentana(leerMercado(dirVelas, clase, corte, v.inicio), v);
+      if (!serie.length) continue;
+      leerIceberg(JSON.stringify(serie));
+      texto = JSON.stringify(serie) + '\n';
+    } catch { continue; } // sin catálogo o sin velas: lo resuelve la pasada, no este remiendo
+    if (fs.readFileSync(ruta, 'utf8') === texto) continue;
+    const tmp = ruta + '.tmp';
+    fs.writeFileSync(tmp, texto);
+    fs.renameSync(tmp, ruta);
+    rehechos.push(rel);
+  }
+  return rehechos;
+}
+
 // Frescura de los pre-cálculos del período actual (pedido del usuario, 20-nov-2026: lo ya hecho
 // y sin datos nuevos no se rehace en cada pasada). Verdad del filesystem, sin estado nuevo: las
 // salidas del día existen y NINGÚN archivo de velas de los meses que toca la ventana se escribió
