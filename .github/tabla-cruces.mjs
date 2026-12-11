@@ -6,6 +6,10 @@
 // vez y se publican como tabla; los dos programas solo comparan la PR contra la
 // tabla, sin bajar historia.
 //
+// Desde el 11-dic-2026 la tabla lleva también la duración de cada cruce (dur,
+// en minutos): con ella el bloque pone el puesto de lo que lleva la operación en
+// curso, con el 1º para la más larga.
+//
 // La historia es de velas de 1 minuto de Binance (SOXLBUSDT / SOXSBUSDT), la
 // única fuente con meses de historial: la de la gráfica (HTX) solo da 16 horas.
 // Mismo motor que el método: ventana de 15 h (N = 900), banda fija al 4 %
@@ -93,7 +97,9 @@ for (let i = N - 1; i < minutos.length; i++) {
   if (sube) pos = 1; else if (baja) pos = -1;
   if (pos !== antes) {
     const zona = pos === 1 ? 'verde' : 'roja';
-    eps.push({ t: minutos[i], zona, precio: (pos === 1 ? verde : roja).get(minutos[i]), max: null, fin: null });
+    // la anterior termina en el minuto de antes: de ahí sale su duración
+    if (eps.length) eps[eps.length - 1].tfin = minutos[i - 1];
+    eps.push({ t: minutos[i], zona, precio: (pos === 1 ? verde : roja).get(minutos[i]), max: null, fin: null, tfin: null });
   }
   if (eps.length) {
     const e = eps[eps.length - 1];
@@ -118,7 +124,10 @@ const tabla = {
   n: ultimos.length,
   desde: iso(ultimos[0].t),
   hasta: iso(ultimos[ultimos.length - 1].t),
-  cruces: ultimos.map((e) => ({ t: iso(e.t), zona: e.zona, max: r1(e.max), fin: r1(e.fin) })),
+  // dur: minutos que duró el cruce, del minuto del cruce al último minuto con
+  // esa posición (los dos contados, como el tiempo en la zona de los bloques).
+  // Lo lee el puesto de duración que va pegado al tiempo en la zona.
+  cruces: ultimos.map((e) => ({ t: iso(e.t), zona: e.zona, max: r1(e.max), fin: r1(e.fin), dur: Math.round((e.tfin - e.t) / 60) + 1 })),
 };
 mkdirSync(dirname(SALIDA), { recursive: true });
 writeFileSync(SALIDA, JSON.stringify(tabla, null, 1) + '\n');

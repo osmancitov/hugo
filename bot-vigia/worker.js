@@ -142,6 +142,21 @@ function probs(tablaTxt, pr) {
   return [cierre, max, n];
 }
 
+// puesto de duración de la operación en curso entre los cruces de la tabla
+// (11-dic-2026, pedido del dueño): cuántos duraron lo mismo o más, más uno. El
+// 1º es la más larga y los que empatan comparten puesto, igual que en los
+// puestos de la PR. null si no hay tabla, no hay duración o la tabla es de antes
+// de que llevara los `dur`. Misma cuenta que el Executor.
+function puestoDuracion(tablaTxt, min) {
+  if (!tablaTxt || min === null || min === undefined) return null;
+  let t;
+  try { t = JSON.parse(tablaTxt); } catch { return null; }
+  if (!t || !Array.isArray(t.cruces)) return null;
+  const d = t.cruces.map((x) => +x.dur).filter((x) => Number.isFinite(x));
+  if (!d.length) return null;
+  return d.filter((x) => x >= min).length + 1;
+}
+
 // la tabla guardada en KV; si está vieja se baja (una vez al día como mucho y
 // sin reintentar antes de una hora). Nunca rompe la vuelta: si falla, sigue la
 // que había.
@@ -210,7 +225,6 @@ function horaVela(iso) {
 // del cruce.
 function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
-  const u = Math.sqrt(d.borde / (d.pVerde / d.pRoja));
   const prox = d.estado === 'dormido'
     ? `falta ${coma1(PISO * 100 - parseFloat(d.franja15))} % de distancia para despertar`
     : `${coma1(d.distancia)} %`;
@@ -222,19 +236,20 @@ function textoAviso(d, cambio) {
     // puestos de la tabla de cruces: el de cierre y el de máximo. Sin
     // precio de cruce guardado, un guion; sin tabla, solo la PR.
     const prTxt = d.pr === null || d.pr === undefined ? '—' : pct(d.pr);
-    const pb = d.probs && d.probs.length === 3 ? ` · ${d.probs[0]}º / ${d.probs[1]}º de ${d.probs[2]}` : '';
+    // los dos puestos sin el "de 30" (11-dic-2026, pedido del dueño: el total se
+    // memoriza y estorba en la pantalla del teléfono)
+    const pb = d.probs && d.probs.length === 3 ? ` · ${d.probs[0]}º / ${d.probs[1]}º` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
-    // la distancia recorrida desde el cruce va pegada al tiempo en la zona; si a
-    // 36 columnas no cabe, el número baja a su propio renglón sin partir la línea
-    const dist = d.desdeCruce === null || d.desdeCruce === undefined ? '—' : pct(d.desdeCruce);
-    const junto = `${d.enZona} / ${dist}`;
-    if (junto.length <= 36) lineas.push(junto);
-    else { lineas.push(d.enZona); lineas.push(dist); }
+    // el puesto de duración va pegado al tiempo en la zona (11-dic-2026, pedido
+    // del dueño: en vez de la distancia recorrida desde el cruce)
+    lineas.push(d.puestoDur ? `${d.enZona} · ${d.puestoDur}º` : d.enZona);
   }
   lineas.push(
     '',
-    `Verde: ${coma2(d.pVerde)} / ${coma2(d.pVerde * u)}`,
-    `Rojo: ${coma2(d.pRoja)} / ${coma2(d.pRoja / u)}`,
+    // solo el precio de cada color (11-dic-2026, pedido del dueño: el corte
+    // aproximado al próximo cruce estorbaba y se va)
+    `Verde: ${coma2(d.pVerde)}`,
+    `Rojo: ${coma2(d.pRoja)}`,
     `R/E/P: ${coma2(d.razon)} / ${coma2(d.eje)} / ${pct(d.porcentaje)}`,
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
@@ -369,6 +384,9 @@ async function revisar(env) {
     if (!desde && antes === d.estado && cuandoTxt) desde = +cuandoTxt;
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
     d.enZona = min === null ? `En ${nombre}: más de ${horas(d.minutosVentana)}` : `En ${nombre}: ${horas(min)}`;
+    // el puesto de duración va pegado al tiempo en la zona; con "más de" no se
+    // pone: esa duración es un piso y el puesto saldría peor de lo que es
+    d.puestoDur = min === null ? null : puestoDuracion(await tablaVigente(env), min);
   }
   // Distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el cambio
   // de la razón desde el valor que tenía al cruzar, (razón de ahora / razón en el

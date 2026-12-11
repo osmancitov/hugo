@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.74
+# Executor v1.75
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.74"
+VERSION="v1.75"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -682,6 +682,22 @@ puestos() {
   ' "$f"
 }
 
+# puesto de duración de la operación en curso entre los cruces de la tabla
+# (11-dic-2026, pedido del dueño): cuántos de esos cruces duraron lo mismo o más,
+# más uno. El 1º es la más larga y los que empatan comparten puesto, igual que en
+# los puestos de la PR. Sin tabla, sin dato o con duración negativa, nada.
+puesto_duracion() {
+  local m="$1" f="$DIR_CLAVES/.tabla-cruces.json"
+  [ -f "$f" ] || return 0
+  case "$m" in ''|*[!0-9]*) return 0 ;; esac
+  awk -v m="$m" '
+    {
+      if (match($0, /"dur": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nd++; if (s + 0 >= m) ad++ }
+    }
+    END { if (nd < 1) exit; printf "%d", ad + 1 }
+  ' "$f"
+}
+
 # precio de cierre de la ficha que se tiene (SOXL en verde, SOXS en roja) en un
 # minuto pasado, de la misma serie que usa el Vigía y la gráfica del monitor
 # (la fuente devuelve las últimas 1000 velas: alcanza unas 16 horas atrás).
@@ -1086,7 +1102,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
-  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" dcruce="" cz="" cr="" linea_zona=""
+  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1274,47 +1290,36 @@ automatico() {
         # el renglón, el archivo del aviso y la notificación llevan lo mismo
         if [ -n "$pneto" ]; then
           prtxt="$pneto"
-          [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º de $pn"
+          # los dos puestos sin el "de 30" (11-dic-2026, pedido del dueño: el
+          # total se memoriza y estorba en la pantalla del teléfono)
+          [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
         if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
         printf '%s\n' "$prtxt" > "$DIR_CLAVES/.pr" 2>/dev/null
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
-        hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
+        lleva_min=$((lleva_base + ($(date +%s) - lleva_ts) / 60))
+        hh=$(awk -v m="$lleva_min" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
-        # distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el
-        # cambio de la razón desde el valor que tenía al cruzar, (razón de ahora /
-        # razón en el cruce − 1) × 100, con signo y un decimal. No lleva fricción:
-        # es el movimiento de la razón, no el resultado neto.
-        dcruce=""
-        if [ "$cz" = "$zona" ] && [ -n "$cr" ] && [ -n "$razon" ]; then
-          dcruce=$(pct1 "$(awk -v r="$razon" -v b="$cr" 'BEGIN { if (b == 0) exit; print (r / b - 1) * 100 }')")
-        fi
         linea_zona="En $zona_p: $hh h"
         [ "$lleva_tope" = "1" ] && linea_zona="En $zona_p: más de $hh h"
-        # con el número pegado si cabe en la pantalla angosta; si no, baja a su
-        # propio renglón justo debajo (sin partir la línea). Sin valor de cruce
-        # todavía, va un guion.
-        if [ -z "$dcruce" ]; then
-          suma "$linea_zona / —"
-        elif [ $(( ${#linea_zona} + 3 + ${#dcruce} )) -le 36 ]; then
-          suma "$linea_zona / $dcruce"
-        else
-          suma "$linea_zona"
-          suma "$dcruce"
+        # puesto de duración pegado al tiempo (11-dic-2026, pedido del dueño): en
+        # vez de la distancia recorrida desde el cruce, el puesto de lo que lleva
+        # la operación en curso entre las duraciones de los cruces de la tabla, el
+        # 1º para la más larga. Con "más de" no se pone: esa duración es un piso y
+        # el puesto saldría peor de lo que es.
+        if [ "$lleva_tope" != "1" ]; then
+          pdur=$(puesto_duracion "$lleva_min")
+          [ -n "$pdur" ] && linea_zona="$linea_zona · ${pdur}º"
         fi
+        suma "$linea_zona"
       fi
-      # precio y corte aproximado por color: "Verde: 35,07 / 33,56"
-      ccv=""; ccr=""
-      if [ -n "$pv" ] && [ -n "$pr" ]; then
-        ccs=$(awk -v b="$borde" -v pv="$pv" -v pr="$pr" 'BEGIN { u = sqrt(b / (pv / pr)); printf "%.2f %.2f", pv * u, pr / u }')
-        ccv=$(printf '%s' "$ccs" | awk '{print $1}' | tr '.' ',')
-        ccr=$(printf '%s' "$ccs" | awk '{print $2}' | tr '.' ',')
-      fi
+      # precio de cada color, solo el precio (11-dic-2026, pedido del dueño: el
+      # corte aproximado al próximo cruce estorbaba y se va)
       suma ""
-      if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")${ccv:+ / $ccv}"; else suma "Verde: no disponible"; fi
-      if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")${ccr:+ / $ccr}"; else suma "Rojo: no disponible"; fi
+      if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")"; else suma "Verde: no disponible"; fi
+      if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")"; else suma "Rojo: no disponible"; fi
       # R/E/P: la razón, el eje y el porcentaje que la razón lleva sobre el eje,
       # con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4):
       # signo explícito en los dos sentidos y un decimal (pedido del dueño,
