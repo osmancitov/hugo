@@ -1,6 +1,15 @@
 [
   {
     "fecha": "10 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo 31,1 a las 5:08 pm, caída a 29,8 a las 7:59 pm, piso 28,8 a las 9:50 pm y madrugada entre 29 y 29,9, cierra en 29,1",
+    "titulo": "La noche perdió el 30: del techo de 31,1 al piso de 28,8 de las 9:50 pm",
+    "visto": "SOXL abrió el tramo en 30,6 a las 5:00 pm y marcó el techo de 31,1 a las 5:08 pm. De ahí bajó despacio: 30,4 a las 6:56 pm, rebote a 30,8 a las 7:14 pm y 29,8 a las 7:59 pm. A las 8:12 pm tocó 29,5, volvió a 30,3 a las 8:55 pm y a las 9:00 pm se soltó: en 50 minutos pasó de 30,4 a 28,8, el piso de la noche. A las 10:35 pm volvió a 28,8, subió a 29,9 a las 11:38 pm y pasó la madrugada entre 29,0 y 29,8, con el último mínimo de 29,0 a las 3:48 am. Cerró en 29,1 a las 4:00 am (−5,0 % en el tramo).",
+    "modelo": "El 31,1 de la tarde y el 28,8 de la noche quedaron como los dos bordes del tramo. Para el corte de las 10:00 am, mirar si el 29,1 se sostiene o el 28,8 vuelve a probarse."
+  },
+  {
+    "fecha": "10 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja bajista",
     "desenlace": "Piso 33,6 a las 10:27 am, techo 37,3 a las 10:56 am, caída a 32,4 al mediodía y desplome final a 30,5 a las 4:57 pm, cierra en 30,6",
