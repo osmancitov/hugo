@@ -38,8 +38,10 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // arriba y roja abajo; cruzar el verde hacia arriba cambia a SOXL y la roja hacia abajo, a SOXS. Las constantes
 // salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado
 // brillante y todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el
-// extremo derecho; el rango 15 h en dorado apagado (los dos extremos del rango). Seis líneas: razón, eje,
-// rango 15 h (2) y banda fija (2). Fuera el adorno y la doble línea (la banda variable y la referencia de
+// extremo derecho; el rango 15 h en dorado apagado (los dos extremos del rango). Siete líneas: razón, eje,
+// rango 15 h (2), banda fija (2) y el nivel del cruce (11-dic-2026, pedido del dueño): la razón que tenía la
+// vela del cruce a la zona actual, en azul de guiones, para leer la desviación como la distancia entre la
+// curva y esa línea. Fuera el adorno y la doble línea (la banda variable y la referencia de
 // ±2,5 %). La escala mínima es la de la banda fija y se abre solo si algo queda fuera. Solo lectura: no cambia
 // otras gráficas. La línea de la razón y todo lo que sale de la ventana se calcula con las mismas velas de 1
 // minuto cerradas.
@@ -53,7 +55,7 @@ function metodoDoble(fina) {
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
-  let pos = 1, desde = null, modo = '', ran = 0;
+  let pos = 1, desde = null, modo = '', ran = 0, cruce = null;
   for (let i = N - 1; i < pts.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
@@ -63,7 +65,7 @@ function metodoDoble(fina) {
     // Disparo único (10-dic-2026; ancho al 4 % el 11-dic-2026): la banda fija de ±4 % del eje, con el método despierto (rango 15 h de 3 % o más).
     modo = distancia < PISO ? 'apagado' : 'fija';
     if (modo === 'fija') { if (r >= eje * (1 + FIJO)) pos = 1; else if (r <= eje * (1 - FIJO)) pos = -1; }
-    if (pos !== antes) desde = pts[i].t;
+    if (pos !== antes) { desde = pts[i].t; cruce = r; }
     d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), fv: eje * (1 + FIJO), fr: eje * (1 - FIJO) });
   }
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
@@ -73,14 +75,17 @@ function metodoDoble(fina) {
     const serieR = ds('r'), t1 = v[v.length - 1].t + 60000;
     const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr;
     const todos = v.flatMap((p) => [p.vu, p.vl, p.fv, p.fr, p.r]).concat(serieR.map((p) => p.v));
+    if (cruce !== null) todos.push(cruce); // el nivel del cruce también manda en la escala
     const lo = Math.min(...todos, ...v.map((p) => p.c * (1 - FIJO))), hi = Math.max(...todos, ...v.map((p) => p.c * (1 + FIJO)));
     const pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad;
-    // Seis líneas: la banda fija (verde y roja), el rango 15 h (dos doradas apagadas), el eje y la razón.
+    // Siete líneas: el nivel del cruce (azul de guiones), la banda fija (verde y roja), el rango 15 h (dos
+    // doradas apagadas), el eje y la razón. El nivel del cruce va primero para que la razón quede encima.
     const series = [
+      cruce === null ? null : { datos: [{ t: v[0].t, v: cruce }, { t: t1, v: cruce }], color: '#3fc1d4', ancho: 1.6, guion: '7 5' },
       { datos: ext(ds('fv')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1.6 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
       { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' },
-    ];
+    ].filter(Boolean);
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
   };
   pinta('g-dbl-v15h', d.slice(-900), 7200000);
@@ -157,16 +162,18 @@ async function velas1m(simbolo, n) {
 
 // Las velas de 1 minuto de la razón: la ventana entera se pide una sola vez y después cada vuelta completa
 // solo la última hora y media. Así la línea y las bandas avanzan cada minuto sin volver a pedir miles de velas.
-// Son 2500: la gráfica de 1 día dibuja 1440 puntos y cada uno necesita 900 velas de ventana detrás.
+// Son 4000: la gráfica de 1 día dibuja 1440 puntos y cada uno necesita 900 velas de ventana detrás, y la
+// caminata del método (que arranca con la primera ventana llena) alcanza así unas 52 h hacia atrás, para que
+// el nivel del cruce siga a la vista cuando la zona dura más de un día (11-dic-2026).
 let buf1m = [];
 async function velas1mDeLaRazon() {
   const ultima = buf1m.length ? buf1m[buf1m.length - 1].t : 0;
-  const n = !buf1m.length || Date.now() - ultima > 1800000 ? 2500 : 90;
+  const n = !buf1m.length || Date.now() - ultima > 1800000 ? 4000 : 90;
   const [l, s] = await Promise.all([velas1m(SIMBOLOS.SOXL, n), velas1m(SIMBOLOS.SOXS, n)]);
   if (!l || !s || !l.length || !s.length) return buf1m;
   const porT = new Map(buf1m.map((p) => [p.t, p]));
   for (const p of alinearVelas(l, s)) porT.set(p.t, p);
-  buf1m = [...porT.values()].sort((a, b) => a.t - b.t).slice(-2500);
+  buf1m = [...porT.values()].sort((a, b) => a.t - b.t).slice(-4000);
   return buf1m;
 }
 
@@ -248,7 +255,9 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
   for (const s of series) {
     let d = '';
     s.datos.forEach((p, i) => { d += (i === 0 ? 'M ' : ' L ') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1); });
-    svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2, 'stroke-linejoin': 'round', opacity: s.opacidad === undefined ? 1 : s.opacidad }));
+    const atr = { d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2, 'stroke-linejoin': 'round', opacity: s.opacidad === undefined ? 1 : s.opacidad };
+    if (s.guion) atr['stroke-dasharray'] = s.guion; // líneas de guiones (el nivel del cruce)
+    svg.append(el('path', atr));
     const u = s.datos[s.datos.length - 1];
     if (u) svg.append(el('circle', { cx: X(u.t), cy: Y(u.v), r: 3.5, fill: s.color, opacity: s.opacidad === undefined ? 1 : s.opacidad }));
   }
