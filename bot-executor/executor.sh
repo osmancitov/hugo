@@ -1323,10 +1323,16 @@ automatico() {
       suma ""
       if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")"; else suma "Verde: no disponible"; fi
       if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")"; else suma "Rojo: no disponible"; fi
-      # R/E: la razón y el eje, nada más (11-dic-2026, pedido del dueño: el
-      # tercer número, el porcentaje de la razón sobre el eje, estorbaba y se va,
-      # y con él la P del rótulo, que vuelve a ser R/E)
-      suma "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
+      # Razón y R/E (11-dic-2026, pedido del dueño): la razón sola en su renglón
+      # y debajo el porcentaje que lleva sobre el eje, con el mismo criterio de la
+      # banda (un borde a eje × 1,04 se lee 4): signo explícito en los dos
+      # sentidos, un decimal y el % detrás. El eje no se escribe.
+      if [ -n "$razon" ]; then suma "Razón: $(fmt2 "$razon")"; else suma "Razón: —"; fi
+      pct=""
+      if [ -n "$razon" ] && [ -n "$eje" ]; then
+        pct=$(pct1 "$(awk -v r="$razon" -v e="$eje" 'BEGIN { if (e == 0) exit; print (r / e - 1) * 100 }')")
+      fi
+      if [ -n "$pct" ]; then suma "R/E: $pct %"; else suma "R/E: —"; fi
       suma ""
       # Monto hora y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')

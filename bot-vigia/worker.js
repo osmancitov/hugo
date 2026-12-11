@@ -251,9 +251,10 @@ function textoAviso(d, cambio) {
     // aproximado al próximo cruce estorbaba y se va)
     `Verde: ${coma2(d.pVerde)}`,
     `Rojo: ${coma2(d.pRoja)}`,
-    // razón y eje, nada más (11-dic-2026, pedido del dueño: el porcentaje se
-    // va, y con él la P del rótulo)
-    `R/E: ${coma2(d.razon)} / ${coma2(d.eje)}`,
+    // la razón sola y debajo el porcentaje sobre el eje (11-dic-2026, pedido
+    // del dueño: el eje no se escribe), con signo, un decimal y el % detrás
+    `Razón: ${coma2(d.razon)}`,
+    `R/E: ${pct(d.porcentaje)} %`,
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,
