@@ -488,7 +488,7 @@ linea(cur.map((p) => p.L), cur.map((p) => p.h), '#7fdc5a', 2.4); linea(cur.map((
 cont.append(svg);
 }
 
-// El método Osmancitov: una sola figura, un solo plano y dos escalas. Las barras son el recorrido de cada cruce
+// El método automático: una sola figura, un solo plano y dos escalas. Las barras son el recorrido de cada cruce
 // cerrado en puntos, con la escala de la izquierda; la línea es el recorrido acumulado, un punto por cruce
 // desde cero el 1-ago, con la escala de la derecha. Las dos escalas tienen el cero a la misma altura, así que
 // la raya del cero es una sola. El máximo y el valor de ahora van anotados en oro sobre la línea.
@@ -575,6 +575,10 @@ function pintaRecorrido(estado, cerradas) {
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
+  // La figura se dibuja ya, con la serie horneada, sin esperar a las lecturas: es la primera sección de la
+  // página y sus barras y su línea no necesitan la red. El punto de ahora entra al final de esta misma vuelta,
+  // cuando llegan las velas (11-dic-2026).
+  pintaRecorrido(null, null);
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
