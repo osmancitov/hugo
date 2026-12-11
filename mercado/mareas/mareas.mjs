@@ -62,7 +62,7 @@ export function instanteLocal(tz, y, m, d, h, mi) {
 const esDiaDeSemana = (y, m, d) => { const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay(); return w >= 1 && w <= 5; };
 const clave = (y, m, d) => y + '-' + String(m).padStart(2, '0') + '-' + String(d).padStart(2, '0');
 const dos = (n) => String(n).padStart(2, '0');
-const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' am' : ' pm'); };
+const horaCorta = (t) => { const f = new Date(t - 4 * 3600000), h = f.getUTCHours(); return (h % 12 || 12) + ':' + dos(f.getUTCMinutes()) + (h < 12 ? ' a. m.' : ' p. m.'); };
 const numero = (x) => x.toFixed(2).replace('.', ',');
 
 // Sesión regular de Nueva York de una fecha de calendario; null si no hay (fin de semana o feriado).
