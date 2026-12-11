@@ -39,9 +39,10 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado
 // brillante y todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el
 // extremo derecho; el rango 15 h en dorado apagado (los dos extremos del rango). Siete líneas: razón, eje,
-// rango 15 h (2), banda fija (2) y el nivel del cruce (11-dic-2026, pedido del dueño): la razón que tenía la
-// vela del cruce a la zona actual, en azul de guiones, para leer la desviación como la distancia entre la
-// curva y esa línea. Fuera el adorno y la doble línea (la banda variable y la referencia de
+// rango 15 h (2), banda fija (2) y la curva neta de precio (11-dic-2026, pedido del dueño): el precio de la
+// ficha que se tiene desde la vela del cruce, pasado al cuadro de la banda y ya con la fricción de la entrada
+// pagada, en violeta; nace 0,4 % bajo el eje en el cruce y toca el borde verde con +4 % de precio neto. Fuera
+// el adorno y la doble línea (la banda variable y la referencia de
 // ±2,5 %). La escala mínima es la de la banda fija y se abre solo si algo queda fuera. Solo lectura: no cambia
 // otras gráficas. La línea de la razón y todo lo que sale de la ventana se calcula con las mismas velas de 1
 // minuto cerradas.
@@ -55,7 +56,7 @@ function metodoDoble(fina) {
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
-  let pos = 1, desde = null, modo = '', ran = 0, cruce = null;
+  let pos = 1, desde = null, modo = '', ran = 0, cruce = null, k0 = 0, p0 = 0;
   for (let i = N - 1; i < pts.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
@@ -65,9 +66,18 @@ function metodoDoble(fina) {
     // Disparo único (10-dic-2026; ancho al 4 % el 11-dic-2026): la banda fija de ±4 % del eje, con el método despierto (rango 15 h de 3 % o más).
     modo = distancia < PISO ? 'apagado' : 'fija';
     if (modo === 'fija') { if (r >= eje * (1 + FIJO)) pos = 1; else if (r <= eje * (1 - FIJO)) pos = -1; }
-    if (pos !== antes) { desde = pts[i].t; cruce = r; }
+    if (pos !== antes) { desde = pts[i].t; cruce = r; k0 = i; p0 = pos === 1 ? pts[i].l : pts[i].s; }
     d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), fv: eje * (1 + FIJO), fr: eje * (1 - FIJO) });
   }
+  // Curva neta de precio (11-dic-2026, pedido del dueño): el precio de la ficha que se tiene desde la vela
+  // del cruce, pasado al cuadro de la banda: eje × (1 + (desviación − 0,4) / 100), con la fricción de la
+  // entrada ya pagada (cada cambio paga 0,4 una vez y sirve de salida y de entrada). Sin voltear signo: la
+  // ficha que se tiene sube cuando va bien, sea verde o roja. Nace 0,4 % bajo el eje en el cruce y toca el
+  // borde verde con +4 % de precio neto. Empieza en la vela del cruce y llega hasta la última vela.
+  const neta = cruce === null ? [] : d.slice(k0 - (N - 1)).map((p, j) => {
+    const q = pts[k0 + j], precio = pos === 1 ? q.l : q.s;
+    return { t: p.t, v: p.c * (1 + (((precio / p0) - 1) * 100 - 0.4) / 100) };
+  });
   const dia = (t) => { const f = new Date(t - 4 * 3600000); return DIAS[f.getUTCDay()] + ' ' + horaCorta(t); };
   const pinta = (id, v, paso) => {
     const c = document.getElementById(id); if (!c || v.length < 2) return;
@@ -75,16 +85,18 @@ function metodoDoble(fina) {
     const serieR = ds('r'), t1 = v[v.length - 1].t + 60000;
     const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr;
     const todos = v.flatMap((p) => [p.vu, p.vl, p.fv, p.fr, p.r]).concat(serieR.map((p) => p.v));
-    if (cruce !== null) todos.push(cruce); // el nivel del cruce también manda en la escala
+    const netaV = neta.filter((p) => p.t >= v[0].t); // la curva neta recortada a la ventana de esta gráfica
+    if (netaV.length) todos.push(...netaV.map((p) => p.v));
     const lo = Math.min(...todos, ...v.map((p) => p.c * (1 - FIJO))), hi = Math.max(...todos, ...v.map((p) => p.c * (1 + FIJO)));
     const pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad;
-    // Siete líneas: el nivel del cruce (azul de guiones), la banda fija (verde y roja), el rango 15 h (dos
-    // doradas apagadas), el eje y la razón. El nivel del cruce va primero para que la razón quede encima.
+    // Siete líneas: la banda fija (verde y roja), el rango 15 h (dos doradas apagadas), el eje, la curva neta
+    // de precio (violeta) y la razón. La razón va al final, para que quede encima de todas.
     const series = [
-      cruce === null ? null : { datos: [{ t: v[0].t, v: cruce }, { t: t1, v: cruce }], color: '#3fc1d4', ancho: 1.6, guion: '7 5' },
       { datos: ext(ds('fv')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1.6 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
-      { datos: ext(ds('c')), color: '#ffe066' }, { datos: serieR, color: '#e8e3d3' },
+      { datos: ext(ds('c')), color: '#ffe066' },
+      { datos: netaV, color: '#B388FF', ancho: 1.3 },
+      { datos: serieR, color: '#e8e3d3' },
     ].filter(Boolean);
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
   };
@@ -255,9 +267,7 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
   for (const s of series) {
     let d = '';
     s.datos.forEach((p, i) => { d += (i === 0 ? 'M ' : ' L ') + X(p.t).toFixed(1) + ' ' + Y(p.v).toFixed(1); });
-    const atr = { d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2, 'stroke-linejoin': 'round', opacity: s.opacidad === undefined ? 1 : s.opacidad };
-    if (s.guion) atr['stroke-dasharray'] = s.guion; // líneas de guiones (el nivel del cruce)
-    svg.append(el('path', atr));
+    svg.append(el('path', { d, fill: 'none', stroke: s.color, 'stroke-width': s.ancho || 2, 'stroke-linejoin': 'round', opacity: s.opacidad === undefined ? 1 : s.opacidad }));
     const u = s.datos[s.datos.length - 1];
     if (u) svg.append(el('circle', { cx: X(u.t), cy: Y(u.v), r: 3.5, fill: s.color, opacity: s.opacidad === undefined ? 1 : s.opacidad }));
   }
