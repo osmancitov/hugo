@@ -2,33 +2,40 @@
 
 # Observatorio Bursátil
 
-Visor público de mercado (Pages), con sus registros, la lectura horaria y la puesta al día diaria que corren en GitHub Actions. El nombre «hugo» queda solo en la URL y en el nombre de este repositorio.
+Un sitio para consultar datos y desarrollar ideas con las que aprender a operar en bolsa. Cada día ordena cientos de activos por rendimiento y constancia, y durante el día sigue a los que importan. El nombre «hugo» queda solo en la URL y en el nombre de este repositorio.
 
-## Documentación (empieza aquí)
-- [docs/mision.md](docs/mision.md): **la misión**. Para qué existe el Observatorio y el criterio de cada cambio.
-- [docs/construccion.md](docs/construccion.md): **la explicación principal**. Cómo se construye y cómo funciona el Observatorio, de cero y en orden, para alguien que no conoce nada. Lo demás es referencia de apoyo.
-- [docs/arquitectura.md](docs/arquitectura.md): qué es, flujo de punta a punta, mapa de carpetas y módulos.
+## Documentación
+
+- [docs/mision.md](docs/mision.md): para qué existe el Observatorio y el criterio de cada cambio.
+- [docs/construccion.md](docs/construccion.md): la explicación principal, de cero y en orden. Empieza aquí.
+- [docs/arquitectura.md](docs/arquitectura.md): el mapa del repositorio y el papel de cada módulo.
 - [docs/datos.md](docs/datos.md): cada carpeta de `registros/`, su formato, quién la escribe y quién la lee.
-- [docs/flujos-github.md](docs/flujos-github.md): los tres flujos de Actions, el disparo externo y cómo comprobar que corrieron.
-- [docs/visor.md](docs/visor.md): rutas, Campaña (regla y campo), nombres con lectura latina y pruebas.
-- [docs/reconstruir.md](docs/reconstruir.md): pasos para levantar un Observatorio nuevo desde cero.
-- [docs/decisiones.md](docs/decisiones.md): reglas fijadas por el dueño y su origen.
-- [docs/estructura-del-sitio.md](docs/estructura-del-sitio.md): regla de orden del sitio (cada sección en un solo lugar, gráficas con el patrón del Monitor) y la comprobación que la vigila en cada publicación.
-- [docs/metodo-sox.md](docs/metodo-sox.md): método de estudio SOXL / SOXS vigente (piso 3 %, tope 4 %, ventana 15 h), con resultados y aviso.
+- [docs/flujos-github.md](docs/flujos-github.md): los cuatro flujos de Actions y cómo comprobar que corrieron.
+- [docs/visor.md](docs/visor.md): direcciones, pantallas, las seis listas y el monitor en vivo.
+- [docs/metodo-sox.md](docs/metodo-sox.md): el método SOXL / SOXS, con sus constantes, sus resultados y sus estudios.
+- [docs/decisiones.md](docs/decisiones.md): las reglas del dueño que están en vigor, con su fecha.
+- [docs/estructura-del-sitio.md](docs/estructura-del-sitio.md): la regla de orden del sitio y la comprobación que la vigila.
+- [docs/reconstruir.md](docs/reconstruir.md): los pasos para levantar un Observatorio nuevo desde cero.
+- [bot-executor/README.md](bot-executor/README.md): el Executor, el programa que opera la cuenta.
+- [bot-vigia/README.md](bot-vigia/README.md): el Vigía, el que avisa los cambios de zona.
 
-## Proyecto Exec
+## Proyectos personales
 
-[La moneda verde, la moneda roja y el registro de cada cambio](https://osmancitov.github.io/hugo/exec/), del aporte inicial a los cambios más recientes. El proyecto Cimiento quedó cerrado el 7-dic-2026: [su historial](https://osmancitov.github.io/hugo/cimiento/historial/).
+[Exec](https://osmancitov.github.io/hugo/exec/): la moneda verde, la moneda roja y el registro de cada cambio. El proyecto Cimiento quedó cerrado el 7-dic-2026 y sigue publicado en [su historial](https://osmancitov.github.io/hugo/cimiento/historial/).
 
 ## Contenido
+
 - `index.html` y `visor-*.mjs`: el visor.
-- `app/modulos/`: módulos que usan el visor y los flujos.
-- `.github/`: flujos de GitHub Actions y los scripts que ejecutan.
+- `app/`: los módulos que comparten el visor y los flujos.
+- `.github/`: los flujos de Actions y los programas que ejecutan.
 - `registros/`: todos los datos publicados.
-- `docs/`: documentación.
+- `mercado/`: las páginas de Mercado.
+- `docs/`: esta documentación.
 
 ## Fuera del repositorio
-Claves, `node_modules/` y cualquier dato local. Nunca se publican.
 
-## Pruebas sin red
-`node --test pruebas/*.mjs` (485 pruebas, todas deben pasar).
+Claves, `node_modules/` y los registros locales del Executor. Nunca se publican.
+
+## Pruebas
+
+`node --test pruebas/*.mjs`, sin red, en algo más de un minuto. Son 549 pruebas.
