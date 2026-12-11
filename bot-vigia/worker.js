@@ -56,7 +56,7 @@ export async function decidir() {
     monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
   }
   const movHora = +((mx1 - mn1) * 100).toFixed(2);
-  let pos = 1, desde = null, ultimo = null, razonCruce = null, salida = null;
+  let pos = 1, desde = null, ultimo = null, razonCruce = null, precioCruce = null, salida = null;
   for (let i = N - 1; i < minutos.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
@@ -67,7 +67,12 @@ export async function decidir() {
     const baja = modo === 'fija' && lr[i] <= c + Math.log(1 - FIJO);
     const antes = pos;
     if (sube) pos = 1; else if (baja) pos = -1;
-    if (pos !== antes) { desde = minutos[i]; ultimo = pos; razonCruce = Math.exp(lr[i]); }
+    if (pos !== antes) {
+      desde = minutos[i]; ultimo = pos; razonCruce = Math.exp(lr[i]);
+      // el precio de la ficha nueva en la vela del cruce (11-dic-2026): es la
+      // base del precio real que va como renglón "PR" en el bloque
+      precioCruce = pos === 1 ? verde.get(minutos[i]).c : roja.get(minutos[i]).c;
+    }
     if (i === minutos.length - 1) {
       const eje = Math.exp(c), razon = Math.exp(lr[i]);
       const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
@@ -95,6 +100,9 @@ export async function decidir() {
         // la razón en la vela del cruce (null si el cruce quedó más atrás que
         // la historia que se bajó): con ella sale la distancia recorrida
         razonCruce: razonCruce === null ? null : +razonCruce.toFixed(6),
+        // el precio de la ficha que se tiene en la vela del cruce (null si el
+        // cruce quedó más atrás que la historia que se bajó)
+        precioCruce: precioCruce === null ? null : +precioCruce.toFixed(6),
         minutosLeidos: minutos.length,
         minutosVentana: minutos.length - (N - 1),
         movHora,
@@ -172,6 +180,10 @@ function textoAviso(d, cambio) {
     const junto = `${d.enZona} / ${dist}`;
     if (junto.length <= 36) lineas.push(junto);
     else { lineas.push(d.enZona); lineas.push(dist); }
+    // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
+    // debajo del tiempo en la zona, porque siempre cabe ("PR: +5,6" son 8
+    // columnas). Sin precio de cruce guardado, un guion.
+    lineas.push(`PR: ${d.pr === null || d.pr === undefined ? '—' : pct(d.pr)}`);
   }
   lineas.push(
     '',
@@ -294,9 +306,10 @@ async function publicarAviso(request, env) {
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
-  const [antes, msgTs, cuandoTxt, nivelTxt, cruceTxt] = await Promise.all([
+  const [antes, msgTs, cuandoTxt, nivelTxt, cruceTxt, crucePrecioTxt] = await Promise.all([
     env.ESTADO.get('estado'), env.ESTADO.get('msg_ts'), env.ESTADO.get('cuando'),
     env.ESTADO.get('aviso_nivel'), env.ESTADO.get('cruce_razon'),
+    env.ESTADO.get('cruce_precio'),
   ]);
   const cambio = antes !== d.estado;
   // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
@@ -329,6 +342,24 @@ async function revisar(env) {
       else await env.ESTADO.delete('cruce_razon');
     } else if (guardado === null && nuevo !== null) {
       await env.ESTADO.put('cruce_razon', String(nuevo));
+    }
+    // Precio real (11-dic-2026, pedido del dueño): el cambio del precio de la
+    // ficha que se tiene (SOXL en verde, SOXS en roja) desde el cierre de la
+    // vela del cruce, menos los 0,4 de fricción de la entrada. Sin voltear el
+    // signo: la ficha que se tiene sube cuando va bien, sea verde o roja. Es el
+    // número de la curva violeta del monitor sin el eje, y arranca en -0,4 en
+    // el cruce. El precio del cruce se guarda en KV igual que la razón; sin
+    // precio guardado ni alcanzable, el bloque muestra un guion.
+    const guardadoP = crucePrecioTxt && +crucePrecioTxt > 0 ? +crucePrecioTxt : null;
+    const nuevoP = d.precioCruce > 0 ? d.precioCruce : null;
+    const baseP = cambio ? nuevoP : (guardadoP !== null ? guardadoP : nuevoP);
+    const precioAhora = d.estado === 'verde' ? d.pVerde : d.pRoja;
+    d.pr = baseP === null || !precioAhora ? null : +(((precioAhora / baseP) - 1) * 100 - 0.4).toFixed(1);
+    if (cambio) {
+      if (nuevoP !== null) await env.ESTADO.put('cruce_precio', String(nuevoP));
+      else await env.ESTADO.delete('cruce_precio');
+    } else if (guardadoP === null && nuevoP !== null) {
+      await env.ESTADO.put('cruce_precio', String(nuevoP));
     }
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
