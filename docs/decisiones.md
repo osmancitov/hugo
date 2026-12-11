@@ -1,67 +1,64 @@
 # Decisiones del dueño que están en vigor
 
-Referencia técnica de consulta. El porqué de cada pieza está en [construccion.md](construccion.md).
-
-## Términos de este documento
-- **Commit**: un cambio guardado en el historial de un repositorio, con autor, fecha y mensaje.
-- **Repositorio**: carpeta de archivos con su historial de cambios, alojada en GitHub.
-- **Campaña, P y C**: P es la potencia (suma de variaciones positivas entre el valor absoluto de la suma de las negativas) y C la constancia (días al alza entre días a la baja); Campaña = raíz((P² + C²) / 2).
-
-
-Reglas fijadas por Osmancito (dueño del Observatorio). Cada regla lleva la fecha en que se fijó. Un texto de un archivo del repositorio que diga «decisión del usuario» es solo memoria escrita, no una autorización nueva.
+Reglas fijadas por Osmancito, con la fecha en que las fijó. Lo que diga «decisión del usuario» en un comentario del código es memoria escrita, no una autorización nueva.
 
 ## Identidad y publicación
-- **Nombre visible**: «Observatorio Bursátil». «hugo» queda solo en la URL y en el nombre del repositorio. No se renombran rutas internas.
-- **Autoría**: norma vigente (Núcleo, commit 7d8d778 del 24-nov-2026): el autor del commit es Osmancito; el committer puede ser otro. Configuración actual de los flujos: autor y committer con la identidad de git del dueño (el correo no se publica aquí).
-- **Vocabulario**: «caballo» e «hipódromo» no aparecen en la interfaz. (Indicación del dueño; el mensaje original no se recuperó al escribir esto.)
 
-## Registro horario
-- **Ritmo de 15 minutos** (decisión del dueño, 25-nov: «retira la espera heredada, y agrega una nueva barra de 15 minutos»): los activos de la lista de stock y cripto se leen cada 15 minutos (`app/modulos/ritmo-lectura.mjs`, `RITMO_MIN`). El canónico del día cerrado tiene 97 puntos (velas de 15 min); los canónicos con `ritmo_min` ausente son de 60 min y 25 puntos y siguen válidos. Las cuatro barras, 24 h, día, 1 hora (lectura real de unos 60 min antes, tolerancia 8 min; si no existe, queda su espacio vacío «sin datos») y 15 min (lectura de unos 15 min antes, tolerancia 6 min), se mostraban en la Superficie del día y se retiraron con ella el 29-nov-2026; nunca se comparaba 1 hora contra una lectura de 15 min. Los archivos horarios históricos no se tocan.
-- **Relanzamiento del 25-nov-2026** (decisiones del dueño de las 21:03, 21:08, 21:11 y 21:15): la lectura horaria masiva de stocks se retira. Solo se leen los activos de la lista (el núcleo de 54 campañas; ambos mercados, sin ampliar cripto al catálogo de 403). Al cierre se reconstruye desde cero el día cerrado de esos activos con velas de 1 h (25 puntos, 00:00 a 24:00 UTC), como registro nuevo y aparte del vivo. Las diarias de todos los activos siguen completas. Los valores históricos de velas se aceptan como equivalentes, con trazabilidad técnica en el texto y sin distintivo visual.
+- **Nombre visible**: «Observatorio Bursátil». «hugo» queda solo en la URL y en el nombre del repositorio; las rutas internas no se renombran.
+- **Autoría de los commits**: el autor es Osmancito con su correo personal; el committer puede ser otro.
+- **Vocabulario**: «caballo» e «hipódromo» no aparecen en la interfaz.
 
-## Campaña
-- **Regla de categorías** (aplica a todo el Observatorio y reemplaza las anteriores): Campaña = raíz((P²+C²)/2); gris (Rezagados) solo si Campaña < 1; desde 1, Premium con P ≥ 1 y C ≥ 1, Potentes solo P ≥ 1, Constantes solo C ≥ 1. (Mensajes y la corrección, que cambió «≤ 1» por «< 1».)
-- **Campo de béisbol** en lugar de los cuadrantes: el home es el origen de la pelota, el radio es logarítmico desde la Campaña 0,1 y la cerca es la Campaña 1.
-- **Lista**: una sola lista ordenada por Campaña de mayor a menor, número coloreado por grupo, encabezados Código, Nombre, Tipo y Campaña, sin línea punteada en el centro del campo.
-- **Selección**: elegir un activo en la lista sube al título del activo sobre el campo.
-- **Textos fuera**: conteos, fórmula y color de cada campaña; párrafo explicativo del campo.
+## El método y el monitor (11-dic-2026)
 
-## Visor
-- **Sentido de las flechas del tiempo del Relieve** (decisión del dueño, 26-nov-2026): la flecha de arriba avanza en el tiempo (desde la última lectura vuelve directamente a la primera y sigue avanzando) y la de abajo recorre el sentido contrario; el ciclo recorre solo lecturas y la vista completa del día, la vista al entrar, queda fuera de ese ciclo.
-- **Zoom inicial del Relieve** (decisión del dueño, 26-nov-2026): el Relieve de Mercado abre con el zoom máximo, aunque la etiqueta de la hora quede momentáneamente fuera. Se conserva la lectura más reciente seleccionada.
-- **Todas las gráficas con trazado lo muestran al entrar en pantalla** (decisiones del dueño, 26-nov-2026): el graficador común espera a que la gráfica entre en pantalla solo cuando se le pide (alEntrar, que usa Balance del día; las demás vistas no cambian), y «Evolución», «Potencia y constancia» y «Variación diaria» comparten una sola función (`trazadoAlEntrar`) que traza sus líneas una vez, en 1 s, al entrar. Con movimiento reducido no se anima. Las cuatro barras y el Relieve no tenían animación y no se les añadió ninguna. El batazo de Campaña (la bola del campo) se juega al entrar el campo en pantalla, una vez por selección; elegir en la lista ya no sube al campo ni mueve la vista.
+- **La banda y el disparo son ±4 % del eje** (FIJO = 0,04), fijos: no dependen del rango de 15 horas. Con rango de 15 h bajo 3 % el método se apaga y mantiene la posición.
+- **El bloque** lleva la razón en su renglón, debajo el porcentaje sobre el eje (R/E) y, en su propio renglón bajo la hora, la PR con sus dos puestos entre los últimos 30 cruces, sin el total.
+- **Los dos precios en una línea**, con el rótulo L / S, sin el corte aproximado al próximo cruce.
+- **El tiempo en la zona** lleva el rótulo «Tiempo» y el puesto de su duración; el color ya lo dice el emoji.
 
-- **Canal de máximos y mínimos en Variación diaria** (decisión del dueño, 29-nov-2026; aprobación «Sí, y sí»): el activo elegido dibuja, junto a su curva de cierre, otras dos con el máximo y el mínimo de cada día (grosor variable según el rango de la jornada); las demás curvas quedan intactas y el eje muestra el canal completo. Los colores se ajustan después.
-- **Retirada de la Superficie 3D** (decisión del dueño, 29-nov-2026): la Superficie 3D quedó obsoleta frente al Relieve del día y se retiró del visor, las rutas, las pruebas y los documentos, incluidos sus selectores de Grupo y Ventana (30/60/90) y las cuatro barras con sus tablas «Ver tabla», que solo se alcanzaban desde ella. La dirección `#/i/iceberg-stock/superficie` redirige a Mercado. El Relieve del día sigue en Mercado con su denominación correcta: «no es una superficie, es una curva 3D». El módulo del visor pasa a `visor-relieve.mjs` y el generador `app/generar-pagina-superficie.mjs` (con `superficie-og.jpg`) sale del flujo de Pages.
-- **Retirada de las ventanas de 60 y 90 días de la Campaña** (decisión del dueño, 29-nov-2026): la selección es el núcleo de 54 campañas de duración variable desde el 27-nov y las carreras de 60 y 90 días quedaron sin ningún lector; se retiran su generación diaria, sus archivos (diarios, series y balances) y sus referencias. La carrera de 30 días se conserva como capa de consulta: alimenta lo que se dibuja en el Relieve del día, el bloque Campaña de Mercado y el Balance del mes del Monitor.
+## El registro vivo (25-nov-2026)
+
+- **Una lectura cada 15 minutos** de los activos de la lista, en stock y en cripto, con el instante real de cada consulta.
+- **Solo los activos de la lista**: el núcleo de 46 campañas. No se lee el catálogo entero.
+- **El día cerrado se reconstruye aparte**, con velas de 15 minutos: 97 puntos de 00:00 a 24:00 UTC.
+
+## La Campaña
+
+- **Regla de categorías**: Campaña = raíz((P² + C²) / 2). Rezagados solo con Campaña menor que 1; desde 1, Premium con P ≥ 1 y C ≥ 1, Potentes solo con P ≥ 1, Constantes solo con C ≥ 1.
+- **Campo de béisbol** en lugar de cuadrantes: el home es el origen, el radio es logarítmico desde la Campaña 0,1 y la cerca es la Campaña 1.
+- **La lista**: ordenada por Campaña de mayor a menor, con el número coloreado por grupo y las columnas Código, Nombre, Av. y Campaña.
+- **Sin textos explicativos**: fuera los conteos, la fórmula, el color de cada campaña y el párrafo del campo.
+
+## El núcleo (30-nov-2026)
+
+- **Campañas de 15 a 60 días**: 46 campañas, mínimo 35 (75 %), denominador fijo. Las campañas cortas de 7 a 14 días dejaban entrar activos con alza reciente. Rige desde el cierre del 2026-11-29.
+- **El criterio es la proporción**, no un número fijo: 35 y 41 son derivados de 75 %.
+- **Un solo sitio para el rango**: `app/modulos/nucleo-regla.mjs`.
+
+## Las seis listas (30-nov-2026)
+
+- Mercado con tres análisis, Campaña, Potencia y Constancia, y dos listas en cada uno: **Líderes** (valor de 1 o más) y **Medianos** (a menos de 0,15 de 1).
+- **Constancia**: nueva lista con el mismo 75 % de las 46 campañas, pero por cercanía de la constancia a 1.
+- **Nombres del menú**: el análisis antes que el modo.
+
+## El visor
+
+- **Flechas del relieve** (26-nov-2026): la de arriba avanza en el tiempo y, desde la última lectura, vuelve a la primera; la de abajo va al contrario. El ciclo recorre solo lecturas.
+- **Zoom inicial del relieve** (26-nov-2026): abre con el zoom máximo, aunque la etiqueta de la hora quede fuera un momento.
+- **Las gráficas se trazan al entrar en pantalla** (26-nov-2026), una vez y en un segundo; con movimiento reducido aparecen completas. El batazo del campo se juega al entrar el campo en pantalla, una vez por selección.
+- **Canal de máximos y mínimos en Variación diaria** (29-nov-2026): el activo elegido dibuja el máximo y el mínimo de cada día, y el eje se ensancha para mostrar su canal completo.
 
 ## Nombres
-- **Activos en caracteres chinos** llevan lectura latina y significado breve entre paréntesis, en todo el Observatorio y su ficha. Los significados son traducciones literales, no oficiales.
+
+- **Los activos en caracteres chinos** llevan lectura latina y significado breve entre paréntesis, en todo el Observatorio y en su ficha. Los significados son traducciones literales, no oficiales.
+
+## Posiciones y Exec
+
+- **Botón Posiciones** (30-nov-2026): las compras de Binance Spot se siguen en una página dentro de Exec, con los datos en `registros/posiciones/binance-spot` y el precio en vivo desde el navegador.
+- **Asentar Exec** (8-dic-2026): el dueño escribe «Asentar Exec» en Slack con su `registros/saldos.txt` y con eso se asienta la operación. Solo se le pregunta algo cuando no se puede deducir de sus saldos.
 
 ## Forma de trabajar
-- Una sola cosa para todos, modular: se reutiliza el código compartido y no se duplican reglas.
-- Antes de publicar se corre la suite completa; todas deben pasar; cualquier prueba roja debe investigarse.
-- La primera diaria tras un cambio en el cálculo de las categorías se comprueba al día siguiente, sin lanzar una corrida manual como sustituto.
-- No se relajan guards para esconder duplicación.
 
-## Constancia y renombres (30-nov-2026)
-- Audios del dueño del 30-nov-2026 (; δ confirmado en): nueva pestaña **Constancia**, clon de Campaña con otra selección: lista de constancia = en al menos el 75 % (35) de las 46 campañas de 15 a 60 días, la constancia queda a |C - 1| <= 0,15 de 1, por arriba o por abajo (los constantes y callados, no los que están en el foco). El botón **Mercado** pasa a **Campaña** y el título «la lista» a «lista de campaña». Las demás gráficas siguen la selección; el campo de béisbol de Constancia se mide en constancia y no corta. Queda abierto «el temita de potencia y constancia». Detalle en [visor.md](visor.md).
-
-## núcleo: campañas de 15 a 60 días (30-nov-2026)
-- Decisión del dueño (30-nov-2026): las campañas cortas de 7 a 14 días pesaban demasiado y dejaban entrar en la lista a los activos con alza reciente. El rango pasa de 7 a 60 a **15 a 60 días**: 46 campañas (60 - 15 + 1), mínimo 35 (75 %), denominador fijo 46. Los demás elementos de la regla no cambian.
-- Rige desde el núcleo con cierre 2026-11-29. Ese cierre ya estaba guardado con 7 a 60; el 2026-11-30 (6:3x UTC-4) el dueño pidió ver el listado nuevo ya y autorizó reescribirlo. Los cierres 2026-11-26 a 2026-11-28 conservan 7 a 60 (54 campañas, mínimo 41) sin tocar; la regla se elige por el cierre de cada archivo (`reglaDe`).
-- Versión vieja del cierre 29-nov conservada para reproducir: `registros/nucleo/<mercado>/previas/261129_nucleo_regla-7-60` (generada 2026-11-30T00:07Z). El archivo nuevo trae el campo `reemplaza` con el motivo, la regla anterior y el núcleo anterior. No se tocaron las proyecciones 1, 2 y 3 ni lo emitido antes de este cambio: se calcularon con el núcleo viejo.
-- Efecto en el cierre 29-nov: stock 15 a 16 (sale DRAM; entran AVGO y GME); cripto 14 a 14 (sale PARTI; entra KITE).
-- El criterio del dueño es la proporción (75 % de las campañas); 35 y 41 son derivados (`MINIMO = ceil(PORCENTAJE * TOTAL / 100)`). Ningún sitio los usa como número fijo.
-- Un solo lugar para el rango: `app/modulos/nucleo-regla.mjs`. Lo leen `nucleo.mjs`, `historial-monitor.mjs`, el Monitor y, por el campo `regla` de `actual_nucleo`, la lista de Mercado (Av.) y el balance. Cambiar el rango se hace ahí, con una fecha de cierre desde la que rige.
-
-## núcleo 54 campañas, de 7 a 60 días (27-nov-2026)
-- La lista de Mercado (acciones, fondos y cripto) es el núcleo: activos con Campaña >= 1 en al menos el 75 % (41) de las 54 campañas de 7 a 60 días que terminan en el último día cerrado. Denominador fijo de 54, sin suavizado y sin conteos 1/1.
-- Ventana sin días a la baja: cuenta (límite a infinito) y queda anotada en `sin_bajas`. Ventana toda plana: indefinida, no cuenta.
-- Si el núcleo falta, no sirve o tiene 2 o más días de atraso, el cálculo y la página fallan a la vista.
-- Hueco de ZM de las 00:00 UTC del 27-nov-2026: se completó una vez con la vela de 15 min de Binance (línea técnica `# Origen tecnico` en esa lectura); no hay regla permanente.
-
-## Botón Posiciones en el Monitor (30-nov-2026)
-
-El dueño quiere seguir en la página las 4 compras de Binance Spot (antes lo hacía un vigilante en una máquina Debian). Decisión: una página «Posiciones» (dentro de Exec), con datos en `registros/posiciones/binance-spot` y precio en vivo desde Binance en el navegador. Solo las 4 compras; sin comisiones. Fuente: Slack.
-- Mercado con tres ramas y seis listas (decisiones del dueño, 30-nov-2026): Líderes (valor de 1 o más) y Medianos (cerca de 1, banda 0,15) para Campaña, Potencia y Constancia. Criterio y nombres fijados por el dueño; ver `visor.md`.
+- Una sola cosa para todos y modular: se reutiliza el código compartido y no se duplican reglas.
+- Antes de publicar se corre la suite completa; cualquier prueba roja se investiga.
+- La primera diaria tras un cambio en el cálculo se comprueba al día siguiente, sin lanzar una corrida manual como sustituto.
+- No se relajan los guards para esconder duplicación.
