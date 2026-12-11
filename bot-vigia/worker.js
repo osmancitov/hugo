@@ -247,9 +247,10 @@ function textoAviso(d, cambio) {
   }
   lineas.push(
     '',
-    // los dos precios en una sola línea (11-dic-2026, pedido del dueño), solo
-    // los precios: el corte aproximado al próximo cruce se fue esa misma tarde
-    `Verde / Rojo: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`,
+    // los dos precios en una sola línea con el rótulo "L / S" (11-dic-2026,
+    // pedido del dueño: largo y corto), solo los precios: el corte aproximado al
+    // próximo cruce se fue esa misma tarde
+    `L / S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`,
     // la razón sola y debajo el porcentaje sobre el eje (11-dic-2026, pedido
     // del dueño: el eje no se escribe), con signo, un decimal y el % detrás
     `Razón: ${coma2(d.razon)}`,

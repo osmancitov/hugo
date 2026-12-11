@@ -9,7 +9,7 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 3. Actualizar: instala la versión nueva del script. Ver abajo.
 4. Comprar: igual que Vender, con el saldo en dólares. Compra a precio de mercado.
 5. Vender: submenú cuál (1 Verde, 2 Rojo), submenú cuánto (1 Todo, 2 Manual), resumen y confirmación. Vende a precio de mercado, contra dólares.
-6. Automático: el monitor que opera solo (etapa 3). Ver abajo. Su pantalla muestra los dos precios en una línea ("Verde / Rojo: 35,07 / 49,82"), el precio real ("PR: +5,6": el cambio del precio de la ficha que se tiene desde el cierre de la vela del cruce, menos los 0,4 de fricción de la entrada, sin voltear el signo; un guion si no hay precio de cruce guardado), Monto h, Mov. 1 h, Mov. 15 h y Prox. cambio.
+6. Automático: el monitor que opera solo (etapa 3). Ver abajo. Su pantalla muestra los dos precios en una línea con el rótulo "L / S" ("L / S: 35,07 / 49,82"), el precio real ("PR: +5,6": el cambio del precio de la ficha que se tiene desde el cierre de la vela del cruce, menos los 0,4 de fricción de la entrada, sin voltear el signo; un guion si no hay precio de cruce guardado), Monto h, Mov. 1 h, Mov. 15 h y Prox. cambio.
 
 ## Navegación
 

@@ -1319,14 +1319,14 @@ automatico() {
         fi
         suma "$linea_zona"
       fi
-      # los dos precios en una sola línea (11-dic-2026, pedido del dueño: "Verde
-      # / Rojo: x / y"), solo los precios: el corte aproximado al próximo cruce
-      # se fue esa misma tarde
+      # los dos precios en una sola línea con el rótulo "L / S" (11-dic-2026,
+      # pedido del dueño: largo y corto), solo los precios: el corte aproximado al
+      # próximo cruce se fue esa misma tarde
       suma ""
       pv2=""; pr2=""
       [ -n "$pv" ] && pv2=$(fmt2 "$pv")
       [ -n "$pr" ] && pr2=$(fmt2 "$pr")
-      suma "Verde / Rojo: ${pv2:-—} / ${pr2:-—}"
+      suma "L / S: ${pv2:-—} / ${pr2:-—}"
       # Razón y R/E (11-dic-2026, pedido del dueño): la razón sola en su renglón
       # y debajo el porcentaje que lleva sobre el eje, con el mismo criterio de la
       # banda (un borde a eje × 1,04 se lee 4): signo explícito en los dos
