@@ -504,6 +504,7 @@ function figuraComprobacion(cont, { serie, max, ahora, barras }) {
   };
   anota(max, pto(max.v), -14, -18, 'end');
   if (ahora) anota(ahora, pto(ahora.v), -12, -14, 'end');
+    if (ahora) svg.append(el('text', { x: X(ahora.t) - 12, y: YD(ahora.v) - 26, 'text-anchor': 'end', 'font-size': 9, fill: '#e8e3d3' }, 'acumulada'));
   // Un solo eje de fechas, al pie.
   for (let t = t0; t <= t1; t += 14 * 86400000) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
