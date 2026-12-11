@@ -514,10 +514,10 @@ function figuraComprobacion(cont, { serie, max, ahora, barras }) {
     for (let x = Math.ceil(lo / paso) * paso; x <= hi + 1e-9; x += paso) {
       const y = Y(x);
       svg.append(el('line', { x1: ML, y1: y, x2: ANCHO - MR, y2: y, stroke: x === 0 ? '#6b7285' : '#323b52', 'stroke-width': 1 }));
-      if (izq) svg.append(el('text', { x: ML - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 12, fill: x === 0 ? '#e8e3d3' : '#b4bac6' }, pto(x)));
+      if (izq) svg.append(el('text', { x: ML - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 12, fill: x === 0 ? '#e8e3d3' : (x > 0 ? '#7fb069' : '#c46a5a') }, pto(x)));
       else {
         svg.append(el('line', { x1: ANCHO - MR, y1: y, x2: ANCHO - MR + 5, y2: y, stroke: '#2a3140', 'stroke-width': 1 }));
-        svg.append(el('text', { x: ANCHO - MR + 10, y: y + 4, 'text-anchor': 'start', 'font-size': 12, fill: x === 0 ? '#e8e3d3' : '#b4bac6' }, pto(x)));
+        svg.append(el('text', { x: ANCHO - MR + 10, y: y + 4, 'text-anchor': 'start', 'font-size': 12, fill: '#e8e3d3' }, pto(x)));
       }
     }
   };
