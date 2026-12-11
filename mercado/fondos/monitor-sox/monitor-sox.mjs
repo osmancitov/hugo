@@ -50,9 +50,8 @@ function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
   //   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
   //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
-  //   fijada directa por el dueño el 11-dic-2026. Antes salía de K × TOPE/2 = 0,033333
-  //   (±3,333 %); K = 5/3 y TOPE = 0,04 quedan como el registro de esa cuenta.
-  const N = 900, K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = 0.04;
+  //   fijada directa por el dueño el 11-dic-2026.
+  const N = 900, PISO = 0.03, FIJO = 0.04;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
