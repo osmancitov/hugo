@@ -23,9 +23,8 @@ const CANAL = 'C0CQ2KEME2G';
 const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí van sus avisos
 // Tabla de los últimos 30 cruces (11-dic-2026): la publica todos los días el
 // trabajo "Tabla de cruces" del repositorio y aquí se guarda en KV. Con ella
-// salen, pegadas a la PR, las dos probabilidades: cuántos de esos cruces
-// cerraron en ese nivel o más y cuántos llegaron a ese nivel en su mejor
-// momento. Se refresca una vez al día como mucho; si la descarga falla, queda
+// salen, pegadas a la PR, los dos puestos: cuántos de esos cruces cerraron en
+// ese nivel o más y cuántos llegaron a ese nivel en su mejor momento. Se refresca una vez al día como mucho; si la descarga falla, queda
 // la anterior y no se reintenta por una hora.
 const TABLA_URL = 'https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/tabla-cruces.json';
 const N = 900;        // 15 horas en minutos
@@ -128,17 +127,19 @@ const TITULO = {
   dormido: { emoji: '💤' },
 };
 
-// los dos porcentajes de la tabla para una PR dada: [cierre, máximo], enteros;
-// null si no hay tabla o no hay PR. Misma cuenta que el Executor.
+// los dos puestos en el ranking de la tabla para una PR dada: [cierre, máximo,
+// de cuántos]; null si no hay tabla o no hay PR. El puesto es cuántos cruces
+// cerraron (o llegaron en su máximo) a ese nivel o más, más uno: el 1º es el
+// mejor, y los que empatan comparten puesto. Misma cuenta que el Executor.
 function probs(tablaTxt, pr) {
   if (!tablaTxt || pr === null || pr === undefined) return null;
   let t;
   try { t = JSON.parse(tablaTxt); } catch { return null; }
   if (!t || !Array.isArray(t.cruces) || !t.cruces.length) return null;
   const n = t.cruces.length;
-  const cierre = t.cruces.filter((x) => +x.fin >= pr).length;
-  const max = t.cruces.filter((x) => +x.max >= pr).length;
-  return [Math.round((100 * cierre) / n), Math.round((100 * max) / n)];
+  const cierre = t.cruces.filter((x) => +x.fin >= pr).length + 1;
+  const max = t.cruces.filter((x) => +x.max >= pr).length + 1;
+  return [cierre, max, n];
 }
 
 // la tabla guardada en KV; si está vieja se baja (una vez al día como mucho y
@@ -218,10 +219,10 @@ function textoAviso(d, cambio) {
   else if (d.enZona) {
     // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
     // debajo de la hora y encima del tiempo en la zona. Detrás van los dos
-    // porcentajes de la tabla de cruces: el de cierre y el de máximo. Sin
+    // puestos de la tabla de cruces: el de cierre y el de máximo. Sin
     // precio de cruce guardado, un guion; sin tabla, solo la PR.
     const prTxt = d.pr === null || d.pr === undefined ? '—' : pct(d.pr);
-    const pb = d.probs && d.probs.length === 2 ? ` · ${d.probs[0]} % / ${d.probs[1]} %` : '';
+    const pb = d.probs && d.probs.length === 3 ? ` · ${d.probs[0]}º / ${d.probs[1]}º de ${d.probs[2]}` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
     // la distancia recorrida desde el cruce va pegada al tiempo en la zona; si a
     // 36 columnas no cabe, el número baja a su propio renglón sin partir la línea
