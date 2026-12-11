@@ -531,14 +531,13 @@ zona_actual() {
   # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
   #   PISO = 0,03: rango 15 h minimo; por debajo el metodo se apaga y mantiene la posicion.
   #   FIJO = 0,04: la banda fija y el unico disparo, ±4 % del eje (8 % de borde a borde),
-  #   fijada directa el 11-dic-2026. Antes salia de K x TOPE/2 = 0,033333 (±3,333 %);
-  #   K = 5/3 y TOPE = 0,04 quedan como el registro de esa cuenta.
+  #   fijada directa el 11-dic-2026.
   #   Verde arriba (SOXL) y roja abajo (SOXS).
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1], $2, r[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; px[NR] = $4; ps[NR] = $5; M = NR }
     END {
-      N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = 0.04
+      N = 900; PISO = 0.03; FIJO = 0.04
       if (M < N + 8) exit 1
       pos = 1; ic = 0
       for (i = N; i <= M; i++) {
@@ -602,7 +601,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]); px[M] = $2; ps[M] = r[$1]; tim[M] = $1 }
       END {
-        N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = 0.04
+        N = 900; PISO = 0.03; FIJO = 0.04
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {
