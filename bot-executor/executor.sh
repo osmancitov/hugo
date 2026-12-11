@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.71
+# Executor v1.72
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.71"
+VERSION="v1.72"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -51,21 +51,19 @@ latido() {
   fi
   echo "$BASHPID $LATIDO_V" > "$pidf"
   trap 'rm -f "$pidf"; command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1' EXIT
-  ccf="$DIR_CLAVES/.cc"
-  ccfv="$DIR_CLAVES/.cc.vigia"
+  prf="$DIR_CLAVES/.pr"
   while true; do
     # con el Automático encendido, él actualiza el aviso con su número fresco;
     # aquí solo se postea cuando nadie está mirando la pantalla
     if [ ! -f "$DIR_CLAVES/.monitoreando" ]; then
       hora=$(date '+%-I:%M')
-      cc=""
-      if [ -f "$ccf" ] && [ "$(date -r "$ccf" +%H%M 2>/dev/null)" = "$(date +%H%M)" ]; then
-        cc=$(cat "$ccf" 2>/dev/null)
-      fi
-      [ -z "$cc" ] && [ -f "$ccfv" ] && cc=$(cat "$ccfv" 2>/dev/null)
-      if [ -n "$cc" ]; then
+      # el precio real lo deja el Automático en keys/.pr en cada vuelta; sin
+      # dato queda solo la hora, que es lo que dice que está vivo
+      prtxt=""
+      [ -f "$prf" ] && prtxt=$(cat "$prf" 2>/dev/null)
+      if [ -n "$prtxt" ]; then
         termux-notification --id executor-latido --title "Executor" \
-          --content "$hora · cc $cc" \
+          --content "$hora · PR $prtxt" \
           --ongoing --alert-once >/dev/null 2>&1
       else
         termux-notification --id executor-latido --title "Executor" \
@@ -73,13 +71,6 @@ latido() {
           --ongoing --alert-once >/dev/null 2>&1
       fi
     fi
-    # respaldo del Vigía para cuando nadie está mirando; en segundo plano para
-    # no frenar el latido; si no hay dato, queda la anterior
-    (
-      mide vigia curl -fsS --max-time 10 "https://vigia.osmanvielma.workers.dev/"
-      d=$(printf '%s' "$RESP_T" | sed -n 's/.*"distancia": *\([0-9][0-9.]*\).*/\1/p' | head -1)
-      [ -n "$d" ] && awk -v d="$d" 'BEGIN { printf "%.2f %%", d }' | tr '.' ',' > "$ccfv.tmp" && mv "$ccfv.tmp" "$ccfv"
-    ) &
     # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
     sleep $((60 - 10#$(date +%S)))
   done
@@ -1229,6 +1220,8 @@ automatico() {
           pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
         fi
         if [ -n "$pneto" ]; then suma "PR: $pneto"; else suma "PR: —"; fi
+        # el aviso de vivo del teléfono muestra este mismo número
+        printf '%s\n' "$pneto" > "$DIR_CLAVES/.pr" 2>/dev/null
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
@@ -1415,10 +1408,10 @@ automatico() {
     fi
     echo
     if command -v termux-notification >/dev/null 2>&1; then
-      if [ -n "$dcc" ] && [ "$zona" != "dormido" ]; then
-        noti="$(date '+%-I:%M') · auto · cc $(fmt2 "$dcc") %"
+      if [ -n "$pneto" ]; then
+        noti="$(date '+%-I:%M') · PR $pneto"
       else
-        noti="$(date '+%-I:%M') · auto"
+        noti="$(date '+%-I:%M')"
       fi
       termux-notification --id executor-latido --title "Executor" \
         --content "$noti" --ongoing --alert-once >/dev/null 2>&1
