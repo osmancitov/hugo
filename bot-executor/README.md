@@ -1,6 +1,6 @@
 # Executor
 
-Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.66 = 166 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Una vuelta por minuto, pegada al :00: a los 2 segundos se piden juntas las velas y los precios, con eso se decide la zona, y el saldo se pide también en cada vuelta: el bloque lo muestra siempre y, si hay un cruce, se opera con esa misma lectura (una sola petición por vuelta). Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
+Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh` (bash, curl y openssl, nada más). Corre con `./executor.sh`. Al abrir el menú muestra arriba el título (Executor, en color) con su versión al lado, con aire alrededor. La versión es numérica: nació en 0.01 y suma 0.01 por cada cambio del programa (v1.67 = 167 cambios). Todo lo suyo vive en esta carpeta `bot-executor/`, aislado del resto del repo. También corre en el teléfono con Termux: pasos en `TERMUX.md`; allí el aviso de vivo (notificación fija con la hora y la distancia al cambio de color) es parte del mismo programa: arranca solo y se detiene al salir. En el Automático los avisos: al entrar al 2 % y al 1 % de distancia vibra y dice el porcentaje, y al llegar el cambio vibra y dice "Cambio de tendencia". Una vuelta por minuto, pegada al :00: a los 2 segundos se piden juntas las velas y los precios, con eso se decide la zona, y el saldo se pide también en cada vuelta: el bloque lo muestra siempre y, si hay un cruce, se opera con esa misma lectura (una sola petición por vuelta). Esa consulta del saldo admite hasta 15 segundos de camino; las órdenes siguen con 5.
 
 ## Menú actual
 
@@ -33,9 +33,9 @@ Bot local de Osman para operar su cuenta desde su Debian. Un solo script, `execu
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: proporción | 5/3 = 1,6667 | con ella y el tope sale el tamaño de la banda |
-| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que se fijó el tamaño de la banda |
-| FIJO: banda y disparo | K × TOPE/2 = 0,033333 | ±3,333 % del eje: la única banda y el único disparo; no depende del rango 15 h |
+| K: proporción | 5/3 = 1,6667 | con ella y el tope salía el tamaño de la banda (la cuenta vieja, ±3,333 %) |
+| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que se fijó aquella banda (la cuenta vieja) |
+| FIJO: banda y disparo | 0,04 | ±4 % del eje, 8 % de borde a borde: la única banda y el único disparo; no depende del rango 15 h. Fijado directo el 11-dic-2026 |
 | PISO: rango 15 h mínimo | 0,03 | por debajo, el método se apaga |
 
 - Cada minuto calcula la zona del semáforo con las velas cerradas de 1 minuto (la misma cuenta del Vigía): la vela del minuto en curso no entra en la cuenta, así que el rango 15 h son las últimas 900 velas cerradas y la razón que decide es el cierre de la última cerrada. No decide con una vela vieja: si la última vela que llega es la del minuto anterior, espera y vuelve a pedir, hasta 5 intentos; si se agotan, avisa al canal (una vez cada 30 minutos) y esa vuelta no decide ni opera. Los saldos reales de la cuenta se leen al encender y en cada cruce, antes de vender.
@@ -58,7 +58,7 @@ En el Automático, el programa arma el mismo bloque que muestra en pantalla y lo
 - Revisa la sintaxis de la versión nueva antes de instalarla; si viene con errores, no la instala.
 - Si el contenido es igual al de la copia local, solo muestra la marca de la copia y no toca nada.
 - Si instala, deja la versión anterior en `registros/executor.sh.respaldo` (un solo archivo, se sobrescribe, en silencio), muestra solo la marca de la versión nueva (una línea) y el programa se reinicia solo con esa versión.
-- La versión al lado del título (v1.66) sirve para saber si la copia local es la última.
+- La versión al lado del título (v1.67) sirve para saber si la copia local es la última.
 
 ## Claves
 

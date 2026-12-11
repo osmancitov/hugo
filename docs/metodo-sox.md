@@ -5,7 +5,7 @@ Método vigente, fijado por el dueño. Es un estudio sobre una sola historia (1-
 ## Los nombres
 
 - Mov. 15 h: el ancho del rango de 15 h relativo al eje (2 × semirango, con el semirango en logaritmo). Es la medida que manda en el piso, y la que sale en el bloque como «Mov. 15 h: X %».
-- Banda: los dos bordes de disparo, eje × (1 ± FIJO), con FIJO = 0,033333, o sea ±3,333 % del eje. Es una sola banda, fija: no cambia con el rango de 15 h.
+- Banda: los dos bordes de disparo, eje × (1 ± FIJO), con FIJO = 0,04, o sea ±4 % del eje (8 % de borde a borde). Es una sola banda, fija: no cambia con el rango de 15 h.
 - Disparo: el borde de la banda que manda, uno solo por lado. La razón que lo cruza hacia arriba cambia a SOXL (verde); hacia abajo, a SOXS (roja).
 
 ## Las constantes
@@ -14,43 +14,43 @@ En un solo bloque, sin literales sueltos por el archivo. Esta tabla es el único
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: proporción | 5/3 = 1,6667 | 3/5 y 5/3 son las proporciones del dueño. Con ella y el tope sale el tamaño de la banda. |
-| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que el método se estudió como más movido; con él se fija el tamaño de la banda. |
-| FIJO: banda y disparo | K × TOPE/2 = 0,033333 | ±3,333 % del eje. Es la única banda y el único disparo; no depende del rango 15 h. |
+| K: proporción | 5/3 = 1,6667 | 3/5 y 5/3 son las proporciones del dueño. Con ella y el tope salía el tamaño de la banda (la cuenta vieja, ±3,333 %). |
+| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que el método se estudió como más movido; con él se fijó aquella banda. |
+| FIJO: banda y disparo | 0,04 | ±4 % del eje, 8 % de borde a borde. Es la única banda y el único disparo; no depende del rango 15 h. Fijado directo por el dueño el 11-dic-2026 (antes, K × TOPE/2 = 0,033333). |
 | PISO: rango 15 h mínimo | 0,03 | por debajo, el método se apaga y mantiene la posición. |
 
-FIJO se lee directo sobre el eje: la línea verde va en eje × 1,033333 y la roja en eje × 0,966667, y ahí mismo dispara.
+FIJO se lee directo sobre el eje: la línea verde va en eje × 1,04 y la roja en eje × 0,96, y ahí mismo dispara.
 
 ## La regla
 
 1. Razón = SOXL / SOXS, con velas cerradas de 1 minuto.
 2. Ventana de 15 h (900 velas de 1 minuto). Se toma el máximo y el mínimo de la razón (en logaritmo) y con ellos el semirango: (máximo − mínimo) / 2.
 3. Eje = raíz de (máx × mín).
-4. Banda fija: eje × (1 ± FIJO), con FIJO = 0,033333, o sea ±3,333 % del eje. No cambia con el rango de 15 h.
+4. Banda fija: eje × (1 ± FIJO), con FIJO = 0,04, o sea ±4 % del eje. No cambia con el rango de 15 h.
 5. Punto de disparo: el borde de la banda, uno solo por lado. No hay un disparo aparte de la banda.
 6. Piso: si el rango 15 h baja de 3 %, el método se apaga y mantiene la posición.
 7. La razón cruza el borde de arriba de la banda: cambia a SOXL (verde). Cruza el de abajo: a SOXS (roja). Entre los dos bordes se mantiene la posición.
 8. Comisión: 0,2 % por cambio.
-9. Lo que se dibuja alrededor del eje, por lado, es una sola línea: la verde arriba y la roja abajo, en ±3,333 % del eje. Fuera el adorno (las parejas de ±6,18 % y ±10 %) y fuera la doble línea (la banda variable y la referencia de ±2,5 %), quitados el 10-dic-2026 por pedido del dueño.
+9. Lo que se dibuja alrededor del eje, por lado, es una sola línea: la verde arriba y la roja abajo, en ±4 % del eje. Fuera el adorno (las parejas de ±6,18 % y ±10 %) y fuera la doble línea (la banda variable y la referencia de ±2,5 %), quitados el 10-dic-2026 por pedido del dueño.
 
 ## Qué hace, en palabras simples
 
-Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. La banda está fija a ±3,333 % del eje y ahí dispara: si la razón sube hasta la línea verde, la posición pasa a la moneda verde (SOXL); si baja hasta la roja, a la moneda roja (SOXS); mientras esté dentro, no cambia. Con poco movimiento (rango 15 h bajo 3 %) se apaga y mantiene lo que tenga.
+Vigila la razón SOXL / SOXS contra un eje que se mueve con el rango de las últimas 15 h. La banda está fija a ±4 % del eje y ahí dispara: si la razón sube hasta la línea verde, la posición pasa a la moneda verde (SOXL); si baja hasta la roja, a la moneda roja (SOXS); mientras esté dentro, no cambia. Con poco movimiento (rango 15 h bajo 3 %) se apaga y mantiene lo que tenga.
 
 ## Qué significa cada línea y color
 
 - Blanca: la razón SOXL / SOXS, con velas cerradas de 1 minuto.
 - Dorada brillante: el eje, la raíz de (máximo × mínimo) de la razón en las últimas 15 h, con velas cerradas de 1 minuto.
 - Doradas apagadas (dos): el rango 15 h, eje × e^(±semirango): el máximo y el mínimo de la razón en las 900 velas de la ventana. Su separación es el rango 15 h que manda en el piso.
-- Verde y roja: el borde de arriba y el de abajo de la banda, a ±3,333 % del eje. Cruzar el verde hacia arriba favorece a SOXL; cruzar el rojo hacia abajo, a SOXS.
+- Verde y roja: el borde de arriba y el de abajo de la banda, a ±4 % del eje. Cruzar el verde hacia arriba favorece a SOXL; cruzar el rojo hacia abajo, a SOXS.
 
 Seis líneas en total: razón, eje, rango 15 h (2) y banda fija (2). Todas las de referencia se prolongan en horizontal, con su último valor vigente, hasta el extremo derecho de la gráfica.
 
-La escala vertical mínima de cada gráfica es la de la banda (±3,333 %); se abre solo lo necesario para que ninguna línea quede fuera.
+La escala vertical mínima de cada gráfica es la de la banda (±4 %); se abre solo lo necesario para que ninguna línea quede fuera.
 
 ## Resultados (historial completo)
 
-Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Ojo: la medida se hizo con los parámetros anteriores del método (piso 5 %, tope 6,667 %, recorte a ±3,333 %); con los de ahora (piso 3 %, banda fija de ±3,333 %) no está medida.
+Una sola medida, del 1-ago-2026 al 5-dic-2026, con velas de 1 minuto y comisión de 0,2 % por cambio. 1a y 2a son las dos mitades del historial, con el corte el 3-oct-2026 a las 12:00 UTC. Ojo: la medida se hizo con los parámetros anteriores del método (piso 5 %, tope 6,667 %, recorte a ±3,333 %); con los de ahora (piso 3 %, banda fija de ±4 %) no está medida.
 
 | Fricción | Total | 1a | 2a | Cambios |
 |---|---|---|---|---|
@@ -74,6 +74,6 @@ El método de este documento se llama «Doble franja» y es la sección de abajo
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (banda fija de FIJO = K × TOPE/2 = ±3,333 % del eje, que es también el disparo; rango 15 h dibujado como los dos extremos del rango, eje × e^(±semirango); piso 3 %; seis líneas: razón, eje, rango 15 h (2) y banda fija (2); la escala vertical mínima es la de la banda y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: función `metodoDoble` (banda fija de FIJO = 0,04 = ±4 % del eje, que es también el disparo; rango 15 h dibujado como los dos extremos del rango, eje × e^(±semirango); piso 3 %; seis líneas: razón, eje, rango 15 h (2) y banda fija (2); la escala vertical mínima es la de la banda y se abre solo lo necesario para que nada quede fuera). Las bandas y la línea de la razón salen de velas cerradas de 1 minuto: 900 puntos en la ventana de 15 horas y 1440 en la de 1 día. En las dos ventanas (15 horas y 1 día), cada línea de referencia se prolonga en horizontal, con su último valor vigente, hasta el extremo derecho.
 - `mercado/fondos/monitor-sox/index.html`: la sección «Doble franja», única sección de método del Monitor, con dos gráficas y sin texto explicativo: «15 horas» y «1 día», bajo el título único «Doble franja». Colores: eje en dorado brillante, rango 15 h en dorado apagado, verde arriba y roja abajo para la banda fija.
 - Las mismas constantes, en el mismo bloque, están en `bot-executor/executor.sh` (los dos programas de cálculo de la zona), `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. `bot-vigia/config.json` no lleva números del método: solo fuente, símbolos, ventana e historia extra.

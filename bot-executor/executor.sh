@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.66
+# Executor v1.67
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.66"
+VERSION="v1.67"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -539,13 +539,15 @@ zona_actual() {
   # entra en la cuenta (el rango 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
   #   PISO = 0,03: rango 15 h minimo; por debajo el metodo se apaga y mantiene la posicion.
-  #   K = 5/3 y TOPE = 0,04: de ahi sale FIJO = K x TOPE/2 = 0,033333, la banda fija
-  #   y el unico disparo: ±3,333 % del eje, verde arriba (SOXL) y roja abajo (SOXS).
+  #   FIJO = 0,04: la banda fija y el unico disparo, ±4 % del eje (8 % de borde a borde),
+  #   fijada directa el 11-dic-2026. Antes salia de K x TOPE/2 = 0,033333 (±3,333 %);
+  #   K = 5/3 y TOPE = 0,04 quedan como el registro de esa cuenta.
+  #   Verde arriba (SOXL) y roja abajo (SOXS).
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1] }' \
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; M = NR }
     END {
-      N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = K * TOPE / 2
+      N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = 0.04
       if (M < N + 8) exit 1
       pos = 1
       for (i = N; i <= M; i++) {
@@ -596,7 +598,7 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]) }
       END {
-        N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = K * TOPE / 2
+        N = 900; K = 5 / 3; PISO = 0.03; TOPE = 0.04; FIJO = 0.04
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {

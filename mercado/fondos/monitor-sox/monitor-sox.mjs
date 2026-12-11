@@ -34,7 +34,7 @@ const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Doble franja (6-dic-2026; banda fija desde el 10-dic-2026, pedido del dueño): ventana de 15 h, o sea 900 velas
 // de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho del
-// rango es menor que 3 %. El disparo es uno solo: la banda fija de ±3,333 % del eje (FIJO = K × TOPE/2), verde
+// rango es menor que 3 %. El disparo es uno solo: la banda fija de ±4 % del eje (FIJO = 0,04), verde
 // arriba y roja abajo; cruzar el verde hacia arriba cambia a SOXL y la roja hacia abajo, a SOXS. Las constantes
 // salen de la tabla de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), cada una con el eje en dorado
 // brillante y todas las líneas de referencia prolongadas en horizontal, con su último valor vigente, hasta el
@@ -46,9 +46,10 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
   //   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
-  //   K = 5/3 y TOPE = 0,04: de ahí sale FIJO = K × TOPE/2 = 0,033333, la banda fija y el
-  //   único disparo, a ±3,333 % del eje.
-  const N = 900, K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = K * TOPE / 2;
+  //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
+  //   fijada directa por el dueño el 11-dic-2026. Antes salía de K × TOPE/2 = 0,033333
+  //   (±3,333 %); K = 5/3 y TOPE = 0,04 quedan como el registro de esa cuenta.
+  const N = 900, K = 5 / 3, PISO = 0.03, TOPE = 0.04, FIJO = 0.04;
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
@@ -59,7 +60,7 @@ function metodoDoble(fina) {
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]), antes = pos;
     const distancia = 2 * h;
     ran = (Math.exp(mx) - Math.exp(mn)) / eje;
-    // Disparo único (10-dic-2026): la banda fija de ±3,333 % del eje, con el método despierto (rango 15 h de 3 % o más).
+    // Disparo único (10-dic-2026; ancho al 4 % el 11-dic-2026): la banda fija de ±4 % del eje, con el método despierto (rango 15 h de 3 % o más).
     modo = distancia < PISO ? 'apagado' : 'fija';
     if (modo === 'fija') { if (r >= eje * (1 + FIJO)) pos = 1; else if (r <= eje * (1 - FIJO)) pos = -1; }
     if (pos !== antes) desde = pts[i].t;

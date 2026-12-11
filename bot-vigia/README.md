@@ -16,7 +16,7 @@ El mismo Doble franja del monitor:
 
 - Ventana de 15 horas con velas cerradas de 1 minuto (900): máximo y mínimo corriendo sobre esas 15 horas, para avisar en el momento del cruce.
 - Eje: raíz de máximo por mínimo de la razón en la ventana.
-- Banda fija a ±3,333 % del eje (FIJO = K × TOPE/2), y dispara en ese mismo borde: uno solo por lado (banda fija, 10-dic-2026).
+- Banda fija a ±4 % del eje (FIJO = 0,04), y dispara en ese mismo borde: uno solo por lado (banda fija desde el 10-dic-2026; ancho al 4 % el 11-dic-2026).
 - Mov. 15 h menor de 3 %: dormido.
 - Mov. 15 h de 3 % o más: manda la banda fija (cambia cuando la razón cruza el borde de la banda).
 
@@ -24,9 +24,9 @@ Constantes del método, en un solo bloque (el único origen de los números; la 
 
 | Constante | Valor | De dónde sale |
 |---|---|---|
-| K: proporción | 5/3 = 1,6667 | con ella y el tope sale el tamaño de la banda |
-| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que se fijó el tamaño de la banda |
-| FIJO: banda y disparo | K × TOPE/2 = 0,033333 | ±3,333 % del eje: la única banda y el único disparo; no depende del rango 15 h |
+| K: proporción | 5/3 = 1,6667 | con ella y el tope salía el tamaño de la banda (la cuenta vieja, ±3,333 %) |
+| TOPE: rango 15 h máximo | 0,04 | el rango 15 h con el que se fijó aquella banda (la cuenta vieja) |
+| FIJO: banda y disparo | 0,04 | ±4 % del eje, 8 % de borde a borde: la única banda y el único disparo; no depende del rango 15 h. Fijado directo el 11-dic-2026 |
 | PISO: rango 15 h mínimo | 0,03 | por debajo, el método se apaga |
 
 
