@@ -37,21 +37,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 #caidas-dobles { margin: .3rem 0 0 1.2rem; padding: 0; }
 #caidas-dobles li { margin: .18rem 0; font-size: .95rem; }
 #total-caidas { color: var(--tenue); font-size: .85rem; margin: .4rem 0 0; }
-.erosion { background: var(--panel); border: 1px solid var(--borde); border-radius: 6px; padding: .6rem .8rem; margin: .8rem 0 0; max-width: 68ch; }
-.erosion-titulo { margin: 0 0 .4rem; font-size: .95rem; }
-.erosion table { table-layout: fixed; width: 100%; border-collapse: collapse; font-size: .85rem; }
-.erosion th:first-child { width: 46%; }
-.erosion th { color: var(--tenue); font-weight: normal; text-align: right; padding: 0 0 .25rem .5rem; }
-.erosion td { padding: .3rem 0 .15rem .5rem; vertical-align: top; }
-.erosion td.num { text-align: right; font-family: ui-monospace, Menlo, monospace; white-space: nowrap; }
-.erosion td:first-child { padding-left: 0; }
-.erosion-barra { position: relative; height: 5px; background: #1b2130; border-radius: 3px; margin: .3rem 0 .1rem; }
-.erosion-relleno { height: 100%; background: #c46a5a; border-radius: 3px; }
-.erosion-marca { position: absolute; top: -3px; width: 2px; height: 11px; background: #c2a15a; }
-.erosion-nota { color: var(--tenue); font-size: .78rem; margin: .45rem 0 0; }
-.erosion-ref { margin-top: .6rem; padding-top: .45rem; border-top: 1px solid var(--borde); }
-.erosion-linea { display: flex; justify-content: space-between; gap: 1rem; margin: .15rem 0; font-size: .85rem; }
-.erosion-linea .num { font-family: ui-monospace, Menlo, monospace; }
 .pie { color: var(--tenue); font-size: .82rem; margin-top: 2.2rem; border-top: 1px solid var(--borde); padding-top: .8rem; max-width: 68ch; }
 </style>
 </head>
@@ -84,7 +69,6 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h2>Rango y erosión</h2>
 
 <div id="g-fr-dia" class="lienzo"></div>
-<div id="erosion" class="erosion" hidden></div>
 <h2>Erosión acumulada</h2>
 
 <div id="g-acum" class="lienzo"></div>
