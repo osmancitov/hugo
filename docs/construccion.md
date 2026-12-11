@@ -214,4 +214,4 @@ Los flujos diario y de cada 15 minutos no tienen horario propio: los despacha un
 2. Tras las 00:05 UTC hay commits de velas, núcleo, listas, «Todos», historial, Campaña y canónico.
 3. La última corrida de Pages está en `success`.
 4. El sitio, abierto con `?v=<sha de 7 cifras>`, muestra el último día cerrado.
-5. `node --test pruebas/*.mjs` desde la raíz: 549 pruebas, sin red, en algo más de un minuto.
+5. `node --test pruebas/*.mjs` desde la raíz: 548 pruebas, sin red, en algo más de un minuto.
