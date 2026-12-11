@@ -1105,7 +1105,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
-  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur=""
+  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1304,9 +1304,10 @@ automatico() {
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         lleva_min=$((lleva_base + ($(date +%s) - lleva_ts) / 60))
         hh=$(awk -v m="$lleva_min" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
-        zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
-        linea_zona="En $zona_p: $hh h"
-        [ "$lleva_tope" = "1" ] && linea_zona="En $zona_p: más de $hh h"
+        # el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el
+        # color: el color ya lo dice el emoji de arriba
+        linea_zona="Tiempo: $hh h"
+        [ "$lleva_tope" = "1" ] && linea_zona="Tiempo: más de $hh h"
         # puesto de duración pegado al tiempo (11-dic-2026, pedido del dueño): en
         # vez de la distancia recorrida desde el cruce, el puesto de lo que lleva
         # la operación en curso entre las duraciones de los cruces de la tabla, el
@@ -1318,11 +1319,14 @@ automatico() {
         fi
         suma "$linea_zona"
       fi
-      # precio de cada color, solo el precio (11-dic-2026, pedido del dueño: el
-      # corte aproximado al próximo cruce estorbaba y se va)
+      # los dos precios en una sola línea (11-dic-2026, pedido del dueño: "Verde
+      # / Rojo: x / y"), solo los precios: el corte aproximado al próximo cruce
+      # se fue esa misma tarde
       suma ""
-      if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")"; else suma "Verde: no disponible"; fi
-      if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")"; else suma "Rojo: no disponible"; fi
+      pv2=""; pr2=""
+      [ -n "$pv" ] && pv2=$(fmt2 "$pv")
+      [ -n "$pr" ] && pr2=$(fmt2 "$pr")
+      suma "Verde / Rojo: ${pv2:-—} / ${pr2:-—}"
       # Razón y R/E (11-dic-2026, pedido del dueño): la razón sola en su renglón
       # y debajo el porcentaje que lleva sobre el eje, con el mismo criterio de la
       # banda (un borde a eje × 1,04 se lee 4): signo explícito en los dos
@@ -1334,10 +1338,10 @@ automatico() {
       fi
       if [ -n "$pct" ]; then suma "R/E: $pct %"; else suma "R/E: —"; fi
       suma ""
-      # Monto hora y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
+      # Monto h y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
-      suma "Monto hora: $mon_h"
+      suma "Monto h: $mon_h"
       suma "Mov. 1 h: $efi_h %"
       suma "Mov. 15 h: $(fmt1 "$ancho") %"
       if [ "$zona" = "dormido" ]; then

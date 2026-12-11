@@ -51,7 +51,7 @@ export async function decidir() {
     return { estado: 'sin datos', detalle: `solo ${minutos.length} minutos alineados` };
   }
   const lr = minutos.map((t) => Math.log(verde.get(t).c / roja.get(t).c));
-  // Monto hora y Mov. 1 h (9-dic-2026, la misma cuenta del Executor): lo
+  // Monto h y Mov. 1 h (9-dic-2026, la misma cuenta del Executor): lo
   // negociado por las dos monedas en los últimos 60 minutos y el ancho del rango
   // de esa hora relativo al eje, (máximo − mínimo) × 100 en logaritmo, la misma
   // medida del rango de 15 h. Sale de las velas que ya se bajan, sin otra consulta.
@@ -247,16 +247,15 @@ function textoAviso(d, cambio) {
   }
   lineas.push(
     '',
-    // solo el precio de cada color (11-dic-2026, pedido del dueño: el corte
-    // aproximado al próximo cruce estorbaba y se va)
-    `Verde: ${coma2(d.pVerde)}`,
-    `Rojo: ${coma2(d.pRoja)}`,
+    // los dos precios en una sola línea (11-dic-2026, pedido del dueño), solo
+    // los precios: el corte aproximado al próximo cruce se fue esa misma tarde
+    `Verde / Rojo: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`,
     // la razón sola y debajo el porcentaje sobre el eje (11-dic-2026, pedido
     // del dueño: el eje no se escribe), con signo, un decimal y el % detrás
     `Razón: ${coma2(d.razon)}`,
     `R/E: ${pct(d.porcentaje)} %`,
     '',
-    `Monto hora: ${montoTxt(d.montoHora)}`,
+    `Monto h: ${montoTxt(d.montoHora)}`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,
     `Mov. 15 h: ${coma1(parseFloat(d.franja15))} %`,
     `Prox. cambio: ${prox}`,
@@ -387,7 +386,9 @@ async function revisar(env) {
     let desde = d.ultimoCruce && d.ultimoCruce.hacia === d.estado ? Date.parse(d.ultimoCruce.a) : null;
     if (!desde && antes === d.estado && cuandoTxt) desde = +cuandoTxt;
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
-    d.enZona = min === null ? `En ${nombre}: más de ${horas(d.minutosVentana)}` : `En ${nombre}: ${horas(min)}`;
+    // el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el color:
+    // el color ya lo dice el emoji de arriba
+    d.enZona = min === null ? `Tiempo: más de ${horas(d.minutosVentana)}` : `Tiempo: ${horas(min)}`;
     // el puesto de duración va pegado al tiempo en la zona; con "más de" no se
     // pone: esa duración es un piso y el puesto saldría peor de lo que es
     d.puestoDur = min === null ? null : puestoDuracion(await tablaVigente(env), min);
