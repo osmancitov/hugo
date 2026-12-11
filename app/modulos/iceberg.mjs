@@ -1,8 +1,7 @@
 // Iceberg: el primer indicador propio de Hugo (decisión del usuario, 20-nov-2026, «hagamos eso»).
 // Por cada día cerrado en UTC cuenta cuántos activos del registro cerraron en alza y cuántos a
-// la baja: una barra por día con su trozo verde y su trozo rojo. Una serie por mercado
-// (decisión del usuario, 20-nov-2026: experiencia separada por mercado): registros/iceberg-stock
-// y registros/iceberg-cripto, como hermanas de las velas y de las demás series. Una vela plana
+// la baja: una barra por día con su trozo verde y su trozo rojo. El visor lee una serie por
+// mercado del pre-cálculo diario (registros/pre-calculado/<mercado>/iceberg-90d), no de aquí. Una vela plana
 // (apertura igual al cierre) no cuenta en ninguno de los dos lados, la misma regla que la
 // columna C de la vista Variación. Un día sin velas de ese mercado no tiene fila: huecos
 // visibles, nunca se rellenan ni se inventan datos, la misma regla del Fear & Greed de bolsa. Cada fila: [ts del día a las 00:00 UTC, subieron,
@@ -18,7 +17,6 @@ import { CLASES, EXCLUIDOS } from './activos.mjs';
 import { DIA, PISO_DIA, aammDe } from './indicadores.mjs';
 import { esVigente } from './vigencia.mjs';
 
-export const SERIES_ICEBERG = { stock: 'iceberg-stock', cripto: 'iceberg-cripto' };
 export const ARCHIVO_ICEBERG = /^\d{4}$/;
 
 // Cuenta un mes de velas de un activo dentro del acumulado día a día.
