@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.70
+# Executor v1.71
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -25,7 +25,7 @@
 
 set -u
 
-VERSION="v1.70"
+VERSION="v1.71"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1185,14 +1185,17 @@ automatico() {
       esac
       suma ""
       suma "$hora_lectura"
-
-      if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
-        hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
-        zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
-        # la razón en el cruce se guarda en keys/.cruce (zona y razón) para que
-        # la distancia recorrida sobreviva a un reinicio del programa; se
-        # rearma de las velas cuando el historial de la vuelta lo alcanza
-        # el archivo guarda zona, razón, precio y minuto del cruce
+      # precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
+      # debajo de la hora y encima del tiempo en la zona, porque siempre cabe.
+      # Es el cambio del precio de la ficha que se tiene desde el cierre de la
+      # vela del cruce, menos los 0,4 de fricción de la entrada, sin voltear el
+      # signo; arranca en -0,4 en el cruce. Sin precio de cruce, un guion.
+      pneto=""
+      if [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
+        # la razón y el precio del cruce se guardan en keys/.cruce para que la
+        # distancia recorrida y el precio real sobrevivan a un reinicio; se
+        # rearman de las velas cuando el historial de la vuelta lo alcanza.
+        # El archivo guarda zona, razón, precio y minuto del cruce.
         cz=""; cr=""; cp=""; ct=""
         [ -f "$DIR_CLAVES/.cruce" ] && read -r cz cr cp ct < "$DIR_CLAVES/.cruce" 2>/dev/null
         [ -n "$minuto_cruce" ] && [ "$minuto_cruce" != "0" ] && ct="$minuto_cruce"
@@ -1221,6 +1224,16 @@ automatico() {
           cp=$(precio_en_minuto "$ct" "$zona")
           [ -n "$cp" ] && printf '%s %s %s %s\n' "$cz" "$cr" "$cp" "$ct" > "$DIR_CLAVES/.cruce" 2>/dev/null
         fi
+        if [ "$cz" = "$zona" ] && [ -n "$cp" ] && [ -n "$precio_actual" ] \
+           && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
+          pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
+        fi
+        if [ -n "$pneto" ]; then suma "PR: $pneto"; else suma "PR: —"; fi
+      fi
+
+      if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
+        hh=$(awk -v m="$((lleva_base + ($(date +%s) - lleva_ts) / 60))" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
+        zona_p=$zona; [ "$zona" = "roja" ] && zona_p=rojo
         # distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el
         # cambio de la razón desde el valor que tenía al cruzar, (razón de ahora /
         # razón en el cruce − 1) × 100, con signo y un decimal. No lleva fricción:
@@ -1242,19 +1255,6 @@ automatico() {
           suma "$linea_zona"
           suma "$dcruce"
         fi
-        # precio real (11-dic-2026, pedido del dueño): el cambio del precio de la
-        # ficha que se tiene desde el cierre de la vela del cruce, menos los 0,4
-        # de fricción de la entrada, sin voltear el signo. Es el número de la
-        # curva violeta del monitor sin el eje, y arranca en -0,4 en el cruce.
-        # Va solo en su renglón (siempre cabe) y sin precio de cruce, un guion.
-        pneto=""
-        # el precio de ahora es el de la ficha que se tiene en la última vela
-        # cerrada, de la misma serie que el precio del cruce
-        if [ "$cz" = "$zona" ] && [ -n "$cp" ] && [ -n "$precio_actual" ] \
-           && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
-          pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
-        fi
-        if [ -n "$pneto" ]; then suma "PR: $pneto"; else suma "PR: —"; fi
       fi
       # precio y corte aproximado por color: "Verde: 35,07 / 33,56"
       ccv=""; ccr=""

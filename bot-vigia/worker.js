@@ -174,16 +174,16 @@ function textoAviso(d, cambio) {
   const lineas = [t.emoji, '', horaVela(d.vela)];
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
   else if (d.enZona) {
+    // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
+    // debajo de la hora y encima del tiempo en la zona, porque siempre cabe
+    // ("PR: +5,6" son 8 columnas). Sin precio de cruce guardado, un guion.
+    lineas.push(`PR: ${d.pr === null || d.pr === undefined ? '—' : pct(d.pr)}`);
     // la distancia recorrida desde el cruce va pegada al tiempo en la zona; si a
     // 36 columnas no cabe, el número baja a su propio renglón sin partir la línea
     const dist = d.desdeCruce === null || d.desdeCruce === undefined ? '—' : pct(d.desdeCruce);
     const junto = `${d.enZona} / ${dist}`;
     if (junto.length <= 36) lineas.push(junto);
     else { lineas.push(d.enZona); lineas.push(dist); }
-    // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
-    // debajo del tiempo en la zona, porque siempre cabe ("PR: +5,6" son 8
-    // columnas). Sin precio de cruce guardado, un guion.
-    lineas.push(`PR: ${d.pr === null || d.pr === undefined ? '—' : pct(d.pr)}`);
   }
   lineas.push(
     '',
