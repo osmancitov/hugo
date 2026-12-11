@@ -653,7 +653,10 @@ tabla_cruces() {
   local f="$DIR_CLAVES/.tabla-cruces.json" it="$DIR_CLAVES/.tabla-intento" edad
   if [ -f "$f" ]; then
     edad=$(( $(date +%s) - $(date -r "$f" +%s 2>/dev/null || echo 0) ))
-    [ "$edad" -lt 86400 ] && return 0
+    # la tabla de antes del 11-dic-2026 no trae las duraciones: se vuelve a bajar
+    # en la primera vuelta en vez de esperar el día, para que el puesto de
+    # duración salga desde el primer minuto
+    [ "$edad" -lt 86400 ] && grep -q '"dur"' "$f" 2>/dev/null && return 0
   fi
   if [ -f "$it" ]; then
     edad=$(( $(date +%s) - $(date -r "$it" +%s 2>/dev/null || echo 0) ))
