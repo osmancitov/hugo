@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "11 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja alcista",
+    "desenlace": "Piso 28,3 a las 4:25 am, subida a 32,3 a las 7:55 am y última hora entre 31,1 y 31,9, cierra en 31,4",
+    "titulo": "Del piso de 28,3 al amanecer al techo de 32,3 de las 7:55 am: el tramo ganó 8 %",
+    "visto": "SOXL abrió el tramo en 29,1 a las 4:00 am y a las 4:25 am marcó el piso de 28,3. De ahí subió sin pausa: 29,4 a las 4:47 am, 30,5 a las 5:53 am y 31,8 a las 6:25 am. Siguió hasta el techo de 32,3 a las 7:55 am, bajó a 31,2 a las 8:44 am y pasó la última hora entre 31,1 y 31,9. Cerró en 31,4 a las 10:00 am (+8,0 % en el tramo).",
+    "modelo": "El 28,3 del amanecer quedó como piso y el 32,3 como techo del tramo. Para el corte de las 5:00 pm, mirar si el 31,4 se sostiene o vuelve al 30,5 que rompió a las 5:53 am."
+  },
+  {
     "fecha": "10 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
