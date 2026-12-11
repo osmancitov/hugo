@@ -1095,7 +1095,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, precios con el corte, R/E/P, distancia, prox. cambio) más los saldos;
+# color, R/E, puesto de duración, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1323,15 +1323,10 @@ automatico() {
       suma ""
       if [ -n "$pv" ]; then suma "Verde: $(fmt2 "$pv")"; else suma "Verde: no disponible"; fi
       if [ -n "$pr" ]; then suma "Rojo: $(fmt2 "$pr")"; else suma "Rojo: no disponible"; fi
-      # R/E/P: la razón, el eje y el porcentaje que la razón lleva sobre el eje,
-      # con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4):
-      # signo explícito en los dos sentidos y un decimal (pedido del dueño,
-      # 11-dic-2026). Sin datos, el renglón queda como estaba.
-      pct=""
-      if [ -n "$razon" ] && [ -n "$eje" ]; then
-        pct=$(pct1 "$(awk -v r="$razon" -v e="$eje" 'BEGIN { if (e == 0) exit; print (r / e - 1) * 100 }')")
-      fi
-      suma "R/E/P: $(fmt2 "$razon") / $(fmt2 "$eje")${pct:+ / $pct}"
+      # R/E: la razón y el eje, nada más (11-dic-2026, pedido del dueño: el
+      # tercer número, el porcentaje de la razón sobre el eje, estorbaba y se va,
+      # y con él la P del rótulo, que vuelve a ser R/E)
+      suma "R/E: $(fmt2 "$razon") / $(fmt2 "$eje")"
       suma ""
       # Monto hora y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')

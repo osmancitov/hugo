@@ -96,7 +96,8 @@ export async function decidir() {
         eje: +eje.toFixed(4),
         // el porcentaje que la razón lleva sobre el eje, con el mismo criterio
         // de la banda (un borde a eje × 1,04 se lee 4). Pedido del dueño,
-        // 11-dic-2026: sale en el bloque como tercer término del renglón R/E/P.
+        // 11-dic-2026: salió como tercer término del renglón R/E/P hasta que el
+        // dueño lo quitó esa misma tarde; queda en el JSON, ya no en el bloque.
         porcentaje: +((razon / eje - 1) * 100).toFixed(1),
         franja15: +(franja15 * 100).toFixed(2) + ' %',
         bandaAlta: +bandaAlta.toFixed(4),
@@ -250,7 +251,9 @@ function textoAviso(d, cambio) {
     // aproximado al próximo cruce estorbaba y se va)
     `Verde: ${coma2(d.pVerde)}`,
     `Rojo: ${coma2(d.pRoja)}`,
-    `R/E/P: ${coma2(d.razon)} / ${coma2(d.eje)} / ${pct(d.porcentaje)}`,
+    // razón y eje, nada más (11-dic-2026, pedido del dueño: el porcentaje se
+    // va, y con él la P del rótulo)
+    `R/E: ${coma2(d.razon)} / ${coma2(d.eje)}`,
     '',
     `Monto hora: ${montoTxt(d.montoHora)}`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,
