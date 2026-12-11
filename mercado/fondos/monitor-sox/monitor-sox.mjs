@@ -456,13 +456,12 @@ linea(cur.map((p) => p.L), cur.map((p) => p.h), '#7fdc5a', 2.4); linea(cur.map((
 cont.append(svg);
 }
 
-// El método automático: una sola figura, un solo plano y dos escalas. Las barras son el recorrido de cada cruce
-// cerrado en puntos, con la escala de la izquierda; la línea es el recorrido acumulado, un punto por cruce
-// desde cero el 1-ago, con la escala de la derecha. Las dos escalas tienen el cero a la misma altura, así que
-// la raya del cero es una sola. El máximo y el valor de ahora van anotados en oro sobre la línea.
+// El método automático: una sola figura, un solo plano y una sola escala. Las barras son el recorrido de cada
+// cruce cerrado en puntos, con la escala a la derecha; la línea es el recorrido acumulado, un punto por cruce
+// desde cero el 1-ago, sin escala propia: solo el máximo y el valor de ahora, escritos junto a su punto.
 function figuraComprobacion(cont, { serie, max, ahora, barras }) {
   cont.textContent = '';
-  const ANCHO = 1200, ML = 92, MR = 108, MT = 28, MB = 44, ALTO = 480;
+  const ANCHO = 1200, ML = 30, MR = 88, MT = 28, MB = 44, ALTO = 480;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
   svg.style.width = '100%';
   const datos = serie.map(([t, v]) => ({ t, v }));
@@ -473,32 +472,28 @@ function figuraComprobacion(cont, { serie, max, ahora, barras }) {
   const diaMes = (t) => { const f = new Date(t - 4 * 3600000); return f.getUTCDate() + ' ' + MES[f.getUTCMonth()]; };
   const pto = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v));
   const alto = ALTO - MT - MB;
-  // Escalas: el cero cae a la misma altura en las dos (20 % por encima del pie del cuadro).
+  // El cero de las barras cae a la misma altura que el del acumulado (20 % por encima del pie del cuadro),
+  // así que la raya del cero es una sola; la escala del acumulado ya no se escribe.
   const loI = -10, hiI = 40;      // barras, en puntos
   const loD = -60, hiD = 240;     // acumulado, en puntos
   const YI = (v) => MT + (1 - (v - loI) / (hiI - loI)) * alto;
   const YD = (v) => MT + (1 - (v - loD) / (hiD - loD)) * alto;
-  const raya = (Y, lo, hi, paso, izq) => {
+  const raya = (Y, lo, hi, paso) => {
     for (let x = Math.ceil(lo / paso) * paso; x <= hi + 1e-9; x += paso) {
       const y = Y(x);
       svg.append(el('line', { x1: ML, y1: y, x2: ANCHO - MR, y2: y, stroke: x === 0 ? '#6b7285' : '#323b52', 'stroke-width': 1 }));
-      if (izq) svg.append(el('text', { x: ML - 10, y: y + 4, 'text-anchor': 'end', 'font-size': 12, fill: x === 0 ? '#e8e3d3' : (x > 0 ? '#7fb069' : '#c46a5a') }, pto(x)));
-      else {
-        svg.append(el('line', { x1: ANCHO - MR, y1: y, x2: ANCHO - MR + 5, y2: y, stroke: '#2a3140', 'stroke-width': 1 }));
-        svg.append(el('text', { x: ANCHO - MR + 10, y: y + 4, 'text-anchor': 'start', 'font-size': 12, fill: '#e8e3d3' }, pto(x)));
-      }
+      svg.append(el('text', { x: ANCHO - MR + 16, y: y + 4, 'text-anchor': 'start', 'font-size': 12, fill: x === 0 ? '#e8e3d3' : (x > 0 ? '#7fb069' : '#c46a5a') }, pto(x)));
     }
   };
-  raya(YI, loI, hiI, 10, true);
-  raya(YD, loD, hiD, 50, false);
-  // Las barras: el recorrido de cada cruce cerrado, en la escala de la izquierda.
+  raya(YI, loI, hiI, 10);
+  // Las barras: el recorrido de cada cruce cerrado, en la escala de la derecha.
   const ancho = Math.max(1.5, ((ANCHO - ML - MR) / Math.max(1, barras.length)) * 0.66);
   for (const [t, v] of barras) {
     const y0 = YI(0), y1 = YI(v);
     svg.append(el('rect', { x: (X(t) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: v >= 0 ? '#7fb069' : '#c46a5a' }));
   }
   svg.append(el('line', { x1: ML, y1: YI(0), x2: ANCHO - MR, y2: YI(0), stroke: '#9aa0ac', 'stroke-width': 1.3 }));
-  // La línea: el acumulado, en la escala de la derecha.
+  // La línea: el acumulado, en su propia escala, sin números.
   let d = '';
   datos.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + YD(p.v).toFixed(1); });
   svg.append(el('path', { d, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
@@ -507,8 +502,8 @@ function figuraComprobacion(cont, { serie, max, ahora, barras }) {
     svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 9, fill: 'none', stroke: '#c2a15a', 'stroke-width': 1, opacity: 0.7 }));
     svg.append(el('text', { x: X(p.t) + dx, y: YD(p.v) + dy, 'text-anchor': ancla, 'font-size': 12, fill: '#e8e3d3' }, texto));
   };
-  anota(max, 'máximo ' + pto(max.v) + ' · ' + diaMes(max.t) + ', ' + horaCorta(max.t), -14, -14, 'end');
-  if (ahora) anota(ahora, 'ahora ' + pto(ahora.v), -8, 42, 'end');
+  anota(max, pto(max.v), -14, -18, 'end');
+  if (ahora) anota(ahora, pto(ahora.v), -12, -14, 'end');
   // Un solo eje de fechas, al pie.
   for (let t = t0; t <= t1; t += 14 * 86400000) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
