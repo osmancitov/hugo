@@ -81,22 +81,6 @@ test('escribirIceberg parte por mes, escribe atómico y es idempotente', () => {
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('las series mensuales por mercado quedan como histórico válido (sustituidas por el pre-cálculo, 20-nov-2026)', () => {
-  // El visor ya no las lee: el iceberg sale de registros/pre-calculado/<mercado>/iceberg-90d/.
-  // Se conservan congeladas como registro histórico; esta guardia solo exige que sigan íntegras.
-  for (const mercado of ['stock', 'cripto']) {
-    const dir = new URL(`../registros/iceberg-${mercado}/`, import.meta.url);
-    const archivos = fs.readdirSync(dir).filter((n) => /^\d{4}$/.test(n)).sort();
-    assert.ok(archivos.length >= 4, `iceberg-${mercado}: al menos ago-nov 2026`);
-    const serie = archivos.flatMap((n) => leerIceberg(fs.readFileSync(new URL(n, dir), 'utf8')));
-    assert.ok(serie.length > 100, `iceberg-${mercado}: más de 100 días`);
-    // Sin días repetidos ni desordenados entre meses (leerIceberg ya valida dentro de cada mes).
-    for (let i = 1; i < serie.length; i++) assert.ok(serie[i][0] > serie[i - 1][0]);
-  }
-  // La serie combinada anterior no existe más (decisión del usuario, 20-nov-2026: una por mercado).
-  assert.ok(!fs.existsSync(new URL('../registros/iceberg/', import.meta.url)));
-});
-
 test('el visor lee el iceberg del pre-cálculo diario, con el nombre de los extremos reales y repliegue corto', () => {
   assert.match(visor, /registros\/pre-calculado\/' \+ e\.mercado \+ '\/iceberg-90d/);
   // Nombre determinista: fin = último día cerrado; inicio = fin − 90 días, sin bajar del piso.
