@@ -488,7 +488,7 @@ linea(cur.map((p) => p.L), cur.map((p) => p.h), '#7fdc5a', 2.4); linea(cur.map((
 cont.append(svg);
 }
 
-// La comprobación: una sola figura, un solo plano y dos escalas. Las barras son el recorrido de cada cruce
+// El método Osmancitov: una sola figura, un solo plano y dos escalas. Las barras son el recorrido de cada cruce
 // cerrado en puntos, con la escala de la izquierda; la línea es el recorrido acumulado, un punto por cruce
 // desde cero el 1-ago, con la escala de la derecha. Las dos escalas tienen el cero a la misma altura, así que
 // la raya del cero es una sola. El máximo y el valor de ahora van anotados en oro sobre la línea.
@@ -657,4 +657,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  }
+}
