@@ -302,12 +302,7 @@ function pintaStats(cajaStats, items) {
   }
 }
 
-// Erosión: cuánto cae la raíz de SOXL x SOXS (el nivel "neutro" del par). Con ambos fondos, el vaivén
-// resta eso; un fondo solo pierde por vaivén aproximadamente 2/3 de eso (SOXL) o 4/3 de eso (SOXS).
 const COMISION = 0.20; // 0,10 % de entrada + 0,10 % de salida
-export const raizPar = (l, s) => Math.sqrt(l * s);
-export const erosionPct = (ahora, ref) => (raizPar(ahora.l, ahora.s) / raizPar(ref.l, ref.s) - 1) * 100;
-export const porPata = (e) => ({ SOXL: e * 2 / 3, SOXS: e * 4 / 3 });
 const hora12 = (h, m) => (h % 12 || 12) + ':' + dos(m) + (h < 12 ? ' am' : ' pm');
 // Instante UTC (ms) de una hora local (UTC-4) del día local de `t`, con desfase de días.
 const localA = (t, dias, h, m) => { const f = new Date(t - 4 * 3600000); return Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate() + dias, h + 4, m); };
@@ -318,32 +313,6 @@ const enSesion = (t) => {
   const f = new Date(t - 4 * 3600000), w = f.getUTCDay(), m = f.getUTCHours() * 60 + f.getUTCMinutes();
   return w !== 0 && w !== 6 && m >= 630 && m + 15 <= 1020;
 };
-const pcEros = (x) => (x >= 0 ? '+' : '\u2212') + Math.abs(x).toFixed(2).replace('.', ',') + ' %';
-function tablaEros(titulo, filas) {
-  const caja = document.createElement('div');
-  const t = document.createElement('p'); t.className = 'erosion-titulo'; t.textContent = titulo; t.hidden = !titulo;
-  const tabla = document.createElement('table');
-  const cab = tabla.createTHead().insertRow();
-  for (const x of ['', 'SOXL', 'SOXS']) { const th = document.createElement('th'); th.textContent = x; cab.append(th); }
-  const cuerpo = tabla.createTBody();
-  for (const [nombre, a, b, grande] of filas) {
-    const fila = cuerpo.insertRow();
-    [nombre, a, b].forEach((x, i) => { const c = fila.insertCell(); c.textContent = x; if (i > 0) c.className = 'num'; if (grande) c.style.fontSize = '1.2rem'; });
-  }
-  caja.append(t, tabla);
-  return caja;
-}
-
-function pintaErosion(caja, puntos, diarias, ahora) {
-  const filas = [];
-  const v = puntos.slice(-96);
-  if (v.length === 96) { const p = porPata(erosionPct(v[95], v[0])), rg = (k) => { const w = v.map((q) => q[k]); return (Math.max(...w) - Math.min(...w)) / (w.reduce((s, y) => s + y, 0) / w.length) * 100; }; filas.push(['Erosión 24 h', pcEros(p.SOXL), pcEros(p.SOXS), false], ['Rango 24 h', numero(rg('l'), 1) + ' %', numero(rg('s'), 1) + ' %', false]); }
-  caja.hidden = !filas.length;
-  caja.innerHTML = '';
-  if (!filas.length) return;
-  caja.append(tablaEros('', filas));
-}
-
 // Tres lecturas del mismo par, cada curva con su propio mínimo y máximo de la ventana, de -100 % a +100 %.
 // normal: centro = (mín + máx) / 2. log: centro = raíz(mín x máx), distancia en logaritmos.
 function curvaPct(datos, modo) {
@@ -612,7 +581,6 @@ async function pintar() {
     { nombre: '√(SOXL × SOXS)', valor: numero(Math.sqrt(ultimo.l * ultimo.s)), cambio: (Math.sqrt(ultimo.l * ultimo.s) / Math.sqrt(primero.l * primero.s) - 1) * 100 },
   ]);
 
-  pintaErosion(document.getElementById('erosion'), puntos2, diarias, ahora);
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
   // La jornada en curso (día UTC, desde las 8:00 pm de ayer): ¿están cayendo los dos a la vez?
   const hoy = diarias[diarias.length - 1];
