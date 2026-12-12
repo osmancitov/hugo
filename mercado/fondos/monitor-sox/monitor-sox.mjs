@@ -426,12 +426,12 @@ const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
 svg.style.width = '100%';
 const M = MEDIANA_ACUM;
 const todos = [].concat(cur.map((p) => p.L), cur.map((p) => p.S), M.aL, M.aS, M.bL, M.bS);
-const ymin = Math.floor(Math.min(...todos) - 0.2), ymax = Math.max(1, Math.ceil(Math.max(...todos) + 0.1));
+const ymin = Math.floor(Math.min(...todos) - 0.2), ymax = 0;
 const X = (h) => ML + (h / H) * (ANCHO - ML - MR);
 const Y = (v) => MT + (1 - (v - ymin) / (ymax - ymin)) * (ALTO - MT - MB);
 const paso = (ymax - ymin) > 8 ? 2 : 1;
 for (let v = ymin; v <= ymax; v += 1) {
-if ((v - ymin) % paso) continue;
+if (v % paso) continue;
 svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
 svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#b4bac6' }, v + ' %'));
 }
@@ -440,11 +440,16 @@ const marca = h === 12 || h === 24 || h === 48;
 svg.append(el('line', { x1: X(h), y1: MT, x2: X(h), y2: ALTO - MB, stroke: marca ? '#6b7285' : '#2a3140', 'stroke-width': 1 }));
 svg.append(el('text', { x: X(h), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 12, fill: marca ? '#e8e3d3' : '#9aa0ac' }, h + ' h'));
 }
+const recorte = el('clipPath', { id: 'recorte-erosion-acumulada' });
+recorte.append(el('rect', { x: 0, y: Y(0), width: ANCHO, height: ALTO - MB - Y(0) }));
+svg.append(recorte);
+const trazos = el('g', { 'clip-path': 'url(#recorte-erosion-acumulada)' });
+svg.append(trazos);
 const banda = (a, b, col) => {
 let s = '';
 a.forEach((v, i) => { s += (i ? ' L ' : 'M ') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1); });
 for (let i = b.length - 1; i >= 0; i--) s += ' L ' + X(i).toFixed(1) + ' ' + Y(b[i]).toFixed(1);
-svg.append(el('path', { d: s + ' Z', fill: col, opacity: 0.16 }));
+trazos.append(el('path', { d: s + ' Z', fill: col, opacity: 0.16 }));
 };
 banda(M.aL, M.bL, '#7fdc5a'); banda(M.aS, M.bS, '#d9534f');
 const linea = (ys, xs, col, ancho, dash) => {
@@ -452,7 +457,7 @@ let s = '';
 ys.forEach((v, i) => { s += (i ? ' L ' : 'M ') + X(xs ? xs[i] : i).toFixed(1) + ' ' + Y(v).toFixed(1); });
 const a = { d: s, fill: 'none', stroke: col, 'stroke-width': ancho, 'stroke-linejoin': 'round' };
 if (dash) a['stroke-dasharray'] = '6 4';
-svg.append(el('path', a));
+trazos.append(el('path', a));
 };
 linea(M.mL, null, '#7fdc5a', 1.5, true); linea(M.mS, null, '#d9534f', 1.5, true);
 linea(cur.map((p) => p.L), cur.map((p) => p.h), '#7fdc5a', 2.4); linea(cur.map((p) => p.S), cur.map((p) => p.h), '#d9534f', 2.4);
