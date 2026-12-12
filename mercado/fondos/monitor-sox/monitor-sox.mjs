@@ -464,6 +464,44 @@ cont.append(svg);
 // El método automático: una sola figura, un solo plano y una sola escala. Las barras son el recorrido de cada
 // cruce cerrado en puntos, con la escala a la derecha; la línea es el recorrido acumulado, un punto por cruce
 // desde cero el 1-ago, sin escala propia: solo el máximo y el valor de ahora, escritos junto a su punto.
+// Desgaste anual (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del par,
+// desde el inicio de su histórico hasta ahora. Es el desgaste por erosión: cada movimiento del índice, suba o baje,
+// la baja. El título, la línea, el valor de ahora y el ritmo anual: nada más, sin notas (12-dic-2026).
+function dibujaDesgaste(cont, serie) {
+  if (!cont) return;
+  cont.textContent = '';
+  if (!serie || serie.length < 2) return;
+  const ANCHO = 1200, ALTO = 300, ML = 30, MR = 30, MT = 24, MB = 34;
+  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  const diaMes = (t) => { const f = new Date(t - 4 * 3600000); return f.getUTCDate() + ' ' + MES[f.getUTCMonth()]; };
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
+  svg.style.width = '100%';
+  const t0 = serie[0].t, t1 = serie[serie.length - 1].t;
+  const X = (t) => ML + ((t - t0) / ((t1 - t0) || 1)) * (ANCHO - ML - MR);
+  let mn = Infinity, mx = -Infinity;
+  for (const q of serie) { if (q.v < mn) mn = q.v; if (q.v > mx) mx = q.v; }
+  const pad = (mx - mn) * 0.12 || 1, lo = mn - pad, hi = mx + pad;
+  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
+  for (let i = 0; i <= 4; i++) {
+    const v = lo + ((hi - lo) * i) / 4;
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#232a3a', 'stroke-width': 1 }));
+  }
+  for (let t = t0; t <= t1; t += 14 * 86400000) {
+    svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, diaMes(t)));
+  }
+  let d = '';
+  serie.forEach((q, i) => { d += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + Y(q.v).toFixed(1); });
+  svg.append(el('path', { d, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  const fin = serie[serie.length - 1];
+  const dias = (fin.t - t0) / 86400000;
+  const ritmo = (Math.pow(fin.v / serie[0].v, 365 / dias) - 1) * 100;
+  svg.append(el('circle', { cx: X(fin.t), cy: Y(fin.v), r: 5, fill: '#e8e3d3' }));
+  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(fin.v, 1)));
+  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 32, 'text-anchor': 'end', 'font-size': 13, fill: '#c46a5a' }, (ritmo >= 0 ? '+' : '\u2212') + Math.abs(Math.round(ritmo)) + ' % al año'));
+  cont.append(svg);
+}
+
 function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
   cont.textContent = '';
   const ANCHO = 1200, ML = 30, MR = 88, MT = 28, MB = 44, ALTO = 480;
@@ -650,10 +688,18 @@ async function pintar() {
     graficasEspejo('15h', e15L[0].t, e15L[n15 - 1].t + 60000, e15L, e15S, horaCorta, 3600000);
     graficasEspejo('dia', e24L[0].t, e24L[n24 - 1].t + 60000, e24L, e24S, horaCorta, 7200000);
   }
-  const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
+  const [kL3, kS3, kLd, kSd] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=200'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=200')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
   pintaRecorrido(metodoDoble(finas), cerradas1m, razonUltima);
+  // Desgaste anual: la raíz del producto, día por día, con el punto de ahora al final para que el número coincida
+  // con el cuadrito de arriba.
+  const desgaste = kLd && kSd ? alinearVelas(kLd, kSd).map((q) => ({ t: q.t, v: Math.sqrt(q.l * q.s) })) : [];
+  if (desgaste.length) {
+    const finD = { t: ultimo.t, v: Math.sqrt(ultimo.l * ultimo.s) };
+    if (finD.t > desgaste[desgaste.length - 1].t) desgaste.push(finD); else desgaste[desgaste.length - 1] = finD;
+  }
+  dibujaDesgaste(document.getElementById('g-desgaste'), desgaste);
 }
 
 if (typeof document !== 'undefined') {
@@ -666,4 +712,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-  }
+}
