@@ -239,7 +239,6 @@ function textoAviso(d, cambio) {
     `Razón: ${coma2(d.razon)}`,
     `R/E: ${pct(d.porcentaje)} %`,
     '',
-    `Mov. 15 h: ${coma1(parseFloat(d.franja15))} %`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,
     `Monto h: ${montoTxt(d.montoHora)}`,
   );
