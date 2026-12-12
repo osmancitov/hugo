@@ -556,6 +556,44 @@ function velasCiclos(cont, ciclos, mechas) {
   cont.append(svg);
 }
 
+// Corridas desde cero (12-dic-2026, pedido del dueño): el mismo dato al revés. Una vela por corrida, todas
+// arrancando del cero, sueltas y no encadenadas: el cuerpo va del cero al resultado de la corrida (el final menos el
+// arranque) y la mecha del mínimo al máximo que alcanzó dentro de sí misma, los dos medidos desde su arranque. Escala
+// redonda y simétrica, dimensionada por la vela más larga, con la línea del cero bien marcada. El eje de abajo es el
+// número de corrida.
+function velasSueltas(cont, velas) {
+  if (!cont) return;
+  cont.textContent = '';
+  if (!velas || velas.length < 2) return;
+  const ANCHO = 1200, ALTO = 320, ML = 30, MR = 74, MT = 26, MB = 34;
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
+  svg.style.width = '100%';
+  let tope = 1;
+  for (const v of velas) tope = Math.max(tope, Math.abs(v.cuerpo), Math.abs(v.min), Math.abs(v.max));
+  const paso = tope > 80 ? 50 : tope > 40 ? 20 : tope > 20 ? 10 : 5;
+  const hi = Math.ceil(tope / paso) * paso, lo = -hi;
+  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
+  const ranura = (ANCHO - ML - MR) / velas.length;
+  const X = (i) => ML + (i + 0.5) * ranura;
+  for (let v = lo; v <= hi; v += paso) {
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#6b7285', 'stroke-width': v ? 1 : 1.6 }));
+    svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
+  }
+  const ancho = Math.max(1.2, ranura * 0.62);
+  velas.forEach((v, i) => {
+    const col = v.cuerpo >= 0 ? '#7fb069' : '#c46a5a';
+    svg.append(el('line', { x1: X(i).toFixed(1), y1: Y(v.max).toFixed(1), x2: X(i).toFixed(1), y2: Y(v.min).toFixed(1), stroke: col, 'stroke-width': 1.4 }));
+    const y0 = Y(0), y1 = Y(v.cuerpo);
+    svg.append(el('rect', { x: (X(i) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: col }));
+  });
+  const p = velas.length > 80 ? 20 : velas.length > 40 ? 10 : 5;
+  for (let i = 0; i < velas.length; i += p) {
+    svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(i + 1)));
+  }
+  cont.append(svg);
+}
+
 function figuraComprobacion(cont, { serie, max, ahora, barras }) {
   cont.textContent = '';
   const ANCHO = 1200, ML = 30, MR = 88, MT = 28, MB = 44, ALTO = 480;
@@ -647,6 +685,12 @@ async function pintar() {
   // cuando llegan las velas (11-dic-2026).
   pintaRecorrido(null, null);
   velasCiclos(document.getElementById('g-ciclos'), RECORRIDO_CICLOS, RECORRIDO_CICLOS_MECHAS);
+  // La misma corrida, desde cero: el cuerpo es el resultado y la mecha el recorrido dentro de la corrida, los dos
+  // medidos desde su arranque.
+  velasSueltas(document.getElementById('g-corridas-cero'), RECORRIDO_CICLOS.map((c, i) => {
+    const m = RECORRIDO_CICLOS_MECHAS[i] || [Math.min(c.abre, c.cierra), Math.max(c.abre, c.cierra)];
+    return { cuerpo: c.cierra - c.abre, min: m[0] - c.abre, max: m[1] - c.abre };
+  }));
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
