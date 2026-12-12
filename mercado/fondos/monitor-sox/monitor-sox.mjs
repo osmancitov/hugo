@@ -513,25 +513,26 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     const YR = (v) => YD(aMin) + ((lg(v) - rMin) / rango) * alto0;
     let dr = '';
     rr.forEach((q, i) => { dr += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + YR(q.v).toFixed(1); });
-    svg.append(el('path', { d: dr, fill: 'none', stroke: '#B388FF', 'stroke-width': 1.8, 'stroke-linejoin': 'round', opacity: 0.9 }));
+    svg.append(el('path', { d: dr, fill: 'none', stroke: '#B388FF', 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }));
     const fin3 = rr[rr.length - 1];
-    const halo = { stroke: '#131722', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
-    svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 4, fill: '#B388FF' }));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 13, 'text-anchor': 'end', 'font-size': 12, fill: '#B388FF', ...halo }, numero(fin3.v, 3)));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 30, 'text-anchor': 'end', 'font-size': 9, fill: '#B388FF', ...halo }, 'SOXL / SOXS'));
+    const halo = { stroke: '#131722', 'stroke-width': 4.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+    svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 5, fill: '#B388FF' }));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#B388FF', ...halo }, numero(fin3.v, 3)));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#B388FF', ...halo }, 'SOXL / SOXS'));
   }
-  // La línea: el acumulado, en su propia escala, sin números.
+  // La línea: el acumulado, en su propia escala, sin números. En el oro del proyecto (11-dic-2026, pedido del dueño)
+  // y más gruesa que antes, porque la línea es lo principal del cuadro y las barras el fondo.
   let d = '';
   datos.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + YD(p.v).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
+  svg.append(el('path', { d, fill: 'none', stroke: '#c2a15a', 'stroke-width': 3.4, 'stroke-linejoin': 'round' }));
   const anota = (p, texto, dx, dy, ancla) => {
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 5, fill: '#c2a15a' }));
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 9, fill: 'none', stroke: '#c2a15a', 'stroke-width': 1, opacity: 0.7 }));
-    svg.append(el('text', { x: X(p.t) + dx, y: YD(p.v) + dy, 'text-anchor': ancla, 'font-size': 12, fill: '#e8e3d3' }, texto));
+    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 6, fill: '#c2a15a', stroke: '#131722', 'stroke-width': 2 }));
+    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 10, fill: 'none', stroke: '#c2a15a', 'stroke-width': 1, opacity: 0.7 }));
+    svg.append(el('text', { x: X(p.t) + dx, y: YD(p.v) + dy, 'text-anchor': ancla, 'font-size': 15, fill: '#e8e3d3' }, texto));
   };
   anota(max, pto(max.v), -14, -18, 'end');
   if (ahora) anota(ahora, pto(ahora.v), -12, -14, 'end');
-    if (ahora) svg.append(el('text', { x: X(ahora.t) - 12, y: YD(ahora.v) - 26, 'text-anchor': 'end', 'font-size': 9, fill: '#e8e3d3' }, 'acumulada'));
+    if (ahora) svg.append(el('text', { x: X(ahora.t) - 12, y: YD(ahora.v) - 32, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
   // Un solo eje de fechas, al pie.
   for (let t = t0; t <= t1; t += 14 * 86400000) {
     svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
