@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.77
+# Executor v1.78
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.77"
+VERSION="v1.78"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -39,7 +39,10 @@ AVISO_URL="https://vigia.osmanvielma.workers.dev/aviso"
 NL=$'\n'
 
 LATIDO_PID=""
-LATIDO_V=1
+# la versión del aviso de vivo: al subirla, el programa mata el aviso que
+# quedó de una versión anterior y arranca el suyo (12-dic-2026: el aviso
+# viejo se quedaba y la notificación seguía sin la PR)
+LATIDO_V=2
 
 latido() {
   # el aviso de vivo: corre como hijo en segundo plano del mismo Executor

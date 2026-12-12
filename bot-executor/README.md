@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v1.77**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v1.78**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -42,7 +42,7 @@ Las operaciones a mano también dejan su registro. Al pedir el saldo va al canal
 
 ## Actualizar
 
-Pregunta a la API de GitHub cuál es el commit más reciente del archivo y baja el contenido fijado a ese commit. Revisa la sintaxis antes de instalar; si viene con errores, no la instala. Si el contenido es igual al local, solo muestra la marca de la copia. Si instala, deja la anterior en `registros/executor.sh.respaldo` y se reinicia solo con la versión nueva.
+Pregunta a la API de GitHub cuál es el commit más reciente del archivo y baja el contenido fijado a ese commit. Revisa la sintaxis antes de instalar; si viene con errores, no la instala. Si el contenido es igual al local, solo muestra la marca de la copia. Si instala, deja la anterior en `registros/executor.sh.respaldo` y se reinicia solo con la versión nueva. El aviso de vivo de la versión anterior se apaga y arranca el nuevo, para que la notificación salga con el código de ahora.
 
 ## Claves
 
