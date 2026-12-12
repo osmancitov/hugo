@@ -499,8 +499,8 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
   }
   svg.append(el('line', { x1: ML, y1: YI(0), x2: ANCHO - MR, y2: YI(0), stroke: '#9aa0ac', 'stroke-width': 1.3 }));
   // La razón SOXL / SOXS: su propia escala, estirada al mismo alto que ocupa el acumulado. Va debajo del acumulado.
-  // En azul desde el 11-dic-2026 (pedido del dueño): el violeta se confundía con la curva neta de precio de las
-  // gráficas de abajo.
+  // En el mismo hueso con que la razón se dibuja en las gráficas de abajo (#e8e3d3, 11-dic-2026, pedido del dueño):
+  // lo mismo se ve igual en toda la página, y así no se confunde con la violeta de la curva neta de precio.
   // En escala logarítmica (11-dic-2026, pedido del dueño): la razón va de 0,35 a 5,8 en todo el histórico y en
   // lineal el doblete de noviembre (0,43 a 0,86) queda como una rayita contra el suelo; en log se ve entero.
   if (razon && razon.serie.length) {
@@ -515,21 +515,21 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     const YR = (v) => YD(aMin) + ((lg(v) - rMin) / rango) * alto0;
     let dr = '';
     rr.forEach((q, i) => { dr += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + YR(q.v).toFixed(1); });
-    svg.append(el('path', { d: dr, fill: 'none', stroke: '#58A6FF', 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }));
+    svg.append(el('path', { d: dr, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }));
     const fin3 = rr[rr.length - 1];
     const halo = { stroke: '#131722', 'stroke-width': 4.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
-    svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 5, fill: '#58A6FF' }));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#58A6FF', ...halo }, numero(fin3.v, 3)));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#58A6FF', ...halo }, 'SOXL / SOXS'));
+    svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 5, fill: '#e8e3d3' }));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3', ...halo }, numero(fin3.v, 3)));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3', ...halo }, 'SOXL / SOXS'));
   }
-  // La línea: el acumulado, en su propia escala, sin números. En el mismo amarillo del eje de las gráficas de abajo
-  // (#ffe066, 11-dic-2026, pedido del dueño) y más gruesa que antes, porque la línea es lo principal del cuadro.
+  // La línea: el acumulado, en su propia escala, sin números. En el oro del proyecto (#c2a15a, el de los puntos y la
+  // raya de «ahora»; 11-dic-2026, pedido del dueño) y más gruesa que antes, porque la línea es lo principal del cuadro.
   let d = '';
   datos.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + YD(p.v).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#ffe066', 'stroke-width': 3.4, 'stroke-linejoin': 'round' }));
+  svg.append(el('path', { d, fill: 'none', stroke: '#c2a15a', 'stroke-width': 3.4, 'stroke-linejoin': 'round' }));
   const anota = (p, texto, dx, dy, ancla) => {
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 6, fill: '#ffe066', stroke: '#131722', 'stroke-width': 2 }));
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 10, fill: 'none', stroke: '#ffe066', 'stroke-width': 1, opacity: 0.7 }));
+    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 6, fill: '#c2a15a', stroke: '#131722', 'stroke-width': 2 }));
+    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 10, fill: 'none', stroke: '#c2a15a', 'stroke-width': 1, opacity: 0.7 }));
     svg.append(el('text', { x: X(p.t) + dx, y: YD(p.v) + dy, 'text-anchor': ancla, 'font-size': 15, fill: '#e8e3d3' }, texto));
   };
   anota(max, pto(max.v), -14, -18, 'end');
@@ -661,4 +661,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-}
+    }
