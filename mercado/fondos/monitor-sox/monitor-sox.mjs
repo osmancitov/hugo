@@ -658,19 +658,23 @@ async function pintar() {
   const cambioCoc = (cociente[cociente.length - 1].v / cociente[0].v - 1) * 100;
   // Actividad: arriba, recorrido de la razón en la última hora (12-dic-2026, pedido del dueño): máximo menos mínimo de la razón en las
   // 60 velas de 1 minuto cerradas, no el cambio neto (una razón que sube y vuelve se movió, aunque acabe donde estaba);
-  // abajo, la diferencia con la actividad de la misma hora de hace 24 h, en puntos, con el verde o rojo de los otros.
+  // abajo, cuánto cambió esa actividad respecto de la hora anterior, con el verde o rojo de los otros.
   const hora = (finas || []).filter((q) => q.t + 60000 <= Date.now()).slice(-60).map((q) => q.l / q.s);
   const horaMax = hora.length > 1 ? Math.max(...hora) : null, horaMin = hora.length > 1 ? Math.min(...hora) : null;
   const recorrido = horaMax !== null ? horaMax - horaMin : null;
   const recorridoPct = recorrido !== null ? (recorrido / horaMin) * 100 : null;
-  // La misma cuenta sobre la hora que terminó hace 24 h, para comparar actividad contra actividad: si la curva se
-  // está durmiendo, si viene bajando o si lleva tiempo plana (12-dic-2026, pedido del dueño).
-  const corte24 = Date.now() - 24 * 3600000;
-  const horaAyer = (finas || []).filter((q) => q.t + 60000 <= corte24).slice(-60).map((q) => q.l / q.s);
-  const ayerMax = horaAyer.length > 1 ? Math.max(...horaAyer) : null, ayerMin = horaAyer.length > 1 ? Math.min(...horaAyer) : null;
-  const recorridoAyerPct = ayerMax !== null ? ((ayerMax - ayerMin) / ayerMin) * 100 : null;
-  const difPts = recorridoPct !== null && recorridoAyerPct !== null ? recorridoPct - recorridoAyerPct : null;
-  const textoDif = difPts === null ? 'sin datos de hace 24 h' : (difPts >= 0 ? '+' : '\u2212') + numero(Math.abs(difPts), 1) + ' pts vs hace 24 h';
+  // La misma cuenta sobre la hora anterior, para ver si la curva se está durmiendo o viene bajando de actividad
+  // (12-dic-2026, pedido del dueño). Si esa hora casi no se movió, el porcentaje se dispara: en ese caso se dice,
+  // no se inventa un número.
+  const corte1h = Date.now() - 3600000;
+  const horaPrevia = (finas || []).filter((q) => q.t + 60000 <= corte1h).slice(-60).map((q) => q.l / q.s);
+  const prevMax = horaPrevia.length > 1 ? Math.max(...horaPrevia) : null, prevMin = horaPrevia.length > 1 ? Math.min(...horaPrevia) : null;
+  const recorridoPrevPct = prevMax !== null ? ((prevMax - prevMin) / prevMin) * 100 : null;
+  const cambioAct = recorridoPct !== null && recorridoPrevPct !== null && recorridoPrevPct >= 0.1
+    ? (recorridoPct / recorridoPrevPct - 1) * 100 : null;
+  const textoAct = recorridoPrevPct === null ? 'sin datos de la hora anterior'
+    : recorridoPrevPct < 0.1 ? 'la hora anterior no se movió'
+    : (cambioAct >= 0 ? '+' : '\u2212') + numero(Math.abs(cambioAct), 0) + ' % vs la hora anterior';
   // El cuadrito de la razón y el rótulo de la figura salen de este mismo punto, para que digan el mismo número
   // (11-dic-2026, pedido del dueño): antes el rótulo se calculaba con la vela de 1 minuto y podía diferir en una milésima.
   const razonUltima = cociente.length ? cociente[cociente.length - 1] : null;
@@ -680,8 +684,8 @@ async function pintar() {
     { nombre: 'SOXS', valor: numero(ultimo.s), cambio: cambioS },
     { nombre: 'SOXL / SOXS', valor: numero(razonUltima.v, 3), cambio: cambioCoc },
     recorridoPct === null
-      ? { nombre: 'Actividad', valor: '—', cambio: 0, texto: textoDif }
-      : { nombre: 'Actividad', valor: numero(recorridoPct, 1) + ' %', cambio: difPts === null ? 0 : difPts, texto: textoDif },
+      ? { nombre: 'Actividad', valor: '—', cambio: 0, texto: textoAct }
+      : { nombre: 'Actividad', valor: numero(recorridoPct, 1) + ' %', cambio: cambioAct === null ? 0 : cambioAct, texto: textoAct },
   ]);
 
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
