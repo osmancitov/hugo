@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.76
+# Executor v1.77
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.76"
+VERSION="v1.77"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -144,21 +144,30 @@ activos() {
 }
 
 saldo() {
-  local ipn
+  local ipn msg texto
   leer_claves || return
   # la IP va primero, siempre: es lo que se agrega a los permisos de la clave
   ipn=$(ip_publica)
-  echo "IP: ${ipn:-sin lectura}"
+  texto="IP: ${ipn:-sin lectura}"
+  echo "$texto"
   echo
   resp=$(activos)
   if [ -z "$resp" ]; then
-    echo "No respondió (sin internet o el servicio no responde)."
+    msg="No respondió (sin internet o el servicio no responde)."
+    echo "$msg"
+    aviso_manual "Saldo" "$texto
+
+$msg"
     return
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
     # el mensaje de la casa tal cual llega, sin avisos propios
     msg=$(printf '%s' "$resp" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-    if [ -n "$msg" ]; then printf '%s\n' "$msg"; else echo "Falló."; fi
+    [ -n "$msg" ] || msg="Falló."
+    printf '%s\n' "$msg"
+    aviso_manual "Saldo" "$texto
+
+$msg"
     return
   fi
   cuerpo=$(printf '%s' "$resp" | grep -o '{[^{}]*}' \
@@ -179,6 +188,10 @@ saldo() {
   echo "Saldo:"
   printf '%s\n' "$cuerpo"
   anotar "Saldo manual" "Saldo:
+$cuerpo"
+  aviso_manual "Saldo" "$texto
+
+Saldo:
 $cuerpo"
 }
 
@@ -314,8 +327,13 @@ leer_opcion() {
 vender() {
   leer_claves || return
   resp=$(activos)
-  if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-  if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
+  if [ -z "$resp" ]; then
+    msg="No respondió (sin internet o el servicio no responde)."
+    echo "$msg"; aviso_fallo "Venta" "$msg"; return
+  fi
+  if printf '%s' "$resp" | grep -q '"code"'; then
+    err=$(error_api "$resp"); printf '%s\n' "$err"; aviso_fallo "Venta" "$err"; return
+  fi
   while :; do
     echo
     echo "  1) Verde"
@@ -377,8 +395,13 @@ vender() {
         return
       fi
       prueba=$(orden "order/test" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
-      if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-      if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
+      if [ -z "$prueba" ]; then
+        msg="No respondió (sin internet o el servicio no responde)."
+        echo "$msg"; aviso_fallo "Venta" "$msg"; return
+      fi
+      if printf '%s' "$prueba" | grep -q '"code"'; then
+        err=$(error_api "$prueba"); printf '%s\n' "$err"; aviso_fallo "Venta" "$err"; return
+      fi
       echo "Vender: $(fmt "$qty") $nombre a precio de ahora (~$(fmt "$(awk -v q="$qty" -v p="$p" 'BEGIN { print q * p }')") USDT)."
       printf "¿Confirmas? (y/n): "
       leer_opcion; rc=$?
@@ -387,20 +410,30 @@ vender() {
       conf=$REPLY
       if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
       r=$(orden "order" "symbol=${par}&side=SELL&type=MARKET&quantity=${qty}")
-      if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-      if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
+      if [ -z "$r" ]; then
+        msg="No respondió (sin internet o el servicio no responde)."
+        echo "$msg"; aviso_fallo "Venta" "$msg"; return
+      fi
+      if printf '%s' "$r" | grep -q '"code"'; then
+        err=$(error_api "$r"); printf '%s\n' "$err"; aviso_fallo "Venta" "$err"; return
+      fi
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
       cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-      echo "Vendido: $(fmt "${eq:-$qty}") $nombre por $(fmt "${cq:-0}") USDT."
-      mostrar_comision "$r"
+      # el precio de verdad de la operación: lo cobrado entre lo vendido
+      p_ef=$(awk -v c="${cq:-0}" -v q="${eq:-$qty}" 'BEGIN { if (q > 0) printf "%.8f", c / q }')
+      polvo_msg=""
       # al vender Todo puede quedar un resto menor al paso: muy poco para vender
       if [ "$cuanto" = "1" ]; then
         polvo=$(awk -v f="$free" -v q="${eq:-$qty}" 'BEGIN { printf "%.8f", f - q }')
-        if awk -v d="$polvo" 'BEGIN { exit !(d > 0) }'; then
-          echo "Queda un resto de $(fmt "$polvo") $nombre: muy poco para vender."
-        fi
+        awk -v d="$polvo" 'BEGIN { exit !(d > 0) }' \
+          && polvo_msg="Queda un resto de $(fmt "$polvo") $nombre: muy poco para vender."
       fi
-      dif_saldos "$resp" "Venta"
+      cuerpo=$( { printf 'Vendido: %s %s a %s por %s USDT.\n' "$(fmt "${eq:-$qty}")" "$nombre" "$(fmt "$p_ef")" "$(fmt "${cq:-0}")"
+                  mostrar_comision "$r"
+                  [ -n "$polvo_msg" ] && printf '%s\n' "$polvo_msg"
+                  dif_saldos "$resp" "Venta"; } )
+      printf '%s\n' "$cuerpo"
+      aviso_manual "Venta" "$cuerpo"
       return
     done
   done
@@ -409,8 +442,13 @@ vender() {
 comprar() {
   leer_claves || return
   resp=$(activos)
-  if [ -z "$resp" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-  if printf '%s' "$resp" | grep -q '"code"'; then error_api "$resp"; return; fi
+  if [ -z "$resp" ]; then
+    msg="No respondió (sin internet o el servicio no responde)."
+    echo "$msg"; aviso_fallo "Compra" "$msg"; return
+  fi
+  if printf '%s' "$resp" | grep -q '"code"'; then
+    err=$(error_api "$resp"); printf '%s\n' "$err"; aviso_fallo "Compra" "$err"; return
+  fi
   usdt=$(libre_de "$resp" USDT)
   while :; do
     echo
@@ -460,8 +498,13 @@ comprar() {
         continue
       fi
       prueba=$(orden "order/test" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
-      if [ -z "$prueba" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-      if printf '%s' "$prueba" | grep -q '"code"'; then error_api "$prueba"; return; fi
+      if [ -z "$prueba" ]; then
+        msg="No respondió (sin internet o el servicio no responde)."
+        echo "$msg"; aviso_fallo "Compra" "$msg"; return
+      fi
+      if printf '%s' "$prueba" | grep -q '"code"'; then
+        err=$(error_api "$prueba"); printf '%s\n' "$err"; aviso_fallo "Compra" "$err"; return
+      fi
       p=$(precio_de "$par")
       if [ -z "$p" ]; then echo "No pude leer el precio."; return; fi
       if [ "$cuanto" = "1" ]; then detalle="todo el saldo, "; else detalle=""; fi
@@ -473,13 +516,22 @@ comprar() {
       conf=$REPLY
       if [ "$conf" != "y" ]; then echo "No pasó nada."; return; fi
       r=$(orden "order" "symbol=${par}&side=BUY&type=MARKET&quoteOrderQty=${monto}")
-      if [ -z "$r" ]; then echo "No respondió (sin internet o el servicio no responde)."; return; fi
-      if printf '%s' "$r" | grep -q '"code"'; then error_api "$r"; return; fi
+      if [ -z "$r" ]; then
+        msg="No respondió (sin internet o el servicio no responde)."
+        echo "$msg"; aviso_fallo "Compra" "$msg"; return
+      fi
+      if printf '%s' "$r" | grep -q '"code"'; then
+        err=$(error_api "$r"); printf '%s\n' "$err"; aviso_fallo "Compra" "$err"; return
+      fi
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
       cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-      echo "Comprado: $(fmt "${eq:-0}") $nombre por $(fmt "${cq:-$monto}") USDT."
-      mostrar_comision "$r"
-      dif_saldos "$resp" "Compra"
+      # el precio de verdad de la operación: lo gastado entre lo comprado
+      p_ef=$(awk -v c="${cq:-$monto}" -v q="${eq:-0}" 'BEGIN { if (q > 0) printf "%.8f", c / q }')
+      cuerpo=$( { printf 'Comprado: %s %s a %s por %s USDT.\n' "$(fmt "${eq:-0}")" "$nombre" "$(fmt "$p_ef")" "$(fmt "${cq:-$monto}")"
+                  mostrar_comision "$r"
+                  dif_saldos "$resp" "Compra"; } )
+      printf '%s\n' "$cuerpo"
+      aviso_manual "Compra" "$cuerpo"
       return
     done
   done
@@ -905,6 +957,24 @@ espejo() {
     -H "Content-Type: application/json" -d "$json" "$AVISO_URL"
 }
 
+# un aviso de operación manual (saldo, compra o venta): va a Slack como
+# mensaje propio, con su hora, para que el canal guarde el mismo registro que
+# la pantalla. Sin llave del aviso no estorba: la pantalla y el registro ya
+# están (12-dic-2026, pedido del dueño).
+# $1 = título (Saldo, Compra, Venta); $2 = el cuerpo, ya escrito
+aviso_manual() {
+  [ -n "${2:-}" ] || return 0
+  espejo "corte" "$(date '+%-I:%M %p') · $1
+
+$2"
+}
+
+# una operación manual que no se hizo: la casa o la red lo impidieron.
+# $1 = título; $2 = el motivo, tal cual llegó
+aviso_fallo() {
+  aviso_manual "$1" "No se hizo: ${2:-sin respuesta}"
+}
+
 # un cruce a un color: vende lo que haya del color saliente y compra el
 # color nuevo con todo el saldo, contando cada paso en pantalla y en el
 # registro. La venta solo va si la cantidad YA redondeada a la baja vale el
@@ -1236,6 +1306,16 @@ automatico() {
         # El archivo guarda zona, razón, precio y minuto del cruce.
         cz=""; cr=""; cp=""; ct=""
         [ -f "$DIR_CLAVES/.cruce" ] && read -r cz cr cp ct < "$DIR_CLAVES/.cruce" 2>/dev/null
+        # si el aparato estuvo apagado y el color fue y volvió, lo guardado es de
+        # un cruce viejo y la PR saldría falsa. Cuando el historial largo alcanza
+        # el cruce de ahora y lo trae completo, mandan sus tres datos, que son de
+        # una sola serie (12-dic-2026, el teléfono que no se usaba).
+        if [ "$lleva_tope" != "1" ] && [ -n "$tcross" ] && [ "$tcross" != "0" ] \
+           && [ -n "$razon_cruce" ] && awk -v x="$razon_cruce" 'BEGIN { exit !(x > 0) }' \
+           && [ -n "$precio_cruce" ] && awk -v x="$precio_cruce" 'BEGIN { exit !(x > 0) }'; then
+          cz=$zona; cr=$razon_cruce; cp=$precio_cruce; ct=$tcross
+          printf '%s %s %s %s\n' "$cz" "$cr" "$cp" "$ct" > "$DIR_CLAVES/.cruce" 2>/dev/null
+        fi
         [ -n "$minuto_cruce" ] && [ "$minuto_cruce" != "0" ] && ct="$minuto_cruce"
         [ -z "$ct" ] && [ -n "$tcross" ] && ct="$tcross"
         if [ "$cz" != "$zona" ] || [ -z "$cr" ]; then

@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v1.76**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v1.77**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -16,7 +16,7 @@ El prompt de todos los menús es `ejecutar:`. Esc sale del menú principal y, en
 
 ## Comprar y vender
 
-Siempre a mercado y siempre manuales. Montos: todo o una cantidad en dólares. Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto; solo se envía si él confirma con «y», y cualquier otra tecla cancela. Si el monto no llega al mínimo de la casa, el script dice cuál es el mínimo y no manda nada.
+Siempre a mercado y siempre manuales. Montos: todo o una cantidad en dólares. Antes de cualquier orden real se valida con la orden de prueba y se muestra un resumen corto; solo se envía si él confirma con «y», y cualquier otra tecla cancela. Si el monto no llega al mínimo de la casa, el script dice cuál es el mínimo y no manda nada. Cada operación queda con su registro en el canal: lo comprado o vendido, el precio de verdad de la operación, la hora y los saldos.
 
 ## El automático
 
@@ -37,6 +37,8 @@ Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al to
 El programa arma el mismo bloque de la pantalla y lo manda por la ruta `/aviso` del Worker del Vigía, que solo publica o edita. Mientras corre mantiene un mensaje vivo que se refresca cuando la pantalla se redibuja. En un cruce manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado.
 
 La llave del aviso vive en `keys/.aviso-clave`, se genera en el aparato y de ahí no sale; del lado de la nube solo queda su huella. Sin llave registrada no manda nada y no estorba.
+
+Las operaciones a mano también dejan su registro. Al pedir el saldo va al canal el mismo texto de la pantalla, con su hora. Al comprar o vender va lo que se hizo: cuánto, a qué precio, a qué hora, la comisión y los saldos de antes y de después. Si la operación no se hizo, va el motivo tal cual lo dio la casa.
 
 ## Actualizar
 
