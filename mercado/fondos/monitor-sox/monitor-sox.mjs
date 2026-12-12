@@ -470,13 +470,14 @@ cont.append(svg);
 let desgasteDia = '';
 
 // Desgaste semestral (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del
-// par, en los últimos seis meses, que es toda la vida del par hasta hoy. Es el desgaste por erosión: cada movimiento del índice, suba o baje,
-// la baja. El título, la línea y el valor de ahora: nada más, sin notas ni ritmo (12-dic-2026).
+// par, en los últimos seis meses, que es toda la vida del par hasta hoy. Es el desgaste por erosión: cada movimiento
+// del índice, suba o baje, la baja. En marrón, con las dos escalas y la grilla para poder medir un punto, el punto
+// inicial marcado con su valor y el de ahora junto al suyo. Sin subtítulo (12-dic-2026).
 function dibujaDesgaste(cont, serie) {
   if (!cont) return;
   cont.textContent = '';
   if (!serie || serie.length < 2) return;
-  const ANCHO = 1200, ALTO = 300, ML = 30, MR = 30, MT = 24, MB = 34;
+  const ANCHO = 1200, ALTO = 320, ML = 64, MR = 40, MT = 28, MB = 38;
   const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   const diaMes = (t) => { const f = new Date(t - 4 * 3600000); return f.getUTCDate() + ' ' + MES[f.getUTCMonth()]; };
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
@@ -485,22 +486,28 @@ function dibujaDesgaste(cont, serie) {
   const X = (t) => ML + ((t - t0) / ((t1 - t0) || 1)) * (ANCHO - ML - MR);
   let mn = Infinity, mx = -Infinity;
   for (const q of serie) { if (q.v < mn) mn = q.v; if (q.v > mx) mx = q.v; }
-  const pad = (mx - mn) * 0.12 || 1, lo = mn - pad, hi = mx + pad;
+  const pad = (mx - mn) * 0.14 || 1, lo = mn - pad, hi = mx + pad;
   const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
+  // Escala vertical con su número a la izquierda, y la grilla: así se puede medir cualquier punto.
   for (let i = 0; i <= 4; i++) {
     const v = lo + ((hi - lo) * i) / 4;
-    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#232a3a', 'stroke-width': 1 }));
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#323b52', 'stroke-width': 1 }));
+    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#b4bac6' }, numero(v, 1)));
   }
+  // Escala horizontal: una raya por fecha, cada 14 días, con su día al pie.
   for (let t = t0; t <= t1; t += 14 * 86400000) {
-    svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('line', { x1: X(t), y1: MT, x2: X(t), y2: ALTO - MB, stroke: '#2a3140', 'stroke-width': 1 }));
     svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, diaMes(t)));
   }
   let d = '';
   serie.forEach((q, i) => { d += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + Y(q.v).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-  const fin = serie[serie.length - 1];
-  svg.append(el('circle', { cx: X(fin.t), cy: Y(fin.v), r: 5, fill: '#e8e3d3' }));
-  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(fin.v, 1)));
+  svg.append(el('path', { d, fill: 'none', stroke: '#a1744e', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
+  // El valor con el que arranca y el de ahora, cada uno junto a su punto.
+  const ini = serie[0], fin = serie[serie.length - 1];
+  svg.append(el('circle', { cx: X(ini.t), cy: Y(ini.v), r: 5, fill: '#a1744e' }));
+  svg.append(el('text', { x: X(ini.t) + 8, y: Y(ini.v) - 12, 'font-size': 15, fill: '#a1744e' }, numero(ini.v, 1)));
+  svg.append(el('circle', { cx: X(fin.t), cy: Y(fin.v), r: 5, fill: '#a1744e' }));
+  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#a1744e' }, numero(fin.v, 1)));
   cont.append(svg);
 }
 
@@ -725,4 +732,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            }
+                                                                            }
