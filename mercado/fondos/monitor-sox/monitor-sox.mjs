@@ -634,8 +634,8 @@ async function pintar() {
     { nombre: 'SOXS', valor: numero(ultimo.s), cambio: cambioS },
     { nombre: 'SOXL / SOXS', valor: numero(razonUltima.v, 3), cambio: cambioCoc },
     recorridoPct === null
-      ? { nombre: 'Actividad', valor: '—', cambio: 0, texto: textoAct }
-      : { nombre: 'Actividad', valor: numero(recorridoPct, 1) + ' %', cambio: difAct === null ? 0 : difAct, texto: textoAct },
+      ? { nombre: 'Movimiento', valor: '—', cambio: 0, texto: textoAct }
+      : { nombre: 'Movimiento', valor: numero(recorridoPct, 1) + ' %', cambio: difAct === null ? 0 : difAct, texto: textoAct },
   ]);
 
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
