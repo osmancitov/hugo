@@ -31,7 +31,7 @@ El Monitor usa las mismas velas cerradas de la misma ventana, así que los extre
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-Los dos usan el mismo bloque que el Executor, salvo dos líneas: cuando el rango está bajo el piso, el Vigía no muestra «Prox. cambio»; tampoco muestra la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos y el tiempo lleva el de su duración.
+Los dos usan el mismo bloque que el Executor, salvo dos líneas: cuando el rango está bajo el piso, el Vigía no muestra «Prox. cambio»; tampoco muestra la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos. La duración se muestra sin puesto.
 
 El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leídos hacia atrás en las velas; esas velas alcanzan para unos cien minutos y, si el cruce quedó más atrás, se usa la hora del último cambio, que se guarda al cambiar de zona.
 

@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.81"
+VERSION="v1.82"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -694,10 +694,7 @@ tabla_cruces() {
   local f="$DIR_CLAVES/.tabla-cruces.json" it="$DIR_CLAVES/.tabla-intento" edad
   if [ -f "$f" ]; then
     edad=$(( $(date +%s) - $(date -r "$f" +%s 2>/dev/null || echo 0) ))
-    # la tabla de antes del 11-dic-2026 no trae las duraciones: se vuelve a bajar
-    # en la primera vuelta en vez de esperar el día, para que el puesto de
-    # duración salga desde el primer minuto
-    [ "$edad" -lt 86400 ] && grep -q '"dur"' "$f" 2>/dev/null && return 0
+    [ "$edad" -lt 86400 ] && return 0
   fi
   if [ -f "$it" ]; then
     edad=$(( $(date +%s) - $(date -r "$it" +%s 2>/dev/null || echo 0) ))
@@ -723,22 +720,6 @@ puestos() {
       if (match($0, /"fin": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nf++; if (s + 0 >= p) af++ }
     }
     END { if (nm < 1 || nf < 1) exit; printf "%d %d %d", af + 1, am + 1, nf }
-  ' "$f"
-}
-
-# puesto de duración de la operación en curso entre los cruces de la tabla
-# (11-dic-2026, pedido del dueño): cuántos de esos cruces duraron lo mismo o más,
-# más uno. El 1º es la más larga y los que empatan comparten puesto, igual que en
-# los puestos de la PR. Sin tabla, sin dato o con duración negativa, nada.
-puesto_duracion() {
-  local m="$1" f="$DIR_CLAVES/.tabla-cruces.json"
-  [ -f "$f" ] || return 0
-  case "$m" in ''|*[!0-9]*) return 0 ;; esac
-  awk -v m="$m" '
-    {
-      if (match($0, /"dur": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nd++; if (s + 0 >= m) ad++ }
-    }
-    END { if (nd < 1) exit; printf "%d", ad + 1 }
   ' "$f"
 }
 
@@ -1149,7 +1130,7 @@ ejecutar_cambio() {
 }
 
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
-# color, R/E, puesto de duración, prox. cambio) más los saldos;
+# color, R/E, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
 # saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
@@ -1375,15 +1356,6 @@ automatico() {
         # color: el color ya lo dice el emoji de arriba
         linea_zona="Tiempo: $hh h"
         [ "$lleva_tope" = "1" ] && linea_zona="Tiempo: más de $hh h"
-        # puesto de duración pegado al tiempo (11-dic-2026, pedido del dueño): en
-        # vez de la distancia recorrida desde el cruce, el puesto de lo que lleva
-        # la operación en curso entre las duraciones de los cruces de la tabla, el
-        # 1º para la más larga. Con "más de" no se pone: esa duración es un piso y
-        # el puesto saldría peor de lo que es.
-        if [ "$lleva_tope" != "1" ]; then
-          pdur=$(puesto_duracion "$lleva_min")
-          [ -n "$pdur" ] && linea_zona="$linea_zona · ${pdur}º"
-        fi
         suma "$linea_zona"
       fi
       # los dos precios en una sola línea con el rótulo "L / S" (11-dic-2026,
