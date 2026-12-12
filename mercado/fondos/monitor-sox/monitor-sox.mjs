@@ -516,30 +516,45 @@ function dibujaDesgaste(cont, serie) {
 
 // Ciclos (12-dic-2026, pedido del dueño): una vela por ciclo, entendiendo ciclo como el tramo entre un cruce y el
 // siguiente. El cuerpo va del valor de la acumulada al empezar al valor al terminar, verde si terminó más arriba y
-// roja si terminó más abajo, como las barras de los cruces. El eje de abajo es el número de ciclo, no la fecha.
-function velasCiclos(cont, ciclos) {
+// roja si terminó más abajo, como las barras de los cruces. Encima, la misma acumulada de la figura del método, en
+// azul, arrancando en cero en el primer ciclo. El eje de abajo es el número de ciclo, no la fecha. La escala es
+// redonda, de 0 a 250 en pasos de 50, con el cero y su línea (12-dic-2026). La mecha, del mínimo al máximo de la
+// acumulada dentro del ciclo, entra cuando esté horneada.
+function velasCiclos(cont, ciclos, mechas) {
   if (!cont) return;
   cont.textContent = '';
   if (!ciclos || ciclos.length < 2) return;
-  const ANCHO = 1200, ALTO = 300, ML = 30, MR = 74, MT = 22, MB = 34;
+  const ANCHO = 1200, ALTO = 320, ML = 30, MR = 74, MT = 26, MB = 34;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
   svg.style.width = '100%';
-  let mn = Infinity, mx = -Infinity;
-  for (const c of ciclos) { const a = Math.min(c.abre, c.cierra), b = Math.max(c.abre, c.cierra); if (a < mn) mn = a; if (b > mx) mx = b; }
-  const pad = (mx - mn) * 0.08 || 1, lo = mn - pad, hi = mx + pad;
+  const lo = -10, hi = 250, PASO = 50;
   const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
   const ranura = (ANCHO - ML - MR) / ciclos.length;
   const X = (i) => ML + (i + 0.5) * ranura;
-  for (let k = 0; k <= 4; k++) {
-    const v = lo + ((hi - lo) * k) / 4;
-    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#323b52', 'stroke-width': 1 }));
-    svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: '#b4bac6' }, numero(v, 1)));
+  const XB = (i) => ML + i * ranura;
+  for (let v = 0; v <= hi; v += PASO) {
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
+    svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: '#b4bac6' }, numero(v, 0)));
   }
+  // La acumulada, un punto por cruce, sobre la misma escala de las velas.
+  let d = '';
+  RECORRIDO.forEach((p, i) => { d += (i ? ' L ' : 'M ') + XB(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+  svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
   const ancho = Math.max(1.2, ranura * 0.62);
   ciclos.forEach((c, i) => {
+    const m = mechas && mechas[i];
+    if (m) svg.append(el('line', { x1: X(i).toFixed(1), y1: Y(m[1]).toFixed(1), x2: X(i).toFixed(1), y2: Y(m[0]).toFixed(1), stroke: c.cierra >= c.abre ? '#7fb069' : '#c46a5a', 'stroke-width': 1.4 }));
     const y0 = Y(c.abre), y1 = Y(c.cierra);
     svg.append(el('rect', { x: (X(i) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: c.cierra >= c.abre ? '#7fb069' : '#c46a5a' }));
   });
+  // El máximo y el valor de ahora, cada uno junto a su punto, y el rótulo de la línea, como en la figura del método.
+  const iMax = RECORRIDO.reduce((mejor, p, i) => (p[1] > RECORRIDO[mejor][1] ? i : mejor), 0);
+  svg.append(el('circle', { cx: XB(iMax), cy: Y(RECORRIDO[iMax][1]), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
+  svg.append(el('text', { x: XB(iMax) - 14, y: Y(RECORRIDO[iMax][1]) - 18, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(RECORRIDO[iMax][1], 1)));
+  const iFin = RECORRIDO.length - 1, vFin = RECORRIDO[iFin][1];
+  svg.append(el('circle', { cx: XB(iFin), cy: Y(vFin), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
+  svg.append(el('text', { x: XB(iFin) - 12, y: Y(vFin) - 14, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(vFin, 1)));
+  svg.append(el('text', { x: XB(iFin) - 12, y: Y(vFin) - 32, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
   const paso = ciclos.length > 80 ? 20 : ciclos.length > 40 ? 10 : 5;
   for (let i = 0; i < ciclos.length; i += paso) {
     svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
