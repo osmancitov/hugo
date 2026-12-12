@@ -518,9 +518,13 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     svg.append(el('path', { d: dr, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }));
     const fin3 = rr[rr.length - 1];
     const halo = { stroke: '#131722', 'stroke-width': 4.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
+    // El rótulo se apoya encima del punto más alto de la cola de la línea, no encima del último punto: así no lo
+    // cruza su propio trazo (12-dic-2026, visto por el dueño en la página).
+    const cola = rr.slice(-Math.max(8, Math.round(rr.length * 0.15))).map((q) => YR(q.v));
+    const yTope = Math.min(...cola);
     svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 5, fill: '#e8e3d3' }));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3', ...halo }, numero(fin3.v, 3)));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3', ...halo }, 'SOXL / SOXS'));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: yTope - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3', ...halo }, numero(fin3.v, 3)));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: yTope - 31, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3', ...halo }, 'SOXL / SOXS'));
   }
   // La línea: el acumulado, en su propia escala, sin números. En el violeta de la curva neta de precio de las gráficas
   // de abajo (#B388FF, 11-dic-2026, pedido del dueño: lo mismo se ve igual en toda la página) y más gruesa que antes,
@@ -662,4 +666,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-}
+    }
