@@ -520,12 +520,12 @@ function dibujaDesgaste(cont, serie) {
   cont.append(svg);
 }
 
-// Ciclos (12-dic-2026, pedido del dueño): una vela por ciclo, entendiendo ciclo como el tramo entre un cruce y el
-// siguiente. El cuerpo va del valor de la acumulada al empezar al valor al terminar, verde si terminó más arriba y
-// roja si terminó más abajo, como las barras de los cruces. Encima, la misma acumulada de la figura del método, en
-// azul, arrancando en cero en el primer ciclo. El eje de abajo es el número de ciclo, no la fecha. La escala es
-// redonda, de 0 a 250 en pasos de 50, con el cero y su línea (12-dic-2026). La mecha, del mínimo al máximo de la
-// acumulada dentro del ciclo, entra cuando esté horneada.
+// Corridas (12-dic-2026, pedido del dueño): una vela por corrida, entendiendo corrida como el tramo entre un cruce y
+// el siguiente. El cuerpo va del valor de la acumulada al empezar al valor al terminar, verde si terminó más arriba y
+// roja si terminó más abajo, como las barras de los cruces, y la mecha va del mínimo al máximo de la acumulada dentro
+// de la corrida, horneados con velas de 1 minuto. La acumulada no se dibuja encima: cae justo sobre las velas, porque
+// el cuerpo de cada una ya es ese mismo tramo (12-dic-2026). El eje de abajo es el número de corrida, no la fecha, y
+// la escala es redonda, de 0 a 250 en pasos de 50, con el cero y su línea.
 function velasCiclos(cont, ciclos, mechas) {
   if (!cont) return;
   cont.textContent = '';
@@ -537,15 +537,10 @@ function velasCiclos(cont, ciclos, mechas) {
   const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
   const ranura = (ANCHO - ML - MR) / ciclos.length;
   const X = (i) => ML + (i + 0.5) * ranura;
-  const XB = (i) => ML + i * ranura;
   for (let v = 0; v <= hi; v += PASO) {
     svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
     svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: '#b4bac6' }, numero(v, 0)));
   }
-  // La acumulada, un punto por cruce, sobre la misma escala de las velas.
-  let d = '';
-  RECORRIDO.forEach((p, i) => { d += (i ? ' L ' : 'M ') + XB(i).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
   const ancho = Math.max(1.2, ranura * 0.62);
   ciclos.forEach((c, i) => {
     const m = mechas && mechas[i];
@@ -553,14 +548,6 @@ function velasCiclos(cont, ciclos, mechas) {
     const y0 = Y(c.abre), y1 = Y(c.cierra);
     svg.append(el('rect', { x: (X(i) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: c.cierra >= c.abre ? '#7fb069' : '#c46a5a' }));
   });
-  // El máximo y el valor de ahora, cada uno junto a su punto, y el rótulo de la línea, como en la figura del método.
-  const iMax = RECORRIDO.reduce((mejor, p, i) => (p[1] > RECORRIDO[mejor][1] ? i : mejor), 0);
-  svg.append(el('circle', { cx: XB(iMax), cy: Y(RECORRIDO[iMax][1]), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
-  svg.append(el('text', { x: XB(iMax) - 14, y: Y(RECORRIDO[iMax][1]) - 18, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(RECORRIDO[iMax][1], 1)));
-  const iFin = RECORRIDO.length - 1, vFin = RECORRIDO[iFin][1];
-  svg.append(el('circle', { cx: XB(iFin), cy: Y(vFin), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
-  svg.append(el('text', { x: XB(iFin) - 12, y: Y(vFin) - 14, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(vFin, 1)));
-  svg.append(el('text', { x: XB(iFin) - 12, y: Y(vFin) - 32, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
   const paso = ciclos.length > 80 ? 20 : ciclos.length > 40 ? 10 : 5;
   for (let i = 0; i < ciclos.length; i += paso) {
     svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
