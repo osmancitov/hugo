@@ -576,7 +576,7 @@ function velasSueltas(cont, velas) {
   const ranura = (ANCHO - ML - MR) / velas.length;
   const X = (i) => ML + (i + 0.5) * ranura;
   for (let v = lo; v <= hi; v += paso) {
-    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#6b7285', 'stroke-width': v ? 1 : 1.6 }));
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#9aa0ac', 'stroke-width': v ? 1 : 1.4 }));
     svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
   }
   const ancho = Math.max(1.2, ranura * 0.62);
