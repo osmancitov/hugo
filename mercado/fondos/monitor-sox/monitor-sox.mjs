@@ -658,7 +658,7 @@ async function pintar() {
   const cambioCoc = (cociente[cociente.length - 1].v / cociente[0].v - 1) * 100;
   // Actividad: arriba, recorrido de la razón en la última hora (12-dic-2026, pedido del dueño): máximo menos mínimo de la razón en las
   // 60 velas de 1 minuto cerradas, no el cambio neto (una razón que sube y vuelve se movió, aunque acabe donde estaba);
-  // abajo, cuánto cambió esa actividad respecto de la hora anterior, con el verde o rojo de los otros.
+  // abajo, la diferencia en puntos con la hora anterior, corta para que quepa en una línea.
   const hora = (finas || []).filter((q) => q.t + 60000 <= Date.now()).slice(-60).map((q) => q.l / q.s);
   const horaMax = hora.length > 1 ? Math.max(...hora) : null, horaMin = hora.length > 1 ? Math.min(...hora) : null;
   const recorrido = horaMax !== null ? horaMax - horaMin : null;
@@ -670,11 +670,9 @@ async function pintar() {
   const horaPrevia = (finas || []).filter((q) => q.t + 60000 <= corte1h).slice(-60).map((q) => q.l / q.s);
   const prevMax = horaPrevia.length > 1 ? Math.max(...horaPrevia) : null, prevMin = horaPrevia.length > 1 ? Math.min(...horaPrevia) : null;
   const recorridoPrevPct = prevMax !== null ? ((prevMax - prevMin) / prevMin) * 100 : null;
-  const cambioAct = recorridoPct !== null && recorridoPrevPct !== null && recorridoPrevPct >= 0.1
-    ? (recorridoPct / recorridoPrevPct - 1) * 100 : null;
-  const textoAct = recorridoPrevPct === null ? 'sin datos de la hora anterior'
-    : recorridoPrevPct < 0.1 ? 'la hora anterior no se movió'
-    : (cambioAct >= 0 ? '+' : '\u2212') + numero(Math.abs(cambioAct), 0) + ' % vs la hora anterior';
+  // Diferencia absoluta en puntos, no porcentaje relativo: de 1,4 a 1,2 es −0,2 (12-dic-2026, pedido del dueño).
+  const difAct = recorridoPct !== null && recorridoPrevPct !== null ? recorridoPct - recorridoPrevPct : null;
+  const textoAct = difAct === null ? 'sin hora anterior' : (difAct >= 0 ? '+' : '\u2212') + numero(Math.abs(difAct), 1) + ' pts en 1 h';
   // El cuadrito de la razón y el rótulo de la figura salen de este mismo punto, para que digan el mismo número
   // (11-dic-2026, pedido del dueño): antes el rótulo se calculaba con la vela de 1 minuto y podía diferir en una milésima.
   const razonUltima = cociente.length ? cociente[cociente.length - 1] : null;
@@ -685,7 +683,7 @@ async function pintar() {
     { nombre: 'SOXL / SOXS', valor: numero(razonUltima.v, 3), cambio: cambioCoc },
     recorridoPct === null
       ? { nombre: 'Actividad', valor: '—', cambio: 0, texto: textoAct }
-      : { nombre: 'Actividad', valor: numero(recorridoPct, 1) + ' %', cambio: cambioAct === null ? 0 : cambioAct, texto: textoAct },
+      : { nombre: 'Actividad', valor: numero(recorridoPct, 1) + ' %', cambio: difAct === null ? 0 : difAct, texto: textoAct },
   ]);
 
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
