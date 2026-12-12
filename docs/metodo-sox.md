@@ -77,9 +77,9 @@ Prox. cambio: 8,5 %
 Saldo: 166,04 / 0,27 / 0,04
 ```
 
-- El Vigía solo muestra 🟢 verde o 🔴 roja: cuando el rango cae por debajo del piso, sigue mostrando el color del ciclo y no avisa de sueño. El Executor todavía puede mostrar 💤.
+- El Vigía solo muestra 🟢 verde o 🔴 roja: cuando el rango cae por debajo del piso, sigue mostrando el color del ciclo y no avisa de sueño. El Executor también mantiene el color del ciclo y no muestra avisos de sueño.
 - La hora es la de la vela que decidió, no la del reloj.
-- `Prox. cambio` es la distancia al borde que manda; en dormido, el Vigía omite el renglón y el Executor todavía muestra la distancia para despertar.
+- `Prox. cambio` es la distancia al borde que manda; cuando el rango está bajo el piso, el Vigía omite el renglón. El Executor indica la distancia al borde contrario, no al piso de rango.
 - La conclusión se escribe solo cuando hay algo que decir: sin vela nueva, cruce o dormido. Sin nada, el bloque cierra en `Prox. cambio`.
 - La línea del saldo es solo del Executor: el Vigía no consulta saldos.
 

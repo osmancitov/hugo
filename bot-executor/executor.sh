@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.80"
+VERSION="v1.81"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -549,7 +549,7 @@ comprar() {
 # relativo al eje ((máximo − mínimo) × 100 en logaritmo, igual que el rango de
 # 15 h); el monto es lo negociado en esa hora, en dólares
 zona_actual() {
-  local tmpd p1 p2 soxl soxs t0 dt st suf
+  local tmpd p1 p2 soxl soxs t0 dt st suf color_previo="${1:-}"
   tmpd=$(mktemp -d)
   t0=$(date +%s%3N)
   curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
@@ -572,17 +572,18 @@ zona_actual() {
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (el rango 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
-  #   PISO = 0,03: rango 15 h minimo; por debajo el metodo se apaga y mantiene la posicion.
+  #   PISO = 0,03: rango 15 h minimo para habilitar un cruce; no cambia el color del ciclo.
   #   FIJO = 0,04: la banda fija y el unico disparo, ±4 % del eje (8 % de borde a borde),
   #   fijada directa el 11-dic-2026.
   #   Verde arriba (SOXL) y roja abajo (SOXS).
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1], $2, r[$1] }' \
-    <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk '
+    <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk -v previo="$color_previo" '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; px[NR] = $4; ps[NR] = $5; M = NR }
     END {
       N = 900; PISO = 0.03; FIJO = 0.04
       if (M < N + 8) exit 1
-      pos = 1; ic = 0
+      # Si la ventana corta no muestra un cruce, conserva el color previo.
+      pos = (previo == "roja") ? -1 : 1; ic = 0
       for (i = N; i <= M; i++) {
         mn = 1e18; mx = -1e18
         for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
@@ -594,13 +595,11 @@ zona_actual() {
         if (sube) pos = 1; else if (baja) pos = -1
         if (pos != antes) ic = i
       }
-      estado = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
+      estado = (pos == 1 ? "verde" : "roja")
       eje = exp(c); razon = exp(lr[M])
       fa = eje * (1 + FIJO)
       fb = eje * (1 - FIJO)
-      if (estado == "verde") dcc = (razon - fb) / fb * 100
-      else if (estado == "roja") dcc = (fa - razon) / fa * 100
-      else dcc = (PISO - g) * 100
+      dcc = (pos == 1) ? (razon - fb) / fb * 100 : (fa - razon) / fa * 100
       borde = (pos == 1) ? fb : fa
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
@@ -654,7 +653,7 @@ minutos_en_color() {
           g = 2 * h; sube = 0; baja = 0
           if (g >= PISO) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
           if (sube) pos = 1; else if (baja) pos = -1
-          est[i] = (g < PISO) ? "dormido" : (pos == 1 ? "verde" : "roja")
+          est[i] = (pos == 1 ? "verde" : "roja")
         }
         n = 0
         for (i = M; i >= N; i--) { if (est[i] == zona) n++; else break }
@@ -1188,7 +1187,7 @@ automatico() {
     # aquí: solo si hay cruce, más abajo, antes de vender.
     sleep 2
     tmpd=$(mktemp -d)
-    ( zona_actual > "$tmpd/zona" 2>/dev/null ) & pz=$!
+    ( zona_actual "$zona_prev" > "$tmpd/zona" 2>/dev/null ) & pz=$!
     ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/pp" ) & pp=$!
     wait "$pz" "$pp"
     sz=$(cat "$tmpd/zona" 2>/dev/null)
@@ -1200,7 +1199,7 @@ automatico() {
     ESTADO_LECTURA=""; RESP_ACT=""; IP_NUEVA=""; vals=""; vv=""; rv=""; uu=""
     # si la fuente no respondió (pasa con datos móviles), un segundo intento
     # antes de declarar la zona no disponible
-    if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual) || sz=""; fi
+    if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual "$zona_prev") || sz=""; fi
     # la vuelta no decide con una vela vieja: la última vela que llega tiene
     # que ser la del minuto que acaba de empezar, o sea la anterior ya cerró.
     # Si la fuente todavía entrega la anterior, se espera y se vuelve a pedir,
@@ -1217,7 +1216,7 @@ automatico() {
         intentos=$((intentos + 1))
         if [ "$intentos" -ge 5 ]; then vela_vieja=1; break; fi
         sleep 1.5
-        sz=$(zona_actual) || sz=""
+        sz=$(zona_actual "$zona_prev") || sz=""
         if [ -z "$sz" ]; then vela_vieja=1; break; fi
       done
     fi
@@ -1258,7 +1257,7 @@ automatico() {
       # En el cruce se vende lo que haya del color saliente (si pasa el
       # mínimo) y se compra el nuevo con todo.
       disparo=""
-      [ "$zona" != "dormido" ] && [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
+      [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       # con vela vieja no se decide: ni cruce ni orden en esta vuelta
       [ -n "$vela_vieja" ] && disparo=""
       flip_pend=""
@@ -1292,7 +1291,6 @@ automatico() {
       case "$zona" in
         verde) suma "$(printf '\360\237\237\242')" ;;
         roja)  suma "$(printf '\360\237\224\264')" ;;
-        *)     suma "$(printf '\360\237\222\244')" ;;
       esac
       suma ""
       suma "$hora_lectura"
@@ -1413,15 +1411,9 @@ automatico() {
       suma "Monto h: $mon_h"
       suma "Mov. 1 h: $efi_h %"
       suma "Mov. 15 h: $(fmt1 "$ancho") %"
-      if [ "$zona" = "dormido" ]; then
-        suma "Prox. cambio: falta $(fmt1 "$dcc") % de distancia para despertar"
-      else
-        suma "Prox. cambio: $(fmt1 "$dcc") %"
-      fi
-      # la conclusión se escribe solo cuando hay algo que decir: sin vela
-      # nueva, cruce o dormido. Sin nada de eso el bloque cierra en
-      # "Prox. cambio", sin línea en blanco suelta.
-      if [ -n "$vela_vieja" ] || [ -n "$disparo" ] || [ "$zona" = "dormido" ]; then
+      suma "Prox. cambio: $(fmt1 "$dcc") %"
+      # La conclusión se escribe solo con una vela vieja o un cruce.
+      if [ -n "$vela_vieja" ] || [ -n "$disparo" ]; then
         suma ""
         if [ -n "$vela_vieja" ]; then
           suma "Conclusión: sin vela nueva, no se decide."
@@ -1431,8 +1423,6 @@ automatico() {
           fi
         elif [ -n "$disparo" ]; then
           suma "Conclusión: la zona cambió a $zona."
-        else
-          suma "Conclusión: dormido, sin operar."
         fi
       fi
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
