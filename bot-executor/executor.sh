@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Executor v1.79
+# Executor v1.80
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
 #   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
 #   reintenta y a la tercera falla seguida para y avisa).
-#   Menú: 1) Saldo  2) Actualizar  3) Comprar  4) Vender  5) Automático
+#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender  5) Automático
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
 #   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.79"
+VERSION="v1.80"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1657,8 +1657,8 @@ while true; do
   echo
   printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
   echo
-  echo "  1) Saldo"
-  echo "  2) Actualizar"
+  echo "  1) Actualizar"
+  echo "  2) Saldo"
   echo "  3) Comprar"
   echo "  4) Vender"
   echo "  5) Automático"
@@ -1669,8 +1669,8 @@ while true; do
   if [ $rc -ne 0 ]; then break; fi
   eleccion=$REPLY
   case "$eleccion" in
-    1) echo; saldo ;;
-    2) echo; actualizar ;;
+    1) echo; actualizar ;;
+    2) echo; saldo ;;
     3) echo; comprar ;;
     4) echo; vender ;;
     5) echo; automatico ;;

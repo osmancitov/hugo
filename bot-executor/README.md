@@ -2,12 +2,12 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v1.79**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v1.80**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
-1. **Saldo**: primero la IP pública actual, para los permisos de la clave, y después las monedas con saldo, de todas las billeteras.
-2. **Actualizar**: instala la versión nueva del script.
+1. **Actualizar**: instala la versión nueva del script.
+2. **Saldo**: primero la IP pública actual, para los permisos de la clave, y después las monedas con saldo, de todas las billeteras.
 3. **Comprar**: con el saldo en dólares, a precio de mercado.
 4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
 5. **Automático**: el monitor que opera solo.
