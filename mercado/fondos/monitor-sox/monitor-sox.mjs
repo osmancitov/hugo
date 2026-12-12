@@ -472,7 +472,8 @@ let desgasteDia = '';
 // Desgaste semestral (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del
 // par, en los últimos seis meses, que es toda la vida del par hasta hoy. Es el desgaste por erosión: cada movimiento
 // del índice, suba o baje, la baja. En marrón, con las dos escalas y la grilla para poder medir un punto, el punto
-// inicial marcado con su valor y el de ahora junto al suyo. Sin subtítulo (12-dic-2026).
+// inicial marcado con su valor, el de ahora y el rótulo de la línea dentro del cuadro, como en la figura del método
+// (12-dic-2026).
 function dibujaDesgaste(cont, serie) {
   if (!cont) return;
   cont.textContent = '';
@@ -505,9 +506,11 @@ function dibujaDesgaste(cont, serie) {
   // El valor con el que arranca y el de ahora, cada uno junto a su punto.
   const ini = serie[0], fin = serie[serie.length - 1];
   svg.append(el('circle', { cx: X(ini.t), cy: Y(ini.v), r: 5, fill: '#a1744e' }));
-  svg.append(el('text', { x: X(ini.t) + 8, y: Y(ini.v) - 12, 'font-size': 15, fill: '#a1744e' }, numero(ini.v, 1)));
+  svg.append(el('text', { x: X(ini.t) + 8, y: Y(ini.v) - 12, 'font-size': 15, fill: '#e8e3d3' }, numero(ini.v, 1)));
   svg.append(el('circle', { cx: X(fin.t), cy: Y(fin.v), r: 5, fill: '#a1744e' }));
-  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#a1744e' }, numero(fin.v, 1)));
+  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(fin.v, 1)));
+  // El rótulo de la línea, dentro del cuadro y pegado a su punto final, como el «acumulada» de la figura del método.
+  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 31, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, '√(SOXL × SOXS)'));
   cont.append(svg);
 }
 
@@ -732,4 +735,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-                                                                            }
+}
