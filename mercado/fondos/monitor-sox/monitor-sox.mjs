@@ -464,6 +464,9 @@ cont.append(svg);
 // El método automático: una sola figura, un solo plano y una sola escala. Las barras son el recorrido de cada
 // cruce cerrado en puntos, con la escala a la derecha; la línea es el recorrido acumulado, un punto por cruce
 // desde cero el 1-ago, sin escala propia: solo el máximo y el valor de ahora, escritos junto a su punto.
+// Día con el que se dibujó el desgaste: mientras no cambie, la gráfica no se vuelve a tocar.
+let desgasteDia = '';
+
 // Desgaste semestral (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del
 // par, en los últimos seis meses, que es toda la vida del par hasta hoy. Es el desgaste por erosión: cada movimiento del índice, suba o baje,
 // la baja. El título, la línea y el valor de ahora: nada más, sin notas ni ritmo (12-dic-2026).
@@ -685,19 +688,22 @@ async function pintar() {
     graficasEspejo('15h', e15L[0].t, e15L[n15 - 1].t + 60000, e15L, e15S, horaCorta, 3600000);
     graficasEspejo('dia', e24L[0].t, e24L[n24 - 1].t + 60000, e24L, e24S, horaCorta, 7200000);
   }
-  const [kL3, kS3, kLd, kSd] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=200'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=200')]);
+  const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
   pintaRecorrido(metodoDoble(finas), cerradas1m, razonUltima);
-  // Desgaste anual: la raíz del producto, día por día, con el punto de ahora al final para que el número coincida
-  // con el cuadrito de arriba.
-  const corte6m = Date.now() - 183 * 86400000; // seis meses: toda la vida del par hasta hoy
-  const desgaste = kLd && kSd ? alinearVelas(kLd, kSd).map((q) => ({ t: q.t, v: Math.sqrt(q.l * q.s) })).filter((q) => q.t >= corte6m) : [];
-  if (desgaste.length) {
-    const finD = { t: ultimo.t, v: Math.sqrt(ultimo.l * ultimo.s) };
-    if (finD.t > desgaste[desgaste.length - 1].t) desgaste.push(finD); else desgaste[desgaste.length - 1] = finD;
+  // Desgaste semestral: se dibuja una vez al día con los cierres diarios y se deja quieto hasta el día siguiente
+  // (12-dic-2026, pedido del dueño: no hace falta que se rehaga en cada vuelta). Si la lectura falla, se reintenta
+  // en la vuelta siguiente sin tocar lo que ya está dibujado.
+  const diaUTC4 = new Date(Date.now() - 4 * 3600000).toISOString().slice(0, 10);
+  if (desgasteDia !== diaUTC4) {
+    const [kLd, kSd] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=200'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=200')]);
+    if (kLd && kSd) {
+      const corte6m = Date.now() - 183 * 86400000; // seis meses: toda la vida del par hasta hoy
+      const serie = alinearVelas(kLd, kSd).map((q) => ({ t: q.t, v: Math.sqrt(q.l * q.s) })).filter((q) => q.t >= corte6m);
+      if (serie.length > 2) { desgasteDia = diaUTC4; dibujaDesgaste(document.getElementById('g-desgaste'), serie); }
+    }
   }
-  dibujaDesgaste(document.getElementById('g-desgaste'), desgaste);
 }
 
 if (typeof document !== 'undefined') {
