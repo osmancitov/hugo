@@ -464,9 +464,9 @@ cont.append(svg);
 // El método automático: una sola figura, un solo plano y una sola escala. Las barras son el recorrido de cada
 // cruce cerrado en puntos, con la escala a la derecha; la línea es el recorrido acumulado, un punto por cruce
 // desde cero el 1-ago, sin escala propia: solo el máximo y el valor de ahora, escritos junto a su punto.
-// Desgaste anual (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del par,
-// desde el inicio de su histórico hasta ahora. Es el desgaste por erosión: cada movimiento del índice, suba o baje,
-// la baja. El título, la línea, el valor de ahora y el ritmo anual: nada más, sin notas (12-dic-2026).
+// Desgaste semestral (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del
+// par, en los últimos seis meses, que es toda la vida del par hasta hoy. Es el desgaste por erosión: cada movimiento del índice, suba o baje,
+// la baja. El título, la línea y el valor de ahora: nada más, sin notas ni ritmo (12-dic-2026).
 function dibujaDesgaste(cont, serie) {
   if (!cont) return;
   cont.textContent = '';
@@ -494,11 +494,8 @@ function dibujaDesgaste(cont, serie) {
   serie.forEach((q, i) => { d += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + Y(q.v).toFixed(1); });
   svg.append(el('path', { d, fill: 'none', stroke: '#e8e3d3', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
   const fin = serie[serie.length - 1];
-  const dias = (fin.t - t0) / 86400000;
-  const ritmo = (Math.pow(fin.v / serie[0].v, 365 / dias) - 1) * 100;
   svg.append(el('circle', { cx: X(fin.t), cy: Y(fin.v), r: 5, fill: '#e8e3d3' }));
   svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(fin.v, 1)));
-  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 32, 'text-anchor': 'end', 'font-size': 13, fill: '#c46a5a' }, (ritmo >= 0 ? '+' : '\u2212') + Math.abs(Math.round(ritmo)) + ' % al año'));
   cont.append(svg);
 }
 
@@ -694,7 +691,8 @@ if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, hora
   pintaRecorrido(metodoDoble(finas), cerradas1m, razonUltima);
   // Desgaste anual: la raíz del producto, día por día, con el punto de ahora al final para que el número coincida
   // con el cuadrito de arriba.
-  const desgaste = kLd && kSd ? alinearVelas(kLd, kSd).map((q) => ({ t: q.t, v: Math.sqrt(q.l * q.s) })) : [];
+  const corte6m = Date.now() - 183 * 86400000; // seis meses: toda la vida del par hasta hoy
+  const desgaste = kLd && kSd ? alinearVelas(kLd, kSd).map((q) => ({ t: q.t, v: Math.sqrt(q.l * q.s) })).filter((q) => q.t >= corte6m) : [];
   if (desgaste.length) {
     const finD = { t: ultimo.t, v: Math.sqrt(ultimo.l * ultimo.s) };
     if (finD.t > desgaste[desgaste.length - 1].t) desgaste.push(finD); else desgaste[desgaste.length - 1] = finD;
