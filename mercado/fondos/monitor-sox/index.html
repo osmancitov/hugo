@@ -70,7 +70,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h2>Erosión acumulada</h2>
 
 <div id="g-acum" class="lienzo"></div>
-<h2>Desgaste anual</h2>
+<h2>Desgaste semestral</h2>
 <div id="g-desgaste" class="lienzo"></div>
 <p class="pie">Los precios vienen del mercado de referencia y pueden diferir de los de Nueva York fuera de su horario regular. Los días del registro empiezan a las 8:00 pm. La página se actualiza sola cada minuto.</p>
 </main>
@@ -80,6 +80,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=eb4101aa2b"></script>
+<script type="module" src="./monitor-sox.mjs?v=b7ff089ab1"></script>
 </body>
 </html>
