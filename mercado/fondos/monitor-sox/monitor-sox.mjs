@@ -515,8 +515,8 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, precio }) {
     const fin2 = pp[pp.length - 1];
     svg.append(el('circle', { cx: X(fin2.t), cy: YP(fin2.v), r: 4, fill: '#B388FF' }));
     const halo = { stroke: '#131722', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
-    svg.append(el('text', { x: X(fin2.t) - 12, y: YP(fin2.v) - 14, 'text-anchor': 'end', 'font-size': 12, fill: '#B388FF', ...halo }, numero(fin2.v)));
-    svg.append(el('text', { x: X(fin2.t) - 12, y: YP(fin2.v) - 26, 'text-anchor': 'end', 'font-size': 9, fill: '#B388FF', ...halo }, 'SOXL'));
+    svg.append(el('text', { x: X(fin2.t) - 12, y: YP(fin2.v) - 13, 'text-anchor': 'end', 'font-size': 12, fill: '#B388FF', ...halo }, numero(fin2.v)));
+    svg.append(el('text', { x: X(fin2.t) - 12, y: YP(fin2.v) - 30, 'text-anchor': 'end', 'font-size': 9, fill: '#B388FF', ...halo }, 'SOXL'));
   }
   // La línea: el acumulado, en su propia escala, sin números.
   let d = '';
