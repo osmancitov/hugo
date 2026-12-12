@@ -34,7 +34,7 @@ jobs:
           node app/generar-colores-iceberg.mjs
           node app/generar-rutas-mercado.mjs
       - name: Comprobar la estructura del sitio
-        run: node --test pruebas/estructura-sitio.mjs
+        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs
       - name: Sellar la versión de los archivos que carga cada página
         run: node app/sellar-versiones.mjs
       - name: Preparar Pages

@@ -17,7 +17,7 @@ test('«Todas» es el último eslabón de la cadena: mercado/<grupo>/todas/[<có
   assert.ok(!idx.includes('rutaTodos') && !idx.includes("RAIZ + 'todos'"), 'sin rastro de la rama /todos/ en la página');
 });
 test('«Todas» usa un solo flujo global y no pide las listas del Observatorio', () => {
-  assert.ok(mon.includes('!miniTicker@arr'));
+  assert.ok(leer('app/modulos/flujos-binance.mjs').includes('!miniTicker@arr') && mon.includes('elegirFlujo'), 'el flujo global vive en la decisión de los flujos y el monitor la usa');
   assert.ok(/flujoGlobal \? null : traerJSON/.test(mon));
   assert.ok(!/@miniTicker'\)?\s*\.join/.test(mon));
 });

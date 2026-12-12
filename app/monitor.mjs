@@ -5,6 +5,7 @@ import { CODIGO_TODOS } from './modulos/todos-promedio.mjs';
 import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
 import { CODIGOS_FUERA_DE_FONDOS } from './modulos/conjuntos.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
+import { elegirFlujo, cabePorSimbolo } from './modulos/flujos-binance.mjs';
 const CSS = `
   .monitor-lista {
     --fondo: #10141a;
@@ -99,7 +100,9 @@ const HTML = `<header class="mv-cab">
 const selloRefs = new Map();
 let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, soloFijos = false, lista = 'campana-lideres', grupoFijo = null, alCambiarDia = () => {};
+let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, compacto = false, soloFijos = false, lista = 'campana-lideres', grupoFijo = null, alCambiarDia = () => {};
+// compacto: el vivo va por el flujo global (!miniTicker@arr) porque la lista no cabe en una conexión por símbolo
+// (el maestro «Todos» junta 529 activos). Lo decide app/modulos/flujos-binance.mjs en cada carga.
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
@@ -217,6 +220,7 @@ async function cargarTodo() {
     }
   }
   porSimbolo = new Map([...estado.values()].map(a => [a.simbolo, a]));
+  compacto = flujoGlobal || !cabePorSimbolo(simbolosDeEstado()); // la lista grande va por el flujo global: por símbolo la dirección pasa de 16 KB y Binance corta el saludo
   armado = false;
   pintar();
   rellenarBasesPorVela();
@@ -242,7 +246,7 @@ async function sondearPrecios() {
 // ubicación), no pasa nada: la misma vela llega por el vivo en cuanto haya una operación.
 async function rellenarBasesPorVela() {
   const HOSTS_REST = ['https://api.binance.com', 'https://data-api.binance.vision'];
-  await enLotes([...estado.values()].filter(a => a.base === null), flujoGlobal ? 20 : 1, async (a) => {
+  await enLotes([...estado.values()].filter(a => a.base === null), compacto ? 20 : 1, async (a) => {
     for (const host of HOSTS_REST) {
       try {
         const r = await fetch(host + '/api/v3/klines?symbol=' + a.simbolo + '&interval=1d&limit=1');
@@ -260,18 +264,13 @@ async function rellenarBasesPorVela() {
 function conectar() {
   if (cerrado) return;
   if (ws) { try { ws.close(); } catch (e) {} ws = null; }
-  const flujos = [];
-  if (flujoGlobal) flujos.push('!miniTicker@arr'); // un solo flujo con todos los símbolos, una vez por segundo
-  else for (const a of estado.values()) {
-    const s = a.simbolo.toLowerCase();
-    flujos.push(s + '@miniTicker', s + '@kline_1d');
-  }
   const host = HOSTS_WS[indiceHost % HOSTS_WS.length];
   indiceHost++;
-  const url = host + '?streams=' + flujos.join('/');
+  const eleccion = elegirFlujo({ host, simbolos: simbolosDeEstado(), global: flujoGlobal });
+  compacto = eleccion.compacto;
   const conexion = $('conexion');
   conexion.textContent = 'conectando…';
-  ws = new WebSocket(url);
+  ws = new WebSocket(eleccion.url);
   ws.onopen = () => {
     esperaReintento = 2000;
     ultimoMensaje = Date.now();
@@ -335,6 +334,7 @@ async function klines1s(simbolo, params) {
   return null;
 }
 async function enLotes(items, n, f) { for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(f)); }
+const simbolosDeEstado = () => [...estado.values()].map(a => a.simbolo);
 const activosBarras = () => [...estado.values()].filter(a => !grupoFiltro || a.grupo.toLowerCase() === grupoFiltro);
 function registrarPunto(a) {
   let b = buferes.get(a.id);
@@ -342,7 +342,7 @@ function registrarPunto(a) {
   anadirPunto(b, Date.now(), a.precio);
 }
 async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de velas de 1 s por activo del grupo
-  await enLotes(activosBarras(), flujoGlobal ? 20 : 6, async (a) => {
+  await enLotes(activosBarras(), compacto ? 20 : 6, async (a) => {
     const k = await klines1s(a.simbolo, 'limit=1000');
     if (cerrado || !Array.isArray(k)) return;
     let b = buferes.get(a.id);
@@ -354,8 +354,8 @@ async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de vel
 }
 async function refrescarRefsRest() {
   const ahora = Date.now();
-  const vigentes = flujoGlobal ? 5 * 60000 : 0; // «Todos»: con cientos de activos, cada referencia se renueva cada 5 min (solo pide las vencidas), no cada minuto
-  await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.id) || 0) >= vigentes), flujoGlobal ? 20 : 6, async (a) => {
+  const vigentes = compacto ? 5 * 60000 : 0; // «Todos»: con cientos de activos, cada referencia se renueva cada 5 min (solo pide las vencidas), no cada minuto
+  await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.id) || 0) >= vigentes), compacto ? 20 : 6, async (a) => {
     selloRefs.set(a.id, ahora);
     for (const v of VENTANAS.filter(w => w.origen === 'rest')) {
       const k = await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1');
