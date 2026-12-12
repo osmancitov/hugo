@@ -296,7 +296,7 @@ function pintaStats(cajaStats, items) {
     caja.className = 'stat';
     const n = document.createElement('p'); n.className = 'stat-nombre'; n.textContent = it.nombre;
     const v = document.createElement('p'); v.className = 'stat-valor'; v.textContent = it.valor;
-    const c = document.createElement('p'); c.className = 'stat-cambio ' + (it.cambio >= 0 ? 'sube' : 'baja'); c.textContent = porcentaje(it.cambio) + ' en 24 h';
+    const c = document.createElement('p'); c.className = 'stat-cambio ' + (it.cambio >= 0 ? 'sube' : 'baja'); c.textContent = porcentaje(it.cambio) + ' ' + (it.sufijo || 'en 24 h');
     caja.append(n, v, c);
     cajaStats.append(caja);
   }
@@ -657,10 +657,11 @@ async function pintar() {
   const cambioCoc = (cociente[cociente.length - 1].v / cociente[0].v - 1) * 100;
   // Actividad: arriba, recorrido de la razón en la última hora (12-dic-2026, pedido del dueño): máximo menos mínimo de la razón en las
   // 60 velas de 1 minuto cerradas, no el cambio neto (una razón que sube y vuelve se movió, aunque acabe donde estaba);
-  // abajo, la variación de la razón en 24 h, como en los otros cuadritos.
+  // abajo, el mismo dato vivo de los otros cuadritos —variación del periodo, en verde o rojo— pero de esa hora.
   const hora = (finas || []).filter((q) => q.t + 60000 <= Date.now()).slice(-60).map((q) => q.l / q.s);
   const horaMax = hora.length > 1 ? Math.max(...hora) : null, horaMin = hora.length > 1 ? Math.min(...hora) : null;
   const recorrido = horaMax !== null ? horaMax - horaMin : null;
+  const horaNeto = hora.length > 1 ? (hora[hora.length - 1] / hora[0] - 1) * 100 : 0;
   // El cuadrito de la razón y el rótulo de la figura salen de este mismo punto, para que digan el mismo número
   // (11-dic-2026, pedido del dueño): antes el rótulo se calculaba con la vela de 1 minuto y podía diferir en una milésima.
   const razonUltima = cociente.length ? cociente[cociente.length - 1] : null;
@@ -670,8 +671,8 @@ async function pintar() {
     { nombre: 'SOXS', valor: numero(ultimo.s), cambio: cambioS },
     { nombre: 'SOXL / SOXS', valor: numero(razonUltima.v, 3), cambio: cambioCoc },
     recorrido === null
-      ? { nombre: 'Actividad', valor: '—', cambio: cambioCoc }
-      : { nombre: 'Actividad', valor: numero((recorrido / horaMin) * 100, 1) + ' %', cambio: cambioCoc },
+      ? { nombre: 'Actividad', valor: '—', cambio: horaNeto, sufijo: 'en 1 h' }
+      : { nombre: 'Actividad', valor: numero((recorrido / horaMin) * 100, 1) + ' %', cambio: horaNeto, sufijo: 'en 1 h' },
   ]);
 
   const juntos = cayeronJuntos(diarias.slice(0, -1)); // solo días cerrados
@@ -742,4 +743,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-    }
+}
