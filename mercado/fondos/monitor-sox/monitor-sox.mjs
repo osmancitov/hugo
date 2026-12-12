@@ -522,14 +522,14 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#58A6FF', ...halo }, numero(fin3.v, 3)));
     svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#58A6FF', ...halo }, 'SOXL / SOXS'));
   }
-  // La línea: el acumulado, en su propia escala, sin números. En el oro del proyecto (11-dic-2026, pedido del dueño)
-  // y más gruesa que antes, porque la línea es lo principal del cuadro y las barras el fondo.
+  // La línea: el acumulado, en su propia escala, sin números. En el mismo amarillo del eje de las gráficas de abajo
+  // (#ffe066, 11-dic-2026, pedido del dueño) y más gruesa que antes, porque la línea es lo principal del cuadro.
   let d = '';
   datos.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + YD(p.v).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#c2a15a', 'stroke-width': 3.4, 'stroke-linejoin': 'round' }));
+  svg.append(el('path', { d, fill: 'none', stroke: '#ffe066', 'stroke-width': 3.4, 'stroke-linejoin': 'round' }));
   const anota = (p, texto, dx, dy, ancla) => {
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 6, fill: '#c2a15a', stroke: '#131722', 'stroke-width': 2 }));
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 10, fill: 'none', stroke: '#c2a15a', 'stroke-width': 1, opacity: 0.7 }));
+    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 6, fill: '#ffe066', stroke: '#131722', 'stroke-width': 2 }));
+    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 10, fill: 'none', stroke: '#ffe066', 'stroke-width': 1, opacity: 0.7 }));
     svg.append(el('text', { x: X(p.t) + dx, y: YD(p.v) + dy, 'text-anchor': ancla, 'font-size': 15, fill: '#e8e3d3' }, texto));
   };
   anota(max, pto(max.v), -14, -18, 'end');
