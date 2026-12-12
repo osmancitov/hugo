@@ -51,8 +51,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <p id="tramo-actual" class="estado"></p>
 <div id="stats"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
-<h2>El método automático</h2>
-<p class="bajada">Ciclo sencillo y acumulado.<br>Del 1-ago hasta hoy.</p>
+<h2>Método automático</h2>
 <div id="g-recorrido" class="lienzo"></div>
 <h2>Espejo</h2>
 <h3>15 horas</h3>
@@ -80,6 +79,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=0032b52b45"></script>
+<script type="module" src="./monitor-sox.mjs?v=abbdf63034"></script>
 </body>
 </html>
