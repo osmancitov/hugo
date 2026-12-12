@@ -464,6 +464,9 @@ cont.append(svg);
 // desde cero el 1-ago, sin escala propia: solo el máximo y el valor de ahora, escritos junto a su punto.
 // Última vela diaria cerrada con la que se dibujó el desgaste, y cuándo se puede volver a preguntar por las velas:
 // mientras no cambie el cierre, la gráfica no se vuelve a tocar.
+// Los ciclos, para la gráfica de velas: un tramo por cada par de puntos de la acumulada.
+const RECORRIDO_CICLOS = RECORRIDO.slice(0, -1).map((p, i) => ({ n: i + 1, abre: p[1], cierra: RECORRIDO[i + 1][1] }));
+
 let desgasteDia = '', desgasteProx = 0;
 
 // Desgaste semestral (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del
@@ -508,6 +511,40 @@ function dibujaDesgaste(cont, serie) {
   svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(fin.v, 1)));
   // El rótulo de la línea, dentro del cuadro y pegado a su punto final, como el «acumulada» de la figura del método.
   svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 31, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, '√(SOXL × SOXS)'));
+  cont.append(svg);
+}
+
+// Ciclos (12-dic-2026, pedido del dueño): una vela por ciclo, entendiendo ciclo como el tramo entre un cruce y el
+// siguiente. El cuerpo va del valor de la acumulada al empezar al valor al terminar, verde si terminó más arriba y
+// roja si terminó más abajo, como las barras de los cruces. El eje de abajo es el número de ciclo, no la fecha.
+function velasCiclos(cont, ciclos) {
+  if (!cont) return;
+  cont.textContent = '';
+  if (!ciclos || ciclos.length < 2) return;
+  const ANCHO = 1200, ALTO = 300, ML = 30, MR = 74, MT = 22, MB = 34;
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
+  svg.style.width = '100%';
+  let mn = Infinity, mx = -Infinity;
+  for (const c of ciclos) { const a = Math.min(c.abre, c.cierra), b = Math.max(c.abre, c.cierra); if (a < mn) mn = a; if (b > mx) mx = b; }
+  const pad = (mx - mn) * 0.08 || 1, lo = mn - pad, hi = mx + pad;
+  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
+  const ranura = (ANCHO - ML - MR) / ciclos.length;
+  const X = (i) => ML + (i + 0.5) * ranura;
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + ((hi - lo) * k) / 4;
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#323b52', 'stroke-width': 1 }));
+    svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: '#b4bac6' }, numero(v, 1)));
+  }
+  const ancho = Math.max(1.2, ranura * 0.62);
+  ciclos.forEach((c, i) => {
+    const y0 = Y(c.abre), y1 = Y(c.cierra);
+    svg.append(el('rect', { x: (X(i) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: c.cierra >= c.abre ? '#7fb069' : '#c46a5a' }));
+  });
+  const paso = ciclos.length > 80 ? 20 : ciclos.length > 40 ? 10 : 5;
+  for (let i = 0; i < ciclos.length; i += paso) {
+    svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(i + 1)));
+  }
   cont.append(svg);
 }
 
@@ -601,6 +638,7 @@ async function pintar() {
   // página y sus barras y su línea no necesitan la red. El punto de ahora entra al final de esta misma vuelta,
   // cuando llegan las velas (11-dic-2026).
   pintaRecorrido(null, null);
+  velasCiclos(document.getElementById('g-ciclos'), RECORRIDO_CICLOS);
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
