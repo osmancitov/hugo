@@ -1,6 +1,6 @@
 // Monitor SOX: SOXL y SOXS (bull y bear por tres del mismo índice de semiconductores)
 // y los activos virtuales que los relacionan: la suma (SOXL + SOXS) y el cociente (SOXL / SOXS).
-// Espejo y doble franja con velas cerradas de 1 minuto (ventanas de 15 horas y 1 día); rango, erosión y
+// Espejo y banda del 4 % con velas cerradas de 1 minuto (ventanas de 15 horas y 1 día); rango, erosión y
 // franjas con velas de 15 minutos (ventana móvil de 24 horas); y velas diarias (historia de 60 días), todo
 // en UTC-4. Documentación del registro; no predice ni recomienda.
 const ANFITRIONES = ['https://data-api.binance.vision', 'https://api.binance.com'];
@@ -32,7 +32,7 @@ const numero = (x, d = 2) => x.toFixed(d).replace('.', ',');
 const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replace('.', ',') + ' %';
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
-// Doble franja (6-dic-2026; banda fija desde el 10-dic-2026, pedido del dueño): ventana de 15 h, o sea 900 velas
+// Banda del 4 % (12-dic-2026; antes «Doble franja»): banda fija desde el 10-dic-2026, pedido del dueño: ventana de 15 h, o sea 900 velas
 // de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho del
 // rango es menor que 3 %. El disparo es uno solo: la banda fija de ±4 % del eje (FIJO = 0,04), verde
 // arriba y roja abajo; cruzar el verde hacia arriba cambia a SOXL y la roja hacia abajo, a SOXS. Las constantes
@@ -94,8 +94,8 @@ function metodoDoble(fina) {
       { datos: ext(ds('fv')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1.6 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
       { datos: ext(ds('c')), color: '#ffe066' },
-      { datos: netaV, color: '#B388FF', ancho: 1.3 },
-      { datos: serieR, color: '#e8e3d3' },
+      { datos: netaV, color: '#B388FF', ancho: 3.4 },
+      { datos: serieR, color: '#e8e3d3', ancho: 3 },
     ].filter(Boolean);
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
   };
@@ -666,4 +666,4 @@ if (typeof document !== 'undefined') {
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
   ciclo();
-    }
+                     }
