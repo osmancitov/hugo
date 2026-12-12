@@ -1,6 +1,6 @@
 {
  "mercado": "cripto",
- "generado": "2026-12-03",
+ "generado": "2026-12-12",
  "activos": [
   {
    "codigo": "0G",
@@ -3292,6 +3292,13 @@
     "2609",
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "PREDICT",
+   "nombre": "Predict",
+   "meses": [
     "2612"
    ]
   },
