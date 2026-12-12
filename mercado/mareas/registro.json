@@ -1,6 +1,15 @@
 [
   {
     "fecha": "11 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja alcista",
+    "desenlace": "Piso 33,8 en la apertura, techo 34,6 a las 9:06 pm y noche quieta entre 34,0 y 34,6, cierra en 34,3",
+    "titulo": "Noche lateral: 33,8 al abrir, techo de 34,6 a las 9:06 pm y cierra en 34,3",
+    "visto": "SOXL abrió el tramo en 33,8 a las 5:00 pm, que fue el piso de la noche, y en la primera hora subió a 34,2. Pasó las tres horas siguientes entre 33,9 y 34,4, con un piso de 33,9 a las 7:57 pm y un techo de 34,4 a las 8:59 pm. A las 9:06 pm marcó el techo de la noche, 34,6, y de ahí no se movió: entre 34,0 y 34,5 el resto del tramo, con los mínimos de la madrugada en 34,0 a las 12:37 am y 34,0 a la 1:18 am. Cerró en 34,3 a las 4:00 am (+0,6 % en el tramo).",
+    "modelo": "El 33,8 de la apertura y el 34,6 de las 9:06 pm quedaron como los dos bordes del tramo. Para el corte de las 10:00 am, mirar si el 34,3 se sostiene o vuelve al 34,0 de la madrugada."
+  },
+  {
+    "fecha": "11 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
     "desenlace": "Techo 32,4 a las 10:52 am, piso 30,5 a las 11:00 am, subida a 34,8 a las 2:11 pm y tarde entre 33,3 y 34,8, cierra en 34,1",
