@@ -28,7 +28,7 @@ PISO          0,03   por debajo, el método se apaga
 fricción      0,4 %  por cambio (0,2 comisión + 0,2 resbalón)
 ```
 
-Los cuatro programas que calculan el método repiten estas constantes en su propio bloque: `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. Cambiar una exige cambiarla en los cuatro.
+Los cuatro programas que calculan el método repiten estas constantes en su propio bloque: `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. El Vigía (nube y local) usa un piso del 8 % desde el 12-dic-2026: duerme si `Mov. 15 h` es menor que el ancho de la banda, de borde a borde. El piso del 3 % sigue en el Monitor, el Executor y la tabla de cruces.
 
 ## La regla
 
@@ -56,7 +56,7 @@ Las líneas de referencia se prolongan en horizontal, con su último valor, hast
 
 ## El bloque
 
-El Vigía y el Executor escriben el mismo bloque: líneas cortas, separadas por una línea en blanco, sin rótulos de más.
+El Vigía y el Executor escriben bloques parecidos: líneas cortas, separadas por una línea en blanco, sin rótulos de más.
 
 ```
 🟢
@@ -79,7 +79,7 @@ Saldo: 166,04 / 0,27 / 0,04
 
 - El emoji dice la zona: 🟢 verde, 🔴 roja, 💤 dormido.
 - La hora es la de la vela que decidió, no la del reloj.
-- `Prox. cambio` es la distancia al borde que manda; en dormido, la distancia para despertar.
+- `Prox. cambio` es la distancia al borde que manda; en dormido, el Vigía omite el renglón y el Executor todavía muestra la distancia para despertar.
 - La conclusión se escribe solo cuando hay algo que decir: sin vela nueva, cruce o dormido. Sin nada, el bloque cierra en `Prox. cambio`.
 - La línea del saldo es solo del Executor: el Vigía no consulta saldos.
 
@@ -129,4 +129,4 @@ En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 %
 - `mercado/fondos/monitor-sox/monitor-sox.mjs`: `metodoDoble` (banda, eje, rango, piso, siete líneas) y `figuraComprobacion` (la figura de «Método automático»).
 - `mercado/fondos/monitor-sox/index.html`: las secciones de la página.
 - `.github/tabla-cruces.mjs`: la tabla diaria de los 30 cruces.
-- `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma regla, con la misma banda y el mismo piso.
+- `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda; el piso del Vigía es 8 % y el del Executor sigue en 3 %.

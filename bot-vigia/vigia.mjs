@@ -14,10 +14,10 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
-//   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
+//   PISO = 2 × FIJO (8 %): rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
 //   fijada directa por el dueño el 11-dic-2026.
-const PISO = 0.03, FIJO = 0.04;
+const FIJO = 0.04, PISO = 2 * FIJO;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 async function precios(simbolo) {

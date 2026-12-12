@@ -12,9 +12,9 @@ Calcula la zona del método cada minuto y avisa una de tres cosas:
 
 ## El método
 
-El mismo del Monitor SOX: razón SOXL / SOXS con velas cerradas de 1 minuto, ventana de 15 horas, eje en la raíz de (máximo × mínimo), banda fija de ±4 % del eje que es también el disparo, y piso: con el ancho del rango de 15 h bajo 3 %, el método se apaga y mantiene la posición.
+Usa la misma razón y banda que el Monitor SOX: razón SOXL / SOXS con velas cerradas de 1 minuto, ventana de 15 horas, eje en la raíz de (máximo × mínimo), banda fija de ±4 % del eje que es también el disparo, y piso: cuando `Mov. 15 h` es menor que el ancho de borde a borde (8 %), el Vigía se apaga y mantiene la posición.
 
-La regla completa, las constantes y lo que significa cada renglón del bloque están en [docs/metodo-sox.md](../docs/metodo-sox.md). Las constantes se repiten en `vigia.mjs` y en `worker.js`, iguales a las del Monitor y a las del Executor.
+La regla completa, las constantes y lo que significa cada renglón del bloque están en [docs/metodo-sox.md](../docs/metodo-sox.md). Las constantes se repiten en `vigia.mjs` y en `worker.js`, El piso del 8 % es del Vigía; el Monitor y el Executor no cambian con esta revisión.
 
 El Monitor usa las mismas velas cerradas de la misma ventana, así que los extremos salen de los mismos datos. El Vigía mira además el precio en curso para avisar en el momento del cruce, así que puede adelantarse dentro del minuto que todavía no cierra.
 
@@ -31,7 +31,7 @@ El Monitor usa las mismas velas cerradas de la misma ventana, así que los extre
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-Los dos usan el mismo bloque que el Executor, sin la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos y el tiempo lleva el de su duración.
+Los dos usan el mismo bloque que el Executor, salvo dos líneas: en dormido, el Vigía no muestra «Prox. cambio»; tampoco muestra la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos y el tiempo lleva el de su duración.
 
 El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leídos hacia atrás en las velas; esas velas alcanzan para unos cien minutos y, si el cruce quedó más atrás, se usa la hora del último cambio, que se guarda al cambiar de zona.
 

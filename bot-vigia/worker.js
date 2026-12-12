@@ -30,10 +30,11 @@ const TABLA_URL = 'https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/
 const N = 900;        // 15 horas en minutos
 const EXTRA = 90;     // historia extra para ver el último cruce
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
-//   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
+//   PISO = 2 × FIJO (8 %): rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
-//   fijada directa por el dueño el 11-dic-2026.
-const PISO = 0.03, FIJO = 0.04;
+//   fijada directa por el dueño el 11-dic-2026. Antes salía de K × TOPE/2 = 0,033333
+//   (±3,333 %); K = 5/3 y TOPE = 0,04 quedan como el registro de esa cuenta.
+const K = 5 / 3, TOPE = 0.04, FIJO = 0.04, PISO = 2 * FIJO;
 
 async function precios(simbolo) {
   const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);
@@ -225,9 +226,6 @@ function horaVela(iso) {
 // del cruce.
 function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
-  const prox = d.estado === 'dormido'
-    ? `falta ${coma1(PISO * 100 - parseFloat(d.franja15))} % de distancia para despertar`
-    : `${coma1(d.distancia)} %`;
   const lineas = [t.emoji, '', horaVela(d.vela)];
   if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
   else if (d.enZona) {
@@ -258,8 +256,8 @@ function textoAviso(d, cambio) {
     `Monto h: ${montoTxt(d.montoHora)}`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,
     `Mov. 15 h: ${coma1(parseFloat(d.franja15))} %`,
-    `Prox. cambio: ${prox}`,
   );
+  if (d.estado !== 'dormido') lineas.push(`Prox. cambio: ${coma1(d.distancia)} %`);
   return lineas.join('\n');
 }
 
