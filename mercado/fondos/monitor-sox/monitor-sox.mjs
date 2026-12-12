@@ -520,65 +520,34 @@ function dibujaDesgaste(cont, serie) {
   cont.append(svg);
 }
 
-// Corridas (12-dic-2026, pedido del dueño): una vela por corrida, entendiendo corrida como el tramo entre un cruce y
-// el siguiente. El cuerpo va del valor de la acumulada al empezar al valor al terminar, verde si terminó más arriba y
-// roja si terminó más abajo, como las barras de los cruces, y la mecha va del mínimo al máximo de la acumulada dentro
-// de la corrida, horneados con velas de 1 minuto. La acumulada no se dibuja encima: cae justo sobre las velas, porque
-// el cuerpo de cada una ya es ese mismo tramo (12-dic-2026). El eje de abajo es el número de corrida, no la fecha, y
-// la escala es redonda, de 0 a 250 en pasos de 50, con el cero y su línea.
-function velasCiclos(cont, ciclos, mechas) {
-  if (!cont) return;
-  cont.textContent = '';
-  if (!ciclos || ciclos.length < 2) return;
-  const ANCHO = 1200, ALTO = 320, ML = 30, MR = 74, MT = 26, MB = 34;
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
-  svg.style.width = '100%';
-  const lo = -20, hi = 250, PASO = 50;
-  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
-  const ranura = (ANCHO - ML - MR) / ciclos.length;
-  const X = (i) => ML + (i + 0.5) * ranura;
-  for (let v = 0; v <= hi; v += PASO) {
-    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#6b7285', 'stroke-width': 1 }));
-    svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: '#b4bac6' }, numero(v, 0)));
-  }
-  const ancho = Math.max(1.2, ranura * 0.62);
-  ciclos.forEach((c, i) => {
-    const m = mechas && mechas[i];
-    if (m) svg.append(el('line', { x1: X(i).toFixed(1), y1: Y(m[1]).toFixed(1), x2: X(i).toFixed(1), y2: Y(m[0]).toFixed(1), stroke: c.cierra >= c.abre ? '#7fb069' : '#c46a5a', 'stroke-width': 1.4 }));
-    const y0 = Y(c.abre), y1 = Y(c.cierra);
-    svg.append(el('rect', { x: (X(i) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: c.cierra >= c.abre ? '#7fb069' : '#c46a5a' }));
-  });
-  const paso = ciclos.length > 80 ? 20 : ciclos.length > 40 ? 10 : 5;
-  for (let i = 0; i < ciclos.length; i += paso) {
-    svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(i + 1)));
-  }
-  cont.append(svg);
-}
-
-// Corridas desde cero (12-dic-2026, pedido del dueño): el mismo dato al revés. Una vela por corrida, todas
+// La gráfica del tramo (12-dic-2026, pedido del dueño): una vela por corrida, todas
 // arrancando del cero, sueltas y no encadenadas: el cuerpo va del cero al resultado de la corrida (el final menos el
 // arranque) y la mecha del mínimo al máximo que alcanzó dentro de sí misma, los dos medidos desde su arranque. Escala
 // redonda y simétrica, dimensionada por la vela más larga, con la línea del cero bien marcada. El eje de abajo es el
-// número de corrida.
-function velasSueltas(cont, velas) {
+// número de corrida. Encima va la acumulada del tramo entero, en azul, con su máximo y su valor final marcados.
+function velasSueltas(cont, velas, serie, max) {
   if (!cont) return;
   cont.textContent = '';
   if (!velas || velas.length < 2) return;
   const ANCHO = 1200, ALTO = 320, ML = 30, MR = 74, MT = 26, MB = 34;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
   svg.style.width = '100%';
-  let tope = 1;
-  for (const v of velas) tope = Math.max(tope, Math.abs(v.cuerpo), Math.abs(v.min), Math.abs(v.max));
-  const paso = tope > 80 ? 50 : tope > 40 ? 20 : tope > 20 ? 10 : 5;
-  const hi = Math.ceil(tope / paso) * paso, lo = -hi;
+  // Escala de las velas: de −15 a 60 en pasos de 15, que es lo que pide el recorrido de las corridas.
+  const lo = -15, hi = 60, paso = 15;
   const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
   const ranura = (ANCHO - ML - MR) / velas.length;
   const X = (i) => ML + (i + 0.5) * ranura;
+  const XB = (i) => ML + i * ranura;
   for (let v = lo; v <= hi; v += paso) {
     svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#9aa0ac', 'stroke-width': v ? 1 : 1.4 }));
     svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
   }
+  // La acumulada de todo el tramo, con su propia escala: su cero cae sobre el cero de las velas y su máximo toca
+  // el borde de arriba, como en la figura del método.
+  const YD = (v) => Y(0) - (v / max.v) * (Y(0) - MT);
+  let d = '';
+  serie.forEach((p, i) => { d += (i ? ' L ' : 'M ') + XB(i).toFixed(1) + ' ' + YD(p[1]).toFixed(1); });
+  svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
   const ancho = Math.max(1.2, ranura * 0.62);
   velas.forEach((v, i) => {
     const col = v.cuerpo >= 0 ? '#7fb069' : '#c46a5a';
@@ -586,96 +555,21 @@ function velasSueltas(cont, velas) {
     const y0 = Y(0), y1 = Y(v.cuerpo);
     svg.append(el('rect', { x: (X(i) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: col }));
   });
+  // El máximo y el valor final de la acumulada, cada uno junto a su punto, con su rótulo.
+  const iMax = serie.reduce((mejor, p, i) => (p[1] > serie[mejor][1] ? i : mejor), 0);
+  svg.append(el('circle', { cx: XB(iMax), cy: YD(serie[iMax][1]), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
+  svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 16, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(serie[iMax][1], 1)));
+  const iFin = serie.length - 1, vFin = serie[iFin][1];
+  svg.append(el('circle', { cx: XB(iFin), cy: YD(vFin), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
+  svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) - 14, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(vFin, 1)));
+  svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) - 32, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
   const p = velas.length > 80 ? 20 : velas.length > 40 ? 10 : 5;
   for (let i = 0; i < velas.length; i += p) {
-    svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
     svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(i + 1)));
   }
   cont.append(svg);
 }
-
-function figuraComprobacion(cont, { serie, max, ahora, barras }) {
-  cont.textContent = '';
-  const ANCHO = 1200, ML = 30, MR = 88, MT = 28, MB = 44, ALTO = 480;
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
-  svg.style.width = '100%';
-  const datos = serie.map(([t, v]) => ({ t, v }));
-  if (ahora) datos.push(ahora);
-  const t0 = datos[0].t, t1 = datos[datos.length - 1].t;
-  const X = (t) => ML + ((t - t0) / (t1 - t0)) * (ANCHO - ML - MR);
-  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const diaMes = (t) => { const f = new Date(t - 4 * 3600000); return f.getUTCDate() + ' ' + MES[f.getUTCMonth()]; };
-  const pto = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v));
-  const alto = ALTO - MT - MB;
-  // El cero de las barras cae a la misma altura que el del acumulado (20 % por encima del pie del cuadro),
-  // así que la raya del cero es una sola; la escala del acumulado ya no se escribe.
-  const loI = -10, hiI = 40;      // barras, en puntos
-  const loD = -60, hiD = 240;     // acumulado, en puntos
-  const YI = (v) => MT + (1 - (v - loI) / (hiI - loI)) * alto;
-  const YD = (v) => MT + (1 - (v - loD) / (hiD - loD)) * alto;
-  const raya = (Y, lo, hi, paso) => {
-    for (let x = Math.ceil(lo / paso) * paso; x <= hi + 1e-9; x += paso) {
-      const y = Y(x);
-      svg.append(el('line', { x1: ML, y1: y, x2: ANCHO - MR, y2: y, stroke: x === 0 ? '#6b7285' : '#323b52', 'stroke-width': 1 }));
-      svg.append(el('text', { x: ANCHO - MR + 16, y: y + 4, 'text-anchor': 'start', 'font-size': 12, fill: x === 0 ? '#e8e3d3' : (x > 0 ? '#7fb069' : '#c46a5a') }, pto(x)));
-    }
-  };
-  raya(YI, loI, hiI, 10);
-  // Las barras: el recorrido de cada cruce cerrado, en la escala de la derecha.
-  const ancho = Math.max(1.5, ((ANCHO - ML - MR) / Math.max(1, barras.length)) * 0.66);
-  for (const [t, v] of barras) {
-    const y0 = YI(0), y1 = YI(v);
-    svg.append(el('rect', { x: (X(t) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: v >= 0 ? '#7fb069' : '#c46a5a' }));
-  }
-  svg.append(el('line', { x1: ML, y1: YI(0), x2: ANCHO - MR, y2: YI(0), stroke: '#9aa0ac', 'stroke-width': 1.3 }));
-  // La línea: el acumulado, en su propia escala, sin números. En el violeta de la curva neta de precio de las gráficas
-  // de abajo (azul de la casa #7fb2e5, 12-dic-2026, pedido del dueño: lo mismo se ve igual en toda la página) y más gruesa,
-  // porque la línea es lo principal del cuadro.
-  let d = '';
-  datos.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(p.t).toFixed(1) + ' ' + YD(p.v).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 3.4, 'stroke-linejoin': 'round' }));
-  const anota = (p, texto, dx, dy, ancla) => {
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 6, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
-    svg.append(el('circle', { cx: X(p.t), cy: YD(p.v), r: 10, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 1, opacity: 0.7 }));
-    svg.append(el('text', { x: X(p.t) + dx, y: YD(p.v) + dy, 'text-anchor': ancla, 'font-size': 15, fill: '#e8e3d3' }, texto));
-  };
-  anota(max, pto(max.v), -14, -18, 'end');
-  if (ahora) anota(ahora, pto(ahora.v), -12, -14, 'end');
-    if (ahora) svg.append(el('text', { x: X(ahora.t) - 12, y: YD(ahora.v) - 32, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
-  // Un solo eje de fechas, al pie.
-  for (let t = t0; t <= t1; t += 14 * 86400000) {
-    svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 5, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, diaMes(t)));
-  }
-  // Una rayita corta por día, además de las etiquetas de fecha.
-  for (let t = Math.ceil(t0 / 86400000) * 86400000; t <= t1; t += 86400000) svg.append(el('line', { x1: X(t), y1: ALTO - MB, x2: X(t), y2: ALTO - MB + 3, stroke: '#2a3140', 'stroke-width': 1 }));
-  cont.append(svg);
-}
-
-
-// Cierra la serie horneada con el tramo en curso: el punto de ahora sale del precio de la última vela cerrada
-// y del precio de la vela del cruce; si el método ya cambió de ficha, cobra el tramo horneado en ese cruce.
-function pintaRecorrido(estado, cerradas) {
-  const cont = document.getElementById('g-recorrido');
-  if (!cont || !RECORRIDO.length) return;
-  const ultima = cerradas && cerradas.length ? cerradas[cerradas.length - 1] : null;
-  let suma = RECORRIDO_SUMA, pos = RECORRIDO_TRAMO.pos, p0 = RECORRIDO_TRAMO.p0;
-  if (estado && estado.desde && estado.p0) {
-    if (Math.abs(estado.desde - RECORRIDO_TRAMO.t) > 5 * 60000) {
-      const vela = cerradas ? cerradas.find((q) => q.t === estado.desde) : null;
-      if (vela) suma += ((RECORRIDO_TRAMO.pos === 1 ? vela.l : vela.s) / RECORRIDO_TRAMO.p0 - 1) * 100 - 0.4;
-      pos = estado.pos; p0 = estado.p0;
-    } else { pos = estado.pos; p0 = estado.p0; }
-  }
-  let ahora = null;
-  if (ultima) {
-    const precio = pos === 1 ? ultima.l : ultima.s;
-    ahora = { t: ultima.t, v: suma + ((precio / p0 - 1) * 100 - 0.4) };
-  }
-  figuraComprobacion(cont, { serie: RECORRIDO, max: RECORRIDO_MAX, ahora, barras: RECORRIDO_CRUCES });
-}
-
-
 
 async function pintar() {
   const estado = document.getElementById('estado');
@@ -683,14 +577,12 @@ async function pintar() {
   // La figura se dibuja ya, con la serie horneada, sin esperar a las lecturas: es la primera sección de la
   // página y sus barras y su línea no necesitan la red. El punto de ahora entra al final de esta misma vuelta,
   // cuando llegan las velas (11-dic-2026).
-  pintaRecorrido(null, null);
-  velasCiclos(document.getElementById('g-ciclos'), RECORRIDO_CICLOS, RECORRIDO_CICLOS_MECHAS);
   // La misma corrida, desde cero: el cuerpo es el resultado y la mecha el recorrido dentro de la corrida, los dos
   // medidos desde su arranque.
   velasSueltas(document.getElementById('g-corridas-cero'), RECORRIDO_CICLOS.map((c, i) => {
     const m = RECORRIDO_CICLOS_MECHAS[i] || [Math.min(c.abre, c.cierra), Math.max(c.abre, c.cierra)];
     return { cuerpo: c.cierra - c.abre, min: m[0] - c.abre, max: m[1] - c.abre };
-  }));
+  }), RECORRIDO, RECORRIDO_MAX);
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
@@ -782,7 +674,6 @@ async function pintar() {
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
-  pintaRecorrido(metodoDoble(finas), cerradas1m);
   // Desgaste semestral: se dibuja con cierres diarios confirmados y se deja quieto hasta que cierre otra vela
   // (12-dic-2026, pedido del dueño: no hace falta que se rehaga en cada vuelta). Se pregunta como mucho una vez por
   // hora, para no pedir velas diarias cada minuto, y solo se redibuja si cambió el último cierre. La vela en curso
