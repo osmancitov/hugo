@@ -518,7 +518,7 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     const halo = { stroke: '#131722', 'stroke-width': 3.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
     svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 4, fill: '#B388FF' }));
     svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 13, 'text-anchor': 'end', 'font-size': 12, fill: '#B388FF', ...halo }, numero(fin3.v, 3)));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 30, 'text-anchor': 'end', 'font-size': 9, fill: '#B388FF', ...halo }, 'L/S'));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 30, 'text-anchor': 'end', 'font-size': 9, fill: '#B388FF', ...halo }, 'SOXL / SOXS'));
   }
   // La línea: el acumulado, en su propia escala, sin números.
   let d = '';
@@ -545,7 +545,7 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
 
 // Cierra la serie horneada con el tramo en curso: el punto de ahora sale del precio de la última vela cerrada
 // y del precio de la vela del cruce; si el método ya cambió de ficha, cobra el tramo horneado en ese cruce.
-function pintaRecorrido(estado, cerradas) {
+function pintaRecorrido(estado, cerradas, razonAhora) {
   const cont = document.getElementById('g-recorrido');
   if (!cont || !RECORRIDO.length) return;
   const ultima = cerradas && cerradas.length ? cerradas[cerradas.length - 1] : null;
@@ -562,7 +562,7 @@ function pintaRecorrido(estado, cerradas) {
     const precio = pos === 1 ? ultima.l : ultima.s;
     ahora = { t: ultima.t, v: suma + ((precio / p0 - 1) * 100 - 0.4) };
   }
-  figuraComprobacion(cont, { serie: RECORRIDO, max: RECORRIDO_MAX, ahora, barras: RECORRIDO_CRUCES, razon: { serie: RAZON_SERIE, ahora: ultima ? { t: ultima.t, v: ultima.l / ultima.s } : null } });
+  figuraComprobacion(cont, { serie: RECORRIDO, max: RECORRIDO_MAX, ahora, barras: RECORRIDO_CRUCES, razon: { serie: RAZON_SERIE, ahora: razonAhora || null } });
 }
 
 
@@ -598,11 +598,14 @@ async function pintar() {
   const cambioL = (ultimo.l / primero.l - 1) * 100, cambioS = (ultimo.s / primero.s - 1) * 100;
   const cambioSuma = (suma[suma.length - 1].v / suma[0].v - 1) * 100;
   const cambioCoc = (cociente[cociente.length - 1].v / cociente[0].v - 1) * 100;
+  // El cuadrito de la razón y el rótulo de la figura salen de este mismo punto, para que digan el mismo número
+  // (11-dic-2026, pedido del dueño): antes el rótulo se calculaba con la vela de 1 minuto y podía diferir en una milésima.
+  const razonUltima = cociente.length ? cociente[cociente.length - 1] : null;
 
   pintaStats(cajaStats, [
     { nombre: 'SOXL', valor: numero(ultimo.l), cambio: cambioL },
     { nombre: 'SOXS', valor: numero(ultimo.s), cambio: cambioS },
-    { nombre: 'SOXL / SOXS', valor: numero(cociente[cociente.length - 1].v, 3), cambio: cambioCoc },
+    { nombre: 'SOXL / SOXS', valor: numero(razonUltima.v, 3), cambio: cambioCoc },
     { nombre: '√(SOXL × SOXS)', valor: numero(Math.sqrt(ultimo.l * ultimo.s)), cambio: (Math.sqrt(ultimo.l * ultimo.s) / Math.sqrt(primero.l * primero.s) - 1) * 100 },
   ]);
 
@@ -642,7 +645,7 @@ async function pintar() {
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
-  pintaRecorrido(metodoDoble(finas), cerradas1m);
+  pintaRecorrido(metodoDoble(finas), cerradas1m, razonUltima);
 }
 
 if (typeof document !== 'undefined') {
