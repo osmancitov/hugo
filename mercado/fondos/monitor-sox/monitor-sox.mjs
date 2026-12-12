@@ -499,15 +499,18 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
   }
   svg.append(el('line', { x1: ML, y1: YI(0), x2: ANCHO - MR, y2: YI(0), stroke: '#9aa0ac', 'stroke-width': 1.3 }));
   // La razón L/S: su propia escala, estirada al mismo alto que ocupa el acumulado. Va debajo del acumulado.
+  // En escala logarítmica (11-dic-2026, pedido del dueño): la razón va de 0,35 a 5,8 en todo el histórico y en
+  // lineal el doblete de noviembre (0,43 a 0,86) queda como una rayita contra el suelo; en log se ve entero.
   if (razon && razon.serie.length) {
     const rr = razon.serie.map(([t, v]) => ({ t, v }));
     if (razon.ahora) rr.push(razon.ahora);
+    const lg = (v) => Math.log(v > 0 ? v : 1e-6);
     let rMin = Infinity, rMax = -Infinity;
-    for (const q of rr) { if (q.v < rMin) rMin = q.v; if (q.v > rMax) rMax = q.v; }
+    for (const q of rr) { const k = lg(q.v); if (k < rMin) rMin = k; if (k > rMax) rMax = k; }
     let aMin = Infinity, aMax = -Infinity;
     for (const q of datos) { if (q.v < aMin) aMin = q.v; if (q.v > aMax) aMax = q.v; }
     const alto0 = YD(aMax) - YD(aMin), rango = (rMax - rMin) || 1;
-    const YR = (v) => YD(aMin) + ((v - rMin) / rango) * alto0;
+    const YR = (v) => YD(aMin) + ((lg(v) - rMin) / rango) * alto0;
     let dr = '';
     rr.forEach((q, i) => { dr += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + YR(q.v).toFixed(1); });
     svg.append(el('path', { d: dr, fill: 'none', stroke: '#B388FF', 'stroke-width': 1.8, 'stroke-linejoin': 'round', opacity: 0.9 }));
