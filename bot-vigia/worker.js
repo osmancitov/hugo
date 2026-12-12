@@ -239,9 +239,9 @@ function textoAviso(d, cambio) {
     `Razón: ${coma2(d.razon)}`,
     `R/E: ${pct(d.porcentaje)} %`,
     '',
-    `Monto h: ${montoTxt(d.montoHora)}`,
     `Mov. 1 h: ${coma1(d.movHora)} %`,
     `Mov. 15 h: ${coma1(parseFloat(d.franja15))} %`,
+    `Monto h: ${montoTxt(d.montoHora)}`,
   );
   if (d.distancia !== null) lineas.push(`Prox. cambio: ${coma1(d.distancia)} %`);
   return lineas.join('\n');
