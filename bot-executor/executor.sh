@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.78
+# Executor v1.79
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.78"
+VERSION="v1.79"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -967,7 +967,7 @@ espejo() {
 # $1 = título (Saldo, Compra, Venta); $2 = el cuerpo, ya escrito
 aviso_manual() {
   [ -n "${2:-}" ] || return 0
-  espejo "corte" "$(date '+%-I:%M %p') · $1
+  espejo "corte" "$(date '+%-I:%M %P') · $1
 
 $2"
 }
