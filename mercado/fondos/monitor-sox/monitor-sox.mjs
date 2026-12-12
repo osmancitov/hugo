@@ -498,7 +498,9 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     svg.append(el('rect', { x: (X(t) - ancho / 2).toFixed(1), y: Math.min(y0, y1).toFixed(1), width: ancho.toFixed(1), height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: v >= 0 ? '#7fb069' : '#c46a5a' }));
   }
   svg.append(el('line', { x1: ML, y1: YI(0), x2: ANCHO - MR, y2: YI(0), stroke: '#9aa0ac', 'stroke-width': 1.3 }));
-  // La razón L/S: su propia escala, estirada al mismo alto que ocupa el acumulado. Va debajo del acumulado.
+  // La razón SOXL / SOXS: su propia escala, estirada al mismo alto que ocupa el acumulado. Va debajo del acumulado.
+  // En azul desde el 11-dic-2026 (pedido del dueño): el violeta se confundía con la curva neta de precio de las
+  // gráficas de abajo.
   // En escala logarítmica (11-dic-2026, pedido del dueño): la razón va de 0,35 a 5,8 en todo el histórico y en
   // lineal el doblete de noviembre (0,43 a 0,86) queda como una rayita contra el suelo; en log se ve entero.
   if (razon && razon.serie.length) {
@@ -513,12 +515,12 @@ function figuraComprobacion(cont, { serie, max, ahora, barras, razon }) {
     const YR = (v) => YD(aMin) + ((lg(v) - rMin) / rango) * alto0;
     let dr = '';
     rr.forEach((q, i) => { dr += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + YR(q.v).toFixed(1); });
-    svg.append(el('path', { d: dr, fill: 'none', stroke: '#B388FF', 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }));
+    svg.append(el('path', { d: dr, fill: 'none', stroke: '#58A6FF', 'stroke-width': 3, 'stroke-linejoin': 'round', opacity: 0.95 }));
     const fin3 = rr[rr.length - 1];
     const halo = { stroke: '#131722', 'stroke-width': 4.5, 'paint-order': 'stroke', 'stroke-linejoin': 'round' };
-    svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 5, fill: '#B388FF' }));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#B388FF', ...halo }, numero(fin3.v, 3)));
-    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#B388FF', ...halo }, 'SOXL / SOXS'));
+    svg.append(el('circle', { cx: X(fin3.t), cy: YR(fin3.v), r: 5, fill: '#58A6FF' }));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 17, 'text-anchor': 'end', 'font-size': 15, fill: '#58A6FF', ...halo }, numero(fin3.v, 3)));
+    svg.append(el('text', { x: X(fin3.t) - 12, y: YR(fin3.v) - 37, 'text-anchor': 'end', 'font-size': 11, fill: '#58A6FF', ...halo }, 'SOXL / SOXS'));
   }
   // La línea: el acumulado, en su propia escala, sin números. En el oro del proyecto (11-dic-2026, pedido del dueño)
   // y más gruesa que antes, porque la línea es lo principal del cuadro y las barras el fondo.
