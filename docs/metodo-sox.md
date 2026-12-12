@@ -1,6 +1,6 @@
 # Método de estudio SOXL / SOXS
 
-Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: describe lo que hizo el par. Se ve en el Monitor SOX, en la figura de «Método automático» y en las gráficas de «Doble franja». Esta es la explicación completa.
+Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: describe lo que hizo el par. Se ve en el Monitor SOX, en la figura de «Método automático» y en las gráficas de «Cauce». Esta es la explicación completa.
 
 ## Los nombres
 
@@ -44,7 +44,7 @@ Los cuatro programas que calculan el método repiten estas constantes en su prop
 
 **«Método automático»**, la primera figura del Monitor: un solo plano y dos escalas. Las barras son el recorrido de cada cruce cerrado, en puntos de PR, con la escala de la izquierda. La línea es el recorrido acumulado, un punto por cruce desde cero el 1-ago, con la escala de la derecha. Las dos escalas tienen el cero a la misma altura. El máximo y el valor de ahora van anotados en oro. La figura se dibuja con la serie guardada, sin esperar a las lecturas; el punto de ahora entra cuando llegan las velas.
 
-**«Doble franja»**, dos gráficas, 15 horas y 1 día, con siete líneas:
+**«Cauce»**, dos gráficas, 15 horas y 1 día, con siete líneas:
 
 - blanca: la razón;
 - dorada brillante: el eje;
