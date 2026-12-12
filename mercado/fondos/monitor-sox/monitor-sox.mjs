@@ -639,9 +639,10 @@ async function pintar() {
   const horaPrevia = (finas || []).filter((q) => q.t + 60000 <= corte1h).slice(-60).map((q) => q.l / q.s);
   const prevMax = horaPrevia.length > 1 ? Math.max(...horaPrevia) : null, prevMin = horaPrevia.length > 1 ? Math.min(...horaPrevia) : null;
   const recorridoPrevPct = prevMax !== null ? ((prevMax - prevMin) / prevMin) * 100 : null;
-  // Diferencia absoluta en puntos, no porcentaje relativo: de 1,4 a 1,2 es −0,2 (12-dic-2026, pedido del dueño).
+  // Diferencia absoluta, no porcentaje relativo: de 1,4 a 1,2 es −0,2. Se escribe con el signo de % como los otros
+  // cuadritos, por pedido del dueño (12-dic-2026); la cuenta es la misma.
   const difAct = recorridoPct !== null && recorridoPrevPct !== null ? recorridoPct - recorridoPrevPct : null;
-  const textoAct = difAct === null ? 'sin hora anterior' : (difAct >= 0 ? '+' : '\u2212') + numero(Math.abs(difAct), 1) + ' pts en 1 h';
+  const textoAct = difAct === null ? 'sin hora anterior' : (difAct >= 0 ? '+' : '\u2212') + numero(Math.abs(difAct), 1) + ' % en 1 h';
   // El cuadrito de la razón y el rótulo de la figura salen de este mismo punto, para que digan el mismo número
   // (11-dic-2026, pedido del dueño): antes el rótulo se calculaba con la vela de 1 minuto y podía diferir en una milésima.
   const razonUltima = cociente.length ? cociente[cociente.length - 1] : null;
