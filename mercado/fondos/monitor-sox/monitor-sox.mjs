@@ -465,7 +465,13 @@ cont.append(svg);
 // Última vela diaria cerrada con la que se dibujó el desgaste, y cuándo se puede volver a preguntar por las velas:
 // mientras no cambie el cierre, la gráfica no se vuelve a tocar.
 // Los ciclos, para la gráfica de velas: un tramo por cada par de puntos de la acumulada.
+// El mínimo y el máximo de la acumulada dentro de cada ciclo, horneados con velas de 1 minuto de todo el tramo
+// (191.000 minutos, 1-ago 00:00 al último cruce). La mecha nunca deja el cuerpo afuera: donde el camino al minuto
+// quedaba unas centésimas corto, se estira hasta el valor de entrada o salida que ya dibuja la figura (29 ciclos,
+// 0,001 a 0,089 puntos), y en el ciclo 1, que arranca en cero exacto con el ancla del primer minuto corrida 2,67,
+// la mecha llega hasta su cierre de 5,6.
 const RECORRIDO_CICLOS = RECORRIDO.slice(0, -1).map((p, i) => ({ n: i + 1, abre: p[1], cierra: RECORRIDO[i + 1][1] }));
+const RECORRIDO_CICLOS_MECHAS = [[-1.24,5.6],[5.6,12.99],[5.12,23.12],[7.22,35.28],[23.48,29.64],[18.05,25.27],[14.23,26.36],[17.94,25.44],[16.38,20.1],[14.35,21.72],[9.4,17.36],[6.71,12.72],[5.67,15.54],[6.78,11.13],[2,6.8],[1.19,10.06],[2.08,6.34],[0.25,7.04],[-4.6,3.35],[-6.61,-1.05],[-6.5,11.92],[2.8,10.68],[0.6,8.21],[-2.9,2.48],[-6.53,0.48],[-10.99,-3.77],[-9.08,4.68],[-2.44,3.77],[-3.81,0.13],[-8.1,4.98],[-2.18,11.51],[3.9,8.37],[3.36,11.94],[3.43,9.26],[1.28,8.48],[1.55,24.27],[15.01,21.73],[12.2,17.3],[8.57,14.11],[4.96,10.93],[4.6,11.32],[5.42,11.84],[5.33,20.41],[12,19.68],[11.48,17.39],[9.74,47.88],[36.08,41.98],[35.51,41.77],[34.62,44.89],[37.77,47.62],[41.4,48.01],[36.49,41.4],[34.82,40.43],[34.72,40.99],[33.26,37.82],[29.19,40.41],[28.19,36.21],[24.57,36.21],[27.21,34.35],[28.08,32.18],[26.66,34.49],[25.2,29.4],[24.32,35.67],[24.64,30.13],[24.3,45.86],[39.09,45.84],[38.69,65.74],[54.1,62.18],[55.29,73.92],[62.69,66.89],[58.6,62.97],[57.78,71.37],[63.67,74.04],[66.38,75.81],[66.36,71.9],[61.48,66.4],[60.62,83.49],[69.47,76.81],[67.6,72.16],[65.14,69.31],[61.39,66.65],[59.24,70.52],[59.15,64.8],[58.93,76.05],[67.59,74.3],[65.1,72.5],[65.1,90.4],[82.34,90.13],[81.94,99.71],[90.83,100.91],[90.4,102.05],[85.1,96.35],[80.1,88.84],[75,81.1],[71.33,127.24],[100.04,112.54],[97.42,106.39],[95.24,100.08],[94.19,102],[89.45,97.34],[85.7,94.26],[83.15,112.02],[100.19,104.7],[95.7,100.2],[93.06,100.78],[89.95,99.57],[85.6,92.59],[83.85,108.61],[96.68,106.5],[92.61,104.44],[91.43,113.91],[104.5,114.25],[103.99,120.74],[108.17,115.79],[103.5,111.42],[99.1,105.55],[95.26,108.65],[97.78,111.61],[100.66,112.31],[99.05,112.18],[101.2,153.29],[136.92,145.68],[136.8,143.11],[136.43,166.79],[155.37,209.38],[192.6,214.43],[203.8,208.8],[203.72,214.09],[199.5,211.26],[196.05,210.07],[196.4,207.67],[191.29,205],[191.6,198.52],[190.43,202.13],[190.26,196.63],[185.2,191.36],[181.7,187.6],[177.08,182.75],[172.49,179.83],[168.27,175.84],[164.3,172.49],[163.6,178.83],[161.37,180.3],[168.58,179.47],[167.3,184.26],[172.7,179.34],[170.76,182.48],[173.63,184.81],[169.86,174.6],[168.9,183.58],[161.17,169.32],[156.6,163.01],[155.68,175.35]];
 
 let desgasteDia = '', desgasteProx = 0;
 
@@ -527,7 +533,7 @@ function velasCiclos(cont, ciclos, mechas) {
   const ANCHO = 1200, ALTO = 320, ML = 30, MR = 74, MT = 26, MB = 34;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
   svg.style.width = '100%';
-  const lo = -10, hi = 250, PASO = 50;
+  const lo = -20, hi = 250, PASO = 50;
   const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
   const ranura = (ANCHO - ML - MR) / ciclos.length;
   const X = (i) => ML + (i + 0.5) * ranura;
@@ -653,7 +659,7 @@ async function pintar() {
   // página y sus barras y su línea no necesitan la red. El punto de ahora entra al final de esta misma vuelta,
   // cuando llegan las velas (11-dic-2026).
   pintaRecorrido(null, null);
-  velasCiclos(document.getElementById('g-ciclos'), RECORRIDO_CICLOS);
+  velasCiclos(document.getElementById('g-ciclos'), RECORRIDO_CICLOS, RECORRIDO_CICLOS_MECHAS);
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
