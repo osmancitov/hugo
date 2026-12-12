@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
-# Executor v1.75
+# Executor v1.76
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
 #   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
 #   reintenta y a la tercera falla seguida para y avisa).
-#   Menú: 1) IP  2) Saldo  3) Actualizar  4) Comprar  5) Vender
-#         6) Automático
+#   Menú: 1) Saldo  2) Actualizar  3) Comprar  4) Vender  5) Automático
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
 #   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
@@ -17,15 +16,15 @@
 #   cuándo, hasta que una salga bien.
 #   Espejo: el Automático manda a Slack el mismo bloque que muestra en
 #   pantalla, por la ruta /aviso del Worker del Vigía. Mientras corre
-#   refresca un solo mensaje vivo; en un cruce o al cambiar la IP manda el
-#   aviso de corte: ese bloque queda como mensaje propio y el mensaje vivo
-#   se suelta, así que el refresco siguiente abre uno nuevo.
+#   refresca un solo mensaje vivo; en un cruce manda el aviso de corte: ese
+#   bloque queda como mensaje propio y el mensaje vivo se suelta, así que el
+#   refresco siguiente abre uno nuevo.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v1.75"
+VERSION="v1.76"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -145,20 +144,21 @@ activos() {
 }
 
 saldo() {
+  local ipn
   leer_claves || return
+  # la IP va primero, siempre: es lo que se agrega a los permisos de la clave
+  ipn=$(ip_publica)
+  echo "IP: ${ipn:-sin lectura}"
+  echo
   resp=$(activos)
   if [ -z "$resp" ]; then
     echo "No respondió (sin internet o el servicio no responde)."
     return
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
+    # el mensaje de la casa tal cual llega, sin avisos propios
     msg=$(printf '%s' "$resp" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-    if es_ip_permiso "$msg"; then
-      mostrar_ip_nueva
-    else
-      echo "Falló."
-    fi
-    [ -n "$msg" ] && printf "  \033[2m%s\033[0m\n" "$msg"
+    if [ -n "$msg" ]; then printf '%s\n' "$msg"; else echo "Falló."; fi
     return
   fi
   cuerpo=$(printf '%s' "$resp" | grep -o '{[^{}]*}' \
@@ -266,28 +266,16 @@ dif_saldos() {
   anotar "$2" "$lineas"
 }
 
-# ¿falla de clave, IP o permiso? (el aviso -2015 cubre las tres cosas)
-es_ip_permiso() {
-  printf '%s' "$1" | grep -qi 'permission\|not authorized\|nauthorized\|invalid api\|api-key\|restricted'
-}
-
-# la IP cambió (o la clave ya no pasa): aviso calmado con la IP nueva
-mostrar_ip_nueva() {
-  local ipn
-  ipn=$(curl -sS --max-time 10 https://api.ipify.org 2>/dev/null)
-  aprender_ip "${ipn:-}" mala
-  echo "Cambió la IP"
-  echo "${ipn:-sin lectura de IP}"
-}
-
 error_api() {
   msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-  if es_ip_permiso "$msg"; then
-    mostrar_ip_nueva
-  elif printf '%s' "$msg" | grep -qi 'insufficient'; then
+  if printf '%s' "$msg" | grep -qi 'insufficient'; then
     echo "No te alcanza."
   elif printf '%s' "$msg" | grep -qi 'notional\|filter failure\|lot_size'; then
     echo "Queda por debajo del mínimo."
+  elif [ -n "$msg" ]; then
+    # lo que no se narra solo se muestra como llega: el mensaje de la casa
+    printf '%s\n' "$msg"
+    return
   else
     echo "Falló."
   fi
@@ -817,18 +805,13 @@ fallo_linea() {
   [ -n "$cod$msg" ] && printf '%s\n' "${cod:+cod $cod}${msg:+: $msg}"
 }
 
-# motivo corto de una lectura de saldo fallida, para la línea del bloque:
-# con -2015 da la IP sola cuando es nueva y el rechazo de clave cuando no,
-# y con otro código da el código
-# $1 = respuesta de la casa, $2 = IP leída (solo en el rechazo de clave)
+# motivo de una lectura de saldo fallida, para la línea del bloque: el
+# mensaje de la casa tal cual llega y, si no viene, el motivo mínimo.
+# $1 = respuesta de la casa
 motivo_saldo() {
-  local cod
-  cod=$(printf '%s' "$1" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
-  if [ -n "$cod" ]; then
-    if [ "$cod" = "-2015" ] && [ -n "$2" ]; then
-      if grep -qx "$2" "$DIR_CLAVES/.ips" 2>/dev/null; then printf 'clave rechazada (-2015)'
-      else printf '%s' "$2"; fi
-    else printf 'la casa (%s)' "$cod"; fi
+  local msg
+  msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
+  if [ -n "$msg" ]; then printf '%s' "$msg"
   elif [ -z "$1" ]; then printf 'sin respuesta'
   elif printf '%s' "$1" | grep -q '"asset"'; then printf 'sin precios'
   else printf 'sin lista'; fi
@@ -865,10 +848,10 @@ leer_saldos() {
   case "$ESTADO_LECTURA" in
     ok) aprender_ip "$(ip_publica)" ok ;;
     clave) IP_NUEVA=$(ip_publica)
-           MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "$IP_NUEVA")
+           MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
            aprender_ip "$IP_NUEVA" mala ;;
     *) IP_NUEVA=$(ip_publica)
-       MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT" "") ;;
+       MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT") ;;
   esac
 }
 
@@ -1103,10 +1086,10 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 IP_AVISADA="" hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
+  local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
-  local bloque="" ESPEJO_TS=0 ESPEJO_NUEVO="" marca="" ahora=0
+  local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
@@ -1220,6 +1203,10 @@ automatico() {
             # si el cruce quedó más atrás que el historial de la vuelta, este
             # valor (que viene de más lejos) manda, y con él su minuto
             awk -v x="$rc_lm" 'BEGIN { exit !(x > 0) }' && razon_cruce="$rc_lm"
+            # y el precio de la ficha en esa misma vela: sin él la PR se quedaba
+            # en un guion cuando el cruce caía fuera del historial de la vuelta
+            # (12-dic-2026, visto por el dueño en el Automático)
+            awk -v x="$pclm" 'BEGIN { exit !(x > 0) }' && precio_cruce="$pclm"
             # el historial largo trae los minutos en milisegundos
             [ -n "$tclm" ] && [ "$tclm" != "0" ] && tcross=$(( tclm / 1000 ))
             lleva_ts=$(date +%s); lleva_zona=$zona
@@ -1391,21 +1378,11 @@ automatico() {
       if [ -n "$saldo_fallo" ]; then
         suma ""
         suma "Saldo: no disponible"
+        # el mensaje de la casa tal cual, sin aviso propio de que cambió la IP
         suma "$saldo_fallo"
-        # la IP se ve siempre que el saldo falle y se haya podido leer;
-        # cuando el motivo es la IP misma (IP nueva) no se repite
-        if [ -n "$IP_NUEVA" ] && [ "$saldo_fallo" != "$IP_NUEVA" ]; then
-          suma "$IP_NUEVA"
-        fi
+        # la IP actual, para agregarla a los permisos de la clave
+        if [ -n "$IP_NUEVA" ]; then suma "IP: $IP_NUEVA"; fi
       fi
-      if [ "$ESTADO_LECTURA" = "clave" ]; then
-        if [ "$IP_AVISADA" != "${IP_NUEVA:-x}" ]; then
-          avisar "Cambió la IP: ${IP_NUEVA:-sin lectura}" quiet
-          IP_AVISADA="${IP_NUEVA:-x}"
-          ESPEJO_NUEVO=1
-        fi
-      fi
-      [ "$ESTADO_LECTURA" = "clave" ] || IP_AVISADA=""
       if [ -n "$disparo" ]; then
         suma ""
         vibrar_aviso
@@ -1460,18 +1437,16 @@ automatico() {
     fi
     if [ -n "$zona" ] && [ -z "$vela_vieja" ]; then zona_prev="$zona"; dcc_prev="$dcc"; primera=""; fi
     # espejo: se manda el bloque tal cual, sin que el Worker lo toque. Mensaje
-    # nuevo en un cruce o al cambiar la IP; el resto refresca el vivo, que la
-    # pantalla redibuja una vez por minuto. El corte de 20 s solo evita mandar
-    # dos veces en el mismo segundo cuando la espera cae justo en el :00.
+    # nuevo en un cruce; el resto refresca el vivo, que la pantalla redibuja
+    # una vez por minuto. El corte de 20 s solo evita mandar dos veces en el
+    # mismo segundo cuando la espera cae justo en el :00.
     if [ -n "$bloque" ]; then
       marca="refresco"
       [ -n "$disparo" ] && marca="corte"
-      [ "$ESPEJO_NUEVO" = "1" ] && marca="corte"
       ahora=$(date +%s)
       if [ "$marca" = "corte" ] || [ $((ahora - ESPEJO_TS)) -ge 20 ]; then
         espejo "$marca" "$bloque"
         ESPEJO_TS=$ahora
-        ESPEJO_NUEVO=""
       fi
     fi
     echo
@@ -1599,12 +1574,11 @@ while true; do
   echo
   printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
   echo
-  echo "  1) IP"
-  echo "  2) Saldo"
-  echo "  3) Actualizar"
-  echo "  4) Comprar"
-  echo "  5) Vender"
-  echo "  6) Automático"
+  echo "  1) Saldo"
+  echo "  2) Actualizar"
+  echo "  3) Comprar"
+  echo "  4) Vender"
+  echo "  5) Automático"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -1612,12 +1586,11 @@ while true; do
   if [ $rc -ne 0 ]; then break; fi
   eleccion=$REPLY
   case "$eleccion" in
-    1) echo; ip_publica ;;
-    2) echo; saldo ;;
-    3) echo; actualizar ;;
-    4) echo; comprar ;;
-    5) echo; vender ;;
-    6) automatico ;;
+    1) echo; saldo ;;
+    2) echo; actualizar ;;
+    3) echo; comprar ;;
+    4) echo; vender ;;
+    5) echo; automatico ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac

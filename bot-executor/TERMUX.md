@@ -28,10 +28,10 @@ Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 - El aviso de vivo deja UNA notificación fija ("Executor · 5:41 · PR +7,9 · 4º / 11º") que se actualiza cada minuto en silencio (suena solo la primera vez). Se ve en la pantalla de bloqueo: se despierta el teléfono y la hora debe ser la de ahora. Si la hora quedó vieja, el teléfono lo mató.
 - Para que Android no lo mate con la pantalla apagada: Ajustes del teléfono, batería, Termux sin restricciones. El seguro (wakelock) lo toma solo el programa al arrancar y lo suelta al salir.
 - Para que la VOZ suene con la pantalla apagada hace falta quitar la restricción de batería a TRES cosas (una sola vez, en Ajustes, batería, uso de batería por app, sin restricciones): Termux, Termux:API y el motor de voz ("Servicios de Google" o "Speech Recognition and Synthesis from Google"). La voz habla por ese motor: si Android lo congela, la notificación llega pero no se oye nada. La vibración no depende del motor, suena con solo el seguro.
-- Adentro, la opción 1 (IP) confirma que hay red y qué IP pública tiene el teléfono.
+- Adentro, el saldo muestra primero la IP pública del teléfono: ahí se ve si hay red.
 
 ## Ojo con la IP y las claves
 
-- Con datos móviles la IP cambia. Si la clave del exchange tiene lista de IPs permitidas, hay que agregar la IP que muestra la opción 1 (o quitar la restricción, menos seguro).
+- Con datos móviles la IP cambia. Si la clave del exchange tiene lista de IPs permitidas, hay que agregar la IP que muestra el saldo (o quitar la restricción, menos seguro).
 - Las claves viven solo en `keys/` del teléfono, en el almacenamiento privado de Termux. Nunca al repo ni al chat. Si pierde el teléfono: desactivar la clave en el exchange.
 - El aviso de vivo es parte del programa: arranca y se detiene con él, no hay nada aparte que parar.
