@@ -1,6 +1,6 @@
 // Vigía, paso 5 (9-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
 // minuto) y mantiene UN mensaje en el canal que edita cada minuto con los datos
-// vivos; al cambiar de estado (verde, roja o dormido) suelta un mensaje nuevo que
+// vivos; al cambiar de color (verde o roja) suelta un mensaje nuevo que
 // pasa a ser el que edita. Misma decisión que vigia.mjs. La fuente original de
 // precios bloquea las IPs de la nube, así que la versión nube lee la misma pareja
 // en otro espejo con los mismos precios (diferencia menor a 0,1 %). Sin claves en
@@ -84,11 +84,15 @@ export async function decidir() {
       const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
       const bandaAlta = eje * (1 + FIJO);
       const bandaBaja = eje * (1 - FIJO);
-      const borde = pos === 1 ? eje * (1 - FIJO) : eje * (1 + FIJO);
+      const borde = pos === 1 ? bandaBaja : bandaAlta;
+      const distancias = {
+        verde: +((razon / bandaBaja - 1) * 100).toFixed(2),
+        roja: +((1 - razon / bandaAlta) * 100).toFixed(2),
+      };
       salida = {
         estado,
-        distancia: franja15 < PISO ? null
-          : +(((pos === 1 ? razon - borde : borde - razon) / borde) * 100).toFixed(2),
+        distancia: franja15 < PISO ? null : distancias[pos === 1 ? 'verde' : 'roja'],
+        distancias,
         modo,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
@@ -125,7 +129,6 @@ export async function decidir() {
 const TITULO = {
   verde: { emoji: ':large_green_circle:' },
   roja: { emoji: ':red_circle:' },
-  dormido: { emoji: '💤' },
 };
 
 // los dos puestos en el ranking de la tabla para una PR dada: [cierre, máximo,
@@ -227,7 +230,7 @@ function horaVela(iso) {
 function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const lineas = [t.emoji, '', horaVela(d.vela)];
-  if (cambio) lineas.push(d.estado === 'dormido' ? 'Se durmió' : `Cambia a ${d.estado}`);
+  if (cambio) lineas.push(`Cambia a ${d.estado}`);
   else if (d.enZona) {
     // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
     // debajo de la hora y encima del tiempo en la zona. Detrás van los dos
@@ -257,7 +260,7 @@ function textoAviso(d, cambio) {
     `Mov. 1 h: ${coma1(d.movHora)} %`,
     `Mov. 15 h: ${coma1(parseFloat(d.franja15))} %`,
   );
-  if (d.estado !== 'dormido') lineas.push(`Prox. cambio: ${coma1(d.distancia)} %`);
+  if (d.distancia !== null) lineas.push(`Prox. cambio: ${coma1(d.distancia)} %`);
   return lineas.join('\n');
 }
 
@@ -373,16 +376,26 @@ async function revisar(env) {
     env.ESTADO.get('aviso_nivel'), env.ESTADO.get('cruce_razon'),
     env.ESTADO.get('cruce_precio'),
   ]);
-  const cambio = antes !== d.estado;
+  const apagado = d.modo === 'apagado';
+  // El rango sigue filtrando cruces, pero dormir no es una zona del reporte.
+  // Sin cruce en la ventana corta, manda el último color guardado, no el verde inicial del cálculo.
+  const legado = antes !== 'verde' && antes !== 'roja';
+  const anterior = legado ? await env.ESTADO.get('ultimo_color') : antes;
+  const inicioAnterior = legado ? await env.ESTADO.get('ultimo_color_desde') : cuandoTxt;
+  const color = d.ultimoCruce?.hacia || anterior;
+  if (color !== 'verde' && color !== 'roja') return d;
+  d.estado = color;
+  const cambio = anterior != null && anterior !== color;
+  if (!apagado) d.distancia = d.distancias[color];
   // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
   // estado, contados hacia atrás sobre las velas que ya se bajan. Esas velas
   // alcanzan para unos 100 minutos; si el cruce quedó más atrás, se usa la hora
   // del último cambio que el Vigía guarda al cambiar de zona, y si tampoco hay se
   // dice "más de" lo que alcanza la historia. Nunca se pide otra consulta.
-  if (d.estado !== 'dormido') {
+  {
     const nombre = d.estado === 'verde' ? 'verde' : 'rojo';
     let desde = d.ultimoCruce && d.ultimoCruce.hacia === d.estado ? Date.parse(d.ultimoCruce.a) : null;
-    if (!desde && antes === d.estado && cuandoTxt) desde = +cuandoTxt;
+    if (!desde && anterior === color && inicioAnterior) desde = +inicioAnterior;
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
     // el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el color:
     // el color ya lo dice el emoji de arriba
@@ -397,7 +410,7 @@ async function revisar(env) {
   // de la razón, no el resultado neto. El valor del cruce se guarda en KV al
   // cambiar de zona y se rearma de las velas cuando el cruce sigue en la historia
   // que ya se bajó; sin valor todavía, el bloque muestra un guion.
-  if (d.estado !== 'dormido') {
+  {
     const guardado = cruceTxt && +cruceTxt > 0 ? +cruceTxt : null;
     const nuevo = d.razonCruce > 0 ? d.razonCruce : null;
     const base = cambio ? nuevo : (guardado !== null ? guardado : nuevo);
@@ -441,7 +454,8 @@ async function revisar(env) {
     const ra = await slack(env, 'chat.postMessage', { channel: CANAL, text: textoCercania(d) });
     if (!ra.ok) return { ...d, slack: 'aviso de cercania fallo: ' + ra.error };
   }
-  const cuando = cambio ? Date.now() : (cuandoTxt ? +cuandoTxt : (d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : Date.now()));
+  const cuando = cambio && d.ultimoCruce ? Date.parse(d.ultimoCruce.a)
+    : inicioAnterior ? +inicioAnterior : (d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : Date.now());
   const fijo = textoAviso(d, true);    // el del cruce: nace y nunca se edita
   const vivo = textoAviso(d, false);   // el que se edita cada minuto
   if (cambio) {
@@ -468,9 +482,10 @@ async function revisar(env) {
     return { ...d, slack: r.ok ? 'acompanante inicial' : r.error };
   }
   const r = await slack(env, 'chat.update', { channel: CANAL, ts: msgTs, text: vivo });
+  if (r.ok && legado) await Promise.all([env.ESTADO.put('cuando', String(cuando)), env.ESTADO.put('estado', color)]);
   if (!r.ok && (r.error === 'message_not_found' || r.error === 'channel_not_found')) {
     const r2 = await slack(env, 'chat.postMessage', { channel: CANAL, text: vivo });
-    if (r2.ok) await env.ESTADO.put('msg_ts', r2.ts);
+    if (r2.ok) await Promise.all([env.ESTADO.put('estado', color), env.ESTADO.put('cuando', String(cuando)), env.ESTADO.put('msg_ts', r2.ts)]);
     return { ...d, slack: r2.ok ? 'acompanante repuesto' : r2.error };
   }
   return { ...d, slack: r.ok ? 'editado' : r.error };

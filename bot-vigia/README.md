@@ -4,11 +4,11 @@ El bot del Observatorio para la pareja SOXL / SOXS. Vigila y decide; no opera. T
 
 ## Qué hace
 
-Calcula la zona del método cada minuto y avisa una de tres cosas:
+Calcula la zona del método cada minuto y avisa cuando cambia de color:
 
 - **Verde**: cambiar a la moneda verde (SOXL).
 - **Roja**: cambiar a la moneda roja (SOXS).
-- **Dormido**: el rango de 15 horas está demasiado estrecho, no hay nada que hacer.
+Si el rango de 15 horas está por debajo del piso, no hay aviso de sueño: el reporte vivo sigue en el último color hasta un cruce contrario.
 
 ## El método
 
@@ -31,7 +31,7 @@ El Monitor usa las mismas velas cerradas de la misma ventana, así que los extre
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-Los dos usan el mismo bloque que el Executor, salvo dos líneas: en dormido, el Vigía no muestra «Prox. cambio»; tampoco muestra la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos y el tiempo lleva el de su duración.
+Los dos usan el mismo bloque que el Executor, salvo dos líneas: cuando el rango está bajo el piso, el Vigía no muestra «Prox. cambio»; tampoco muestra la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos y el tiempo lleva el de su duración.
 
 El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leídos hacia atrás en las velas; esas velas alcanzan para unos cien minutos y, si el cruce quedó más atrás, se usa la hora del último cambio, que se guarda al cambiar de zona.
 
