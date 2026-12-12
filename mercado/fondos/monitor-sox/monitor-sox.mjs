@@ -178,15 +178,18 @@ async function velas1m(simbolo, n) {
 // Son 4000: la gráfica de 1 día dibuja 1440 puntos y cada uno necesita 900 velas de ventana detrás, y la
 // caminata del método (que arranca con la primera ventana llena) alcanza así unas 52 h hacia atrás, para que
 // el nivel del cruce siga a la vista cuando la zona dura más de un día (11-dic-2026).
+// Movimiento 1 h necesita 72 horas y 59 minutos adicionales de arranque.
+// Cauce conserva su historial de 4000 velas para no cambiar su lectura.
+const HISTORIA_1M = 4400;
 let buf1m = [];
 async function velas1mDeLaRazon() {
   const ultima = buf1m.length ? buf1m[buf1m.length - 1].t : 0;
-  const n = !buf1m.length || Date.now() - ultima > 1800000 ? 4000 : 90;
+  const n = !buf1m.length || Date.now() - ultima > 1800000 ? HISTORIA_1M : 90;
   const [l, s] = await Promise.all([velas1m(SIMBOLOS.SOXL, n), velas1m(SIMBOLOS.SOXS, n)]);
   if (!l || !s || !l.length || !s.length) return buf1m;
   const porT = new Map(buf1m.map((p) => [p.t, p]));
   for (const p of alinearVelas(l, s)) porT.set(p.t, p);
-  buf1m = [...porT.values()].sort((a, b) => a.t - b.t).slice(-4000);
+  buf1m = [...porT.values()].sort((a, b) => a.t - b.t).slice(-HISTORIA_1M);
   return buf1m;
 }
 
@@ -286,6 +289,67 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
 
   if (ahora >= t0 && ahora <= t1) svg.append(el('line', { x1: X(ahora), y1: MT, x2: X(ahora), y2: ALTO - MB, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.8 }));
   cont.append(svg);
+}
+
+// Misma medida que «Mov. 1 h» del Vigía: amplitud logarítmica de la razón.
+// Cada punto cierra un bloque de 60 velas de un minuto; un hueco corta la serie.
+export function movimiento1h(puntos, ahora) {
+  const minuto = 60000, fin = Math.floor(ahora / minuto) * minuto;
+  const inicio = fin - 72 * 60 * minuto;
+  const datos = puntos.filter((p) => p.t >= inicio - 60 * minuto && p.t + minuto <= fin);
+  const log = datos.map((p) => p.l > 0 && p.s > 0 ? Math.log(p.l / p.s) : NaN);
+  const salida = [];
+  for (let i = 59; i < datos.length; i++) {
+    const t = datos[i].t + minuto;
+    if (t < inicio || datos[i].t - datos[i - 59].t !== 59 * minuto) continue;
+    const tramo = log.slice(i - 59, i + 1);
+    const v = (Math.max(...tramo) - Math.min(...tramo)) * 100;
+    if (Number.isFinite(v)) salida.push({ t, v });
+  }
+  return salida;
+}
+
+function dibujaMovimiento(cont, datos, ahora) {
+  if (!cont || !datos.length) return;
+  const W = 1200, H = 300, ML = 70, MR = 30, MT = 23, MB = 42, minuto = 60000;
+  const t1 = Math.floor(ahora / minuto) * minuto, t0 = t1 - 72 * 60 * minuto;
+  const Wp = W - ML - MR, base = H - MB;
+  const tope = Math.max(5, Math.ceil(Math.max(...datos.map((p) => p.v)) * 1.08 / 5) * 5);
+  const X = (t) => ML + (t - t0) / (t1 - t0) * Wp;
+  const Y = (v) => base - v / tope * (base - MT);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Movimiento de la razón en 1 hora, últimos 3 días' });
+  const oro = '#c2a15a', rojo = '#db8175';
+  for (let v = 0; v <= tope; v += Math.max(1, tope / 5)) {
+    svg.append(el('line', { x1: ML, x2: W - MR, y1: Y(v), y2: Y(v), stroke: '#323b52' }));
+    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#b4bac6' }, `${v} %`));
+  }
+  const paso = 12 * 60 * minuto, desfase = 4 * 60 * minuto;
+  for (let t = Math.ceil((t0 - desfase) / paso) * paso + desfase; t <= t1; t += paso) {
+    const x = X(t), f = new Date(t - desfase);
+    svg.append(el('line', { x1: x, x2: x, y1: MT, y2: base, stroke: '#232a3a' }));
+    svg.append(el('text', { x, y: base + 22, 'text-anchor': 'middle', 'font-size': 13, fill: '#b4bac6' },
+      `${dos(f.getUTCDate())}/${dos(f.getUTCMonth() + 1)} · ${horaCorta(t)}`));
+  }
+  let linea = '', area = '', anterior = null;
+  for (const p of datos) {
+    const x = X(p.t).toFixed(1), y = Y(p.v).toFixed(1);
+    if (!anterior || p.t - anterior.t !== minuto) {
+      if (anterior) area += ` L ${X(anterior.t).toFixed(1)} ${base} Z`;
+      linea += ` M ${x} ${y}`; area += ` M ${x} ${base} L ${x} ${y}`;
+    } else { linea += ` L ${x} ${y}`; area += ` L ${x} ${y}`; }
+    anterior = p;
+  }
+  area += ` L ${X(anterior.t).toFixed(1)} ${base} Z`;
+  svg.append(el('path', { d: area, fill: oro, opacity: 0.14 }));
+  svg.append(el('path', { d: linea, fill: 'none', stroke: oro, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'data-serie': 'movimiento-1h' }));
+  svg.append(el('line', { x1: ML, x2: W - MR, y1: Y(2), y2: Y(2), stroke: rojo, 'stroke-width': 1.5, 'stroke-dasharray': '7 5' }));
+  const rotulo = { 'paint-order': 'stroke', stroke: '#131722', 'stroke-width': 4, 'stroke-linejoin': 'round' };
+  svg.append(el('text', { ...rotulo, x: ML + 8, y: Y(2) - 8, 'font-size': 14, fill: rojo }, 'Umbral 2 %'));
+  svg.append(el('circle', { cx: X(anterior.t), cy: Y(anterior.v), r: 4, fill: oro, stroke: '#131722', 'stroke-width': 1.5 }));
+  svg.append(el('text', { ...rotulo, x: W - MR - 12, y: Math.max(MT + 12, Math.min(Y(anterior.v) - 13, Y(2) - 15)),
+    'text-anchor': 'end', 'font-size': 16, fill: '#e8e3d3', 'data-cierre': anterior.t },
+    `${anterior.t === t1 ? 'Ahora' : 'Último dato'} ${numero(anterior.v, 2)} %`));
+  cont.replaceChildren(svg);
 }
 
 /* ---------- página ---------- */
@@ -676,7 +740,8 @@ async function pintar() {
     graficasEspejo('15h', e15L[0].t, e15L[n15 - 1].t + 60000, e15L, e15S, horaCorta, 3600000);
     graficasEspejo('dia', e24L[0].t, e24L[n24 - 1].t + 60000, e24L, e24S, horaCorta, 7200000);
   }
-  metodoDoble(finas);
+  metodoDoble(finas.slice(-4000));
+  dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }

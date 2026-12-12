@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -61,4 +61,18 @@ test('cayeronJuntos: solo los días con los dos cierres a la baja, con el cambio
   assert.equal(juntos[0].t, 2000);
   assert.ok(juntos[0].cambioL < 0 && juntos[0].cambioS < 0);
   assert.ok(Math.abs(juntos[0].cambioSuma - ((40 + 47) / (42 + 48) - 1) * 100) < 1e-9);
+});
+
+
+test('movimiento 1 h: 72 h, una hora de arranque y solo velas cerradas', () => {
+  const m = 60000, fin = 4500 * m;
+  const velas = Array.from({ length: 4501 }, (_, i) => ({ t: i * m, l: i % 2 ? Math.exp(0.02) : 1, s: 1 }));
+  velas.at(-1).l = 10;
+  const datos = movimiento1h(velas, fin + 2500);
+  assert.equal(datos.length, 4321);
+  assert.equal(datos[0].t, fin - 4320 * m);
+  assert.equal(datos.at(-1).t, fin);
+  assert.ok(datos.every(p => Math.abs(p.v - 2) < 1e-10));
+  const sinUnMinuto = movimiento1h(velas.filter(p => p.t !== fin - 5 * m), fin);
+  assert.equal(sinUnMinuto.at(-1).t, fin - 5 * m);
 });
