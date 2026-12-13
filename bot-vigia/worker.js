@@ -239,8 +239,10 @@ function textoAviso(d, cambio) {
     `Razón: ${coma2(d.razon)}`,
     `R/E: ${pct(d.porcentaje)} %`,
     '',
-    `Mov. 1 h: ${coma1(d.movHora)} %`,
-    `Monto h: ${montoTxt(d.montoHora)}`,
+    // Movimiento y Monto (13-dic-2026, pedido del dueño): el rótulo ya no dice
+    // que son de una hora
+    `Movimiento: ${coma1(d.movHora)} %`,
+    `Monto: ${montoTxt(d.montoHora)}`,
   );
   if (d.distancia !== null) lineas.push(`Prox. cambio: ${coma1(d.distancia)} %`);
   return lineas.join('\n');

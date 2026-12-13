@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.82"
+VERSION="v1.83"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1377,13 +1377,20 @@ automatico() {
       fi
       if [ -n "$pct" ]; then suma "R/E: $pct %"; else suma "R/E: —"; fi
       suma ""
-      # Monto h y Mov. 1 h: lo negociado en la última hora y el ancho del rango de esa hora relativo al eje
+      # Movimiento y Monto (13-dic-2026, pedido del dueño: el rótulo ya no dice
+      # que son de una hora), con el mismo orden del Vigía: primero el ancho del
+      # rango de la última hora relativo al eje y después lo negociado en esa hora.
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
-      suma "Monto h: $mon_h"
-      suma "Mov. 1 h: $efi_h %"
-      suma "Mov. 15 h: $(fmt1 "$ancho") %"
-      suma "Prox. cambio: $(fmt1 "$dcc") %"
+      suma "Movimiento: $efi_h %"
+      suma "Monto: $mon_h"
+      # Prox. cambio con la regla del Vigía (13-dic-2026, pedido del dueño): solo
+      # cuando el rango de 15 h deja pasar el cruce. Con el rango por debajo del
+      # piso (PISO = 0,03, o sea 3 en el ancho que viene en %) no hay próximo
+      # cruce que anunciar y el renglón no sale. El ancho se sigue calculando.
+      if awk -v a="$ancho" 'BEGIN { exit !(a >= 3) }'; then
+        suma "Prox. cambio: $(fmt1 "$dcc") %"
+      fi
       # La conclusión se escribe solo con una vela vieja o un cruce.
       if [ -n "$vela_vieja" ] || [ -n "$disparo" ]; then
         suma ""
