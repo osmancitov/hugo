@@ -6,6 +6,7 @@ import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
 import { CODIGOS_FUERA_DE_FONDOS } from './modulos/conjuntos.mjs';
 import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 import { elegirFlujo, cabePorSimbolo } from './modulos/flujos-binance.mjs';
+import { textoUltimo, avisoBarra } from './modulos/estado-vivo.mjs';
 const CSS = `
   .monitor-lista {
     --fondo: #10141a;
@@ -81,7 +82,7 @@ export function estilosMonitor() { if (!document.getElementById('monitor-lista-c
 const HTML = `<header class="mv-cab">
   <h1>Monitor</h1>
   <div class="estado">
-    <span id="estado-vivo"><span id="punto" class="punto"></span><span id="conexion">iniciando…</span> · <span id="ultimo">sin datos aún</span><br></span>
+    <span id="estado-vivo"><span id="punto" class="punto"></span><span id="conexion">iniciando…</span> · <span id="ultimo">leyendo los registros…</span><br></span>
     <span id="reloj"></span>
   </div>
 </header>
@@ -124,6 +125,10 @@ function montar() {
 const estado = new Map();
 let ws = null, indiceHost = 0, esperaReintento = 2000, temporizadorReintento = null;
 let ultimoMensaje = 0;
+// El rótulo de la cabecera sale de lo que hay en la tabla, no solo de la conexión: mientras no llegue
+// el vivo se nombra la lectura del registro que se está mostrando (app/modulos/estado-vivo.mjs).
+let selloRegistro = null; // «generada» de la última lectura del registro usada como semilla
+let refsRestListas = false; // la primera pasada de referencias (24 h y 1 h) ya terminó: hasta entonces las barras dicen que cargan
 let diaUTC = hoyUTC();
 
 function hoyUTC() { return new Date().toISOString().slice(0, 10); }
@@ -204,11 +209,14 @@ async function cargarTodo() {
   // Semilla de precio: última lectura guardada, hasta que llegue el dato en vivo.
   const aviso = $('aviso');
   aviso.style.display = 'none';
+  selloRegistro = null; // cada carga vuelve a decidir de qué registro son los datos que se ven
   for (const mercado of ['stock', 'cripto']) {
     try {
       const intra = await traerJSON('registros/intradia/' + mercado + '/' + diaUTC + '.json');
       const primera = preciosDeLectura(intra.lecturas[0].texto);
       const ultima = preciosDeLectura(intra.lecturas[intra.lecturas.length - 1].texto);
+      const sello = intra.lecturas[intra.lecturas.length - 1].generada; // la hora del registro que se usa: la cabecera la nombra mientras no llegue el vivo
+      if (sello && (!selloRegistro || String(sello) > String(selloRegistro))) selloRegistro = sello;
       for (const a of estado.values()) {
         if ((a.grupo === 'Cripto' ? 'cripto' : 'stock') !== mercado) continue; // por mercado, no por sufijo del símbolo: la cripto BB (BBUSDT) acababa leyendo la acción BB
         if (primera.has(a.codigo)) { a.base = primera.get(a.codigo); a.fuenteBase = 'observatorio'; }
@@ -366,6 +374,7 @@ async function refrescarRefsRest() {
       refsRest.set(a.id, r);
     }
   });
+  refsRestListas = true; // la primera pasada ya está: las barras de 24 h y 1 h dejan de decir «cargando»
   pintarBarras();
 }
 // Tabla bajo cada barra: activo con enlace a su ficha, precio de referencia de esa barra (cabecera «Hace 1 h», etc.) y variación del precio actual contra esa referencia.
@@ -423,8 +432,10 @@ function pintarBarras() {
     });
     const c = contar(pares);
     const periodo = v.origen === 'base' ? '00:00 → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
-    const aviso = v.origen === 'buffer' && !sembrado && c.sinDato ? 'cargando referencias' : '';
-    const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: c.sinDato, periodo, nota: aviso });
+    // Mientras las referencias no están, la barra dice que carga: contar medio listado como «sin dato»
+    // en los primeros segundos se leía como una avería (app/modulos/estado-vivo.mjs).
+    const av = avisoBarra({ origen: v.origen, sembrado, referenciasListas: refsRestListas, sinDato: c.sinDato });
+    const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: av.sinDato, periodo, nota: av.nota });
     const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
     const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...(det.open ? tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')) : [])); // la tabla se arma solo si está abierta: con cientos de activos no se rehace cada 5 s
     det.addEventListener('toggle', () => alAbrirTabla(det, v.titulo));
@@ -488,6 +499,15 @@ function filaSintetica(t, s) {
   const v = vs.length ? vs.reduce((x, y) => x + y, 0) / vs.length : NaN, g = fmtVariacion(v);
   if (f.txtV !== g.texto || f.clase !== g.clase) { f.tdV.textContent = g.texto; f.tdV.className = 'var ' + g.clase; f.txtV = g.texto; f.clase = g.clase; }
 }
+// El rótulo de la cabecera con lo que hay: el dato del vivo si llegó, y si no la hora del registro
+// que se está mostrando. Se repinta con los datos (pintar) y con el latido de 5 s (vigilante).
+function pintarEstadoVivo() {
+  let hayDatos = false;
+  for (const a of estado.values()) if (Number.isFinite(a.precio)) { hayDatos = true; break; }
+  const texto = textoUltimo({ desdeMensaje: ultimoMensaje, desdeRegistro: selloRegistro, ahora: Date.now(), hayDatos });
+  const el = $('ultimo');
+  if (el && el.textContent !== texto) el.textContent = texto;
+}
 function pintar() {
   pintarBarras();
   if (diaHistorial) return; // el historial no se pisa con el repintado en vivo
@@ -520,6 +540,7 @@ function pintar() {
     const orden = filas.map(a => a.id);
     if (orden.join('|') !== t.orden.join('|')) { for (const c of orden) t.tabla.appendChild(t.mapa.get(c).tr); t.orden = orden; }
   }
+  pintarEstadoVivo();
   const ahora = new Date();
   $('reloj').textContent =
     fechaLegibleUTC(new Date(ahora - ahora.getTimezoneOffset() * 60000)) + ' · ' + ahora.toLocaleTimeString('es-VE').replace(/\s*([ap])\.\s*m\./i, ' $1.m.');
@@ -529,11 +550,8 @@ function pintar() {
 // (hay 60 flujos abiertos; silencio total tan largo es conexión muerta, no mercado quieto),
 // se cierra y la lógica de onclose reconecta. El estado se ve en la cabecera.
 temporizar(() => {
-  const ahora = new Date();
-  const segundos = ultimoMensaje ? Math.floor((Date.now() - ultimoMensaje) / 1000) : null;
-  $('ultimo').textContent =
-    segundos === null ? 'sin datos aún' : segundos < 5 ? 'último dato ahora' : 'último dato hace ' + segundos + ' s';
-  if (ws && Date.now() - ultimoMensaje > 90000) {
+  pintarEstadoVivo();
+  if (ws && ultimoMensaje && Date.now() - ultimoMensaje > 90000) {
     $('conexion').textContent = 'sin datos; reconectando…';
     $('punto').className = 'punto caido';
     try { ws.close(); } catch (e) {}
@@ -772,7 +790,7 @@ function marcarActivo(id) {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); grupoFijo = opciones.grupoFijo || null; /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; ultimoMensaje = 0; selloRegistro = null; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
