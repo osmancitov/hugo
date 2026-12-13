@@ -105,6 +105,11 @@ let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = fal
 // compacto: el vivo va por el flujo global (!miniTicker@arr) porque la lista no cabe en una conexión por símbolo
 // (el maestro «Todos» junta 529 activos). Lo decide app/modulos/flujos-binance.mjs en cada carga.
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
+// El rótulo de la cabecera sale de lo que hay en la tabla, no solo de la conexión: mientras no llegue
+// el vivo se nombra la lectura del registro que se está mostrando (app/modulos/estado-vivo.mjs).
+// Viven aquí, con el resto del estado de la vista, porque entrar() los limpia en cada montaje.
+let selloRegistro = null; // «generada» de la última lectura del registro usada como semilla
+let refsRestListas = false; // la primera pasada de referencias (24 h y 1 h) ya terminó: hasta entonces las barras dicen que cargan
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
 let seleccionar = null, elegidoMon = null, sinteticos = null; // sinteticos: las filas del maestro de «Todos» (21 activos promedio), cada una con los miembros de su lista // la fila pulsada elige el activo en la página, sin saltar: en «Todas» primero y luego en todas las páginas de lista (30-nov-2026, pedido del dueño)
@@ -125,10 +130,6 @@ function montar() {
 const estado = new Map();
 let ws = null, indiceHost = 0, esperaReintento = 2000, temporizadorReintento = null;
 let ultimoMensaje = 0;
-// El rótulo de la cabecera sale de lo que hay en la tabla, no solo de la conexión: mientras no llegue
-// el vivo se nombra la lectura del registro que se está mostrando (app/modulos/estado-vivo.mjs).
-let selloRegistro = null; // «generada» de la última lectura del registro usada como semilla
-let refsRestListas = false; // la primera pasada de referencias (24 h y 1 h) ya terminó: hasta entonces las barras dicen que cargan
 let diaUTC = hoyUTC();
 
 function hoyUTC() { return new Date().toISOString().slice(0, 10); }
@@ -790,7 +791,7 @@ function marcarActivo(id) {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); grupoFijo = opciones.grupoFijo || null; /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; ultimoMensaje = 0; selloRegistro = null; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; selloRegistro = null; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
