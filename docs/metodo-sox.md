@@ -99,7 +99,7 @@ Saldo: 166,04 / 0,27 / 0,04
 
 ## Los resultados
 
-Historial completo, 29-jul-2026 12:00 UTC a 11-dic-2026 03:59 UTC, velas de 1 minuto, 1 vela de retraso y 0,2 % de resbalón.
+Historial completo, 29-jul-2026 08:00 a 10-dic-2026 23:59, hora de Venezuela, velas de 1 minuto, 1 vela de retraso y 0,2 % de resbalón.
 
 ```
 156 operaciones
