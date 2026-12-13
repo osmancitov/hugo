@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.83"
+VERSION="v1.84"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1365,17 +1365,20 @@ automatico() {
       pv2=""; pr2=""
       [ -n "$pv" ] && pv2=$(fmt2 "$pv")
       [ -n "$pr" ] && pr2=$(fmt2 "$pr")
-      suma "L / S: ${pv2:-—} / ${pr2:-—}"
-      # Razón y R/E (11-dic-2026, pedido del dueño): la razón sola en su renglón
-      # y debajo el porcentaje que lleva sobre el eje, con el mismo criterio de la
-      # banda (un borde a eje × 1,04 se lee 4): signo explícito en los dos
-      # sentidos, un decimal y el % detrás. El eje no se escribe.
-      if [ -n "$razon" ]; then suma "Razón: $(fmt2 "$razon")"; else suma "Razón: —"; fi
+      # Razón y R/E (11-dic-2026): el porcentaje que la razón lleva sobre el eje,
+      # con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4): signo
+      # explícito en los dos sentidos, un decimal y el % detrás. Desde el
+      # 13-dic-2026 va como tercer número de la línea de L / S y ya no tiene
+      # renglón propio. El eje no se escribe.
       pct=""
       if [ -n "$razon" ] && [ -n "$eje" ]; then
         pct=$(pct1 "$(awk -v r="$razon" -v e="$eje" 'BEGIN { if (e == 0) exit; print (r / e - 1) * 100 }')")
       fi
-      if [ -n "$pct" ]; then suma "R/E: $pct %"; else suma "R/E: —"; fi
+      retxt="—"
+      [ -n "$pct" ] && retxt="$pct %"
+      suma "L / S: ${pv2:-—} / ${pr2:-—} / $retxt"
+      # la razón sola en su renglón, debajo de los precios
+      if [ -n "$razon" ]; then suma "Razón: $(fmt2 "$razon")"; else suma "Razón: —"; fi
       suma ""
       # Movimiento y Monto (13-dic-2026, pedido del dueño: el rótulo ya no dice
       # que son de una hora), con el mismo orden del Vigía: primero el ancho del
