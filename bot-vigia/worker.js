@@ -230,14 +230,14 @@ function textoAviso(d, cambio) {
   }
   lineas.push(
     '',
-    // los dos precios en una sola línea con el rótulo "L / S" (11-dic-2026,
+    // los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
     // pedido del dueño: largo y corto), solo los precios: el corte aproximado al
     // próximo cruce se fue esa misma tarde
-    // los dos precios en una sola línea con el rótulo "L / S" (11-dic-2026,
+    // los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
     // pedido del dueño: largo y corto), solo los precios: el corte aproximado al
     // próximo cruce se fue esa misma tarde. El porcentaje de la razón sobre el
     // eje va como tercer número desde el 13-dic-2026
-    `L / S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)} / ${pct(d.porcentaje)} %`,
+    `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)} / ${pct(d.porcentaje)} %`,
     // la razón sola, debajo de los precios (11-dic-2026, pedido del dueño: el eje
     // no se escribe); el porcentaje ya no tiene renglón propio
     `Razón: ${coma2(d.razon)}`,

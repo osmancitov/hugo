@@ -1358,7 +1358,7 @@ automatico() {
         [ "$lleva_tope" = "1" ] && linea_zona="Tiempo: más de $hh h"
         suma "$linea_zona"
       fi
-      # los dos precios en una sola línea con el rótulo "L / S" (11-dic-2026,
+      # los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
       # pedido del dueño: largo y corto), solo los precios: el corte aproximado al
       # próximo cruce se fue esa misma tarde
       suma ""
@@ -1368,7 +1368,7 @@ automatico() {
       # Razón y R/E (11-dic-2026): el porcentaje que la razón lleva sobre el eje,
       # con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4): signo
       # explícito en los dos sentidos, un decimal y el % detrás. Desde el
-      # 13-dic-2026 va como tercer número de la línea de L / S y ya no tiene
+      # 13-dic-2026 va como tercer número de la línea de L/S y ya no tiene
       # renglón propio. El eje no se escribe.
       pct=""
       if [ -n "$razon" ] && [ -n "$eje" ]; then
@@ -1376,7 +1376,7 @@ automatico() {
       fi
       retxt="—"
       [ -n "$pct" ] && retxt="$pct %"
-      suma "L / S: ${pv2:-—} / ${pr2:-—} / $retxt"
+      suma "L/S: ${pv2:-—} / ${pr2:-—} / $retxt"
       # la razón sola en su renglón, debajo de los precios
       if [ -n "$razon" ]; then suma "Razón: $(fmt2 "$razon")"; else suma "Razón: —"; fi
       suma ""
