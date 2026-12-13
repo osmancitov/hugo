@@ -1,6 +1,15 @@
 [
   {
     "fecha": "12 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja alcista",
+    "desenlace": "Piso 34,2 a las 7:16 pm, cuatro horas planas cerca de 34,6, salto a 35,4 a la 1:03 am y techo 35,6 a las 3:31 am, cierra en 35,4",
+    "titulo": "La noche aguantó el 34,5 hasta la 1:03 am y despertó a 35,6 a las 3:31 am",
+    "visto": "SOXL abrió el tramo en 34,5 a las 5:00 pm y se movió entre 34,5 y 34,7 hasta las 6:56 pm. A las 7:16 pm marcó el piso de 34,2, rebotó a 34,6 a las 8:46 pm y pasó cuatro horas planas entre 34,5 y 34,7. A la 1:03 am se soltó: en tres minutos pasó de 34,7 a 35,4. Siguió subiendo despacio hasta el techo de 35,6 a las 3:31 am y cerró en 35,4 a las 4:00 am (+2,4 % en el tramo).",
+    "modelo": "El 34,2 de la tarde y el 35,6 de la madrugada quedaron como los dos bordes del tramo. Para el corte de las 10:00 am, mirar si el 35,4 se sostiene o vuelve al 34,7 que rompió a la 1:03 am."
+  },
+  {
+    "fecha": "12 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
     "desenlace": "Piso 34,4 a las 11:15 am, techo 34,7 a las 2:30 pm y tarde plana entre 34,4 y 34,7, cierra en 34,5",
