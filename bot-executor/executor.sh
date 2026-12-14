@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.86
+# Executor v1.87
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.86"
+VERSION="v1.87"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -65,15 +65,41 @@ latido() {
       vts=""; prtxt=""
       if [ -f "$prf" ]; then
         read -r vts prtxt < "$prf" 2>/dev/null
-        if [ -n "$vts" ] && [ "$vts" -gt 0 ] 2>/dev/null; then :; else
-          prtxt=$(cat "$prf" 2>/dev/null); vts=""
-        fi
+        # el archivo de una versión anterior traía la PR sola, sin el minuto
+        case "$vts" in
+          ''|*[!0-9]*) prtxt=$(cat "$prf" 2>/dev/null); vts="" ;;
+        esac
       fi
-      if [ -n "$vts" ]; then
+      if [ -n "$vts" ] && [ "$vts" -gt 0 ] 2>/dev/null; then
         hora=$(TZ=America/Caracas date -d "@$vts" '+%-I:%M %P')
         [ "$(( vts / 60 ))" -ne "$(( $(date +%s) / 60 ))" ] && hora="$hora atrasada"
       else
-        hora=$(TZ=America/Caracas date '+%-I:%M %P')
+        # sin minuto no se inventa una hora de reloj: no hay número que enseñar
+        hora="sin hora"
+      fi
+      # Con el Automático apagado nadie reescribe keys/.pr, así que la PR se
+      # calcula aquí con el precio del cruce guardado y el precio de ahora: el
+      # aviso no puede seguir enseñando el número del tramo que ya cerró
+      # (14-dic-2026: mostraba el +11 del tramo de SOXL de las 9:46 pm mientras
+      # el tramo que corre iba por +0,9). La hora pasa a ser lo que lleva el
+      # ciclo, que es lo que se lee en ese caso.
+      if [ -f "$DIR_CLAVES/.cruce" ]; then
+        cz=""; cr=""; cp=""; ct=""
+        read -r cz cr cp ct < "$DIR_CLAVES/.cruce" 2>/dev/null
+        case "$cz" in
+          verde) cz=SOXLBUSDT ;;
+          roja)  cz=SOXSBUSDT ;;
+          *)     cz="" ;;
+        esac
+        if [ -n "$cz" ] && [ -n "$cp" ] && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
+          pa=$(precio_de "$cz")
+          if [ -n "$pa" ]; then
+            prtxt=$(pct1 "$(awk -v p="$pa" -v b="$cp" 'BEGIN { print (p / b - 1) * 100 - 0.4 }')")
+            if [ -n "$ct" ] && [ "$ct" -gt 0 ] 2>/dev/null; then
+              hora="$(awk -v m="$(( $(date +%s) - ct ))" 'BEGIN { printf "%d h", m / 3600 }')"
+            fi
+          fi
+        fi
       fi
       if [ -n "$prtxt" ]; then
         termux-notification --id executor-latido --title "Executor" \
@@ -1194,6 +1220,11 @@ automatico() {
   while [ -z "$alto" ]; do
     clear
     bloque=""
+    # cada vuelta empieza sin PR heredada (14-dic-2026): si esta vuelta no
+    # alcanza a calcularla, ni el aviso ni el archivo repiten el número del
+    # tramo anterior, que es como la notificación llegó a mostrar el +11 del
+    # tramo de SOXL que cerró a las 9:46 pm
+    pneto=""; prtxt=""
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
@@ -1223,6 +1254,9 @@ automatico() {
     # con tope de 5 intentos y aviso al canal si se agotan. La hora de la vela
     # viene en segundos (así la da la fuente).
     vela_vieja=""
+    # sin lectura no hay minuto que mostrar: se borra el de la vuelta anterior
+    # para que la hora del aviso no sea la de una vela que ya pasó (14-dic-2026)
+    [ -n "$sz" ] || vela_s=""
     if [ -n "$sz" ]; then
       intentos=0
       while :; do
@@ -1386,9 +1420,6 @@ automatico() {
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
         if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
-        # el minuto de la vela va delante de la PR: el aviso de vivo lo usa para
-        # escribir la hora de la vela, no la del reloj (14-dic-2026)
-        printf '%s %s\n' "${vela_s:-0}" "$prtxt" > "$DIR_CLAVES/.pr" 2>/dev/null
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
@@ -1547,12 +1578,13 @@ automatico() {
       fi
     fi
     echo
+    # el minuto de la vela va delante de la PR y se reescribe en cada vuelta,
+    # también en el cruce: el aviso de vivo escribe la hora de la vela, no la del
+    # reloj, y nunca repite la PR del tramo anterior (14-dic-2026)
+    printf '%s %s\n' "${vela_s:-0}" "$prtxt" > "$DIR_CLAVES/.pr" 2>/dev/null
     if command -v termux-notification >/dev/null 2>&1; then
-      if [ -n "$prtxt" ]; then
-        noti="$(date '+%-I:%M') · PR $prtxt"
-      else
-        noti="$(date '+%-I:%M')"
-      fi
+      noti="$hora_lectura"
+      [ -n "$prtxt" ] && noti="$noti · PR $prtxt"
       termux-notification --id executor-latido --title "Executor" \
         --content "$noti" --ongoing --alert-once >/dev/null 2>&1
     fi
