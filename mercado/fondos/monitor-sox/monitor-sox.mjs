@@ -796,12 +796,13 @@ function dibujaPRCiclos(cont, ciclos) {
     x += span(c);
   }
   // el punto donde muere cada ciclo cerrado (14-dic-2026, pedido del dueño): la curva acaba en su cierre y el
-  // punto lo marca; no hay nada que la una con la siguiente, que arranca en su propio cruce
+  // punto lo marca, verde puro si cerró por encima del cero y rojo puro si cerró por debajo. No hay nada que una
+  // la curva con la siguiente, que arranca en su propio cruce.
   x = 0;
   for (const c of ciclos) {
     if (!c.abierto) {
       const xf = X(x + span(c)), yf = Y(c.pts[c.pts.length - 1][1]);
-      svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 3.2, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 1.3 }));
+      svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 5, fill: c.pts[c.pts.length - 1][1] >= 0 ? '#00ff00' : '#ff0000', stroke: '#131722', 'stroke-width': 1.4 }));
     }
     x += span(c);
   }
