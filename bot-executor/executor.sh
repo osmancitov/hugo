@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.89"
+VERSION="v1.90"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -214,6 +214,11 @@ fmt() {
   awk -v x="$1" 'BEGIN { s = sprintf("%.8f", x); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s); print s }'
 }
 
+# numero con dos decimales y coma, para los saldos del cierre (14-dic-2026)
+dos() {
+  awk -v x="$1" 'BEGIN { s = sprintf("%.2f", x); sub(/\./, ",", s); print s }'
+}
+
 libre_de() {
   printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
 }
@@ -248,6 +253,16 @@ mostrar_comision() {
 # $1 = respuesta de saldos leída al entrar (antes), $2 = Venta o Compra
 dif_saldos() {
   resp2=$(activos)
+  # la lectura de despues puede llegar antes que el llenado: Binance devuelve el
+  # estado anterior si se pregunta en el mismo segundo, y la resta salia en +0
+  # (14-dic-2026: la compra de 5,473 fichas salio con el verde en +0). Se reintenta
+  # mientras venga identica a la de antes, hasta tres veces.
+  local intento=0
+  while [ "$intento" -lt 3 ] && { [ -z "$resp2" ] || printf '%s' "$resp2" | grep -q '"code"' || [ "$resp2" = "$1" ]; }; do
+    intento=$((intento + 1))
+    sleep 2
+    resp2=$(activos)
+  done
   if [ -z "$resp2" ] || printf '%s' "$resp2" | grep -q '"code"'; then
     echo "No pude leer los saldos de después."
     return
@@ -259,14 +274,15 @@ dif_saldos() {
     d=$(libre_de "$resp2" "$a"); d=${d:-0}
     # BNB solo aparece si hay algo que contar
     [ "$a" = "BNB" ] && ! awk -v b="$b" -v d="$d" 'BEGIN { exit !(b > 0 || d > 0) }' && continue
-    df=$(awk -v b="$b" -v d="$d" 'BEGIN {
-      f = d - b
-      s = sprintf("%.8f", f); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s)
-      if (f >= 0) s = "+" s
-      print s
-    }')
+    # dos decimales en las tres columnas; el BNB va en milesimas (14-dic-2026,
+    # pedido del dueno: 0,00 -> 5,47 (+5,47))
+    if [ "$a" = "BNB" ]; then
+      linea=$(awk -v b="$b" -v d="$d" 'BEGIN { printf "  BNB: %.2f -> %.2f mBNB (%+.2f)", b * 1000, d * 1000, (d - b) * 1000 }')
+    else
+      linea=$(awk -v b="$b" -v d="$d" -v n="$n" 'BEGIN { printf "  %s: %.2f -> %.2f (%+.2f)", n, b, d, d - b }')
+    fi
     lineas="$lineas
-  $n: $(fmt "$b") -> $(fmt "$d") ($df)"
+$(printf '%s' "$linea" | tr '.' ',')"
   done
   printf '%s\n' "$lineas"
   anotar "$2" "$lineas"
@@ -1126,11 +1142,19 @@ ejecutar_cambio() {
       if (t <= 0) { print "0 % verde, 0 % roja"; exit }
       printf "%.0f %% verde, %.0f %% roja\n", v / t * 100, r / t * 100
     }')
-    if [ "$destino" = "verde" ]; then otro="$rv"; else otro="$vv"; fi
+    # el estado se decide en tres casos, no en dos (14-dic-2026, pedido del dueno:
+    # no se puede decir "0 % y alineado" a la vez): alineado solo si la ficha de la
+    # zona llega al minimo operable (5 USDT) y la contraria no; sin posicion si
+    # ninguna llega; y desalineado si la contraria si llega.
+    if [ "$destino" = "verde" ]; then otro="$rv"; propio="$vv"; else otro="$vv"; propio="$rv"; fi
     alin=""
-    awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && alin=", alineado con la zona $destino"
+    if awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && awk -v x="$propio" 'BEGIN { exit !(x >= 5) }'; then
+      alin=", alineado con la zona $destino"
+    elif awk -v x="$otro" 'BEGIN { exit !(x < 5) }'; then
+      alin=", sin posicion: solo polvo"
+    fi
     decir "Estado actual: $est$alin."
-    decir "Saldos: $(fmt "${fv2:-0}") verde · $(fmt "${fr2:-0}") roja · $(fmt "${fu2:-0}") USDT"
+    decir "Holding: $(dos "${fv2:-0}") verde · $(dos "${fr2:-0}") roja · $(dos "${fu2:-0}") USDT"
   fi
   return 0
 }
@@ -1146,7 +1170,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
-  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2=""
+  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1426,6 +1450,8 @@ automatico() {
         elif [ -n "$disparo" ]; then
           # el bloque ya cierra con "Cruce a X": aquí va el título, sin la frase de la
           # zona cambiada (14-dic-2026, pedido del dueño)
+          suma "──────────────"
+          suma ""
           suma "Cruce a $zona"
           suma ""
         fi
