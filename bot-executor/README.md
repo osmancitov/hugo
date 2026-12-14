@@ -2,12 +2,12 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v1.80**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v1.86**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
-1. **Actualizar**: instala la versión nueva del script.
-2. **Saldo**: primero la IP pública actual, para los permisos de la clave, y después las monedas con saldo, de todas las billeteras.
+1. **Actualizar**: instala la versión nueva del script y deja en el canal el resultado, con la versión en la que queda.
+2. **Saldo**: primero la IP pública actual, para los permisos de la clave, después las monedas con saldo, de todas las billeteras, y al final, tras un renglón en blanco, los dos precios vivos (`SOXL` y `SOXS`) de la misma fuente del saldo: la marca de precio que queda en el canal junto a la hora.
 3. **Comprar**: con el saldo en dólares, a precio de mercado.
 4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
 5. **Automático**: el monitor que opera solo.
@@ -42,7 +42,7 @@ Las operaciones a mano también dejan su registro. Al pedir el saldo va al canal
 
 ## Actualizar
 
-Pregunta a la API de GitHub cuál es el commit más reciente del archivo y baja el contenido fijado a ese commit. Revisa la sintaxis antes de instalar; si viene con errores, no la instala. Si el contenido es igual al local, solo muestra la marca de la copia. Si instala, deja la anterior en `registros/executor.sh.respaldo` y se reinicia solo con la versión nueva. El aviso de vivo de la versión anterior se apaga y arranca el nuevo, para que la notificación salga con el código de ahora.
+Pregunta a la API de GitHub cuál es el commit más reciente del archivo y baja el contenido fijado a ese commit. Revisa la sintaxis antes de instalar; si viene con errores, no la instala. Si el contenido es igual al local, solo muestra la marca de la copia. Si instala, deja la anterior en `registros/executor.sh.respaldo` y se reinicia solo con la versión nueva. Las cuatro salidas (ya está al día, no pude bajar, vino con errores, quedó instalada) dejan su mensaje en el canal con la hora. El aviso de vivo de la versión anterior se apaga y arranca el nuevo, para que la notificación salga con el código de ahora.
 
 ## Claves
 

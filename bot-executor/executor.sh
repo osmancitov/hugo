@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.80
+# Executor v1.86
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.85"
+VERSION="v1.86"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -159,7 +159,7 @@ activos() {
 }
 
 saldo() {
-  local ipn msg texto
+  local ipn msg texto precios
   leer_claves || return
   # la IP va primero, siempre: es lo que se agrega a los permisos de la clave
   ipn=$(ip_publica)
@@ -202,6 +202,18 @@ $msg"
       END { if (n == 0) print "Sin saldos." }')
   echo "Saldo:"
   printf '%s\n' "$cuerpo"
+  # la marca de precio (14-dic-2026, pedido del dueño): los dos precios vivos,
+  # de la misma fuente que el saldo, para que el registro los guarde junto a la
+  # hora del renglón de arriba
+  buscar_precios
+  precios=$( { [ -n "$pv" ] && printf 'SOXL: %s\n' "$(fmt2 "$pv")"; [ -n "$pr" ] && printf 'SOXS: %s\n' "$(fmt2 "$pr")"; } )
+  if [ -n "$precios" ]; then
+    echo
+    printf '%s\n' "$precios"
+    cuerpo="$cuerpo
+
+$precios"
+  fi
   anotar "Saldo manual" "Saldo:
 $cuerpo"
   aviso_manual "Saldo" "$texto
@@ -1587,19 +1599,24 @@ bajar_repo() {
 
 actualizar() {
   yo="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
-  tmp=$(mktemp "${yo}.XXXXXX") || { echo "No pude escribir en la carpeta del Executor (permisos)."; return; }
+  # cada salida deja su mensaje en Slack (14-dic-2026, pedido del dueño): la
+  # actualización se ve en el canal, no solo en la pantalla del aparato
+  tmp=$(mktemp "${yo}.XXXXXX") || { echo "No pude escribir en la carpeta del Executor (permisos)."; aviso_manual "Actualizar" "No pude escribir en la carpeta del Executor (permisos). Sigo en $VERSION."; return; }
   if ! bajar_repo "bot-executor/executor.sh" "$tmp"; then
     echo "No pude descargar la versión nueva (revisa la conexión)."
+    aviso_manual "Actualizar" "No pude descargar la versión nueva (revisa la conexión). Sigo en $VERSION."
     rm -f "$tmp"
     return
   fi
   if ! bash -n "$tmp" 2>/dev/null; then
     echo "La versión nueva vino con errores, no la instalé."
+    aviso_manual "Actualizar" "La versión nueva vino con errores, no la instalé. Sigo en $VERSION."
     rm -f "$tmp"
     return
   fi
   if cmp -s "$tmp" "$yo"; then
     echo "Ya tienes la última versión ($VERSION)."
+    aviso_manual "Actualizar" "Ya estaba en la última versión ($VERSION)."
     rm -f "$tmp"
     return
   fi
@@ -1608,10 +1625,12 @@ actualizar() {
   cp "$yo" "$DIR_REGISTROS/executor.sh.respaldo" 2>/dev/null
   if ! mv -f "$tmp" "$yo" 2>/dev/null; then
     echo "Descargué la ${vnueva:-versión nueva} pero no pude reemplazar el archivo (permisos)."
+    aviso_manual "Actualizar" "Descargué la ${vnueva:-versión nueva} pero no pude reemplazar el archivo (permisos). Sigo en $VERSION."
     rm -f "$tmp"
     return
   fi
   echo "Actualizado a ${vnueva:-la versión nueva}."
+  aviso_manual "Actualizar" "Quedó actualizado a ${vnueva:-la versión nueva}. Reinicia solo."
   EXECUTOR_RECIEN_ACTUALIZADO=1 exec "$yo"
 }
 
