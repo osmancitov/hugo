@@ -11,8 +11,8 @@
 // curso, con el 1º para la más larga.
 //
 // La historia es de velas de 1 minuto de Binance (SOXLBUSDT / SOXSBUSDT), la
-// única fuente con meses de historial, y la misma que usan la gráfica, el Vigía
-// y el Executor desde el 14-dic-2026: HTX solo entrega 2 000 velas, unas 33 h.
+// única fuente con meses de historial, y la misma que usan la gráfica y el
+// Executor desde el 14-dic-2026: HTX solo entrega 2 000 velas, unas 33 h.
 // Mismo motor que el método: ventana de 15 h (N = 900), banda fija al 4 %
 // (FIJO = 0,04), piso del 3 % (PISO = 0,03). Un cruce es un cambio de posición;
 // el episodio va del cruce al cruce siguiente. La PR de un episodio es el cambio

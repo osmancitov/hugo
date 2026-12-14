@@ -16,7 +16,7 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
 
 5. **Regla de registro**: la posición verde abierta el 11-dic a las 06:12, hora de Venezuela, ocho minutos antes del congelamiento, no cuenta ni por la entrada ni por la salida. El registro empieza en el primer cruce posterior al congelamiento.
 
-6. **Fuente de las velas**: Binance, `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de un minuto. Es la única con historia suficiente para el recorrido: Binance entrega meses de velas de un minuto, y HTX solo devuelve las últimas 2 000, unas 33 horas. Las tres pantallas (Monitor, Vigía y Executor) leen esa misma fuente, así que dan el mismo número en el mismo minuto; antes el Vigía y el Executor leían HTX y daban otro número que la gráfica. HTX queda solo para el precio real de compra, si es ahí donde se ejecuta; el Executor opera en Binance, así que su precio real también es el de Binance.
+6. **Fuente de las velas**: Binance, `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de un minuto. Es la única con historia suficiente para el recorrido: Binance entrega meses de velas de un minuto, y HTX solo devuelve las últimas 2 000, unas 33 horas. El Monitor, el Executor y el Vigía local leen esa fuente y dan el mismo número en el mismo minuto. El Vigía de la nube es la excepción: corre en Cloudflare, y Binance bloquea a la nube (403 en `data-api.binance.vision`, 451 en `api.binance.com`, medido el 14-dic-2026; ningún espejo público lo resuelve), así que lee la misma pareja y la misma ventana en HTX. Entre las dos casas el hueco es de 0,06 % en la mediana y 0,15 % en el p90, y por eso un cruce puede caer un minuto antes o después. El precio real de compra es el de la casa donde se ejecuta: el Executor opera en Binance.
 
 ## Los nombres
 
@@ -146,4 +146,4 @@ En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 %
 - `mercado/fondos/monitor-sox/index.html`: las secciones de la página.
 - `.github/tabla-cruces.mjs`: la tabla diaria de los 30 cruces.
 - `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda; el piso del Vigía es 8 % y el del Executor sigue en 3 %.
-- La fuente de las velas es una sola para los cuatro: Binance público (`data-api.binance.vision`), `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto.
+- La fuente de las velas es Binance público (`data-api.binance.vision`), `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto, para el Monitor, el Executor y el Vigía local. El Vigía de la nube lee HTX porque Binance bloquea a la nube (403).

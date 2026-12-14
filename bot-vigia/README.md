@@ -39,7 +39,7 @@ El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leí
 
 El estado vivo (estado, mensaje a editar y hora del último cambio) vive en un almacén de la nube (Workers KV). No hay claves en el código ni en el repositorio: el token del bot de Slack y el del Executor viven como secretos de la nube.
 
-Desde el 14-dic-2026 los dos leen las velas de Binance (`SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto), la misma fuente del Monitor y del Executor: las tres pantallas dan el mismo número en el mismo minuto. La página del worker devuelve el estado actual en JSON sin avisar a nadie.
+Las velas del método son de Binance (`SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto), la misma fuente del Monitor y del Executor, y el bot local las lee de ahí. Binance bloquea las direcciones de la nube (403), así que `worker.js` lee la misma pareja y la misma ventana en HTX, con precios equivalentes (hueco mediano 0,06 %, p90 0,15 %). La página del worker devuelve el estado actual en JSON sin avisar a nadie.
 
 ## La ruta /aviso
 
