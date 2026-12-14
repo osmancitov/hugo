@@ -741,13 +741,11 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
 }
 
 function dibujaPRCiclos(cont, ciclos) {
-  if (!cont) return;
-  cont.textContent = '';
-  if (!ciclos || !ciclos.length) return;
+  if (!cont || !ciclos || !ciclos.length) return;
   const ANCHO = 1200, ALTO = 320, ML = 46, MR = 62, MT = 20, MB = 34;
   const span = (c) => c.pts[c.pts.length - 1][0] - c.pts[0][0];
   const total = ciclos.reduce((s, c) => s + span(c), 0);
-  if (!(total > 0)) return;
+  if (!Number.isFinite(total) || !(total > 0)) return;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
   svg.style.width = '100%';
   let bajo = 0, alto = 0;
@@ -816,6 +814,7 @@ function dibujaPRCiclos(cont, ciclos) {
     svg.append(el('text', { x: xh.toFixed(1), y: ALTO - MB + 17, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(h)));
   }
   svg.append(el('text', { x: (ML + (ANCHO - MR)) / 2, y: ALTO - 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, 'horas acumuladas'));
+  cont.textContent = '';
   cont.append(svg);
 }
 
@@ -931,10 +930,13 @@ async function pintar() {
   // Las dos gráficas de la PR por ciclo (10 y 30) se pintan ya con lo horneado, sin esperar las lecturas: la
   // cola del tramo en curso entra al final de esta misma vuelta, cuando llegan las velas.
   const pintaCurvas = (finasC, cauceC) => {
-    if (!tablaCurvas) return;
     const ahoraC = Date.now();
-    dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10));
-    dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30));
+    const c10 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10);
+    const c30 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30);
+    window.__pr = { tabla: !!tablaCurvas, tramos: tablaCurvas && tablaCurvas.tramos ? tablaCurvas.tramos.length : -1,
+      n10: c10.length, n30: c30.length, velas: finasC ? finasC.length : 0, cruces: cauceC && cauceC.cruces ? cauceC.cruces.length : -1 };
+    dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), c10);
+    dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), c30);
   };
   pintaCurvas(null, null);
   const ahora = Date.now();
