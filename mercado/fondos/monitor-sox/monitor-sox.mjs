@@ -84,9 +84,10 @@ function metodoDoble(fina) {
     // todas las líneas al mismo grosor: el valor por defecto de dibujaGrafica, 2 (14-dic-2026,
     // pedido del dueño: antes la razón iba a 3, la curva neta a 2,4 y la banda a 1,6)
     const series = [
-      { datos: ext(ds('fv')), color: '#00ff00' }, { datos: ext(ds('fr')), color: '#ff0000' },
+      // fondo (banda fija y eje) a grosor 1; la curva neta y la razón siguen a 2 (14-dic-2026, pedido del dueño)
+      { datos: ext(ds('fv')), color: '#00ff00', ancho: 1 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
-      { datos: ext(ds('c')), color: '#ffe066' },
+      { datos: ext(ds('c')), color: '#ffe066', ancho: 1 },
       { datos: netaV, color: '#B388FF' },
       { datos: serieR, color: '#e8e3d3' },
     ].filter(Boolean);
@@ -624,8 +625,6 @@ cont.append(svg);
 // El método automático: una sola figura, un solo plano y una sola escala. Las barras son el recorrido de cada
 // cruce cerrado en por ciento, con la escala a la derecha; la línea es el recorrido acumulado, un punto por cruce
 // desde cero el 1-ago, sin escala propia: solo el máximo y el valor de ahora, escritos junto a su punto.
-// Última vela diaria cerrada con la que se dibujó el desgaste, y cuándo se puede volver a preguntar por las velas:
-// mientras no cambie el cierre, la gráfica no se vuelve a tocar.
 // Los ciclos, para la gráfica de velas: un tramo por cada par de puntos de la acumulada.
 // El recorrido de cada ciclo, horneado con velas de 1 minuto de todo el tramo (194.900 minutos, 1-ago 00:00 al
 // último cruce), RELATIVO a la apertura de su propio tramo: el mínimo y el máximo del resultado dentro del ciclo,
@@ -638,52 +637,6 @@ cont.append(svg);
 let MECHAS_VIVAS = [];
 const RECORRIDO_CICLOS_MECHAS = [[-1.24,5.6],[-0.4,7.39],[-3.08,14.92],[-3.88,24.18],[-4.32,1.84],[-5.45,1.77],[-3.87,8.26],[-0.96,6.54],[-3.72,-0.4],[-2.05,5.32],[-5.17,2.76],[-2.69,3.32],[-2.13,7.74],[-3.82,0.53],[-4.72,-0.36],[-0.81,8.06],[-3.62,0.64],[-1.85,4.94],[-4.84,3.05],[-2.01,3.55],[-0.6,17.82],[-3.8,4.08],[-2.2,5.41],[-4.28,1.08],[-3.63,3.38],[-4.49,2.74],[-0.4,13.38],[-0.74,5.47],[-2.81,1.13],[-4.29,8.78],[-1.88,11.81],[-2.57,1.87],[-0.54,8.04],[-4.07,1.76],[-3.72,3.48],[-1.15,21.57],[-3.49,3.23],[-3.72,1.3],[-3.63,1.91],[-3.64,2.33],[-0.4,6.32],[-1.28,5.14],[-0.77,14.31],[-3.6,4.08],[-3.42,2.49],[-1.76,36.38],[-4.12,1.78],[-0.59,5.67],[-2.78,7.49],[-1.53,8.32],[-0.94,5.61],[-4.91,-0.21],[-1.68,3.93],[-0.68,5.59],[-3.44,1.12],[-4.11,7.11],[-4.61,3.41],[-3.63,8.01],[-4.59,2.55],[-1.92,2.18],[-1.44,6.39],[-3.86,0.3],[-0.88,10.47],[-3.56,1.93],[-0.4,21.16],[-0.91,5.84],[-2.01,25.04],[-3.3,4.78],[-1.31,17.32],[-4.11,0.09],[-4.09,0.27],[-0.82,12.77],[-2.23,8.14],[-1.12,8.31],[-4.04,1.5],[-4.92,-0.26],[-0.88,21.99],[-4.53,2.81],[-3.22,1.26],[-2.46,1.71],[-3.81,1.45],[-2.16,9.12],[-4.95,0.7],[-0.4,16.85],[-1.31,5.4],[-4.25,3.1],[-0.4,25.3],[-1.16,6.63],[-2.96,14.81],[-1.77,8.31],[-2.5,9.15],[-5.28,5.95],[-4.99,3.74],[-5.1,1],[-3.67,52.24],[-3.66,8.84],[-5.18,3.79],[-3.46,1.38],[-1.71,6.1],[-4.75,3.14],[-3.76,4.76],[-2.55,26.32],[-4.51,-0.12],[-4.44,-0.01],[-2.64,5.08],[-3.15,6.47],[-4.31,2.59],[-1.75,23.01],[-2.02,7.8],[-5.19,6.64],[-5.07,17.41],[-4.3,5.45],[-3.21,13.54],[-4.33,3.29],[-4.63,3.22],[-4.39,2.05],[-3.84,9.55],[-0.4,13.51],[-1.94,9.71],[-3.86,9.28],[-1.6,50.49],[-3.38,5.38],[-4.38,1.91],[-0.4,29.99],[-2.93,51.08],[-2,19.83],[-4.96,-0.4],[-0.4,10.29],[-4.7,7.06],[-3.45,10.57],[-9.02,2.17],[-5.1,8.6],[-5.68,1.22],[-1.17,10.53],[-2.84,3.53],[-5.03,1.06],[-3.49,2.4],[-4.62,1.05],[-4.61,2.73],[-4.23,3.34],[-3.96,4.19],[-0.7,14.53],[-2.23,16.7],[-4.52,6.37],[-3.1,13.86],[-3.17,3.44],[-1.94,9.78],[-2.27,8.91],[-4.74,-0.4],[-0.93,13.68],[-7.73,0.42],[-4.57,1.81],[-0.92,18.75],[-0.79,15.86]];
 
-let desgasteDia = '', desgasteProx = 0;
-
-// Desgaste semestral (12-dic-2026, pedido del dueño): la raíz del producto SOXL × SOXS, la media geométrica del
-// par, en los últimos seis meses, que es toda la vida del par hasta hoy. Es el desgaste por erosión: cada movimiento
-// del índice, suba o baje, la baja. En marrón, con las dos escalas y la grilla para poder medir un punto, el punto
-// inicial marcado con su valor, el de ahora y el rótulo de la línea dentro del cuadro, como en la figura del método
-// (12-dic-2026).
-function dibujaDesgaste(cont, serie) {
-  if (!cont) return;
-  cont.textContent = '';
-  if (!serie || serie.length < 2) return;
-  const ANCHO = 1200, ALTO = 320, ML = 64, MR = 40, MT = 28, MB = 38;
-  const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-  const diaMes = (t) => { const f = new Date(t - 4 * 3600000); return f.getUTCDate() + ' ' + MES[f.getUTCMonth()]; };
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
-  svg.style.width = '100%';
-  const t0 = serie[0].t, t1 = serie[serie.length - 1].t;
-  const X = (t) => ML + ((t - t0) / ((t1 - t0) || 1)) * (ANCHO - ML - MR);
-  let mn = Infinity, mx = -Infinity;
-  for (const q of serie) { if (q.v < mn) mn = q.v; if (q.v > mx) mx = q.v; }
-  const pad = (mx - mn) * 0.14 || 1, lo = mn - pad, hi = mx + pad;
-  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
-  // Escala vertical con su número a la izquierda, y la grilla: así se puede medir cualquier punto.
-  for (let i = 0; i <= 4; i++) {
-    const v = lo + ((hi - lo) * i) / 4;
-    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: '#323b52', 'stroke-width': 1 }));
-    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 12, fill: '#b4bac6' }, numero(v, 1)));
-  }
-  // Escala horizontal: una raya por fecha, cada 14 días, con su día al pie.
-  for (let t = t0; t <= t1; t += 14 * 86400000) {
-    svg.append(el('line', { x1: X(t), y1: MT, x2: X(t), y2: ALTO - MB, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: X(t), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, diaMes(t)));
-  }
-  let d = '';
-  serie.forEach((q, i) => { d += (i ? ' L ' : 'M ') + X(q.t).toFixed(1) + ' ' + Y(q.v).toFixed(1); });
-  svg.append(el('path', { d, fill: 'none', stroke: '#a1744e', 'stroke-width': 3, 'stroke-linejoin': 'round' }));
-  // El valor con el que arranca y el de ahora, cada uno junto a su punto.
-  const ini = serie[0], fin = serie[serie.length - 1];
-  svg.append(el('circle', { cx: X(ini.t), cy: Y(ini.v), r: 5, fill: '#a1744e' }));
-  svg.append(el('text', { x: X(ini.t) + 8, y: Y(ini.v) - 12, 'font-size': 15, fill: '#e8e3d3' }, numero(ini.v, 1)));
-  svg.append(el('circle', { cx: X(fin.t), cy: Y(fin.v), r: 5, fill: '#a1744e' }));
-  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 13, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(fin.v, 1)));
-  // El rótulo de la línea, dentro del cuadro y pegado a su punto final, como el «acumulada» de la figura del método.
-  svg.append(el('text', { x: X(fin.t) - 12, y: Y(fin.v) - 31, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, '√(SOXL × SOXS)'));
-  cont.append(svg);
-}
 
 // La gráfica del tramo (12-dic-2026, pedido del dueño): una vela por corrida, todas
 // arrancando del cero, sueltas y no encadenadas: el cuerpo va del cero al resultado de la corrida (el final menos el
@@ -964,25 +917,7 @@ async function pintar() {
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
 if (p3.length > 192) { franjas(document.getElementById('g-fr-dia'), p3, 96, horaCorta, 7200000); acumulada(document.getElementById('g-acum'), p3); }
-  // Desgaste semestral: se dibuja con cierres diarios confirmados y se deja quieto hasta que cierre otra vela
-  // (12-dic-2026, pedido del dueño: no hace falta que se rehaga en cada vuelta). Se pregunta como mucho una vez por
-  // hora, para no pedir velas diarias cada minuto, y solo se redibuja si cambió el último cierre. La vela en curso
-  // se descarta por su hora de cierre: si no, el último punto sería un precio a medias y cambiaría entre aperturas.
-  if (Date.now() >= desgasteProx) {
-    desgasteProx = Date.now() + 3600000;
-    const [kLd, kSd] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=200'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=200')]);
-    if (kLd && kSd) {
-      const ahoraMs = Date.now();
-      const cerradas = (velas) => velas.filter((v) => +v[6] <= ahoraMs); // v[6]: hora de cierre de la vela
-      const corte6m = ahoraMs - 183 * 86400000; // seis meses: toda la vida del par hasta hoy
-      const serie = alinearVelas(cerradas(kLd), cerradas(kSd)).map((q) => ({ t: q.t, v: Math.sqrt(q.l * q.s) })).filter((q) => q.t >= corte6m);
-      const ultima = serie.length ? serie[serie.length - 1].t : '';
-      if (serie.length > 2 && ultima !== desgasteDia) {
-        desgasteDia = ultima;
-        dibujaDesgaste(document.getElementById('g-desgaste'), serie);
-      }
-    }
-  }
+
 }
 
 if (typeof document !== 'undefined') {
