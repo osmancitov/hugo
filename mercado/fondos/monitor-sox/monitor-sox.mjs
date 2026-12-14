@@ -802,7 +802,7 @@ function dibujaPRCiclos(cont, ciclos) {
   for (const c of ciclos) {
     if (!c.abierto) {
       const xf = X(x + span(c)), yf = Y(c.pts[c.pts.length - 1][1]);
-      svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 5, fill: c.pts[c.pts.length - 1][1] >= 0 ? '#00ff00' : '#ff0000', stroke: '#131722', 'stroke-width': 1.4 }));
+      svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 2.5, fill: c.pts[c.pts.length - 1][1] >= 0 ? '#00ff00' : '#ff0000', stroke: '#131722', 'stroke-width': 1 }));
     }
     x += span(c);
   }
