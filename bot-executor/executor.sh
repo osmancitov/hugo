@@ -42,7 +42,7 @@ LATIDO_PID=""
 # la versión del aviso de vivo: al subirla, el programa mata el aviso que
 # quedó de una versión anterior y arranca el suyo (12-dic-2026: el aviso
 # viejo se quedaba y la notificación seguía sin la PR)
-LATIDO_V=3
+LATIDO_V=4
 
 latido() {
   # el aviso de vivo: corre como hijo en segundo plano del mismo Executor
@@ -95,19 +95,24 @@ latido() {
           pa=$(precio_de "$cz")
           if [ -n "$pa" ]; then
             prtxt=$(pct1 "$(awk -v p="$pa" -v b="$cp" 'BEGIN { print (p / b - 1) * 100 - 0.4 }')")
+            # la hora que se enseña es la del cruce guardado, con su día, no las horas
+            # que lleva: un cruce viejo tiene que verse viejo
             if [ -n "$ct" ] && [ "$ct" -gt 0 ] 2>/dev/null; then
-              hora="$(awk -v m="$(( $(date +%s) - ct ))" 'BEGIN { printf "%d h", m / 3600 }')"
+              hora=$(TZ=America/Caracas date -d "@$ct" '+%-d/%-m %-I:%M %P')
             fi
           fi
         fi
       fi
+      # este aviso solo habla cuando el Automático no corre: lo dice, y lo que enseña
+      # del cruce guardado va con su hora y marcado como viejo, para que no se lea como
+      # el ciclo vivo (14-dic-2026: "74 h · PR +9,9" del tramo que cerró anoche)
       if [ -n "$prtxt" ]; then
         termux-notification --id executor-latido --title "Executor" \
-          --content "$hora · PR $prtxt" \
+          --content "Automático apagado · $hora · PR $prtxt viejo" \
           --ongoing --alert-once >/dev/null 2>&1
       else
         termux-notification --id executor-latido --title "Executor" \
-          --content "$hora" \
+          --content "Automático apagado · $hora" \
           --ongoing --alert-once >/dev/null 2>&1
       fi
     fi
