@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPRAcumulada } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -77,31 +77,36 @@ test('movimiento 1 h: 72 h, una hora de arranque y solo velas cerradas', () => {
   assert.equal(sinUnMinuto.at(-1).t, fin - 5 * m);
 });
 
-test('PR acumulada arranca en el cruce real aunque quede fuera de la ventana visible y avanza paralela al eje', () => {
+test('PR del tramo arranca en −0,4 en el cruce real, corre sobre el eje y vuelve a −0,4 al cruzar', () => {
   const m = 60000, cruce = 1000 * m, p0 = 30.81;
   const fila = (t, l, s, c, ancho = 1.05) => ({ t, l, s, r: l / s, c, vu: ancho, vl: 1 / ancho });
-  const ancla = { pos: 1, p0, t: cruce, acumulado: 166.3 };
+  const ancla = { pos: 1, p0, t: cruce };
   const datos = [
     fila(cruce, p0, p0 / 1.01, 1),
     fila(cruce + m, p0 * 1.02, p0 * 1.02 / 1.01, 1.01),
     fila(cruce + 2 * m, p0 * 1.03, p0 * 1.03 / 1.02, 1.02),
   ];
-  const serie = calcularPRAcumulada(datos, ancla);
+  const serie = calcularPR(datos, ancla);
   assert.equal(serie.serie[0].t, cruce);
   assert.ok(serie.serie.length > 0, 'la serie existe aunque el cruce sea anterior a la ventana');
-  assert.ok(serie.serie[1].pr > serie.serie[0].pr, 'el resultado neto se acumula desde el precio de entrada');
-  const desplazamientos = serie.serie.map((p, i) => p.v - datos[i].c);
-  assert.ok(desplazamientos.every((v) => v > 0), 'la PR corre paralela al eje móvil, separada por el acumulado');
+  assert.ok(Math.abs(serie.serie[0].pr + 0.4) < 1e-9, 'en el cruce la PR es solo la fricción: −0,4');
+  assert.ok(serie.serie[1].pr > serie.serie[0].pr, 'la PR crece con el precio de la ficha que se tiene');
+  assert.ok(Math.abs(serie.serie.at(-1).pr - 2.6) < 1e-8, 'PR = 3 % de precio menos los 0,4 de fricción');
+  serie.serie.forEach((p, i) => {
+    assert.ok(Math.abs(p.v - datos[i].c * (1 + p.pr / 100)) < 1e-9, 'la línea es eje × (1 + PR/100)');
+    assert.ok(p.v <= datos[i].c * 1.05, 'la PR se queda dentro de la banda fija y no abre la escala');
+  });
   assert.equal(serie.ancla.t, cruce, 'conserva el cruce real de la posición activa');
-  assert.ok(Math.abs(serie.serie.at(-1).pr - (166.3 + 3 - 0.4)) < 1e-8);
+  assert.equal(serie.ancla.pos, 1);
 
   const trasUnCruce = [
     fila(cruce + 2 * m, p0 * 1.03, p0 * 1.03 / 1.01, 1.01, 1.05),
     fila(cruce + 3 * m, p0 * 1.04, p0 * 1.04 / 0.97, 1.02, 1.05),
     fila(cruce + 4 * m, p0 * 1.02, p0 * 1.02 / 1.02, 1.03, 1.06),
   ];
-  const recalc = calcularPRAcumulada(trasUnCruce, ancla);
+  const recalc = calcularPR(trasUnCruce, ancla);
   assert.equal(recalc.ancla.t, cruce + 3 * m, 'cambia de tramo solo al cruzar la banda fija');
   assert.equal(recalc.ancla.pos, -1);
-  assert.ok(Math.abs(recalc.ancla.acumulado - (166.3 + 4 - 0.4)) < 1e-8, 'suma el tramo cerrado con fricción');
+  assert.ok(Math.abs(recalc.ancla.p0 - (p0 * 1.04 / 0.97)) < 1e-9, 'el cruce nuevo ancla en el precio de esa vela');
+  assert.ok(Math.abs(recalc.serie[1].pr + 0.4) < 1e-9, 'en el cruce nuevo la PR vuelve a −0,4, no se suma el tramo cerrado');
 });

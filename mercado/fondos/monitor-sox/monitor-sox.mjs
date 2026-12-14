@@ -36,10 +36,12 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho del
 // rango es menor que 3 %. El disparo es uno solo: la banda fija de ±4 % del eje (FIJO = 0,04), verde
 // arriba y roja abajo; las constantes salen de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), con el eje
-// y las bandas prolongados al extremo derecho. Siete líneas: banda fija (2), rango (2), razón, eje y PR acumulada.
-// La PR suma los tramos cerrados y el tramo vigente, proyectados en paralelo al eje en violeta; conserva el
-// cruce real aunque salga de la ventana. La escala mínima es la de la banda fija y se abre solo si algo queda fuera.
-// La PR es visual solamente, no altera la posición ni las otras gráficas.
+// y las bandas prolongados al extremo derecho. Siete líneas: banda fija (2), rango (2), razón, eje y la PR.
+// La PR es la del tramo en curso, la misma que llevan el Vigía y el Executor: el cambio del precio de la ficha
+// desde el cierre de la vela del cruce, menos los 0,4 de fricción. Arranca en −0,4 en el cruce y se dibuja en
+// violeta como eje × (1 + PR/100): corre paralela al eje, suma dentro del tramo y no abre la escala compartida.
+// El cruce que la ancla viene guardado o del dato del tramo, nunca de rescanear la historia. La PR es visual
+// solamente: no altera la posición ni las otras gráficas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
   //   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
@@ -55,13 +57,13 @@ function metodoDoble(fina) {
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]);
     d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), fv: eje * (1 + FIJO), fr: eje * (1 - FIJO), l: pts[i].l, s: pts[i].s });
   }
-  // PR acumulada desde el cruce real: cada tramo neto se suma al resultado ya realizado y se proyecta
-  // en paralelo al eje móvil. El ancla del cruce no depende de que siga dentro de la ventana visible.
+  // PR del tramo en curso, anclada al cruce real: el cruce se lee de lo guardado, no de rescanear la historia.
+  // El ancla del cruce no depende de que siga dentro de la ventana visible.
   const anclaGuardada = leerAnclaPR();
-  // Si el histórico ya perdió la última ancla, usa la acumulación guardada; si aún la contiene, rehace desde
-  // el ancla de referencia para no duplicar los cambios recientes.
+  // Si el histórico ya perdió el ancla guardada, se arranca de ella tal cual; si aún la contiene, se rehace el
+  // recorrido desde el ancla de referencia, que es la que deja ver el cruce más reciente dentro de la historia.
   const anclaBase = anclaGuardada.t < d[0].t ? anclaGuardada : RECORRIDO_TRAMO;
-  const seriePR = calcularPRAcumulada(d, anclaBase);
+  const seriePR = calcularPR(d, anclaBase);
   if (seriePR.ancla && seriePR.ancla.t > anclaGuardada.t) guardarAnclaPR(seriePR.ancla);
   const porTiempoPR = new Map(seriePR.serie.map((p) => [p.t, p.v]));
 
@@ -163,8 +165,9 @@ async function velas1m(simbolo, n) {
 }
 
 // Las velas de 1 minuto de la razón: la ventana entera se pide una sola vez y después cada vuelta completa
-// solo la última hora y media. Se conservan 8000 minutos para incluir el cruce activo de varios días y 15 h de calentamiento.
-const HISTORIA_1M = 8000;
+// solo la última hora y media. Se conservan 4400 minutos (3 días): alcanzan para las dos gráficas de cauce y
+// para ver los cruces del tramo en curso sin bajar historia de más.
+const HISTORIA_1M = 4400;
 let buf1m = [];
 async function velas1mDeLaRazon() {
   const ultima = buf1m.length ? buf1m[buf1m.length - 1].t : 0;
@@ -453,9 +456,10 @@ const MEDIANA_ACUM = {"mL":[0.0,-0.0,-0.01,-0.01,-0.01,-0.02,-0.02,-0.02,-0.03,-
 // cruce nuevo y se sigue con el que abre.
 const RECORRIDO = [[1785556800000,0.0],[1785636600000,5.6],[1785715200000,8.2],[1785768600000,11.1],[1785918420000,27.8],[1785937380000,23.5],[1785940200000,18.1],[1786024020000,18.9],[1786078560000,20.1],[1786090440000,16.4],[1786111080000,14.6],[1786147320000,9.4],[1786365120000,7.8],[1786446180000,10.6],[1786468320000,6.8],[1786502220000,2.0],[1786608780000,5.7],[1786628160000,2.1],[1786668960000,0.3],[1786948440000,-4.6],[1787017800000,-5.9],[1787126220000,6.6],[1787146740000,2.8],[1787200500000,1.4],[1787215680000,-2.9],[1787238060000,-6.5],[1787320380000,-8.7],[1787628540000,-1.7],[1787704080000,-1.0],[1787743080000,-3.8],[1787837880000,-0.3],[1788153420000,6.5],[1788251040000,3.9],[1788355920000,7.5],[1788412980000,5.0],[1788449160000,2.7],[1788825600000,18.5],[1788872400000,16.0],[1788947280000,12.2],[1788960840000,8.6],[1789040820000,5.0],[1789110420000,6.7],[1789289760000,6.1],[1789470540000,15.6],[1789584780000,14.9],[1789602000000,11.5],[1790056980000,40.2],[1790085060000,36.1],[1790162520000,37.4],[1790266680000,39.3],[1790557020000,42.4],[1790602260000,41.4],[1790603460000,36.5],[1790666340000,35.4],[1790734200000,36.7],[1790775060000,33.3],[1790853600000,32.8],[1790876760000,28.2],[1791001200000,31.8],[1791238740000,30.0],[1791338520000,28.1],[1791414180000,29.1],[1791442260000,25.2],[1791524160000,28.2],[1791553320000,24.7],[1791907260000,40.0],[1791970140000,40.7],[1792077180000,57.4],[1792145280000,56.6],[1792287540000,66.8],[1792344600000,62.7],[1792360800000,58.6],[1792431240000,65.9],[1792505160000,67.5],[1792589880000,70.4],[1792603080000,66.4],[1792620960000,61.5],[1792732860000,74.0],[1792785060000,70.9],[1792872060000,67.6],[1792975920000,65.2],[1793014800000,61.4],[1793079720000,64.1],[1793097540000,59.2],[1793219280000,68.9],[1793279580000,69.4],[1793304060000,65.1],[1793425740000,83.5],[1793629800000,84.9],[1793697480000,92.6],[1793751960000,92.9],[1793770980000,90.4],[1793796540000,85.1],[1793803380000,80.1],[1793804160000,75.0],[1793943360000,103.7],[1793978880000,102.6],[1794041760000,98.7],[1794170100000,95.9],[1794189900000,94.2],[1794205920000,89.5],[1794214920000,85.7],[1794293160000,104.7],[1794298380000,100.2],[1794308460000,95.7],[1794321840000,93.1],[1794325860000,90.0],[1794343920000,85.6],[1794436140000,98.7],[1794494160000,97.8],[1794548820000,96.5],[1794715260000,108.8],[1794791460000,107.2],[1794883080000,112.5],[1794906120000,108.2],[1794915360000,103.5],[1794926040000,99.1],[1794949140000,98.1],[1795005360000,102.6],[1795044840000,102.9],[1795102200000,102.8],[1795269540000,140.3],[1795401180000,141.2],[1795403580000,136.8],[1795501380000,158.3],[1795628580000,194.6],[1795733760000,208.8],[1795742820000,203.8],[1795789800000,204.2],[1795798080000,199.5],[1795988220000,205.5],[1796000460000,196.4],[1796106420000,197.3],[1796119500000,191.6],[1796178720000,193.1],[1796222940000,190.3],[1796224560000,185.2],[1796232840000,181.7],[1796249460000,177.1],[1796262060000,172.5],[1796291760000,168.3],[1796308200000,164.3],[1796352720000,163.6],[1796469180000,173.1],[1796605200000,170.4],[1796695680000,175.9],[1796741160000,172.7],[1796821680000,175.9],[1796847660000,174.6],[1796849040000,169.9],[1796867220000,168.9],[1796913480000,161.2],[1796915220000,156.6],[1796983920000,166.3]];
 const RECORRIDO_MAX = { t: 1795733760000, v: 208.8 };
-const RECORRIDO_SUMA = 166.3;
-const RECORRIDO_TRAMO = { pos: 1, p0: 30.81, t: 1796983920000, acumulado: RECORRIDO_SUMA };
-const CLAVE_ANCLA_PR = 'monitor-sox:cauce:ancla-pr:v1';
+// El ancla del tramo en curso: la ficha que se tiene, el precio de la vela del cruce y el minuto del cruce.
+// Es solo la semilla; los cruces que caen dentro de la historia se detectan en cada vuelta.
+const RECORRIDO_TRAMO = { pos: 1, p0: 30.81, t: 1796983920000 };
+const CLAVE_ANCLA_PR = 'monitor-sox:cauce:ancla-pr:v2';
 let anclaPRMemoria = null;
 function leerAnclaPR() {
   if (anclaPRMemoria) return { ...anclaPRMemoria };
@@ -463,18 +467,17 @@ function leerAnclaPR() {
   try {
     const guardada = JSON.parse(localStorage.getItem(CLAVE_ANCLA_PR) || 'null');
     if (guardada && (guardada.pos === 1 || guardada.pos === -1) && Number.isFinite(guardada.p0) && guardada.p0 > 0
-      && Number.isFinite(guardada.t) && guardada.t >= RECORRIDO_TRAMO.t && guardada.t <= Date.now()
-      && Number.isFinite(guardada.acumulado)) ancla = guardada;
+      && Number.isFinite(guardada.t) && guardada.t >= RECORRIDO_TRAMO.t && guardada.t <= Date.now()) ancla = guardada;
   } catch {}
-  anclaPRMemoria = { ...ancla };
+  anclaPRMemoria = { pos: ancla.pos, p0: ancla.p0, t: ancla.t };
   return { ...anclaPRMemoria };
 }
 function guardarAnclaPR(ancla) {
-  anclaPRMemoria = { ...ancla };
+  anclaPRMemoria = { pos: ancla.pos, p0: ancla.p0, t: ancla.t };
   try { localStorage.setItem(CLAVE_ANCLA_PR, JSON.stringify(anclaPRMemoria)); } catch {}
 }
-export function calcularPRAcumulada(puntos, anclaInicial) {
-  let pos = anclaInicial.pos, p0 = anclaInicial.p0, acumulado = anclaInicial.acumulado, iniciado = false, ancla = { ...anclaInicial };
+export function calcularPR(puntos, anclaInicial) {
+  let pos = anclaInicial.pos, p0 = anclaInicial.p0, iniciado = false, ancla = { ...anclaInicial };
   const serie = [];
   const despierto = (p) => Math.log(p.vu / p.vl) >= 0.03;
   const desvio = (p) => Math.log(p.r / p.c);
@@ -489,16 +492,14 @@ export function calcularPRAcumulada(puntos, anclaInicial) {
       const nuevo = cruza(prev, p, Math.log(1.04), 1) ? 1
         : cruza(prev, p, Math.log(0.96), -1) ? -1 : pos;
       if (nuevo !== pos) {
-        const precioAnterior = pos === 1 ? p.l : p.s;
-        acumulado += (precioAnterior / p0 - 1) * 100 - 0.4;
         pos = nuevo;
         p0 = pos === 1 ? p.l : p.s;
-        ancla = { pos, p0, t: p.t, acumulado };
+        ancla = { pos, p0, t: p.t };
       }
     }
     iniciado = true;
     const precio = pos === 1 ? p.l : p.s;
-    const pr = acumulado + (precio / p0 - 1) * 100 - 0.4;
+    const pr = (precio / p0 - 1) * 100 - 0.4;
     serie.push({ t: p.t, v: p.c * (1 + pr / 100), pr });
   }
   return { serie, ancla };
