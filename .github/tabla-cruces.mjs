@@ -125,12 +125,19 @@ const ultimos = cerrados.slice(-CRUCES);
 const CERO_RECORRIDO = Date.UTC(2026, 7, 1, 4, 0, 0);
 let acumulado = 0;
 const recorrido = [[CERO_RECORRIDO, 0]];
-for (const e of cerrados) {
-  if (e.t * 1000 < CERO_RECORRIDO) continue;
+// El resultado de un tramo va en el cruce donde CIERRA, no donde abre
+// (14-dic-2026). El tramo que empieza en e.t cierra en el cruce siguiente, y es
+// ahí donde el punto se publica: el mismo criterio de la serie horneada del
+// monitor. Antes iba un cruce corrido y las dos gráficas de cruces cambiaban de
+// número al pasar a leer este archivo.
+for (let k = 0; k < cerrados.length; k++) {
+  const e = cerrados[k];
+  const cierre = eps[k + 1];                 // el cruce donde el tramo cierra
+  if (!cierre || cierre.t * 1000 < CERO_RECORRIDO) continue;
   const r = Number.isFinite(e.resultado) ? e.resultado : e.fin;
   if (!Number.isFinite(r)) continue;
   acumulado += r;
-  recorrido.push([e.t * 1000, +acumulado.toFixed(2)]);
+  recorrido.push([cierre.t * 1000, +acumulado.toFixed(2)]);
 }
 if (ultimos.length < CRUCES) {
   console.error(`solo ${ultimos.length} cruces cerrados: se publican esos`);

@@ -11,6 +11,7 @@ on:
 
 permissions:
   contents: write
+  actions: write      # para despachar la publicación del visor
 
 concurrency:
   group: tabla-cruces
@@ -30,13 +31,31 @@ jobs:
       - name: Calcular la tabla
         run: node .github/tabla-cruces.mjs
       - name: Guardar si cambió
+        id: guardar
         run: |
           if git diff --quiet -- mercado/fondos/monitor-sox/tabla-cruces.json; then
             echo "La tabla no cambió."
+            echo "cambio=no" >> "$GITHUB_OUTPUT"
           else
             git config user.name "Osmancito"
             git config user.email "osmanvielma@gmail.com"
             git add mercado/fondos/monitor-sox/tabla-cruces.json
             git commit -m "Tabla de los 30 cruces para las probabilidades del bloque"
             git push
+            echo "cambio=si" >> "$GITHUB_OUTPUT"
           fi
+      # Un push hecho con el token de Actions no dispara otros flujos, así que la
+      # página se quedaba con el archivo viejo (14-dic-2026). Se despacha Pages a
+      # mano; los despachos sí pasan con este token.
+      - name: Publicar el visor con la tabla nueva
+        if: steps.guardar.outputs.cambio == 'si'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d '{"ref":"main"}' \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/pages.yml/dispatches"
+          echo "Visor despachado con la tabla nueva."
