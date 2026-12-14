@@ -636,9 +636,14 @@ function velasSueltas(cont, velas, serie, desde = 0) {
   // La acumulada de la ventana, con su propia escala pero el cero sobre el cero de las velas: lo que sube va al
   // borde de arriba y lo que baja al de abajo, para que la ventana se lea entera.
   const lMax = Math.max(0, ...serie.map((p) => p[1])), lMin = Math.min(0, ...serie.map((p) => p[1]));
-  const YD = (v) => (v >= 0
-    ? Y(0) - (lMax > 0 ? (v / lMax) * (Y(0) - MT) : 0)
-    : Y(0) + (lMin < 0 ? (v / lMin) * (ALTO - MB - Y(0)) : 0));
+  // Una sola escala para los dos lados: cada punto sube o baja en proporción a su valor, así un +1,7 no se dibuja
+  // como un pico de media pantalla cuando la ventana baja a −47 (14-dic-2026: el estirón por lados hacía ver un
+  // pico que no existía). El cero sigue sobre el cero de las velas.
+  const pxArriba = lMax > 0 ? (Y(0) - MT) / lMax : Infinity;
+  const pxAbajo = lMin < 0 ? (ALTO - MB - Y(0)) / -lMin : Infinity;
+  const px = Math.min(pxArriba, pxAbajo);
+  const k = Number.isFinite(px) ? px : 0;
+  const YD = (v) => Y(0) - v * k;
   let d = '';
   serie.forEach((p, i) => { d += (i ? ' L ' : 'M ') + XB(i).toFixed(1) + ' ' + YD(p[1]).toFixed(1); });
   svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
