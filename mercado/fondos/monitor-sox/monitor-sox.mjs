@@ -660,8 +660,10 @@ function dibujaDesgaste(cont, serie) {
 // arrancando del cero, sueltas y no encadenadas: el cuerpo va del cero al resultado de la corrida (el final menos el
 // arranque) y la mecha del mínimo al máximo que alcanzó dentro de sí misma, los dos medidos desde su arranque. Escala
 // redonda y simétrica, dimensionada por la vela más larga, con la línea del cero bien marcada. El eje de abajo es el
-// número de corrida. Encima va la acumulada del tramo entero, en azul, con su máximo y su valor final marcados.
-function velasSueltas(cont, velas, serie) {
+// número del cruce en todo el recorrido (14-dic-2026, pedido del dueño): el 1 es el del 1-ago y el de ahora el 154,
+// el mismo número en los dos cuadros. Encima va la acumulada del tramo entero, en azul, con su máximo y su valor
+// final marcados; el cruce señalado lleva su número global en el rótulo.
+function velasSueltas(cont, velas, serie, desde = 0) {
   if (!cont) return;
   cont.textContent = '';
   if (!velas || velas.length < 2 || !serie || serie.length < 2) return;
@@ -703,14 +705,22 @@ function velasSueltas(cont, velas, serie) {
   const iMax = serie.reduce((mejor, p, i) => (p[1] > serie[mejor][1] ? i : mejor), 0);
   svg.append(el('circle', { cx: XB(iMax), cy: YD(serie[iMax][1]), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
   svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 16, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(serie[iMax][1], 1)));
+  // el número global del cruce señalado, debajo de su valor y en chico
+  svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 1, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, 'cruce ' + (desde + iMax)));
   const iFin = serie.length - 1, vFin = serie[iFin][1];
   svg.append(el('circle', { cx: XB(iFin), cy: YD(vFin), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
   svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) - 14, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(vFin, 1)));
   svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) - 32, 'text-anchor': 'end', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
+  // el último punto es un cruce cerrado cuando cae en un minuto redondo; si es el punto de ahora, no lleva número
+  if (serie[iFin][0] % 60000 === 0) {
+    svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) + 18, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, 'cruce ' + (desde + iFin)));
+  }
   const p = velas.length > 80 ? 20 : velas.length > 40 ? 10 : 5;
   for (let i = 0; i < velas.length; i += p) {
     svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(i + 1)));
+    // el número global del cruce donde abre el tramo de esa vela: el 1 es el del 1-ago,
+    // y así la de 30 va del 125 al 154 y la de 100 del 55 al 154, el mismo número en las dos
+    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(desde + i)));
   }
   cont.append(svg);
 }
@@ -743,7 +753,7 @@ async function pintar() {
   // máximo entre su apertura y su cierre.
   const pintaVentana = (id, rec, n) => {
     const v = ventanaRecorrido(rec, n, RECORRIDO_CICLOS_MECHAS);
-    if (v) velasSueltas(document.getElementById(id), v.velas, v.serie);
+    if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
   // La ventana no retrocede: si lo que llega trae menos cruces que lo que ya está pintado, no se toca. Así el
