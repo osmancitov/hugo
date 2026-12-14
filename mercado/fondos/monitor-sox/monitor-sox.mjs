@@ -699,12 +699,14 @@ async function curvasPR() {
 
 // Los ciclos con su curva, en minutos desde su propio cruce. `finas` y `cauce` pueden faltar: sin ellos se
 // dibuja solo lo horneado, que es lo que se pinta primero, sin esperar lecturas.
-export function curvasDeCiclos(tabla, finas, cauce, ahora) {
+export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
   if (!tabla || !Array.isArray(tabla.tramos) || !tabla.tramos.length) return [];
   const PASO = tabla.paso || 5, FRIC = tabla.friccion ?? 0.4;
   const precio = (p, zona) => (zona === 'verde' ? p.l : p.s);
   const velas = finas && finas.length ? finas : [];
-  const cortes = tabla.tramos.map((x) => ({ t0: x.t, zona: x.zona, p0: x.p0, horneado: x }));
+  // n = cuántos cruces cerrados se dibujan (los últimos); 0 o de más, todos los que traiga la tabla
+  const base = n > 0 ? tabla.tramos.slice(-(n + 1)) : tabla.tramos;
+  const cortes = base.map((x) => ({ t0: x.t, zona: x.zona, p0: x.p0, horneado: x }));
   const ultimo = tabla.tramos[tabla.tramos.length - 1];
   // los cruces que llegaron después de la tabla parten el tramo que corría al generarse
   for (const c of (cauce && cauce.cruces) || []) {
@@ -926,9 +928,15 @@ async function pintar() {
   const baseRecorrido = tablaCruces && Array.isArray(tablaCruces.recorrido) && tablaCruces.recorrido.length > 10
     ? tablaCruces.recorrido : RECORRIDO;
   pintaSemestral(baseRecorrido);
-  // La gráfica de la PR por ciclo se pinta ya con lo horneado, sin esperar las lecturas: la cola del tramo en
-  // curso entra al final de esta misma vuelta, cuando llegan las velas.
-  if (tablaCurvas) dibujaPRCiclos(document.getElementById('g-pr-ciclos'), curvasDeCiclos(tablaCurvas, null, null, Date.now()));
+  // Las dos gráficas de la PR por ciclo (10 y 30) se pintan ya con lo horneado, sin esperar las lecturas: la
+  // cola del tramo en curso entra al final de esta misma vuelta, cuando llegan las velas.
+  const pintaCurvas = (finasC, cauceC) => {
+    if (!tablaCurvas) return;
+    const ahoraC = Date.now();
+    dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10));
+    dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30));
+  };
+  pintaCurvas(null, null);
   const ahora = Date.now();
   if (!puntos.length) {
     estado.textContent = 'No se pudo cargar el precio ahora.';
@@ -1026,8 +1034,8 @@ async function pintar() {
     MECHAS_VIVAS = mechasDeVelas(rec, finas);
     guardarRecorrido(rec);
     pintaSemestral(rec);
-    // la misma gráfica, ahora con la cola del tramo en curso y con los cruces que llegaron después de la tabla
-    dibujaPRCiclos(document.getElementById('g-pr-ciclos'), curvasDeCiclos(tablaCurvas, cerradas1m, cauce, Date.now()));
+    // las mismas gráficas, ahora con la cola del tramo en curso y con los cruces que llegaron después de la tabla
+    pintaCurvas(cerradas1m, cauce);
   }
   dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
