@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.84"
+VERSION="v1.85"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -42,7 +42,7 @@ LATIDO_PID=""
 # la versión del aviso de vivo: al subirla, el programa mata el aviso que
 # quedó de una versión anterior y arranca el suyo (12-dic-2026: el aviso
 # viejo se quedaba y la notificación seguía sin la PR)
-LATIDO_V=2
+LATIDO_V=3
 
 latido() {
   # el aviso de vivo: corre como hijo en segundo plano del mismo Executor
@@ -58,11 +58,23 @@ latido() {
     # con el Automático encendido, él actualiza el aviso con su número fresco;
     # aquí solo se postea cuando nadie está mirando la pantalla
     if [ ! -f "$DIR_CLAVES/.monitoreando" ]; then
-      hora=$(date '+%-I:%M')
-      # el precio real lo deja el Automático en keys/.pr en cada vuelta; sin
-      # dato queda solo la hora, que es lo que dice que está vivo
-      prtxt=""
-      [ -f "$prf" ] && prtxt=$(cat "$prf" 2>/dev/null)
+      # el precio real lo deja el Automático en keys/.pr en cada vuelta, con el
+      # minuto de la vela delante; sin dato queda solo la hora, que es lo que
+      # dice que está vivo. La hora es la de esa vela, en hora de Caracas, y
+      # lleva "atrasada" si ya no es la del minuto en curso (14-dic-2026)
+      vts=""; prtxt=""
+      if [ -f "$prf" ]; then
+        read -r vts prtxt < "$prf" 2>/dev/null
+        if [ -n "$vts" ] && [ "$vts" -gt 0 ] 2>/dev/null; then :; else
+          prtxt=$(cat "$prf" 2>/dev/null); vts=""
+        fi
+      fi
+      if [ -n "$vts" ]; then
+        hora=$(TZ=America/Caracas date -d "@$vts" '+%-I:%M %P')
+        [ "$(( vts / 60 ))" -ne "$(( $(date +%s) / 60 ))" ] && hora="$hora atrasada"
+      else
+        hora=$(TZ=America/Caracas date '+%-I:%M %P')
+      fi
       if [ -n "$prtxt" ]; then
         termux-notification --id executor-latido --title "Executor" \
           --content "$hora · PR $prtxt" \
@@ -545,30 +557,41 @@ comprar() {
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
-# nada si no responde. El movimiento es el ancho del rango de la última hora
+# nada si no responde. Las velas son de Binance (SOXLBUSDT y SOXSBUSDT, velas
+# cerradas de 1 minuto), la misma fuente del Monitor y del Vigía desde el
+# 14-dic-2026: así las tres pantallas dan el mismo número en el mismo minuto.
+# Antes venían de HTX, que solo entrega 2 000 velas y no alcanza para el
+# recorrido, y daba otro número que la gráfica.
+# El movimiento es el ancho del rango de la última hora
 # relativo al eje ((máximo − mínimo) × 100 en logaritmo, igual que el rango de
-# 15 h); el monto es lo negociado en esa hora, en dólares
+# 15 h); el monto es lo negociado en esa hora, en dólares (el volumen en
+# dólares de cada vela, el octavo campo de la vela de Binance).
 zona_actual() {
   local tmpd p1 p2 soxl soxs t0 dt st suf color_previo="${1:-}"
   tmpd=$(mktemp -d)
   t0=$(date +%s%3N)
-  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxlusdt&period=1min&size=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
-  curl -sS --max-time 20 "https://api.htx.com/market/history/kline?symbol=soxsusdt&period=1min&size=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
+  curl -sS --max-time 20 "https://data-api.binance.vision/api/v3/klines?symbol=SOXLBUSDT&interval=1m&limit=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
+  curl -sS --max-time 20 "https://data-api.binance.vision/api/v3/klines?symbol=SOXSBUSDT&interval=1m&limit=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
   wait "$p1" "$p2"
   dt=$(( $(date +%s%3N) - t0 ))
   soxl=$(cat "$tmpd/soxl" 2>/dev/null)
   soxs=$(cat "$tmpd/soxs" 2>/dev/null)
   rm -rf "$tmpd"
   st=1
-  printf '%s' "$soxl" | grep -q '"status":"ok"' || st=""
-  printf '%s' "$soxs" | grep -q '"status":"ok"' || st=""
+  # Binance responde una lista de velas; un error viene como objeto con "code"
+  printf '%s' "$soxl" | grep -q '^\[\[' || st=""
+  printf '%s' "$soxs" | grep -q '^\[\[' || st=""
   if [ "$dt" -gt 2000 ] || [ -z "$st" ]; then
     suf=""
     [ -n "$st" ] || suf=" | fallo"
     anotar_tiempo "velas | $dt ms$suf"
   fi
   [ -n "$st" ] || return 1
-  velas_z() { printf '%s' "$1" | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*"vol":\([0-9.eE+-]*\).*/\1 \2 \3/p'; }
+  # cada vela de Binance es [minuto en milisegundos, apertura, máximo, mínimo,
+  # cierre, volumen en la moneda, …, volumen en dólares (el octavo)]: se queda
+  # con el minuto en segundos, el cierre y el volumen en dólares, que es lo que
+  # el resto de la cuenta ya esperaba de la fuente anterior
+  velas_z() { printf '%s' "$1" | tr '[' '\n' | awk -F',' 'NF >= 8 && $1 ~ /^[0-9]+$/ { c = $5; v = $8; gsub(/"/, "", c); gsub(/"/, "", v); print int($1 / 1000), c, v }'; }
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (el rango 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
@@ -724,20 +747,21 @@ puestos() {
 }
 
 # precio de cierre de la ficha que se tiene (SOXL en verde, SOXS en roja) en un
-# minuto pasado, de la misma serie que usa el Vigía y la gráfica del monitor
-# (la fuente devuelve las últimas 1000 velas: alcanza unas 16 horas atrás).
-# $1 = minuto en segundos, $2 = verde|roja. Vacío si esa vela ya no está.
+# minuto pasado, de la misma serie de Binance que usa el Vigía y la gráfica del
+# monitor: se pide esa vela sola, así alcanza para cualquier minuto que la casa
+# todavía tenga (antes se bajaban las últimas 1000 velas y solo servía para las
+# 16 horas más recientes).
+# $1 = minuto en segundos, $2 = verde|roja. Vacío si esa vela no está.
 precio_en_minuto() {
   local min="$1" zona="$2" sym
   [ -n "$min" ] && [ "$min" -gt 0 ] 2>/dev/null || return 0
   case "$zona" in
-    verde) sym=soxlusdt ;;
-    roja)  sym=soxsusdt ;;
+    verde) sym=SOXLBUSDT ;;
+    roja)  sym=SOXSBUSDT ;;
     *)     return 0 ;;
   esac
-  curl -sS --max-time 15 "https://api.htx.com/market/history/kline?symbol=$sym&period=1min&size=1000" 2>/dev/null \
-    | tr '{' '\n' | sed -n 's/^"id":\([0-9]*\).*"close":\([0-9.eE+-]*\).*/\1 \2/p' \
-    | awk -v m="$min" '$1 == m { print $2; exit }'
+  curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/klines?symbol=$sym&interval=1m&startTime=$(( min * 1000 ))&endTime=$(( min * 1000 + 59999 ))&limit=1" 2>/dev/null \
+    | tr '[' '\n' | awk -F',' 'NF >= 5 && $1 ~ /^[0-9]+$/ { c = $5; gsub(/"/, "", c); print c; exit }'
 }
 
 # valores en dólares de lo que tiene: imprime "verde roja usdt"; falla si
@@ -1201,9 +1225,13 @@ automatico() {
         if [ -z "$sz" ]; then vela_vieja=1; break; fi
       done
     fi
-    # la hora del bloque es la de la vela cerrada que decidió, no la del reloj
+    # la hora del bloque es la de la vela cerrada que decidió, no la del reloj,
+    # y siempre en hora de Caracas aunque el teléfono esté en otra zona; cuando
+    # la vela no es la del minuto en curso la hora lleva "atrasada", para que
+    # un número viejo se vea viejo (14-dic-2026, la misma marca del Vigía)
     if [ -n "$vela_s" ]; then
-      hora_lectura=$(date -d "@$vela_s" '+%-I:%M %P')
+      hora_lectura=$(TZ=America/Caracas date -d "@$vela_s" '+%-I:%M %P')
+      [ -n "$vela_vieja" ] && hora_lectura="$hora_lectura atrasada"
     else
       hora_lectura="sin hora"
     fi
@@ -1346,7 +1374,9 @@ automatico() {
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
         if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
-        printf '%s\n' "$prtxt" > "$DIR_CLAVES/.pr" 2>/dev/null
+        # el minuto de la vela va delante de la PR: el aviso de vivo lo usa para
+        # escribir la hora de la vela, no la del reloj (14-dic-2026)
+        printf '%s %s\n' "${vela_s:-0}" "$prtxt" > "$DIR_CLAVES/.pr" 2>/dev/null
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then

@@ -16,9 +16,11 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
 
 5. **Regla de registro**: la posición verde abierta el 11-dic a las 06:12, hora de Venezuela, ocho minutos antes del congelamiento, no cuenta ni por la entrada ni por la salida. El registro empieza en el primer cruce posterior al congelamiento.
 
+6. **Fuente de las velas**: Binance, `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de un minuto. Es la única con historia suficiente para el recorrido: Binance entrega meses de velas de un minuto, y HTX solo devuelve las últimas 2 000, unas 33 horas. Las tres pantallas (Monitor, Vigía y Executor) leen esa misma fuente, así que dan el mismo número en el mismo minuto; antes el Vigía y el Executor leían HTX y daban otro número que la gráfica. HTX queda solo para el precio real de compra, si es ahí donde se ejecuta; el Executor opera en Binance, así que su precio real también es el de Binance.
+
 ## Los nombres
 
-- **Razón**: SOXL / SOXS, con velas cerradas de 1 minuto. La vela del minuto en curso no entra.
+- **Razón**: SOXL / SOXS, con velas cerradas de 1 minuto de Binance (`SOXLBUSDT` / `SOXSBUSDT`). La vela del minuto en curso no entra.
 - **Ventana de 15 h**: las últimas 900 velas cerradas de 1 minuto.
 - **Eje**: raíz de (máximo × mínimo) de la razón en la ventana.
 - **Banda**: eje × (1 ± 0,04), o sea ±4 % del eje, 8 % de borde a borde. Es fija: no depende del rango de la ventana.
@@ -92,7 +94,7 @@ Saldo: 166,04 / 0,27 / 0,04
 ```
 
 - El Vigía solo muestra 🟢 verde o 🔴 roja: cuando el rango cae por debajo del piso, sigue mostrando el color del ciclo y no avisa de sueño. El Executor también mantiene el color del ciclo y no muestra avisos de sueño.
-- La hora es la de la vela que decidió, no la del reloj.
+- La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
 - `Prox. cambio` es la distancia al borde que manda; cuando el rango está bajo el piso, el Vigía omite el renglón. El Executor indica la distancia al borde contrario, no al piso de rango.
 - La conclusión se escribe solo cuando hay algo que decir: sin vela nueva, cruce o dormido. Sin nada, el bloque cierra en `Prox. cambio`.
 - La línea del saldo es solo del Executor: el Vigía no consulta saldos.
@@ -144,3 +146,4 @@ En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 %
 - `mercado/fondos/monitor-sox/index.html`: las secciones de la página.
 - `.github/tabla-cruces.mjs`: la tabla diaria de los 30 cruces.
 - `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda; el piso del Vigía es 8 % y el del Executor sigue en 3 %.
+- La fuente de las velas es una sola para los cuatro: Binance público (`data-api.binance.vision`), `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto.

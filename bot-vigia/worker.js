@@ -1,9 +1,11 @@
 // Vigía, paso 5 (9-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
 // minuto) y mantiene UN mensaje en el canal que edita cada minuto con los datos
 // vivos; al cambiar de color (verde o roja) suelta un mensaje nuevo que
-// pasa a ser el que edita. Misma decisión que vigia.mjs. La fuente original de
-// precios bloquea las IPs de la nube, así que la versión nube lee la misma pareja
-// en otro espejo con los mismos precios (diferencia menor a 0,1 %). Sin claves en
+// pasa a ser el que edita. Misma decisión que vigia.mjs. Desde el 14-dic-2026
+// lee las velas en Binance (SOXLBUSDT y SOXSBUSDT, velas cerradas de 1 minuto),
+// la misma fuente del Monitor y del Executor, para que las tres pantallas den el
+// mismo número en el mismo minuto; antes leía el espejo de HTX, que solo entrega
+// 2 000 velas (33 horas) y daba otro número que la gráfica. Sin claves en
 // el código: el token del bot vive como secreto de la nube (SLACK_TOKEN; el tubo
 // /aviso firma con el suyo, EXECUTOR_TOKEN, para que el aviso salga con su cara) y el
 // estado (estado, msg_ts, cuando) en un almacén de la nube (KV ESTADO). Visita
@@ -17,8 +19,8 @@
 // ningún lado. Todo su mundo es esta carpeta: no lee
 // ni toca nada del Observatorio.
 
-const FUENTE = 'https://api.htx.com/market/history/kline';
-const SIMBOLOS = { verde: 'soxlusdt', roja: 'soxsusdt' };
+const FUENTE = 'https://data-api.binance.vision/api/v3/klines';
+const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
 const CANAL = 'C0CQ2KEME2G';
 const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí van sus avisos
 // Tabla de los últimos 30 cruces (11-dic-2026): la publica todos los días el
@@ -37,11 +39,14 @@ const EXTRA = 90;     // historia extra para ver el último cruce
 const K = 5 / 3, TOPE = 0.04, FIJO = 0.04, PISO = 2 * FIJO;
 
 async function precios(simbolo) {
-  const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);
+  const r = await fetch(`${FUENTE}?symbol=${simbolo}&interval=1m&limit=1000`);
   if (!r.ok) throw new Error(`la fuente respondió ${r.status} para ${simbolo}`);
   const k = await r.json();
-  if (k.status !== 'ok' || !Array.isArray(k.data)) throw new Error(`la fuente no dio velas para ${simbolo}`);
-  return new Map(k.data.map((v) => [v.id * 1000, { c: +v.close, v: +v.vol }]));
+  if (!Array.isArray(k)) throw new Error(`la fuente no dio velas para ${simbolo}`);
+  // cada vela: [minuto en ms, apertura, máximo, mínimo, cierre, volumen en la
+  // moneda, …, volumen en dólares]; el cierre es el quinto y el volumen en
+  // dólares el octavo (7), la misma cuenta del "Monto" del Executor
+  return new Map(k.map((v) => [v[0], { c: +v[4], v: +v[7] }]));
 }
 
 export async function decidir() {
