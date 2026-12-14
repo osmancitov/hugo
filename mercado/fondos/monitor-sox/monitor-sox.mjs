@@ -88,7 +88,7 @@ function metodoDoble(fina) {
       { datos: ext(ds('fv')), color: '#00ff00', ancho: 1 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1 },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
       { datos: ext(ds('c')), color: '#ffe066', ancho: 1 },
-      { datos: netaV, color: '#B388FF' },
+      { datos: netaV, color: '#7fb2e5' },  // el mismo azul de la acumulada de las gráficas de cruces (14-dic-2026, pedido del dueño)
       { datos: serieR, color: '#e8e3d3' },
     ].filter(Boolean);
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
