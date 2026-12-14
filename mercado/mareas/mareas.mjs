@@ -158,7 +158,7 @@ export function lecturaMarea({ apertura, actual, cierreAyer, horas }) {
   const h = Math.max(1, Math.round(horas));
   const lineas = [];
   const signo = mov >= 0 ? '+' : '−';
-  lineas.push('El SOX abrió hoy en ' + numero(apertura) + ' y está en ' + numero(actual) + ': ' + signo + Math.abs(mov).toFixed(1).replace('.', ',') + ' % en ' + h + (h === 1 ? ' hora.' : ' horas.') + ' La zona de partida, el cierre de ayer, es ' + numero(cierreAyer) + '.');
+  lineas.push('El SOXL abrió hoy en ' + numero(apertura) + ' y está en ' + numero(actual) + ': ' + signo + Math.abs(mov).toFixed(1).replace('.', ',') + ' % en ' + h + (h === 1 ? ' hora.' : ' horas.') + ' La zona de partida, el cierre de ayer, es ' + numero(cierreAyer) + '.');
   let estado;
   if (mov >= 5) {
     estado = 'expansión al alza';
