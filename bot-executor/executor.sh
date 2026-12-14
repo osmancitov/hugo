@@ -44,83 +44,6 @@ LATIDO_PID=""
 # viejo se quedaba y la notificación seguía sin la PR)
 LATIDO_V=4
 
-latido() {
-  # el aviso de vivo: corre como hijo en segundo plano del mismo Executor
-  pidf="$DIR_CLAVES/.latido.pid"
-  pidv=$(awk '{print $1}' "$pidf" 2>/dev/null)
-  if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then
-    exit 0
-  fi
-  echo "$BASHPID $LATIDO_V" > "$pidf"
-  trap 'rm -f "$pidf"; command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1' EXIT
-  prf="$DIR_CLAVES/.pr"
-  while true; do
-    # con el Automático encendido, él actualiza el aviso con su número fresco;
-    # aquí solo se postea cuando nadie está mirando la pantalla
-    if [ ! -f "$DIR_CLAVES/.monitoreando" ]; then
-      # el precio real lo deja el Automático en keys/.pr en cada vuelta, con el
-      # minuto de la vela delante; sin dato queda solo la hora, que es lo que
-      # dice que está vivo. La hora es la de esa vela, en hora de Caracas, y
-      # lleva "atrasada" si ya no es la del minuto en curso (14-dic-2026)
-      vts=""; prtxt=""
-      if [ -f "$prf" ]; then
-        read -r vts prtxt < "$prf" 2>/dev/null
-        # el archivo de una versión anterior traía la PR sola, sin el minuto
-        case "$vts" in
-          ''|*[!0-9]*) prtxt=$(cat "$prf" 2>/dev/null); vts="" ;;
-        esac
-      fi
-      if [ -n "$vts" ] && [ "$vts" -gt 0 ] 2>/dev/null; then
-        hora=$(TZ=America/Caracas date -d "@$vts" '+%-I:%M %P')
-        [ "$(( vts / 60 ))" -ne "$(( $(date +%s) / 60 ))" ] && hora="$hora atrasada"
-      else
-        # sin minuto no se inventa una hora de reloj: no hay número que enseñar
-        hora="sin hora"
-      fi
-      # Con el Automático apagado nadie reescribe keys/.pr, así que la PR se
-      # calcula aquí con el precio del cruce guardado y el precio de ahora: el
-      # aviso no puede seguir enseñando el número del tramo que ya cerró
-      # (14-dic-2026: mostraba el +11 del tramo de SOXL de las 9:46 pm mientras
-      # el tramo que corre iba por +0,9). La hora pasa a ser lo que lleva el
-      # ciclo, que es lo que se lee en ese caso.
-      if [ -f "$DIR_CLAVES/.cruce" ]; then
-        cz=""; cr=""; cp=""; ct=""
-        read -r cz cr cp ct < "$DIR_CLAVES/.cruce" 2>/dev/null
-        case "$cz" in
-          verde) cz=SOXLBUSDT ;;
-          roja)  cz=SOXSBUSDT ;;
-          *)     cz="" ;;
-        esac
-        if [ -n "$cz" ] && [ -n "$cp" ] && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
-          pa=$(precio_de "$cz")
-          if [ -n "$pa" ]; then
-            prtxt=$(pct1 "$(awk -v p="$pa" -v b="$cp" 'BEGIN { print (p / b - 1) * 100 - 0.4 }')")
-            # la hora que se enseña es la del cruce guardado, con su día, no las horas
-            # que lleva: un cruce viejo tiene que verse viejo
-            if [ -n "$ct" ] && [ "$ct" -gt 0 ] 2>/dev/null; then
-              hora=$(TZ=America/Caracas date -d "@$ct" '+%-d/%-m %-I:%M %P')
-            fi
-          fi
-        fi
-      fi
-      # este aviso solo habla cuando el Automático no corre: lo dice, y lo que enseña
-      # del cruce guardado va con su hora y marcado como viejo, para que no se lea como
-      # el ciclo vivo (14-dic-2026: "74 h · PR +9,9" del tramo que cerró anoche)
-      if [ -n "$prtxt" ]; then
-        termux-notification --id executor-latido --title "Executor" \
-          --content "Automático apagado · $hora · PR $prtxt viejo" \
-          --ongoing --alert-once >/dev/null 2>&1
-      else
-        termux-notification --id executor-latido --title "Executor" \
-          --content "Automático apagado · $hora" \
-          --ongoing --alert-once >/dev/null 2>&1
-      fi
-    fi
-    # duerme hasta el próximo cambio de minuto: la hora mostrada nunca va atrás
-    sleep $((60 - 10#$(date +%S)))
-  done
-}
-
 tomar_wakelock() {
   # solo teléfono: que Android no mate el programa con la pantalla apagada
   command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock >/dev/null 2>&1
@@ -132,22 +55,17 @@ soltar_wakelock() {
 }
 
 arrancar_latido() {
-  # el aviso de vivo vive dentro del Executor: el archivo viejo se borra siempre
-  rm -f "$DIR_BASE/latido.sh" "$DIR_CLAVES/.monitoreando"
-  command -v termux-notification >/dev/null 2>&1 || return 0
-  # migración: detiene un aviso viejo (del archivo latido.sh o de una versión
-  # anterior del programa) para que este arranque use el código de ahora
-  pidv=""
-  verv=""
-  [ -f "$DIR_CLAVES/.latido.pid" ] && read pidv verv < "$DIR_CLAVES/.latido.pid"
-  if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then
-    if tr '\0' ' ' < "/proc/$pidv/cmdline" 2>/dev/null | grep -q 'latido\.sh' || [ "$verv" != "$LATIDO_V" ]; then
-      kill "$pidv" 2>/dev/null
-      rm -f "$DIR_CLAVES/.latido.pid"
-    fi
-  fi
-  latido &
-  LATIDO_PID=$!
+  # El aviso de vivo lo lleva el Automático y solo mientras corre: con el Automático
+  # apagado no hay notificación (14-dic-2026, decisión del dueño: nada de avisos con el
+  # ciclo parado, ni de cruce viejo ni de estado). Aquí solo se mata el aviso que dejó una
+  # versión anterior y se borra el que quedó puesto en la pantalla.
+  rm -f "$DIR_BASE/latido.sh"
+  pidf="$DIR_CLAVES/.latido.pid"
+  pidv=$(awk '{print $1}' "$pidf" 2>/dev/null)
+  if [ -n "$pidv" ] && kill -0 "$pidv" 2>/dev/null; then kill "$pidv" 2>/dev/null; fi
+  rm -f "$pidf" "$DIR_CLAVES/.monitoreando"
+  command -v termux-notification-remove >/dev/null 2>&1 && termux-notification-remove executor-latido >/dev/null 2>&1
+  return 0
 }
 parar_latido() {
   if [ -n "$LATIDO_PID" ]; then kill "$LATIDO_PID" 2>/dev/null; LATIDO_PID=""; fi
@@ -1640,8 +1558,8 @@ actualizar() {
   # actualización se ve en el canal, no solo en la pantalla del aparato
   tmp=$(mktemp "${yo}.XXXXXX") || { echo "No pude escribir en la carpeta del Executor (permisos)."; aviso_manual "Actualizar" "No pude escribir en la carpeta del Executor (permisos). Sigo en $VERSION."; return; }
   if ! bajar_repo "bot-executor/executor.sh" "$tmp"; then
-    echo "No pude descargar la versión nueva (revisa la conexión)."
-    aviso_manual "Actualizar" "No pude descargar la versión nueva (revisa la conexión). Sigo en $VERSION."
+    echo "No se pudo descargar la versión nueva."
+    aviso_manual "Actualizar" "No se pudo descargar la versión nueva. Sigo en $VERSION."
     rm -f "$tmp"
     return
   fi
@@ -1667,7 +1585,7 @@ actualizar() {
     return
   fi
   echo "Actualizado a ${vnueva:-la versión nueva}."
-  aviso_manual "Actualizar" "Quedó actualizado a ${vnueva:-la versión nueva}. Reinicia solo."
+  aviso_manual "Actualizar" "Quedó actualizado a ${vnueva:-la versión nueva}."
   EXECUTOR_RECIEN_ACTUALIZADO=1 exec "$yo"
 }
 

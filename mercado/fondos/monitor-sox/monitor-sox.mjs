@@ -805,7 +805,10 @@ async function pintar() {
   const pintaVentana = (id, rec, n) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
     // cae fuera de esos 4400 minutos
-    const mechas = rec.map((p, k) => (k && MECHAS_VIVAS[k - 1]) || RECORRIDO_CICLOS_MECHAS[k - 1]);
+    // las dos tablas van por el cruce donde ABRE el tramo, igual que el rótulo del eje: la mecha
+    // del tramo que abre en el cruce k es la entrada k (14-dic-2026: con k-1 cada vela llevaba
+    // la mecha del tramo anterior y la última se quedaba sin la suya)
+    const mechas = rec.map((p, k) => MECHAS_VIVAS[k] || RECORRIDO_CICLOS_MECHAS[k]);
     const v = ventanaRecorrido(rec, n, mechas);
     if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
   };
