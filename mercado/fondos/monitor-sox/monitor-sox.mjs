@@ -719,7 +719,10 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
   const salida = [];
   for (const c of cortes) {
     const pts = [];
-    if (c.horneado) {
+    // si la ventana de velas de 1 minuto cubre el ciclo entero, manda ella: la horneada va cada 5 minutos y la
+    // curva del ciclo en curso se vería a saltos
+    const fino = velas.length && c.t0 >= velas[0].t;
+    if (c.horneado && !fino) {
       const h = c.horneado;
       for (let i = 0; i < h.pr.length; i++) {
         const minuto = Math.min(i * PASO, h.dur);
@@ -738,6 +741,22 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
     if (pts.length > 1) salida.push({ t0: c.t0, t1: c.t1, zona: c.zona, abierto: c.t1 >= ahora, pts });
   }
   return salida;
+}
+
+// El eje del tiempo de las gráficas de PR: horas cuando el tramo es largo, minutos cuando es corto (un ciclo de
+// 45 minutos no puede llevar una marca cada 48 horas). La X que llega toma minutos y devuelve el píxel.
+function ejeTiempo(svg, X, total, ALTO, MB, ML, ANCHO, MR, rotulo) {
+  const enMinutos = total <= 180;
+  const paso = enMinutos
+    ? [1, 2, 5, 10, 15, 30, 60].find((p) => total / p <= 9) || 60
+    : [6, 12, 24, 48, 96, 192].find((p) => total / 60 / p <= 9) || 240;
+  const fin = enMinutos ? total : total / 60;
+  for (let k = 0; k <= fin + 1e-9; k += paso) {
+    const x = X(enMinutos ? k : k * 60);
+    svg.append(el('line', { x1: x.toFixed(1), y1: ALTO - MB, x2: x.toFixed(1), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('text', { x: x.toFixed(1), y: ALTO - MB + 17, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(k)));
+  }
+  svg.append(el('text', { x: (ML + (ANCHO - MR)) / 2, y: ALTO - 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, (enMinutos ? 'minutos ' : 'horas ') + rotulo));
 }
 
 function dibujaPRCiclos(cont, ciclos) {
@@ -809,14 +828,42 @@ function dibujaPRCiclos(cont, ciclos) {
     const m = cierres.length % 2 ? cierres[(cierres.length - 1) / 2] : (cierres[cierres.length / 2 - 1] + cierres[cierres.length / 2]) / 2;
     rotulo(ML + 8, ALTO - MB - 6, 'mediana de los cierres ' + numero(m, 1).replace('-', '\u2212') + ' %');
   }
-  // el eje: horas acumuladas
-  const pasoH = [6, 12, 24, 48, 96, 192].find((p) => total / 60 / p <= 9) || 240;
-  for (let h = 0; h <= total / 60 + 1e-9; h += pasoH) {
-    const xh = X(h * 60);
-    svg.append(el('line', { x1: xh.toFixed(1), y1: ALTO - MB, x2: xh.toFixed(1), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: xh.toFixed(1), y: ALTO - MB + 17, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(h)));
+  // el eje: horas acumuladas, o minutos cuando el ciclo es corto
+  ejeTiempo(svg, X, total, ALTO, MB, ML, ANCHO, MR, 'acumuladas');
+  cont.textContent = '';
+  cont.append(svg);
+}
+
+// Las barras del ciclo en curso (14-dic-2026, pedido del dueño): una barra por minuto, sin mecha, porque a esa
+// resolución solo hay apertura y cierre. Cada cuerpo va del cierre del minuto anterior al de este, medido en PR
+// desde el cruce, y el color dice si subió (verde) o bajó (roja).
+function dibujaBarrasCiclo(cont, ciclo) {
+  if (!cont || !ciclo || !ciclo.pts || ciclo.pts.length < 2) return;
+  const ANCHO = 1200, ALTO = 320, ML = 46, MR = 62, MT = 20, MB = 34;
+  const pts = ciclo.pts;
+  const total = pts[pts.length - 1][0] - pts[0][0];
+  if (!Number.isFinite(total) || !(total > 0)) return;
+  let bajo = 0, alto = 0;
+  for (const p of pts) { if (p[1] < bajo) bajo = p[1]; if (p[1] > alto) alto = p[1]; }
+  const paso = [1, 2, 5, 10, 20, 25, 50, 100].find((p) => (alto - bajo) / p <= 6) || 200;
+  const lo = Math.floor(bajo / paso) * paso, hi = Math.max(lo + paso, Math.ceil(alto / paso) * paso);
+  const X = (m) => ML + ((m - pts[0][0]) / total) * (ANCHO - ML - MR);
+  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
+  svg.style.width = '100%';
+  for (let v = lo; v <= hi + 1e-9; v += paso) {
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#9aa0ac', 'stroke-width': v ? 1 : 1.4 }));
+    svg.append(el('text', { x: ANCHO - MR + 10, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
   }
-  svg.append(el('text', { x: (ML + (ANCHO - MR)) / 2, y: ALTO - 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, 'horas acumuladas'));
+  // una barra por minuto: el cuerpo va del cierre anterior al de este, sin mecha
+  for (let i = 1; i < pts.length; i++) {
+    const x0 = X(pts[i - 1][0]), x1 = X(pts[i][0]);
+    const a = pts[i - 1][1], b = pts[i][1];
+    const y0 = Y(a), y1 = Y(b);
+    svg.append(el('rect', { x: x0.toFixed(1), y: Math.min(y0, y1).toFixed(1), width: Math.max(0.7, x1 - x0).toFixed(1),
+      height: Math.max(1, Math.abs(y1 - y0)).toFixed(1), fill: b >= a ? '#7fb069' : '#c46a5a' }));
+  }
+  ejeTiempo(svg, (m) => X(pts[0][0] + m), total, ALTO, MB, ML, ANCHO, MR, 'desde el cruce');
   cont.textContent = '';
   cont.append(svg);
 }
@@ -937,8 +984,10 @@ async function pintar() {
       const ahoraC = Date.now();
       const c10 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10);
       const c30 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30);
+      dibujaPRCiclos(document.getElementById('g-pr-ciclo'), [c10[c10.length - 1]]);
       dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), c10);
       dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), c30);
+      dibujaBarrasCiclo(document.getElementById('g-barras-ciclo'), c10[c10.length - 1]);
     } catch { /* si una vuelta falla, la gráfica se queda con lo que ya estaba */ }
   };
   pintaCurvas(null, null);
