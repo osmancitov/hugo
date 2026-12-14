@@ -56,11 +56,11 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="stats"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
 <h2>Cruces</h2>
-<h3>La PR de cada ciclo · 10 ciclos</h3>
+<h3>PR 10 ciclos</h3>
 <div id="g-pr-ciclos-10" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
-<h3>La PR de cada ciclo · 30 ciclos</h3>
+<h3>PR 30 ciclos</h3>
 <div id="g-pr-ciclos-30" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
-<p class="leyenda">Una curva por cruce, todas arrancando en su cruce. El fondo de cada bloque dice de qué ficha era el ciclo: verde suave la verde, rojo suave la roja. El bloque dorado del final es el ciclo en curso.</p>
+<p class="leyenda">Una curva por cruce, todas arrancando en su cruce. El punto azul marca dónde cerró cada ciclo; el fondo de cada bloque dice de qué ficha era: verde suave la verde, rojo suave la roja. El bloque dorado del final es el ciclo en curso.</p>
 <h2>Barras</h2>
 <h3>30 ciclos</h3>
 <div id="g-corridas-30" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
@@ -95,6 +95,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=94025779bd"></script>
+<script type="module" src="./monitor-sox.mjs?v=f59108b4ca"></script>
 </body>
 </html>

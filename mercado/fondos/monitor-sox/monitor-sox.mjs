@@ -767,13 +767,6 @@ function dibujaPRCiclos(cont, ciclos) {
     svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#9aa0ac', 'stroke-width': v ? 1 : 1.4 }));
     svg.append(el('text', { x: ANCHO - MR + 10, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
   }
-  // la vertical del corte, en cada cierre: del final de la curva al cero donde arranca la siguiente
-  x = 0;
-  for (const c of ciclos) {
-    const xf = X(x + span(c)), yf = Y(c.pts[c.pts.length - 1][1]);
-    svg.append(el('line', { x1: xf.toFixed(1), y1: yf.toFixed(1), x2: xf.toFixed(1), y2: Y(0).toFixed(1), stroke: '#9aa0ac', 'stroke-width': 0.8, 'stroke-opacity': 0.75 }));
-    x += span(c);
-  }
   // las curvas, todas del mismo azul y en grosor 1 (14-dic-2026, pedido del dueño: a 2 engordaban al estar
   // tan apretadas)
   x = 0;
@@ -781,6 +774,16 @@ function dibujaPRCiclos(cont, ciclos) {
     let d = '';
     c.pts.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(x + (p[0] - c.pts[0][0])).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
     svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 1, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    x += span(c);
+  }
+  // el punto donde muere cada ciclo cerrado (14-dic-2026, pedido del dueño): la curva acaba en su cierre y el
+  // punto lo marca; no hay nada que la una con la siguiente, que arranca en su propio cruce
+  x = 0;
+  for (const c of ciclos) {
+    if (!c.abierto) {
+      const xf = X(x + span(c)), yf = Y(c.pts[c.pts.length - 1][1]);
+      svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 3.2, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 1.3 }));
+    }
     x += span(c);
   }
   // un rótulo con su fondo, para que se lea encima de la curva
