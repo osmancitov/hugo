@@ -102,7 +102,9 @@ function metodoDoble(fina) {
   const ciclo = d.filter((p) => p.t >= seriePR.ancla.t);
   if (ciclo.length > 1) {
     const spanC = ciclo[ciclo.length - 1].t - ciclo[0].t;
-    const pasoC = spanC <= 6 * 3600000 ? 3600000 : spanC <= 24 * 3600000 ? 7200000 : spanC <= 72 * 3600000 ? 21600000 : 86400000;
+    // el paso baja con la ventana, para que un ciclo corto no se quede sin rótulos de hora
+    const pasoC = spanC <= 1800000 ? 300000 : spanC <= 7200000 ? 900000 : spanC <= 21600000 ? 1800000
+      : spanC <= 86400000 ? 7200000 : spanC <= 259200000 ? 21600000 : 86400000;
     pinta('g-dbl-ciclo', ciclo, pasoC);
   }
   // Estado vivo del método para la gráfica de la comprobación: la ficha que se tiene y su precio de cruce.
@@ -287,7 +289,12 @@ function dibujaGrafica(cont, { t0, t1, series, formatoY, etiquetaX, pasoX, marca
     }
   }
 
-  if (ahora >= t0 && ahora <= t1) svg.append(el('line', { x1: X(ahora), y1: MT, x2: X(ahora), y2: ALTO - MB, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.8 }));
+  // la marca de ahora: si la hora actual pasa del final del eje, se dibuja pegada al borde derecho
+  // (14-dic-2026, pedido del dueño)
+  if (ahora >= t0) {
+    const xa = Math.min(X(ahora), ANCHO - MR);
+    svg.append(el('line', { x1: xa, y1: MT, x2: xa, y2: ALTO - MB, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '3 4', opacity: 0.8 }));
+  }
   cont.append(svg);
 }
 
