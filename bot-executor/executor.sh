@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.91"
+VERSION="v1.92"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1157,7 +1157,9 @@ ejecutar_cambio() {
     decir ""
     decir "Estado actual: $est$alin."
     decir ""
-    decir "Holding: $(dos "${fv2:-0}") verde · $(dos "${fr2:-0}") roja · $(dos "${fu2:-0}") USDT"
+    # tres numeros separados por barra y sin unidades, igual que el Saldo
+    # (14-dic-2026, pedido del dueno)
+    decir "Holding: $(dos "${fv2:-0}") / $(dos "${fr2:-0}") / $(dos "${fu2:-0}")"
   fi
   return 0
 }
