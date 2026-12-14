@@ -94,6 +94,14 @@ function metodoDoble(fina) {
   };
   pinta('g-dbl-v15h', d.slice(-900), 7200000);
   pinta('g-dbl-v1d', d.slice(-1440), 7200000);
+  // Cauce del ciclo en curso (14-dic-2026, pedido del dueño): la misma gráfica de siete líneas, con la ventana
+  // arrancando en el cruce que abrió el tramo de ahora.
+  const ciclo = d.filter((p) => p.t >= seriePR.ancla.t);
+  if (ciclo.length > 1) {
+    const spanC = ciclo[ciclo.length - 1].t - ciclo[0].t;
+    const pasoC = spanC <= 6 * 3600000 ? 3600000 : spanC <= 24 * 3600000 ? 7200000 : spanC <= 72 * 3600000 ? 21600000 : 86400000;
+    pinta('g-dbl-ciclo', ciclo, pasoC);
+  }
   // Estado vivo del método para la gráfica de la comprobación: la ficha que se tiene y su precio de cruce.
   return { pos: seriePR.ancla.pos, p0: seriePR.ancla.p0, desde: seriePR.ancla.t, serie: seriePR.serie, cruces: seriePR.cruces };
 }
