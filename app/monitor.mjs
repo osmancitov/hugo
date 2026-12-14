@@ -4,9 +4,8 @@ import { fechaLegibleUTC } from './modulos/fechas-visor.mjs';
 import { CODIGO_TODOS } from './modulos/todos-promedio.mjs';
 import { reglaDe, archivoActualLista } from './modulos/nucleo-regla.mjs';
 import { CODIGOS_FUERA_DE_FONDOS } from './modulos/conjuntos.mjs';
-import { VENTANAS, nuevoBuffer, anadirPunto, sembrar, precioEn, contar, seccionBarra } from './modulos/barras-vivas.mjs';
 import { elegirFlujo, cabePorSimbolo } from './modulos/flujos-binance.mjs';
-import { textoUltimo, avisoBarra } from './modulos/estado-vivo.mjs';
+import { textoUltimo } from './modulos/estado-vivo.mjs';
 const CSS = `
   .monitor-lista {
     --fondo: #10141a;
@@ -58,9 +57,6 @@ const CSS = `
   .monitor-lista .var { font-variant-numeric: tabular-nums; font-weight: 600; }
   .monitor-lista .precio { font-variant-numeric: tabular-nums; }
   .monitor-lista #grupos { display: flow-root; }
-  .monitor-lista .barra-movil-tabla td, .monitor-lista .barra-movil-tabla th { text-align: right; padding: 8px 10px; }
-  .monitor-lista .barra-movil-tabla td:first-child, .monitor-lista .barra-movil-tabla th:first-child { text-align: left; }
-  .monitor-lista .barra-movil-tabla table { width: 100%; }
   .monitor-lista #mv-balance { display: flow-root; }
   .monitor-lista .pie { color: var(--tenue); font-size: 12px; margin-top: 24px; line-height: 1.6; padding: 0 4px; }
   .monitor-lista a { color: #6ab0f3; text-decoration: none; }
@@ -95,13 +91,11 @@ const HTML = `<header class="mv-cab">
   </div>
   <div id="historia" style="display:none"></div>
   <section id="grupos"></section>
-  <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
 `;
-const selloRefs = new Map(), semillaSellos = new Set();
 let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
-let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, compacto = false, soloFijos = false, lista = 'campana-lideres', grupoFijo = null, alCambiarDia = () => {};
+let balanceMes = null, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, compacto = false, soloFijos = false, lista = 'campana-lideres', grupoFijo = null, alCambiarDia = () => {};
 // compacto: el vivo va por el flujo global (!miniTicker@arr) porque la lista no cabe en una conexión por símbolo
 // (el maestro «Todos» junta 529 activos). Lo decide app/modulos/flujos-binance.mjs en cada carga.
 let relieveDia = null, graficaHist = null; // relieve del día cerrado consultado (lo monta el shell, que tiene la superficie)
@@ -109,7 +103,6 @@ let relieveDia = null, graficaHist = null; // relieve del día cerrado consultad
 // el vivo se nombra la lectura del registro que se está mostrando (app/modulos/estado-vivo.mjs).
 // Viven aquí, con el resto del estado de la vista, porque entrar() los limpia en cada montaje.
 let selloRegistro = null; // «generada» de la última lectura del registro usada como semilla
-let refsRestListas = false; // la primera pasada de referencias (24 h y 1 h) ya terminó: hasta entonces las barras dicen que cargan
 let temporizadores = [], cerrado = true, liberar = () => {}, opcionesDia = null;
 let controles = null, ticker = null; // opcional: encabezado de hora y almanaque fuera del contenedor (página de cada lista)
 let seleccionar = null, elegidoMon = null, sinteticos = null; // sinteticos: las filas del maestro de «Todos» (21 activos promedio), cada una con los miembros de su lista // la fila pulsada elige el activo en la página, sin saltar: en «Todas» primero y luego en todas las páginas de lista (30-nov-2026, pedido del dueño)
@@ -119,45 +112,10 @@ const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.pus
 const aplazar = (f, ms) => { if (cerrado) return 0;  const t = setTimeout(f, ms); temporizadores.push(t); return t; };
 
 
-let diagnosticoBarras = '';
-let refsRestEnCurso = false, semillaEnCurso = false;
-let refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
-let semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
-const fallosRefs = new Map(), fallosSemilla = new Map();
-const REST_LOTES = 20;
-const resumenProgreso = (p, titulo) => p.fallos
-  ? `${titulo}: ${p.atendidos}/${p.total}; ${p.fallos} fallidas; ${p.ultimoError || 'reintento pendiente'}`
-  : p.total ? `${p.atendidos}/${p.total}` : (diagnosticoBarras || `${titulo}: preparando solicitudes`);
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const REVISION_MS = 5000;
 const RECARGA_MS = 15 * 60 * 1000;
-// Barras en vivo (24 h, inicio del día, 1 h, 15 min, 5 min, 1 min): ver app/modulos/barras-vivas.mjs.
-// La fuente `api.binance.com` no da CORS desde esta página pública (TypeError: Failed to fetch).
-// El host de datos públicos sí responde 200 y es el único que el navegador puede leer.
-const HOST_KLINES = 'https://data-api.binance.vision';
-const BACKOFF_MAX_MS = 120000;
-export function resultadoKlines({ host = HOST_KLINES, status = null, datos = null, error = null } = {}) {
-  if (error) return { ok: false, host, status, error: String(error) };
-  if (status !== 200) return { ok: false, host, status, error: `HTTP ${status ?? 'sin respuesta'}` };
-  if (!Array.isArray(datos) || !datos.length) return { ok: false, host, status, error: 'respuesta vacía o no es una lista' };
-  const precio = Number(datos[0]?.[1]);
-  if (!Number.isFinite(precio) || precio <= 0) return { ok: false, host, status, error: 'precio de referencia inválido' };
-  return { ok: true, host, status, precio, datos };
-}
-export function esperaReintento(intento) { return Math.min(BACKOFF_MAX_MS, 60000 * (2 ** Math.max(0, intento - 1))); }
-export function referenciasListas(activos, refs) { return activos.every(x => Number.isFinite(refs.get(x.id)?.['24h']) && Number.isFinite(refs.get(x.id)?.['1h'])); }
-async function klines1s(simbolo, params) {
-  const start = Date.now(), timeoutMs = 10000;
-  const url = HOST_KLINES + '/api/v3/klines?symbol=' + simbolo + '&interval=1s&' + params;
-  try {
-    const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (!r.ok) return resultadoKlines({ status: r.status });
-    return resultadoKlines({ status: r.status, datos: await r.json() });
-  } catch (e) { return resultadoKlines({ error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? `timeout (${timeoutMs} ms)` : e?.message || e }); }
-  finally { diagnosticoBarras = `Última referencia ${simbolo}: ${HOST_KLINES}; ${Date.now()-start} ms`; }
-}
-
 function montar() {
 
 
@@ -278,7 +236,7 @@ async function sondearPrecios() {
       const r = await fetch(host + '/api/v3/ticker/price?symbols=' + encodeURIComponent(JSON.stringify(lista.map(a => a.simbolo))));
       if (!r.ok) continue;
       const filas = await r.json();
-      for (const x of filas) { const a = porSimbolo.get(x.symbol); if (!a || !(Number(x.price) > 0)) continue; a.precio = Number(x.price); a.ultimoDato = Date.now(); registrarPunto(a); }
+      for (const x of filas) { const a = porSimbolo.get(x.symbol); if (!a || !(Number(x.price) > 0)) continue; a.precio = Number(x.price); a.ultimoDato = Date.now(); }
       if (!cerrado) pintar();
       return;
     } catch (e) { /* siguiente host */ }
@@ -320,14 +278,13 @@ function conectar() {
     ultimoMensaje = Date.now();
     conexion.textContent = 'en vivo';
     $('punto').className = 'punto vivo';
-    sembrarBuferes();
   };
   ws.onmessage = (ev) => {
     ultimoMensaje = Date.now();
     let m;
     try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (Array.isArray(m.data)) { // flujo global: solo los símbolos que seguimos
-      for (const d of m.data) { const a = porSimbolo.get(d.s); if (!a) continue; a.precio = Number(d.c); a.ultimoDato = Date.now(); registrarPunto(a); }
+      for (const d of m.data) { const a = porSimbolo.get(d.s); if (!a) continue; a.precio = Number(d.c); a.ultimoDato = Date.now(); }
       return;
     }
     const d = m.data;
@@ -337,11 +294,9 @@ function conectar() {
     if (d.e === '24hrMiniTicker') {
       a.precio = Number(d.c);
       a.ultimoDato = Date.now();
-      registrarPunto(a);
     } else if (d.e === 'kline') {
       a.precio = Number(d.k.c);
       a.ultimoDato = Date.now();
-      registrarPunto(a);
       if (a.base === null) { a.base = Number(d.k.o); a.fuenteBase = 'vela'; }
       // Si la vela abierta es de un día nuevo, el día UTC cambió: recargar bases.
       const diaVela = new Date(d.k.t).toISOString().slice(0, 10);
@@ -368,146 +323,6 @@ async function recargar() {
 
 async function enLotes(items, n, f) { for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(f)); }
 const simbolosDeEstado = () => [...estado.values()].map(a => a.simbolo);
-const activosBarras = () => [...estado.values()].filter(a => !grupoFiltro || a.grupo.toLowerCase() === grupoFiltro);
-function registrarPunto(a) {
-  let b = buferes.get(a.id);
-  if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
-  anadirPunto(b, Date.now(), a.precio);
-}
-async function sembrarBuferes() { // al conectar y reconectar: ~16 min de velas de 1 s por activo
-  if (cerrado || semillaEnCurso) return;
-  semillaEnCurso = true;
-  const ahora = Date.now(), activos = activosBarras();
-  const pendientes = activos.filter(a => !semillaSellos.has(a.id) && (fallosSemilla.get(a.id)?.hasta || 0) <= ahora);
-  semillaProgreso = { total: activos.length, atendidos: semillaSellos.size, fallos: fallosSemilla.size, ultimoError: semillaProgreso.ultimoError, siguiente: 0 };
-  try { await enLotes(pendientes, compacto ? REST_LOTES : 20, async (a) => {
-    const k = await klines1s(a.simbolo, 'limit=1000');
-    if (cerrado) return;
-    if (k.ok && Array.isArray(k.datos)) {
-      let b = buferes.get(a.id);
-      if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
-      sembrar(b, k.datos.map(v => [Number(v[0]), Number(v[1])]));
-      semillaSellos.add(a.id); fallosSemilla.delete(a.id);
-    } else {
-      const prev = fallosSemilla.get(a.id), intento = (prev?.intento || 0) + 1;
-      fallosSemilla.set(a.id, { intento, hasta: Date.now() + esperaReintento(intento) });
-      semillaProgreso.ultimoError = `${k.host} ${k.status || ''} ${k.error}`.trim();
-    }
-    semillaProgreso.atendidos++; semillaProgreso.fallos = fallosSemilla.size;
-    semillaProgreso.siguiente = fallosSemilla.size ? Math.max(0, Math.ceil((Math.min(...[...fallosSemilla.values()].map(x => x.hasta)) - Date.now()) / 1000)) : 0;
-    pintarBarras();
-  });
-  if (!cerrado) { sembrado = activos.every(a => semillaSellos.has(a.id)); pintarBarras(); }
-  } finally { semillaEnCurso = false; }
-}
-async function refrescarRefsRest() {
-  if (cerrado || refsRestEnCurso) return;
-  refsRestEnCurso = true;
-  const ahora = Date.now(), activos = activosBarras(), ventanas = VENTANAS.filter(w => w.origen === 'rest');
-  const vigentes = compacto ? 5 * 60000 : 0;
-  const pendientes = activos.filter(a => (fallosRefs.get(a.id)?.hasta || 0) <= ahora && (!vigentes || ahora - (selloRefs.get(a.id) || 0) >= vigentes));
-  refsRestProgreso = { total: activos.length, atendidos: Math.max(0, activos.length - pendientes.length), fallos: fallosRefs.size, ultimoError: refsRestProgreso.ultimoError, siguiente: 0 };
-  try { await enLotes(pendientes, compacto ? REST_LOTES : 20, async (a) => {
-    const r = refsRest.get(a.id) || {};
-    // Ventanas por activo en paralelo, y varios activos por lote: no encadenar cientos de 6–14 s requests.
-    const respuestas = await Promise.all(ventanas.map(async v => [v, await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1')]));
-    if (cerrado) return;
-    let completo = true;
-    for (const [v, respuesta] of respuestas) {
-      if (respuesta.ok) r[v.clave] = respuesta.precio;
-      else {
-        completo = false;
-        refsRestProgreso.ultimoError = `${a.codigo}: ${respuesta.host} ${respuesta.status || ''} ${respuesta.error}`.trim();
-      }
-    }
-    refsRest.set(a.id, r);
-    if (completo) { selloRefs.set(a.id, ahora); fallosRefs.delete(a.id); }
-    else {
-      const prev = fallosRefs.get(a.id), intento = (prev?.intento || 0) + 1;
-      fallosRefs.set(a.id, { intento, hasta: Date.now() + esperaReintento(intento) });
-    }
-    refsRestProgreso.atendidos++; refsRestProgreso.fallos = fallosRefs.size;
-    refsRestProgreso.siguiente = fallosRefs.size ? Math.max(0, Math.ceil((Math.min(...[...fallosRefs.values()].map(x => x.hasta)) - Date.now()) / 1000)) : 0;
-    refsRestListas = referenciasListas(activos, refsRest);
-    pintarBarras();
-  });
-  refsRestListas = referenciasListas(activos, refsRest);
-  if (!cerrado) pintarBarras();
-  } finally { refsRestEnCurso = false; }
-}
-// Tabla bajo cada barra: activo con enlace a su ficha, precio de referencia de esa barra (cabecera «Hace 1 h», etc.) y variación del precio actual contra esa referencia.
-function tablasDeBarra(act, refs, columna) {
-  const out = [];
-  for (const grupo of ['Empresas', 'Fondos', 'Cripto']) {
-    const items = act.filter(a => a.grupo === grupo).map(a => {
-      const r = refs.get(a.id);
-      return { a, v: Number.isFinite(a.precio) && Number.isFinite(r) && r > 0 ? (a.precio / r - 1) * 100 : NaN };
-    });
-    if (!items.length) continue;
-    items.sort((x, y) => (Number.isFinite(y.v) ? y.v : -Infinity) - (Number.isFinite(x.v) ? x.v : -Infinity));
-    const sec = document.createElement('section');
-    const tabla = document.createElement('table');
-    tabla.innerHTML = '<tr><th>Activo</th><th></th><th>Variación</th></tr>';
-    tabla.rows[0].cells[1].textContent = columna;
-    for (const { a, v } of items) {
-      const f = fmtVariacion(v);
-      const enlace = document.createElement('a'); enlace.className = 'codigo'; enlace.textContent = a.codigo;
-      enlace.href = hrefFicha(a.grupo === 'Cripto' ? 'cripto' : 'stock', a.codigo, a.grupo);
-      const nombre = document.createElement('span'); nombre.className = 'nombre'; nombre.textContent = a.nombre;
-      const t1 = document.createElement('td'); t1.append(enlace, document.createTextNode(' '), nombre);
-      const t2 = document.createElement('td'); t2.className = 'precio'; t2.textContent = fmtPrecio(refs.get(a.id));
-      const t3 = document.createElement('td'); t3.className = 'var ' + f.clase; t3.textContent = f.texto;
-      const tr = document.createElement('tr'); tr.append(t1, t2, t3); tabla.appendChild(tr);
-    }
-    sec.appendChild(tabla); out.push(sec);
-  }
-  return out;
-}
-const tablasAbiertas = new Set(); // tablas desplegadas por el usuario: se conservan al repintar
-function alAbrirTabla(det, clave) { // abrir arma la tabla (repinta una vez); cerrar la olvida
-  if (det.open && !tablasAbiertas.has(clave)) { tablasAbiertas.add(clave); pintarBarras(); }
-  else if (!det.open) tablasAbiertas.delete(clave);
-}
-// Barra adicional: variación de cada acción desde la apertura exacta (solo Empresas y Fondos; cripto no tiene apertura).
-function pintarBarras() {
-  if (!contenedor) return;
-  const sec = $('mv-barras'), caja = $('mv-barras-caja');
-  if (!sec || !caja) return;
-  sec.style.display = diaHistorial ? 'none' : ''; // los días cerrados no tienen barras en vivo
-  if (diaHistorial) return;
-  const ahora = Date.now(), act = activosBarras();
-  if (!act.length) return;
-  const hora = new Date(ahora).toISOString().slice(11, 19);
-  const nodos = VENTANAS.map((v) => {
-    const filas = new Map();
-    const pares = act.map((a) => {
-      let ref = null;
-      if (v.origen === 'base') ref = a.base;
-      else if (v.origen === 'buffer') { const b = buferes.get(a.id); ref = b ? precioEn(b, ahora - v.ms) : null; }
-      else ref = refsRest.get(a.id)?.[v.clave] ?? null;
-      filas.set(a.id, ref);
-      return [a.precio, ref];
-    });
-    const c = contar(pares);
-    const periodo = v.origen === 'base' ? '00:00 → ahora' : 'hace ' + v.titulo.replace(/ horas?$/, ' h') + ' → ahora';
-    // Mientras las referencias no están, la barra dice que carga: contar medio listado como «sin dato»
-    // en los primeros segundos se leía como una avería (app/modulos/estado-vivo.mjs).
-    const av = avisoBarra({ origen: v.origen, sembrado, referenciasListas: refsRestListas, sinDato: c.sinDato });
-    let nota = av.nota;
-    if (v.origen === 'rest' && (!refsRestListas || refsRestProgreso.fallos)) nota = resumenProgreso(refsRestProgreso, 'Referencias 24 h / 1 h') + (refsRestProgreso.fallos ? `; reintento en ${refsRestProgreso.siguiente}s` : '');
-    if (v.origen === 'buffer' && !sembrado) nota = resumenProgreso(semillaProgreso, 'Buffer 15 / 5 / 1 min') + (semillaProgreso.fallos ? `; reintento en ${semillaProgreso.siguiente}s` : '');
-    if (v.origen === 'buffer' && sembrado && fallosSemilla.size) nota = `${fallosSemilla.size} fallas al sembrar; ${semillaProgreso.ultimoError}; reintento en ${semillaProgreso.siguiente}s`;
-    const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: av.sinDato, periodo, nota });
-    const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
-    const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...(det.open ? tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')) : [])); // la tabla se arma solo si está abierta: con cientos de activos no se rehace cada 5 s
-    det.addEventListener('toggle', () => alAbrirTabla(det, v.titulo));
-    sec.append(det);
-    return sec;
-  });
-  const fuente = document.createElement('div'); fuente.className = 'barra-movil-nota'; fuente.textContent = 'Actualizado ' + hora;
-  caja.replaceChildren(...nodos, fuente);
-}
-
 function nuevaTabla(grupo, n) {
   const sec = document.createElement('section'), tabla = document.createElement('table');
   tabla.innerHTML = '<tr><th>Activo</th><th>Actual</th><th>Hoy</th></tr>';
@@ -571,7 +386,6 @@ function pintarEstadoVivo() {
   if (el && el.textContent !== texto) el.textContent = texto;
 }
 function pintar() {
-  pintarBarras();
   if (diaHistorial) return; // el historial no se pisa con el repintado en vivo
   const cont = $('grupos');
   if (!armado) { cont.innerHTML = ''; tablas = new Map(); armado = true; }
@@ -701,7 +515,6 @@ async function mostrarHistorial(iso) {
   if (graficaHist) { graficaHist.desmontar(); graficaHist = null; }
   estadoEl().style.display = 'none'; // el estado de conexión es del modo en vivo
   $('grupos').style.display = 'none';
-  $('mv-barras').style.display = 'none';
   $('mv-balance').style.display = 'none'; // el balance del mes es de hoy: no se muestra al consultar un día cerrado
   caja.style.display = '';
   caja.textContent = 'Cargando ' + fechaLegibleUTC(iso) + '…';
@@ -787,7 +600,6 @@ function volverEnVivo() {
   $('historia').style.display = 'none';
   $('mv-balance').style.display = '';
   $('grupos').style.display = '';
-  $('mv-barras').style.display = '';
   pintar();
 }
 
@@ -817,9 +629,6 @@ function volverEnVivo() {
     return;
   }
   conectar();
-  refrescarRefsRest();
-  temporizar(refrescarRefsRest, 60000); // cada minuto revisa el vencimiento y permite los reintentos con backoff
-  temporizar(sembrarBuferes, 15000); // retry failed seeds without restarting successful symbols
   temporizar(pintar, REVISION_MS);
   temporizar(recargar, RECARGA_MS);
   temporizar(() => {
@@ -853,7 +662,7 @@ function marcarActivo(id) {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); grupoFijo = opciones.grupoFijo || null; /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; selloRegistro = null; cerrado = false; selloRefs.clear(); semillaSellos.clear(); diagnosticoBarras = ''; refsRestEnCurso = false; semillaEnCurso = false; fallosRefs.clear(); fallosSemilla.clear(); refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; selloRegistro = null; cerrado = false; fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido

@@ -78,7 +78,7 @@ Un visor estático publicado por GitHub Pages, con sus registros guardados como 
 `historial-monitor`, `inventario-dias`.
 
 **Lectura viva**
-`ritmo-lectura` (el cuarto de hora), `barra-movil`, `registro-intradia`, `registro-cripto`, `intradia-datos`, `intradia-fuente` (la pausa por límite), `intradia-cierre`, `intradia-reintentos`, `canonico-lectura`, `completar-canonico`, `barras-vivas` (las barras del monitor en vivo).
+`ritmo-lectura` (el cuarto de hora), `registro-intradia`, `registro-cripto`, `intradia-datos`, `intradia-fuente` (la pausa por límite), `intradia-cierre`, `intradia-reintentos`, `canonico-lectura`, `completar-canonico`.
 
 **Visor**
 `navegacion-observatorio`, `fechas-visor`, `bolsa-nyse`, `conjuntos` (SOX, QQQ y los grupos de página fija), `app/monitor.mjs` (el monitor dentro de cada lista).

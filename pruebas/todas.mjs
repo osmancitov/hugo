@@ -21,9 +21,9 @@ test('«Todas» usa un solo flujo global y no pide las listas del Observatorio',
   assert.ok(/flujoGlobal \? null : traerJSON/.test(mon));
   assert.ok(!/@miniTicker'\)?\s*\.join/.test(mon));
 });
-test('la tabla se actualiza por celdas y las referencias REST se renuevan por vencimiento', () => {
+test('la tabla del Monitor se actualiza por celdas y las barras de referencia no vuelven', () => {
   assert.ok(mon.includes('function nuevaFila') && mon.includes('function nuevaTabla'));
-  assert.ok(mon.includes('selloRefs'));
+  assert.ok(!mon.includes('selloRefs') && !mon.includes('mv-barras'));
   assert.ok(idx.includes('<details open>') || mon.includes('<details open>') || mon.includes("'details'"));
 });
 test('Todas es la página de lista de siempre con todo el catálogo del grupo, con «Ranking actual» (30-nov-2026, pedido del dueño)', () => {

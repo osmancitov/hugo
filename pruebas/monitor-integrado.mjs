@@ -55,28 +55,14 @@ test('variación actual: el cero va en gris y sin triángulo, sin cambiar los de
   assert.deepEqual(f(NaN), { texto: '—', clase: 'igual' });
 });
 
-test('cada barra lleva su tabla plegable «Ver tabla» (activo con enlace, precio, variación; cero gris sin triángulo); la tabla principal reemplaza a la barra del inicio del día', () => {
-  assert.ok(mod.includes('tablasDeBarra(') && mod.includes('id="grupos"') && mod.includes("textContent = 'Ver tabla'"));
-  assert.ok(mod.indexOf('id="mv-balance"') < mod.indexOf('id="grupos"') && mod.indexOf('id="grupos"') < mod.indexOf('id="mv-barras"')); // balance, tabla principal, barras
-  const f = new Function(mod.slice(mod.indexOf('function fmtVariacion(v) {'), mod.indexOf('async function traerJSON')) + '; return fmtVariacion;')();
-  assert.deepEqual(f(0), { texto: '0.00 %', clase: 'igual' });
-  assert.deepEqual(f(0.003), { texto: '0.00 %', clase: 'igual' });
-  assert.deepEqual(f(3.11), { texto: '▲ +3.11 %', clase: 'sube' });
-  assert.deepEqual(f(-1.14), { texto: '▼ -1.14 %', clase: 'baja' });
-});
 test('lo que se ve en el Monitor no nombra a Binance', () => {
   assert.ok(!mod.includes("'Binance en vivo"));
 });
-test('Monitor lleva Balance del mes y las cinco barras en vivo, con referencia de inicio del día', () => {
-  const m = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
-  const h = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
-  assert.ok(m.includes("import { VENTANAS, nuevoBuffer"));
-  assert.ok(m.includes('id="mv-balance"') && m.includes('id="mv-barras"'));
-  assert.ok(m.includes('if (v.origen === \'base\') ref = a.base;'));
-  assert.ok(m.includes('temporizar(refrescarRefsRest, 60000)'));
-  assert.ok(m.includes('pintarBarras();\n  if (diaHistorial) return;')); // cada lectura de 5 s repinta las barras
-  assert.ok(h.includes('balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)'));
-  assert.ok(h.includes("textContent = 'Balance del mes'"));
+test('Monitor conserva Balance del mes y no incluye barras de referencia', () => {
+  assert.ok(mod.includes('id=\"mv-balance\"'));
+  assert.ok(!mod.includes('mv-barras') && !mod.includes('barras-vivas.mjs'));
+  assert.ok(html.includes('balanceMes:(el,g)=>vistaBalanceGrupo(el,30,g)'));
+  assert.ok(html.includes("textContent = 'Balance del mes'"));
 });
 test('al cambiar de lista dentro de la página, el ranking y lo de abajo se piden de la lista nueva: el núcleo se carga antes de usar la caché', () => {
   assert.match(html, /async function cargarCampana\(n\)\{\s*await cargarNucleoTodo\(\);/); // el núcleo se carga primero, también en la rama del maestro

@@ -8,10 +8,6 @@
 // callar el aviso: las palabras no salían de la conexión. El rótulo dice lo que hay: el dato del
 // vivo si llegó, y si no, la hora del registro que se está mostrando (13-dic-2026).
 //
-// Las barras, mientras traían sus referencias, contaban medio listado como «sin dato»: ese
-// «sin dato: 529» de los primeros segundos también se leía como una avería. Mientras carga no se
-// cuentan los que faltan; se dice que está cargando.
-
 export const SIN_DATOS = 'leyendo los registros…'; // antes de tener nada: se está leyendo, no «sin datos»
 
 // «00:30 UTC» del sello ISO de una lectura del registro; null si no es legible.
@@ -35,12 +31,4 @@ export function textoUltimo({ desdeMensaje = 0, desdeRegistro = null, ahora = Da
   if (!hayDatos) return SIN_DATOS;
   const hora = horaUTC(desdeRegistro);
   return hora ? 'registro de las ' + hora : 'datos del registro del día';
-}
-
-// Aviso de una barra: mientras sus referencias no están, dice que carga y no cuenta los que
-// faltan como si fueran huecos del mercado. origen: 'rest' (24 h, 1 h), 'buffer' (15, 5 y 1 min)
-// o 'base' (apertura del día).
-export function avisoBarra({ origen, sembrado = false, referenciasListas = false, sinDato = 0 } = {}) {
-  const cargando = origen === 'rest' ? !referenciasListas : origen === 'buffer' ? !sembrado : false;
-  return cargando && sinDato > 0 ? { nota: 'cargando referencias', sinDato: 0 } : { nota: '', sinDato };
 }

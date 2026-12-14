@@ -194,22 +194,6 @@ canvas { display: block; width: 100%; height: auto; margin: 0 auto; }
 .pie-grafica { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-top: .6rem; flex-wrap: wrap; }
 .controles-grafica { display: flex; gap: .5rem; flex-wrap: wrap; }
 .pie-grafica .nota { color: var(--tenue); font-size: .8rem; font-style: italic; }
-/* Barra móvil 24 h (stocks): al pie del iceberg, misma orientación que las minis de la portada
-   (rojo a la izquierda, verde a la derecha) y mismos colores sólidos de la casa. */
-.barra-movil { margin-top: .6rem; }
-.barra-movil-sec { margin-top: 1.15rem; }
-.barra-movil-titulo { font-size: .85rem; color: var(--texto); margin-bottom: .25rem; }
-.barra-movil-graf { display: flex; height: .6rem; border-radius: 2px; overflow: hidden; background: var(--borde); }
-.barra-movil-graf span { display: block; height: 100%; }
-.barras-indicadores .barra-movil-graf span + span { border-left: 2px solid #000; box-sizing: border-box; }
-.barra-movil-nums { font-size: .85rem; margin-top: .3rem; font-variant-numeric: tabular-nums; }
-.barra-movil-periodo, .barra-movil-sec .barra-movil-nums { color: var(--tenue); font-size: .8rem; }
-.barra-movil-nota { color: var(--tenue); font-size: .8rem; font-style: italic; margin-top: .15rem; }
-.barra-movil-tabla { margin-top:.25rem; font-size:.85rem; }
-.barra-movil-tabla summary { cursor:pointer; color:var(--tenue); }
-.barra-movil-tabla table { border-collapse:collapse; margin-top:.3rem; }
-.barra-movil-tabla th, .barra-movil-tabla td { padding:.1rem .6rem .1rem 0; text-align:left; font-variant-numeric:tabular-nums; }
-.res-verde { color:#1a7f37; } .res-rojo { color:#c62828; } .res-igual, .res-sin-dato { color:var(--tenue); }
 button.boton {
   background: none; border: 1px solid var(--oro); color: var(--oro);
   font-family: inherit; font-size: .85rem; padding: .35rem .8rem; border-radius: 3px; cursor: pointer;
@@ -2461,7 +2445,7 @@ function vistaFearGreedJunto(en, ndias = 90, solo = null) {
 // Monitor en vivo de la lista (app/monitor.mjs) dentro de la página de la lista: balance y barras del grupo, refresco cada 5 s. Sin predicciones.
 let marcarMonitor=null; // refleja en la tabla en vivo el activo elegido en la página (30-nov-2026)
 async function montarMonitorLista(caja,grupo,alElegirActivo=null){
-  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=a293fb805f');
+  const lk=listaActual(),mod=await import(RAIZ+'app/monitor.mjs?v=c53013f1eb');
   if(!caja.isConnected)return; // otra ruta tomó la página mientras cargaba el módulo
   let sinteticosMon=null,activosMon=CONJUNTO_FIJO?{stock:CONJUNTO_FIJO.filter(i=>i.startsWith('stock:')).map(i=>i.slice(6)),cripto:CONJUNTO_FIJO.filter(i=>i.startsWith('cripto:')).map(i=>i.slice(7))}:null;
   if(PAGINA_FIJA?.maestro){ // el maestro: la tabla en vivo muestra los 21 «Todos»; los precios son los de todos los miembros de las listas
