@@ -72,7 +72,9 @@ function metodoDoble(fina) {
   const pinta = (id, v, paso) => {
     const c = document.getElementById(id); if (!c || v.length < 2) return;
     const ds = (k) => v.map((p) => ({ t: p.t, v: p[k] }));
-    const serieR = ds('r'), t1 = v[v.length - 1].t + 60000;
+    // el eje termina en el último dato real, no un minuto después: así el valor de ahora cae en el borde
+    // derecho (14-dic-2026, pedido del dueño)
+    const serieR = ds('r'), t1 = v[v.length - 1].t;
     const ext = (arr) => arr.length ? arr.concat([{ t: t1, v: arr[arr.length - 1].v }]) : arr;
     const todos = v.flatMap((p) => [p.vu, p.vl, p.fv, p.fr, p.r]).concat(serieR.map((p) => p.v));
     const netaV = v.filter((p) => Number.isFinite(p.pr)).map((p) => ({ t: p.t, v: p.pr })); // PR acumulada en paralelo al eje, recortada a la ventana
