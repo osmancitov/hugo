@@ -736,7 +736,10 @@ export function ventanaRecorrido(rec, n, mechas = []) {
   const serie = trozo.map((p) => [p[0], +(p[1] - cero).toFixed(2)]);
   const velas = trozo.slice(0, -1).map((p, i) => {
     const abre = p[1];
-    const m = mechas[desde + i] || [Math.min(abre, trozo[i + 1][1]), Math.max(abre, trozo[i + 1][1])];
+    // la mecha horneada va por tramo contado desde el primero (su índice 0 es el tramo 1),
+    // y el tramo de esta vela es el número desde+i del recorrido: de ahí el −1, que faltaba
+    // y dejaba cada mecha pegada a la vela de al lado (14-dic-2026)
+    const m = mechas[desde + i - 1] || [Math.min(abre, trozo[i + 1][1]), Math.max(abre, trozo[i + 1][1])];
     return { cuerpo: +(trozo[i + 1][1] - abre).toFixed(2), min: +(m[0] - abre).toFixed(2), max: +(m[1] - abre).toFixed(2) };
   });
   return { serie, velas, desde };
