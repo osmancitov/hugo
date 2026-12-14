@@ -413,18 +413,29 @@ function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
 
 }
 
+// Curva del ciclo desde su cruce: el primer punto vale 0 y los demás se miden como cambio del precio contra
+// el precio del cruce, en logaritmos. La escala (el 100 %) sale de la ventana de 15 h que se le pase como
+// referencia, no del propio ciclo: así el arranque no pega a ±100 ni salta mientras el ciclo se hace corto.
+function curvaDesdeCruce(datos, ref, p0) {
+  let min = Infinity, max = -Infinity;
+  for (const p of ref) { if (p.v < min) min = p.v; if (p.v > max) max = p.v; }
+  const h = Math.log(Math.sqrt(max / min));
+  return datos.map((p) => ({ t: p.t, v: h > 0 ? Math.max(-100, Math.min(100, (Math.log(p.v / p0) / h) * 100)) : 0 }));
+}
+
 // Espejo del ciclo en curso (14-dic-2026, pedido del dueño): la misma construcción del Espejo, con la ventana
 // arrancando en el cruce que abrió el tramo de ahora. Cada precio se normaliza contra su propio mínimo y máximo
 // del ciclo en logaritmos, así que el espejo se reinicia en cada cruce y muestra el ciclo entero.
-function graficaCiclo(serieL, serieS, pasoX) {
+function graficaCiclo(serieL, serieS, pasoX, refL, refS) {
   const cont = document.getElementById('g-le-ciclo');
   if (!cont || !serieL || serieL.length < 2) return;
   const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
-  const lL = curvaPct(serieL, 'log'), lS = curvaPct(serieS, 'log');
+  // las dos arrancan en cero en el cruce y la escala sale de la ventana de 15 h (14-dic-2026, pedido del dueño)
+  const lL = curvaDesdeCruce(serieL, refL, serieL[0].v), lS = curvaDesdeCruce(serieS, refS, serieS[0].v);
   const t0 = serieL[0].t, t1 = serieL[serieL.length - 1].t + 60000;
   const largo = t1 - t0 > 24 * 3600000;
   const etiquetaX = (t) => (largo ? DIAS[new Date(t - 4 * 3600000).getUTCDay()] + ' ' : '') + horaCorta(t);
-  dibujaGrafica(cont, { t0, t1, centro: 0, formatoY: pc, etiquetaX, pasoX, series: [
+  dibujaGrafica(cont, { t0, t1, centro: 0, formatoY: pc, etiquetaX, pasoX, fijo: { min: -100, max: 100, paso: 25 }, series: [
     { datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
 }
 
@@ -903,7 +914,7 @@ async function pintar() {
     if (cicloL.length > 1) {
       const span = cicloL[cicloL.length - 1].t - cicloL[0].t;
       const paso = span <= 6 * 3600000 ? 3600000 : span <= 24 * 3600000 ? 7200000 : span <= 72 * 3600000 ? 21600000 : 86400000;
-      graficaCiclo(cicloL, cicloS, paso);
+      graficaCiclo(cicloL, cicloS, paso, espejoL.slice(-900), espejoS.slice(-900));
     }
   }
   if (cauce && cauce.serie) {
