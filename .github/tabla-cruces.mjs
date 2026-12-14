@@ -98,7 +98,13 @@ for (let i = N - 1; i < minutos.length; i++) {
   if (pos !== antes) {
     const zona = pos === 1 ? 'verde' : 'roja';
     // la anterior termina en el minuto de antes: de ahí sale su duración
-    if (eps.length) eps[eps.length - 1].tfin = minutos[i - 1];
+    if (eps.length) {
+      const e = eps[eps.length - 1];
+      e.tfin = minutos[i - 1];
+      // lo que dejó el tramo que se cierra, valorado en la vela del cruce: es la convención del recorrido
+      // horneado y la del Executor (no la del minuto anterior, que es la que usa fin para la tabla)
+      e.resultado = ((antes === 1 ? verde : roja).get(minutos[i]) / e.precio - 1) * 100 - 0.4;
+    }
     eps.push({ t: minutos[i], zona, precio: (pos === 1 ? verde : roja).get(minutos[i]), max: null, fin: null, tfin: null });
   }
   if (eps.length) {
@@ -112,6 +118,19 @@ for (let i = N - 1; i < minutos.length; i++) {
 
 const cerrados = eps.slice(0, -1);          // el último sigue abierto
 const ultimos = cerrados.slice(-CRUCES);
+// Recorrido acumulado desde el 1-ago: la misma serie que dibuja Rendimiento semestral, un punto por cruce
+// cerrado con lo que dejó la ficha que se tenía, sin componer. Va solo con los cerrados; el punto del tramo en
+// curso lo pone la página con el precio del minuto, así que aquí no se guarda.
+const CERO_RECORRIDO = Date.UTC(2026, 7, 1, 4, 0, 0);
+let acumulado = 0;
+const recorrido = [[CERO_RECORRIDO, 0]];
+for (const e of cerrados) {
+  if (e.t * 1000 < CERO_RECORRIDO) continue;
+  const r = Number.isFinite(e.resultado) ? e.resultado : e.fin;
+  if (!Number.isFinite(r)) continue;
+  acumulado += r;
+  recorrido.push([e.t * 1000, +acumulado.toFixed(2)]);
+}
 if (ultimos.length < CRUCES) {
   console.error(`solo ${ultimos.length} cruces cerrados: se publican esos`);
 }
@@ -128,6 +147,8 @@ const tabla = {
   // esa posición (los dos contados, como el tiempo en la zona de los bloques).
   // Lo lee el puesto de duración que va pegado al tiempo en la zona.
   cruces: ultimos.map((e) => ({ t: iso(e.t), zona: e.zona, max: r1(e.max), fin: r1(e.fin), dur: Math.round((e.tfin - e.t) / 60) + 1 })),
+  // El recorrido completo desde el 1-ago, para la gráfica semestral del monitor: [[ms, puntos], ...].
+  recorrido,
 };
 mkdirSync(dirname(SALIDA), { recursive: true });
 writeFileSync(SALIDA, JSON.stringify(tabla, null, 1) + '\n');

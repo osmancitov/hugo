@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -109,4 +109,22 @@ test('PR del tramo arranca en −0,4 en el cruce real, corre sobre el eje y vuel
   assert.equal(recalc.ancla.pos, -1);
   assert.ok(Math.abs(recalc.ancla.p0 - (p0 * 1.04 / 0.97)) < 1e-9, 'el cruce nuevo ancla en el precio de esa vela');
   assert.ok(Math.abs(recalc.serie[1].pr + 0.4) < 1e-9, 'en el cruce nuevo la PR vuelve a −0,4, no se suma el tramo cerrado');
+  assert.equal(recalc.cruces.length, 1, 'el cruce queda anotado para el recorrido semestral');
+  assert.equal(recalc.cruces[0].t, cruce + 3 * m);
+  assert.equal(recalc.cruces[0].pos, -1);
+  assert.ok(Math.abs(recalc.cruces[0].pr - 3.6) < 1e-8, 'anota lo que dejó el tramo al cerrarse, valorado en la vela del cruce');
+});
+
+test('el recorrido semestral suma el tramo cerrado y deja el punto vivo del tramo en curso', () => {
+  const base = [[1000, 166.3]];
+  const serie = [{ t: 2000, pr: 1.6 }, { t: 3000, pr: 2.4 }];
+  const cruces = [{ t: 2500, pr: 10.8, pos: -1 }];
+  assert.deepEqual(extenderRecorrido(base, serie, cruces, 4000), [[1000, 166.3], [2500, 177.1], [4000, 179.5]]);
+});
+
+test('el recorrido no vuelve a sumar lo que ya viene horneado en la base', () => {
+  const base = [[1000, 166.3], [2500, 177.1]];
+  const serie = [{ t: 3000, pr: 2.4 }];
+  const cruces = [{ t: 2500, pr: 10.8, pos: -1 }, { t: 2800, pr: 4, pos: 1 }];
+  assert.deepEqual(extenderRecorrido(base, serie, cruces, 4000), [[1000, 166.3], [2500, 177.1], [2800, 181.1], [4000, 183.5]]);
 });

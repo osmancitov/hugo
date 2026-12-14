@@ -93,7 +93,7 @@ function metodoDoble(fina) {
   pinta('g-dbl-v15h', d.slice(-900), 7200000);
   pinta('g-dbl-v1d', d.slice(-1440), 7200000);
   // Estado vivo del método para la gráfica de la comprobación: la ficha que se tiene y su precio de cruce.
-  return { pos: seriePR.ancla.pos, p0: seriePR.ancla.p0, desde: seriePR.ancla.t };
+  return { pos: seriePR.ancla.pos, p0: seriePR.ancla.p0, desde: seriePR.ancla.t, serie: seriePR.serie, cruces: seriePR.cruces };
 }
 /* ---------- series ---------- */
 
@@ -455,7 +455,10 @@ const MEDIANA_ACUM = {"mL":[0.0,-0.0,-0.01,-0.01,-0.01,-0.02,-0.02,-0.02,-0.03,-
 // en curso, recalculado con el precio del minuto; si el método cambia de ficha, se cobra el tramo horneado en el
 // cruce nuevo y se sigue con el que abre.
 const RECORRIDO = [[1785556800000,0.0],[1785636600000,5.6],[1785715200000,8.2],[1785768600000,11.1],[1785918420000,27.8],[1785937380000,23.5],[1785940200000,18.1],[1786024020000,18.9],[1786078560000,20.1],[1786090440000,16.4],[1786111080000,14.6],[1786147320000,9.4],[1786365120000,7.8],[1786446180000,10.6],[1786468320000,6.8],[1786502220000,2.0],[1786608780000,5.7],[1786628160000,2.1],[1786668960000,0.3],[1786948440000,-4.6],[1787017800000,-5.9],[1787126220000,6.6],[1787146740000,2.8],[1787200500000,1.4],[1787215680000,-2.9],[1787238060000,-6.5],[1787320380000,-8.7],[1787628540000,-1.7],[1787704080000,-1.0],[1787743080000,-3.8],[1787837880000,-0.3],[1788153420000,6.5],[1788251040000,3.9],[1788355920000,7.5],[1788412980000,5.0],[1788449160000,2.7],[1788825600000,18.5],[1788872400000,16.0],[1788947280000,12.2],[1788960840000,8.6],[1789040820000,5.0],[1789110420000,6.7],[1789289760000,6.1],[1789470540000,15.6],[1789584780000,14.9],[1789602000000,11.5],[1790056980000,40.2],[1790085060000,36.1],[1790162520000,37.4],[1790266680000,39.3],[1790557020000,42.4],[1790602260000,41.4],[1790603460000,36.5],[1790666340000,35.4],[1790734200000,36.7],[1790775060000,33.3],[1790853600000,32.8],[1790876760000,28.2],[1791001200000,31.8],[1791238740000,30.0],[1791338520000,28.1],[1791414180000,29.1],[1791442260000,25.2],[1791524160000,28.2],[1791553320000,24.7],[1791907260000,40.0],[1791970140000,40.7],[1792077180000,57.4],[1792145280000,56.6],[1792287540000,66.8],[1792344600000,62.7],[1792360800000,58.6],[1792431240000,65.9],[1792505160000,67.5],[1792589880000,70.4],[1792603080000,66.4],[1792620960000,61.5],[1792732860000,74.0],[1792785060000,70.9],[1792872060000,67.6],[1792975920000,65.2],[1793014800000,61.4],[1793079720000,64.1],[1793097540000,59.2],[1793219280000,68.9],[1793279580000,69.4],[1793304060000,65.1],[1793425740000,83.5],[1793629800000,84.9],[1793697480000,92.6],[1793751960000,92.9],[1793770980000,90.4],[1793796540000,85.1],[1793803380000,80.1],[1793804160000,75.0],[1793943360000,103.7],[1793978880000,102.6],[1794041760000,98.7],[1794170100000,95.9],[1794189900000,94.2],[1794205920000,89.5],[1794214920000,85.7],[1794293160000,104.7],[1794298380000,100.2],[1794308460000,95.7],[1794321840000,93.1],[1794325860000,90.0],[1794343920000,85.6],[1794436140000,98.7],[1794494160000,97.8],[1794548820000,96.5],[1794715260000,108.8],[1794791460000,107.2],[1794883080000,112.5],[1794906120000,108.2],[1794915360000,103.5],[1794926040000,99.1],[1794949140000,98.1],[1795005360000,102.6],[1795044840000,102.9],[1795102200000,102.8],[1795269540000,140.3],[1795401180000,141.2],[1795403580000,136.8],[1795501380000,158.3],[1795628580000,194.6],[1795733760000,208.8],[1795742820000,203.8],[1795789800000,204.2],[1795798080000,199.5],[1795988220000,205.5],[1796000460000,196.4],[1796106420000,197.3],[1796119500000,191.6],[1796178720000,193.1],[1796222940000,190.3],[1796224560000,185.2],[1796232840000,181.7],[1796249460000,177.1],[1796262060000,172.5],[1796291760000,168.3],[1796308200000,164.3],[1796352720000,163.6],[1796469180000,173.1],[1796605200000,170.4],[1796695680000,175.9],[1796741160000,172.7],[1796821680000,175.9],[1796847660000,174.6],[1796849040000,169.9],[1796867220000,168.9],[1796913480000,161.2],[1796915220000,156.6],[1796983920000,166.3]];
-const RECORRIDO_MAX = { t: 1795733760000, v: 208.8 };
+// La base del recorrido también puede venir del proceso diario (.github/tabla-cruces.mjs deja la serie en
+// tabla-cruces.json); si no viene, manda la horneada de arriba.
+// Cruces que enseña la gráfica de detalle, debajo de la semestral.
+const DETALLE_CRUCES = 30;
 // El ancla del tramo en curso: la ficha que se tiene, el precio de la vela del cruce y el minuto del cruce.
 // Es solo la semilla; los cruces que caen dentro de la historia se detectan en cada vuelta.
 const RECORRIDO_TRAMO = { pos: 1, p0: 30.81, t: 1796983920000 };
@@ -478,7 +481,7 @@ function guardarAnclaPR(ancla) {
 }
 export function calcularPR(puntos, anclaInicial) {
   let pos = anclaInicial.pos, p0 = anclaInicial.p0, iniciado = false, ancla = { ...anclaInicial };
-  const serie = [];
+  const serie = [], cruces = [];
   const despierto = (p) => Math.log(p.vu / p.vl) >= 0.03;
   const desvio = (p) => Math.log(p.r / p.c);
   const cruza = (previo, actual, umbral, direccion) => direccion > 0
@@ -492,6 +495,10 @@ export function calcularPR(puntos, anclaInicial) {
       const nuevo = cruza(prev, p, Math.log(1.04), 1) ? 1
         : cruza(prev, p, Math.log(0.96), -1) ? -1 : pos;
       if (nuevo !== pos) {
+        // Lo que dejó el tramo que se cierra, valorado en la vela del cruce: es la convención del recorrido
+        // horneado y la del Executor, para que la acumulada no se mueva al cambiar de ficha.
+        const precioAnterior = pos === 1 ? p.l : p.s;
+        cruces.push({ t: p.t, pr: (precioAnterior / p0 - 1) * 100 - 0.4, pos: nuevo });
         pos = nuevo;
         p0 = pos === 1 ? p.l : p.s;
         ancla = { pos, p0, t: p.t };
@@ -502,7 +509,24 @@ export function calcularPR(puntos, anclaInicial) {
     const pr = (precio / p0 - 1) * 100 - 0.4;
     serie.push({ t: p.t, v: p.c * (1 + pr / 100), pr });
   }
-  return { serie, ancla };
+  return { serie, ancla, cruces };
+}
+// Recorrido acumulado del método para la gráfica semestral: la base (la horneada en el archivo o la que deja el
+// proceso diario) más los tramos que se cerraron dentro de la historia que trae la página, más el punto vivo del
+// tramo en curso. La base manda hasta su último punto: lo que ya está horneado no se vuelve a sumar.
+export function extenderRecorrido(base, serie, cruces, ahora) {
+  const salida = (base || []).map((p) => [p[0], p[1]]);
+  if (!salida.length || !serie || !serie.length) return salida;
+  let acum = salida[salida.length - 1][1];
+  const tBase = salida[salida.length - 1][0];
+  for (const c of cruces || []) {
+    if (!(c.t > tBase) || !Number.isFinite(c.pr)) continue;
+    acum += c.pr;
+    salida.push([c.t, +acum.toFixed(2)]);
+  }
+  const vivo = acum + serie[serie.length - 1].pr;
+  salida.push([ahora, +vivo.toFixed(2)]);
+  return salida;
 }
 // De dónde sale (11-dic-2026, pedido del dueño): una barra por cruce cerrado, en el minuto en que cierra, con
 // el recorrido que dejó ese cruce en puntos: verde lo que sumó, rojo lo que restó. Mismo eje de fechas.
@@ -572,7 +596,6 @@ cont.append(svg);
 // quedaba unas centésimas corto, se estira hasta el valor de entrada o salida que ya dibuja la figura (29 ciclos,
 // 0,001 a 0,089 puntos), y en el ciclo 1, que arranca en cero exacto con el ancla del primer minuto corrida 2,67,
 // la mecha llega hasta su cierre de 5,6.
-const RECORRIDO_CICLOS = RECORRIDO.slice(0, -1).map((p, i) => ({ n: i + 1, abre: p[1], cierra: RECORRIDO[i + 1][1] }));
 const RECORRIDO_CICLOS_MECHAS = [[-1.24,5.6],[5.6,12.99],[5.12,23.12],[7.22,35.28],[23.48,29.64],[18.05,25.27],[14.23,26.36],[17.94,25.44],[16.38,20.1],[14.35,21.72],[9.4,17.36],[6.71,12.72],[5.67,15.54],[6.78,11.13],[2,6.8],[1.19,10.06],[2.08,6.34],[0.25,7.04],[-4.6,3.35],[-6.61,-1.05],[-6.5,11.92],[2.8,10.68],[0.6,8.21],[-2.9,2.48],[-6.53,0.48],[-10.99,-3.77],[-9.08,4.68],[-2.44,3.77],[-3.81,0.13],[-8.1,4.98],[-2.18,11.51],[3.9,8.37],[3.36,11.94],[3.43,9.26],[1.28,8.48],[1.55,24.27],[15.01,21.73],[12.2,17.3],[8.57,14.11],[4.96,10.93],[4.6,11.32],[5.42,11.84],[5.33,20.41],[12,19.68],[11.48,17.39],[9.74,47.88],[36.08,41.98],[35.51,41.77],[34.62,44.89],[37.77,47.62],[41.4,48.01],[36.49,41.4],[34.82,40.43],[34.72,40.99],[33.26,37.82],[29.19,40.41],[28.19,36.21],[24.57,36.21],[27.21,34.35],[28.08,32.18],[26.66,34.49],[25.2,29.4],[24.32,35.67],[24.64,30.13],[24.3,45.86],[39.09,45.84],[38.69,65.74],[54.1,62.18],[55.29,73.92],[62.69,66.89],[58.6,62.97],[57.78,71.37],[63.67,74.04],[66.38,75.81],[66.36,71.9],[61.48,66.4],[60.62,83.49],[69.47,76.81],[67.6,72.16],[65.14,69.31],[61.39,66.65],[59.24,70.52],[59.15,64.8],[58.93,76.05],[67.59,74.3],[65.1,72.5],[65.1,90.4],[82.34,90.13],[81.94,99.71],[90.83,100.91],[90.4,102.05],[85.1,96.35],[80.1,88.84],[75,81.1],[71.33,127.24],[100.04,112.54],[97.42,106.39],[95.24,100.08],[94.19,102],[89.45,97.34],[85.7,94.26],[83.15,112.02],[100.19,104.7],[95.7,100.2],[93.06,100.78],[89.95,99.57],[85.6,92.59],[83.85,108.61],[96.68,106.5],[92.61,104.44],[91.43,113.91],[104.5,114.25],[103.99,120.74],[108.17,115.79],[103.5,111.42],[99.1,105.55],[95.26,108.65],[97.78,111.61],[100.66,112.31],[99.05,112.18],[101.2,153.29],[136.92,145.68],[136.8,143.11],[136.43,166.79],[155.37,209.38],[192.6,214.43],[203.8,208.8],[203.72,214.09],[199.5,211.26],[196.05,210.07],[196.4,207.67],[191.29,205],[191.6,198.52],[190.43,202.13],[190.26,196.63],[185.2,191.36],[181.7,187.6],[177.08,182.75],[172.49,179.83],[168.27,175.84],[164.3,172.49],[163.6,178.83],[161.37,180.3],[168.58,179.47],[167.3,184.26],[172.7,179.34],[170.76,182.48],[173.63,184.81],[169.86,174.6],[168.9,183.58],[161.17,169.32],[156.6,163.01],[155.68,175.35]];
 
 let desgasteDia = '', desgasteProx = 0;
@@ -680,11 +703,25 @@ async function pintar() {
   // página y sus barras y su línea no necesitan la red. El punto de ahora entra al final de esta misma vuelta,
   // cuando llegan las velas (11-dic-2026).
   // La misma corrida, desde cero: el cuerpo es el resultado y la mecha el recorrido dentro de la corrida, los dos
-  // medidos desde su arranque.
-  velasSueltas(document.getElementById('g-corridas-cero'), RECORRIDO_CICLOS.map((c, i) => {
-    const m = RECORRIDO_CICLOS_MECHAS[i] || [Math.min(c.abre, c.cierra), Math.max(c.abre, c.cierra)];
-    return { cuerpo: c.cierra - c.abre, min: m[0] - c.abre, max: m[1] - c.abre };
-  }), RECORRIDO, RECORRIDO_MAX);
+  // medidos desde su arranque. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el máximo
+  // entre su apertura y su cierre.
+  const pintaRecorrido = (id, serie, desde) => {
+    if (!serie || serie.length < 2) return;
+    const ciclos = serie.slice(0, -1).map((p, i) => ({ abre: p[1], cierra: serie[i + 1][1] }));
+    const max = serie.reduce((m, p) => (p[1] > m.v ? { t: p[0], v: p[1] } : m), { t: serie[0][0], v: serie[0][1] });
+    velasSueltas(document.getElementById(id), ciclos.map((c, i) => {
+      const m = RECORRIDO_CICLOS_MECHAS[desde + i] || [Math.min(c.abre, c.cierra), Math.max(c.abre, c.cierra)];
+      return { cuerpo: c.cierra - c.abre, min: m[0] - c.abre, max: m[1] - c.abre };
+    }), serie, max);
+  };
+  // La semestral entera y, debajo, el detalle de los últimos 30 cruces: misma figura y misma escala de las velas,
+  // solo que con las barras más anchas y el acumulado al cierre de cada una a la vista.
+  const pintaSemestral = (rec) => {
+    pintaRecorrido('g-corridas-cero', rec, 0);
+    const desde = Math.max(0, (rec || []).length - 1 - DETALLE_CRUCES);
+    pintaRecorrido('g-corridas-detalle', (rec || []).slice(desde), desde);
+  };
+  pintaSemestral(RECORRIDO);
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
@@ -695,6 +732,11 @@ async function pintar() {
   const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
   const puntos = puntos2.slice(-96); // ventana de 24 horas
   const diarias = dL && dS ? alinearDiarias(dL, dS) : [];
+  // La base del recorrido: la que deja el proceso diario si está y sirve; si no, la horneada en el archivo.
+  const tablaCruces = await fetch('./tabla-cruces.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const baseRecorrido = tablaCruces && Array.isArray(tablaCruces.recorrido) && tablaCruces.recorrido.length > 10
+    ? tablaCruces.recorrido : RECORRIDO;
+  pintaSemestral(baseRecorrido);
   const ahora = Date.now();
   if (!puntos.length) {
     estado.textContent = 'No se pudo cargar el precio ahora.';
@@ -774,7 +816,8 @@ async function pintar() {
     graficasEspejo('dia', e24L[0].t, e24L[n24 - 1].t + 60000, e24L, e24S, horaCorta, 7200000);
   }
   const datos = finas.slice(-HISTORIA_1M);
-  metodoDoble(datos);
+  const cauce = metodoDoble(datos);
+  if (cauce && cauce.serie) pintaSemestral(extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now()));
   dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
