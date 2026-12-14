@@ -97,3 +97,14 @@ test('las referencias solo se declaran listas cuando cada activo tiene 24 h y 1 
   refs.get('b')['24h'] = NaN;
   assert.equal(referenciasListas(activos, refs), false);
 });
+
+
+test('el estado de reintento vive fuera de montar y entrar puede reiniciarlo', () => {
+  const montar = mon.indexOf('function montar() {');
+  const entrar = mon.indexOf('export function entrar(');
+  for (const nombre of ['refsRestEnCurso', 'semillaEnCurso', 'refsRestProgreso', 'semillaProgreso', 'fallosRefs', 'fallosSemilla']) {
+    const declaracion = mon.indexOf(nombre);
+    assert.ok(declaracion >= 0 && declaracion < montar, `${nombre} debe existir en ámbito de módulo antes de montar()`);
+    assert.ok(mon.slice(entrar).includes(`${nombre}.clear()`) || mon.slice(entrar).includes(`${nombre} =`), `${nombre} debe reiniciarse al entrar()`);
+  }
+});

@@ -120,6 +120,14 @@ const aplazar = (f, ms) => { if (cerrado) return 0;  const t = setTimeout(f, ms)
 
 
 let diagnosticoBarras = '';
+let refsRestEnCurso = false, semillaEnCurso = false;
+let refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
+let semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
+const fallosRefs = new Map(), fallosSemilla = new Map();
+const REST_LOTES = 20;
+const resumenProgreso = (p, titulo) => p.fallos
+  ? `${titulo}: ${p.atendidos}/${p.total}; ${p.fallos} fallidas; ${p.ultimoError || 'reintento pendiente'}`
+  : p.total ? `${p.atendidos}/${p.total}` : (diagnosticoBarras || `${titulo}: preparando solicitudes`);
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const REVISION_MS = 5000;
@@ -366,14 +374,6 @@ function registrarPunto(a) {
   if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
   anadirPunto(b, Date.now(), a.precio);
 }
-let refsRestEnCurso = false, semillaEnCurso = false;
-let refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
-let semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
-const fallosRefs = new Map(), fallosSemilla = new Map();
-const REST_LOTES = 20;
-const resumenProgreso = (p, titulo) => p.fallos
-  ? `${titulo}: ${p.atendidos}/${p.total}; ${p.fallos} fallidas; ${p.ultimoError || 'reintento pendiente'}`
-  : p.total ? `${titulo}: ${p.atendidos}/${p.total}` : (diagnosticoBarras || `${titulo}: preparando solicitudes`);
 async function sembrarBuferes() { // al conectar y reconectar: ~16 min de velas de 1 s por activo
   if (cerrado || semillaEnCurso) return;
   semillaEnCurso = true;
@@ -853,7 +853,7 @@ function marcarActivo(id) {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); grupoFijo = opciones.grupoFijo || null; /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; selloRegistro = null; cerrado = false; selloRefs.clear(); semillaSellos.clear(); diagnosticoBarras = ''; fallosRefs.clear(); fallosSemilla.clear(); refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; selloRegistro = null; cerrado = false; selloRefs.clear(); semillaSellos.clear(); diagnosticoBarras = ''; refsRestEnCurso = false; semillaEnCurso = false; fallosRefs.clear(); fallosSemilla.clear(); refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
