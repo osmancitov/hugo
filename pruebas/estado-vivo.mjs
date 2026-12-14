@@ -9,6 +9,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { textoUltimo, avisoBarra, horaUTC, SIN_DATOS } from '../app/modulos/estado-vivo.mjs';
+import { resultadoKlines, esperaReintento, referenciasListas } from '../app/monitor.mjs';
 
 const leer = (r) => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 const mon = leer('app/monitor.mjs');
@@ -58,4 +59,41 @@ test('el monitor usa el módulo y no lleva el rótulo fijo que mentía', () => {
   assert.ok(mon.includes('pintarEstadoVivo()'), 'la cabecera se repinta con los datos, no solo con el latido');
   assert.ok(!mon.includes('sin datos aún'), 'la cadena que se veía con la página llena no vuelve al monitor');
   assert.ok(!/<span id="ultimo">[^<]*sin datos/.test(mon), 'el HTML inicial no afirma que no haya datos');
+});
+
+
+test('las referencias REST distinguen datos válidos de fallos explícitos', () => {
+  assert.deepEqual(resultadoKlines({ status: 200, datos: [[1, '12.5']] }), {
+    ok: true, host: 'https://data-api.binance.vision', status: 200, precio: 12.5, datos: [[1, '12.5']]
+  });
+  assert.equal(resultadoKlines({ status: 429 }).ok, false);
+  assert.match(resultadoKlines({ status: 429 }).error, /HTTP 429/);
+  assert.match(resultadoKlines({ status: 200, datos: [] }).error, /vacía/);
+  assert.match(resultadoKlines({ status: 200, datos: [[1, '0']] }).error, /inválido/);
+  assert.match(resultadoKlines({ error: 'timeout (10000 ms)' }).error, /timeout/);
+});
+
+test('los reintentos de referencias usan backoff exponencial con tope de dos minutos', () => {
+  assert.deepEqual([1, 2, 3, 4, 5].map(esperaReintento), [60000, 120000, 120000, 120000, 120000]);
+  assert.equal(esperaReintento(8), 120000);
+});
+
+test('el monitor limita cada consulta REST y muestra progreso/error mientras termina', () => {
+  assert.ok(mon.includes('AbortSignal.timeout(timeoutMs)'), 'una consulta lenta no deja la carga colgada');
+  assert.ok(mon.includes('Promise.all(ventanas.map'), 'las dos ventanas REST de cada activo se piden en paralelo');
+  assert.ok(mon.includes('refsRestProgreso.ultimoError'), 'el error de referencia se conserva para mostrarlo');
+  assert.ok(mon.includes('reintento en ${refsRestProgreso.siguiente}s'), 'la nota indica cuándo se reintenta');
+  assert.ok(mon.includes('temporizar(refrescarRefsRest, 60000)'), 'el ciclo revisa el vencimiento al menos cada minuto');
+  assert.ok(mon.includes('refsRestProgreso.fallos))'), 'el error se mantiene visible incluso después de haber cargado referencias válidas');
+});
+
+
+test('las referencias solo se declaran listas cuando cada activo tiene 24 h y 1 h válidas', () => {
+  const activos = [{ id: 'a' }, { id: 'b' }];
+  const refs = new Map([['a', { '24h': 1, '1h': 2 }], ['b', { '24h': 3 }]]);
+  assert.equal(referenciasListas(activos, refs), false);
+  refs.get('b')['1h'] = 4;
+  assert.equal(referenciasListas(activos, refs), true);
+  refs.get('b')['24h'] = NaN;
+  assert.equal(referenciasListas(activos, refs), false);
 });

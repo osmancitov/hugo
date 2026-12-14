@@ -98,7 +98,7 @@ const HTML = `<header class="mv-cab">
   <section id="mv-barras" class="mv-barras"><div class="barra-movil" id="mv-barras-caja"></div></section>
 </main>
 `;
-const selloRefs = new Map();
+const selloRefs = new Map(), semillaSellos = new Set();
 let fichaGeneral = false; // «Todas» y Posiciones: el detalle de cada activo vive en la lista general del grupo
 let porSimbolo = new Map(), armado = false, tablas = new Map(); // «armado»: la tabla en vivo ya existe y solo se actualizan sus celdas
 let balanceMes = null, buferes = new Map(), refsRest = new Map(), sembrado = false, contenedor = null, RAIZ = '/', grupoFiltro = null, activosFijos = null, flujoGlobal = false, compacto = false, soloFijos = false, lista = 'campana-lideres', grupoFijo = null, alCambiarDia = () => {};
@@ -119,10 +119,37 @@ const temporizar = (f, ms) => { const t = setInterval(f, ms); temporizadores.pus
 const aplazar = (f, ms) => { if (cerrado) return 0;  const t = setTimeout(f, ms); temporizadores.push(t); return t; };
 
 
+let diagnosticoBarras = '';
 const RAW = 'https://raw.githubusercontent.com/osmancitov/hugo/main/';
 const HOSTS_WS = ['wss://data-stream.binance.vision/stream', 'wss://stream.binance.com:9443/stream'];
 const REVISION_MS = 5000;
 const RECARGA_MS = 15 * 60 * 1000;
+// Barras en vivo (24 h, inicio del día, 1 h, 15 min, 5 min, 1 min): ver app/modulos/barras-vivas.mjs.
+// La fuente `api.binance.com` no da CORS desde esta página pública (TypeError: Failed to fetch).
+// El host de datos públicos sí responde 200 y es el único que el navegador puede leer.
+const HOST_KLINES = 'https://data-api.binance.vision';
+const BACKOFF_MAX_MS = 120000;
+export function resultadoKlines({ host = HOST_KLINES, status = null, datos = null, error = null } = {}) {
+  if (error) return { ok: false, host, status, error: String(error) };
+  if (status !== 200) return { ok: false, host, status, error: `HTTP ${status ?? 'sin respuesta'}` };
+  if (!Array.isArray(datos) || !datos.length) return { ok: false, host, status, error: 'respuesta vacía o no es una lista' };
+  const precio = Number(datos[0]?.[1]);
+  if (!Number.isFinite(precio) || precio <= 0) return { ok: false, host, status, error: 'precio de referencia inválido' };
+  return { ok: true, host, status, precio, datos };
+}
+export function esperaReintento(intento) { return Math.min(BACKOFF_MAX_MS, 60000 * (2 ** Math.max(0, intento - 1))); }
+export function referenciasListas(activos, refs) { return activos.every(x => Number.isFinite(refs.get(x.id)?.['24h']) && Number.isFinite(refs.get(x.id)?.['1h'])); }
+async function klines1s(simbolo, params) {
+  const start = Date.now(), timeoutMs = 10000;
+  const url = HOST_KLINES + '/api/v3/klines?symbol=' + simbolo + '&interval=1s&' + params;
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+    if (!r.ok) return resultadoKlines({ status: r.status });
+    return resultadoKlines({ status: r.status, datos: await r.json() });
+  } catch (e) { return resultadoKlines({ error: e?.name === 'TimeoutError' || e?.name === 'AbortError' ? `timeout (${timeoutMs} ms)` : e?.message || e }); }
+  finally { diagnosticoBarras = `Última referencia ${simbolo}: ${HOST_KLINES}; ${Date.now()-start} ms`; }
+}
+
 function montar() {
 
 
@@ -331,17 +358,6 @@ async function recargar() {
   recargando = false;
 }
 
-// Barras en vivo (24 h, inicio del día, 1 h, 15 min, 5 min, 1 min): ver app/modulos/barras-vivas.mjs.
-const HOSTS_KLINES = ['https://data-api.binance.vision', 'https://api.binance.com'];
-async function klines1s(simbolo, params) {
-  for (const host of HOSTS_KLINES) {
-    try {
-      const r = await fetch(host + '/api/v3/klines?symbol=' + simbolo + '&interval=1s&' + params);
-      if (r.ok) return await r.json();
-    } catch (e) { /* prueba el siguiente host */ }
-  }
-  return null;
-}
 async function enLotes(items, n, f) { for (let i = 0; i < items.length; i += n) await Promise.all(items.slice(i, i + n).map(f)); }
 const simbolosDeEstado = () => [...estado.values()].map(a => a.simbolo);
 const activosBarras = () => [...estado.values()].filter(a => !grupoFiltro || a.grupo.toLowerCase() === grupoFiltro);
@@ -350,33 +366,74 @@ function registrarPunto(a) {
   if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
   anadirPunto(b, Date.now(), a.precio);
 }
-async function sembrarBuferes() { // al conectar y al reconectar: ~16 min de velas de 1 s por activo del grupo
-  await enLotes(activosBarras(), compacto ? 20 : 6, async (a) => {
+let refsRestEnCurso = false, semillaEnCurso = false;
+let refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
+let semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 };
+const fallosRefs = new Map(), fallosSemilla = new Map();
+const REST_LOTES = 20;
+const resumenProgreso = (p, titulo) => p.fallos
+  ? `${titulo}: ${p.atendidos}/${p.total}; ${p.fallos} fallidas; ${p.ultimoError || 'reintento pendiente'}`
+  : p.total ? `${titulo}: ${p.atendidos}/${p.total}` : (diagnosticoBarras || `${titulo}: preparando solicitudes`);
+async function sembrarBuferes() { // al conectar y reconectar: ~16 min de velas de 1 s por activo
+  if (cerrado || semillaEnCurso) return;
+  semillaEnCurso = true;
+  const ahora = Date.now(), activos = activosBarras();
+  const pendientes = activos.filter(a => !semillaSellos.has(a.id) && (fallosSemilla.get(a.id)?.hasta || 0) <= ahora);
+  semillaProgreso = { total: activos.length, atendidos: semillaSellos.size, fallos: fallosSemilla.size, ultimoError: semillaProgreso.ultimoError, siguiente: 0 };
+  try { await enLotes(pendientes, compacto ? REST_LOTES : 20, async (a) => {
     const k = await klines1s(a.simbolo, 'limit=1000');
-    if (cerrado || !Array.isArray(k)) return;
-    let b = buferes.get(a.id);
-    if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
-    sembrar(b, k.map(v => [Number(v[0]), Number(v[1])]));
+    if (cerrado) return;
+    if (k.ok && Array.isArray(k.datos)) {
+      let b = buferes.get(a.id);
+      if (!b) { b = nuevoBuffer(); buferes.set(a.id, b); }
+      sembrar(b, k.datos.map(v => [Number(v[0]), Number(v[1])]));
+      semillaSellos.add(a.id); fallosSemilla.delete(a.id);
+    } else {
+      const prev = fallosSemilla.get(a.id), intento = (prev?.intento || 0) + 1;
+      fallosSemilla.set(a.id, { intento, hasta: Date.now() + esperaReintento(intento) });
+      semillaProgreso.ultimoError = `${k.host} ${k.status || ''} ${k.error}`.trim();
+    }
+    semillaProgreso.atendidos++; semillaProgreso.fallos = fallosSemilla.size;
+    semillaProgreso.siguiente = fallosSemilla.size ? Math.max(0, Math.ceil((Math.min(...[...fallosSemilla.values()].map(x => x.hasta)) - Date.now()) / 1000)) : 0;
+    pintarBarras();
   });
-  sembrado = true;
-  pintarBarras();
+  if (!cerrado) { sembrado = activos.every(a => semillaSellos.has(a.id)); pintarBarras(); }
+  } finally { semillaEnCurso = false; }
 }
 async function refrescarRefsRest() {
-  const ahora = Date.now();
-  const vigentes = compacto ? 5 * 60000 : 0; // «Todos»: con cientos de activos, cada referencia se renueva cada 5 min (solo pide las vencidas), no cada minuto
-  await enLotes(activosBarras().filter(a => !vigentes || ahora - (selloRefs.get(a.id) || 0) >= vigentes), compacto ? 20 : 6, async (a) => {
-    selloRefs.set(a.id, ahora);
-    for (const v of VENTANAS.filter(w => w.origen === 'rest')) {
-      const k = await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1');
-      if (cerrado) return;
-      const p = Array.isArray(k) && k.length ? Number(k[0][1]) : NaN;
-      const r = refsRest.get(a.id) || {};
-      if (Number.isFinite(p) && p > 0) r[v.clave] = p;
-      refsRest.set(a.id, r);
+  if (cerrado || refsRestEnCurso) return;
+  refsRestEnCurso = true;
+  const ahora = Date.now(), activos = activosBarras(), ventanas = VENTANAS.filter(w => w.origen === 'rest');
+  const vigentes = compacto ? 5 * 60000 : 0;
+  const pendientes = activos.filter(a => (fallosRefs.get(a.id)?.hasta || 0) <= ahora && (!vigentes || ahora - (selloRefs.get(a.id) || 0) >= vigentes));
+  refsRestProgreso = { total: activos.length, atendidos: Math.max(0, activos.length - pendientes.length), fallos: fallosRefs.size, ultimoError: refsRestProgreso.ultimoError, siguiente: 0 };
+  try { await enLotes(pendientes, compacto ? REST_LOTES : 20, async (a) => {
+    const r = refsRest.get(a.id) || {};
+    // Ventanas por activo en paralelo, y varios activos por lote: no encadenar cientos de 6–14 s requests.
+    const respuestas = await Promise.all(ventanas.map(async v => [v, await klines1s(a.simbolo, 'endTime=' + (ahora - v.ms) + '&limit=1')]));
+    if (cerrado) return;
+    let completo = true;
+    for (const [v, respuesta] of respuestas) {
+      if (respuesta.ok) r[v.clave] = respuesta.precio;
+      else {
+        completo = false;
+        refsRestProgreso.ultimoError = `${a.codigo}: ${respuesta.host} ${respuesta.status || ''} ${respuesta.error}`.trim();
+      }
     }
+    refsRest.set(a.id, r);
+    if (completo) { selloRefs.set(a.id, ahora); fallosRefs.delete(a.id); }
+    else {
+      const prev = fallosRefs.get(a.id), intento = (prev?.intento || 0) + 1;
+      fallosRefs.set(a.id, { intento, hasta: Date.now() + esperaReintento(intento) });
+    }
+    refsRestProgreso.atendidos++; refsRestProgreso.fallos = fallosRefs.size;
+    refsRestProgreso.siguiente = fallosRefs.size ? Math.max(0, Math.ceil((Math.min(...[...fallosRefs.values()].map(x => x.hasta)) - Date.now()) / 1000)) : 0;
+    refsRestListas = referenciasListas(activos, refsRest);
+    pintarBarras();
   });
-  refsRestListas = true; // la primera pasada ya está: las barras de 24 h y 1 h dejan de decir «cargando»
-  pintarBarras();
+  refsRestListas = referenciasListas(activos, refsRest);
+  if (!cerrado) pintarBarras();
+  } finally { refsRestEnCurso = false; }
 }
 // Tabla bajo cada barra: activo con enlace a su ficha, precio de referencia de esa barra (cabecera «Hace 1 h», etc.) y variación del precio actual contra esa referencia.
 function tablasDeBarra(act, refs, columna) {
@@ -436,7 +493,11 @@ function pintarBarras() {
     // Mientras las referencias no están, la barra dice que carga: contar medio listado como «sin dato»
     // en los primeros segundos se leía como una avería (app/modulos/estado-vivo.mjs).
     const av = avisoBarra({ origen: v.origen, sembrado, referenciasListas: refsRestListas, sinDato: c.sinDato });
-    const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: av.sinDato, periodo, nota: av.nota });
+    let nota = av.nota;
+    if (v.origen === 'rest' && (!refsRestListas || refsRestProgreso.fallos)) nota = resumenProgreso(refsRestProgreso, 'Referencias 24 h / 1 h') + (refsRestProgreso.fallos ? `; reintento en ${refsRestProgreso.siguiente}s` : '');
+    if (v.origen === 'buffer' && !sembrado) nota = resumenProgreso(semillaProgreso, 'Buffer 15 / 5 / 1 min') + (semillaProgreso.fallos ? `; reintento en ${semillaProgreso.siguiente}s` : '');
+    if (v.origen === 'buffer' && sembrado && fallosSemilla.size) nota = `${fallosSemilla.size} fallas al sembrar; ${semillaProgreso.ultimoError}; reintento en ${semillaProgreso.siguiente}s`;
+    const sec = seccionBarra(document, { titulo: v.titulo, suben: c.suben, bajan: c.bajan, iguales: c.iguales, sinDato: av.sinDato, periodo, nota });
     const det = document.createElement('details'); det.className = 'barra-movil-tabla'; det.open = tablasAbiertas.has(v.titulo);
     const sm = document.createElement('summary'); sm.textContent = 'Ver tabla'; det.append(sm, ...(det.open ? tablasDeBarra(act, filas, periodo.replace(/ → ahora$/, '').replace(/^hace/, 'Hace')) : [])); // la tabla se arma solo si está abierta: con cientos de activos no se rehace cada 5 s
     det.addEventListener('toggle', () => alAbrirTabla(det, v.titulo));
@@ -757,7 +818,8 @@ function volverEnVivo() {
   }
   conectar();
   refrescarRefsRest();
-  temporizar(refrescarRefsRest, 60000); // 24 h y 1 h: una vela de 1 s por activo y ventana cada 60 s
+  temporizar(refrescarRefsRest, 60000); // cada minuto revisa el vencimiento y permite los reintentos con backoff
+  temporizar(sembrarBuferes, 15000); // retry failed seeds without restarting successful symbols
   temporizar(pintar, REVISION_MS);
   temporizar(recargar, RECARGA_MS);
   temporizar(() => {
@@ -791,7 +853,7 @@ function marcarActivo(id) {
 export function entrar(cont, opciones = {}) {
   salir();
   contenedor = cont; RAIZ = opciones.RAIZ || '/'; grupoFiltro = opciones.grupo || null; lista = opciones.lista || 'campana-lideres'; activosFijos = opciones.activos || null; flujoGlobal = Boolean(opciones.todos); soloFijos = Boolean(opciones.soloFijos); grupoFijo = opciones.grupoFijo || null; /* los conjuntos fijos: un flujo global, pero solo sus activos */ sinteticos = opciones.sinteticos || null; armado = false; opcionesDia = opciones.dia || null;
-  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; selloRegistro = null; cerrado = false; selloRefs.clear(); fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
+  alCambiarDia = opciones.alCambiarDia || (() => {}); balanceMes = opciones.balanceMes || null; relieveDia = opciones.relieveDia || null; buferes = new Map(); refsRest = new Map(); sembrado = false; refsRestListas = false; selloRegistro = null; cerrado = false; selloRefs.clear(); semillaSellos.clear(); diagnosticoBarras = ''; fallosRefs.clear(); fallosSemilla.clear(); refsRestProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; semillaProgreso = { total: 0, atendidos: 0, fallos: 0, ultimoError: '', siguiente: 0 }; fichaGeneral = Boolean(opciones.fichaGeneral); seleccionar = opciones.alElegirActivo || null; elegidoMon = null;
   estilosMonitor();
   cont.classList.add('monitor-lista'); cont.innerHTML = HTML;
   if (opciones.sinTitulo) cont.querySelector('.mv-cab h1').hidden = true; // en la página de cada lista el título ya está arriba y en el botón elegido
