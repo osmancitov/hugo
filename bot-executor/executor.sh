@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.87"
+VERSION="v1.89"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -139,11 +139,22 @@ $msg"
     | awk '{
         libre = $2 + 0; bloq = $3 + $4; tot = libre + bloq
         if (tot > 0) {
-          s = sprintf("%.8f", tot); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s)
-          linea = "  " $1 ": " s
-          if (bloq > 0) {
-            b = sprintf("%.8f", bloq); sub(/0+$/, "", b); sub(/\.$/, "", b); sub(/\./, ",", b)
-            linea = linea " (" b " bloqueado)"
+          # el BNB va en milésimas con dos decimales (14-dic-2026, pedido del dueño:
+          # 0,00669042 pasa a 6,69 mBNB)
+          if ($1 == "BNB") {
+            s = sprintf("%.2f", tot * 1000); sub(/\./, ",", s)
+            linea = "  " $1 ": " s " mBNB"
+            if (bloq > 0) {
+              b = sprintf("%.2f", bloq * 1000); sub(/\./, ",", b)
+              linea = linea " (" b " mBNB bloqueado)"
+            }
+          } else {
+            s = sprintf("%.8f", tot); sub(/0+$/, "", s); sub(/\.$/, "", s); sub(/\./, ",", s)
+            linea = "  " $1 ": " s
+            if (bloq > 0) {
+              b = sprintf("%.8f", bloq); sub(/0+$/, "", b); sub(/\.$/, "", b); sub(/\./, ",", b)
+              linea = linea " (" b " bloqueado)"
+            }
           }
           print linea; n++
         }
@@ -222,7 +233,13 @@ mostrar_comision() {
   com=$(printf '%s' "$1" | grep -o '"commission":"[^"]*"' | cut -d'"' -f4 | awk '{ s += $1 } END { printf "%.8f", s }')
   coma=$(printf '%s' "$1" | sed -n 's/.*"commissionAsset":"\([^"]*\)".*/\1/p')
   if [ -n "$coma" ] && awk -v c="${com:-0}" 'BEGIN { exit !(c > 0) }'; then
-    echo "Comisión: $(fmt "$com") $coma."
+    # el BNB es un número diminuto: se enseña en milésimas con dos decimales
+    # (14-dic-2026, pedido del dueño: 0,00032133 pasa a 0,32 mBNB)
+    if [ "$coma" = "BNB" ]; then
+      echo "Comisión: $(awk -v x="$com" 'BEGIN { s = sprintf("%.2f", x * 1000); sub(/\./, ",", s); print s }') mBNB."
+    else
+      echo "Comisión: $(fmt "$com") $coma."
+    fi
   fi
 }
 
@@ -652,7 +669,11 @@ minutos_en_color() {
       }' "$tmpd/s" "$tmpd/l")
     [ -n "$res" ] || break
     read -r n tot rc pc <<< "$res"
-    [ "$n" -lt "$tot" ] && break
+    # la simulación arranca con la posición en verde y tarda en asentarse: con una sola
+    # página de 1.000 velas solo se evalúan los últimos ~100 minutos, el estado del
+    # principio no se conoce y el tiempo en la zona sale corto (14-dic-2026: decía 1,5 h
+    # cuando el tramo rojo llevaba 12,9 h). Se bajan siempre tres páginas antes de decidir.
+    [ "$pag" -ge 2 ] && [ "$n" -lt "$tot" ] && break
     [ "$despues" -gt "$antes" ] || break
     primero=$(head -n 1 "$tmpd/l" | cut -d' ' -f1)
     [ -n "$primero" ] || break
@@ -1394,13 +1415,19 @@ automatico() {
       if [ -n "$vela_vieja" ] || [ -n "$disparo" ]; then
         suma ""
         if [ -n "$vela_vieja" ]; then
-          suma "Conclusión: sin vela nueva, no se decide."
+          # título seco y renglón en blanco: el "Conclusión" era resto de una versión
+          # vieja (14-dic-2026, pedido del dueño)
+          suma "Sin vela nueva, no se decide."
+          suma ""
           if [ $(( $(date +%s) - VELA_AVISO_TS )) -ge 1800 ]; then
             avisar "La fuente no entregó la vela del minuto nuevo en 5 intentos. La vuelta no decide."
             VELA_AVISO_TS=$(date +%s)
           fi
         elif [ -n "$disparo" ]; then
-          suma "Conclusión: la zona cambió a $zona."
+          # el bloque ya cierra con "Cruce a X": aquí va el título, sin la frase de la
+          # zona cambiada (14-dic-2026, pedido del dueño)
+          suma "Cruce a $zona"
+          suma ""
         fi
       fi
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
