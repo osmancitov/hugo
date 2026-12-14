@@ -60,6 +60,9 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <div id="g-corridas-30" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h3>100 ciclos</h3>
 <div id="g-corridas-100" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
+<h3>La PR de cada ciclo</h3>
+<div id="g-pr-ciclos" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
+<p class="leyenda">Una curva por cruce, todas arrancando en su cruce. El fondo de cada bloque dice de qué ficha era el ciclo: verde suave la verde, rojo suave la roja. El bloque dorado del final es el ciclo en curso.</p>
 <h2>Espejo</h2>
 <h3>Ciclo actual</h3>
 <div id="g-le-ciclo" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
@@ -89,6 +92,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=0ad023590a"></script>
+<script type="module" src="./monitor-sox.mjs?v=55edb352f9"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ Por eso todo lo que está en la raíz, incluida `docs/`, queda público.
 
 ## 4. Tabla de cruces
 
-`tabla-cruces.yml`. Corre una vez al día y deja `mercado/fondos/monitor-sox/tabla-cruces.json` con los 30 cruces cerrados del método: fecha, zona, PR máxima, PR final y duración. El Vigía y el Executor la leen de la página y la guardan. Si la tabla no cambió, no hay commit.
+`tabla-cruces.yml`. Corre una vez al día y deja `mercado/fondos/monitor-sox/tabla-cruces.json` con los 30 cruces cerrados del método: fecha, zona, PR máxima, PR final y duración. El Vigía y el Executor la leen de la página y la guardan. Al lado deja `curvas-pr.json`, la PR de cada ciclo minuto a minuto (un punto cada 5 minutos) para la gráfica de curvas encadenadas del monitor; la página la pide una sola vez. Si ninguno de los dos archivos cambió, no hay commit.
 
 ## Protección de la rama `main`
 
@@ -56,7 +56,7 @@ Protegida contra force-push y contra borrado. No exige pull request ni comprobac
 
 - **Cada 15 minutos**: un commit «Guardar lectura horaria…» que toca solo `registros/intradia/stock/`.
 - **Diaria**: tras las 00:05 UTC, los commits de la pasada, el núcleo, la constancia, las listas, los «Todos», el historial, la Campaña y el canónico, y una corrida de Pages en `success`.
-- **Tabla**: `tabla-cruces.json` con la fecha del día.
+- **Tabla**: `tabla-cruces.json` y `curvas-pr.json` con la fecha del día.
 - **Falla**: pestaña Actions; relanzar a mano. La diaria es idempotente y la lectura retoma su cola.
 - **En vivo**: abrir `https://osmancitov.github.io/hugo/?v=<sha7>` con el SHA del último commit.
 

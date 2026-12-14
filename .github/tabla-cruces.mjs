@@ -32,6 +32,8 @@ const N = 900, PISO = 0.03, FIJO = 0.04;
 const CRUCES = 30;          // los últimos 30 cruces cerrados
 const DIAS = 175;           // historia que se baja para llegar a 30 cruces de sobra
 const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
+const SALIDA_CURVAS = 'mercado/fondos/monitor-sox/curvas-pr.json';
+const PASO = 5;             // minutos entre puntos de las curvas de PR
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -117,6 +119,25 @@ for (let i = N - 1; i < minutos.length; i++) {
   }
 }
 
+// La PR de cada ciclo minuto a minuto (14-dic-2026, pedido del dueño): los últimos 30 cruces cerrados y el que
+// corre, para dibujarlos como curvas encadenadas en la página. Un punto cada PASO minutos, siempre con el
+// primero y el último. La PR es la de siempre: el cambio del precio de la ficha que se tenía desde el cierre de
+// la vela del cruce, menos los 0,4 de fricción; por eso la curva arranca en −0,4 y termina en el resultado del
+// tramo, el mismo número de la tabla.
+const ultimoMinuto = minutos[minutos.length - 1];
+const curvaDe = (e) => {
+  const mapa = e.zona === 'verde' ? verde : roja;
+  const fin = e.tfin ?? ultimoMinuto;
+  const puntos = [];
+  for (let t = e.t; t <= fin; t += 60) {
+    const p = mapa.get(t);
+    if (p == null) continue;
+    puntos.push(+((p / e.precio - 1) * 100 - 0.4).toFixed(2));
+  }
+  const pr = puntos.filter((_, i) => i % PASO === 0 || i === puntos.length - 1);
+  return { t: e.t * 1000, zona: e.zona, p0: e.precio, dur: Math.round((fin - e.t) / 60), abierto: e.tfin == null, pr };
+};
+
 const cerrados = eps.slice(0, -1);          // el último sigue abierto
 const ultimos = cerrados.slice(-CRUCES);
 // Recorrido acumulado desde el 1-ago: la misma serie que dibuja Rendimiento semestral, un punto por cruce
@@ -160,4 +181,15 @@ const tabla = {
 };
 mkdirSync(dirname(SALIDA), { recursive: true });
 writeFileSync(SALIDA, JSON.stringify(tabla, null, 1) + '\n');
+// Las curvas van en su propio archivo, compacto y sin sangría: son miles de números y la página las pide una
+// sola vez, no en cada vuelta.
+const curvas = {
+  generado: tabla.generado,
+  fuente: tabla.fuente,
+  paso: PASO,
+  friccion: 0.4,
+  tramos: [...ultimos, eps[eps.length - 1]].map(curvaDe),
+};
+writeFileSync(SALIDA_CURVAS, JSON.stringify(curvas) + '\n');
 console.log(`${ultimos.length} cruces, de ${tabla.desde} a ${tabla.hasta} -> ${SALIDA}`);
+console.log(`${curvas.tramos.length} curvas de PR -> ${SALIDA_CURVAS}`);

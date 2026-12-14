@@ -678,6 +678,145 @@ function velasSueltas(cont, velas, serie, desde = 0) {
   cont.append(svg);
 }
 
+// La PR de cada ciclo, encadenadas (14-dic-2026, pedido del dueño): los últimos 30 cruces cerrados y el que
+// corre, cada uno dibujado como su propia curva de PR desde su cruce, una detrás de otra sobre el tiempo
+// acumulado. El ancho de cada bloque es lo que duró su tramo y el fondo dice de qué ficha era el ciclo; la
+// curva va toda del mismo azul, porque dónde termina ya dice si ganó o perdió.
+// La tabla horneada (curvas-pr.json) trae los 30 cerrados y el que corría al generarse, con un punto cada
+// PASO minutos. Los cruces que llegaron después parten el tramo que corría, y la cola se dibuja con las velas
+// de 1 minuto que la página ya tiene. La PR es la de siempre: el cambio del precio de la ficha desde el cierre
+// de la vela del cruce, menos los 0,4 de fricción, así que cada curva arranca en su cruce y termina en el
+// resultado del tramo, el mismo número de la tabla.
+let TABLA_CURVAS;
+async function curvasPR() {
+  if (TABLA_CURVAS !== undefined) return TABLA_CURVAS;
+  try {
+    const r = await fetch('./curvas-pr.json', { cache: 'no-cache' });
+    TABLA_CURVAS = r.ok ? await r.json() : null;
+  } catch { TABLA_CURVAS = null; }
+  return TABLA_CURVAS;
+}
+
+// Los ciclos con su curva, en minutos desde su propio cruce. `finas` y `cauce` pueden faltar: sin ellos se
+// dibuja solo lo horneado, que es lo que se pinta primero, sin esperar lecturas.
+export function curvasDeCiclos(tabla, finas, cauce, ahora) {
+  if (!tabla || !Array.isArray(tabla.tramos) || !tabla.tramos.length) return [];
+  const PASO = tabla.paso || 5, FRIC = tabla.friccion ?? 0.4;
+  const precio = (p, zona) => (zona === 'verde' ? p.l : p.s);
+  const velas = finas && finas.length ? finas : [];
+  const cortes = tabla.tramos.map((x) => ({ t0: x.t, zona: x.zona, p0: x.p0, horneado: x }));
+  const ultimo = tabla.tramos[tabla.tramos.length - 1];
+  // los cruces que llegaron después de la tabla parten el tramo que corría al generarse
+  for (const c of (cauce && cauce.cruces) || []) {
+    if (!(c.t > ultimo.t) || !Number.isFinite(c.pr)) continue;
+    const v = velas.find((p) => p.t === c.t);
+    const zona = c.pos === 1 ? 'verde' : 'roja';
+    cortes.push({ t0: c.t, zona, p0: v ? precio(v, zona) : null, horneado: null });
+  }
+  cortes.forEach((c, i) => { c.t1 = i + 1 < cortes.length ? cortes[i + 1].t0 : ahora; });
+  const salida = [];
+  for (const c of cortes) {
+    const pts = [];
+    if (c.horneado) {
+      const h = c.horneado;
+      for (let i = 0; i < h.pr.length; i++) {
+        const minuto = Math.min(i * PASO, h.dur);
+        if (c.t0 + minuto * 60000 >= c.t1) break;
+        pts.push([minuto, h.pr[i]]);
+      }
+    }
+    if (velas.length && c.p0 > 0) {
+      for (const p of velas) {
+        if (p.t < c.t0 || p.t >= c.t1) continue;
+        const minuto = Math.round((p.t - c.t0) / 60000);
+        if (pts.length && minuto <= pts[pts.length - 1][0]) continue;
+        pts.push([minuto, +((precio(p, c.zona) / c.p0 - 1) * 100 - FRIC).toFixed(2)]);
+      }
+    }
+    if (pts.length > 1) salida.push({ t0: c.t0, t1: c.t1, zona: c.zona, abierto: c.t1 >= ahora, pts });
+  }
+  return salida;
+}
+
+function dibujaPRCiclos(cont, ciclos) {
+  if (!cont) return;
+  cont.textContent = '';
+  if (!ciclos || !ciclos.length) return;
+  const ANCHO = 1200, ALTO = 320, ML = 46, MR = 62, MT = 20, MB = 34;
+  const span = (c) => c.pts[c.pts.length - 1][0] - c.pts[0][0];
+  const total = ciclos.reduce((s, c) => s + span(c), 0);
+  if (!(total > 0)) return;
+  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
+  svg.style.width = '100%';
+  let bajo = 0, alto = 0;
+  for (const c of ciclos) for (const p of c.pts) { if (p[1] < bajo) bajo = p[1]; if (p[1] > alto) alto = p[1]; }
+  const paso = [1, 2, 5, 10, 20, 25, 50, 100].find((p) => (alto - bajo) / p <= 6) || 200;
+  const lo = Math.floor(bajo / paso) * paso, hi = Math.max(lo + paso, Math.ceil(alto / paso) * paso);
+  const X = (m) => ML + (m / total) * (ANCHO - ML - MR);
+  const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
+  // el fondo de cada bloque: su ancho es lo que duró su tramo y su color, la ficha que se tenía. El que corre
+  // va en dorado tenue, para que se distinga del resto sin tocar la curva.
+  let x = 0;
+  for (const c of ciclos) {
+    const a = X(x), b = X(x + span(c));
+    svg.append(el('rect', { x: a.toFixed(1), y: MT, width: Math.max(0.6, b - a).toFixed(1), height: ALTO - MT - MB,
+      fill: c.abierto ? '#c2a15a' : c.zona === 'verde' ? '#7fb069' : '#c46a5a', 'fill-opacity': c.abierto ? 0.2 : 0.16 }));
+    x += span(c);
+  }
+  for (let v = lo; v <= hi + 1e-9; v += paso) {
+    svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#9aa0ac', 'stroke-width': v ? 1 : 1.4 }));
+    svg.append(el('text', { x: ANCHO - MR + 10, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
+  }
+  // la vertical del corte, en cada cierre: del final de la curva al cero donde arranca la siguiente
+  x = 0;
+  for (const c of ciclos) {
+    const xf = X(x + span(c)), yf = Y(c.pts[c.pts.length - 1][1]);
+    svg.append(el('line', { x1: xf.toFixed(1), y1: yf.toFixed(1), x2: xf.toFixed(1), y2: Y(0).toFixed(1), stroke: '#9aa0ac', 'stroke-width': 0.8, 'stroke-opacity': 0.75 }));
+    x += span(c);
+  }
+  // las curvas, todas del mismo azul y en grosor 1 (14-dic-2026, pedido del dueño: a 2 engordaban al estar
+  // tan apretadas)
+  x = 0;
+  for (const c of ciclos) {
+    let d = '';
+    c.pts.forEach((p, i) => { d += (i ? ' L ' : 'M ') + X(x + (p[0] - c.pts[0][0])).toFixed(1) + ' ' + Y(p[1]).toFixed(1); });
+    svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 1, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    x += span(c);
+  }
+  // un rótulo con su fondo, para que se lea encima de la curva
+  const rotulo = (x, y, texto, ancla) => {
+    const w = texto.length * 6.3 + 10;
+    const x0 = ancla === 'end' ? x - w + 5 : x - 5;
+    svg.append(el('rect', { x: x0.toFixed(1), y: (y - 11).toFixed(1), width: w.toFixed(1), height: 16, rx: 3, fill: '#161d2b', 'fill-opacity': 0.9 }));
+    svg.append(el('text', { x, y, 'text-anchor': ancla || 'start', 'font-size': 12, fill: '#c2a15a' }, texto));
+  };
+  // el ciclo en curso: su punto y su rótulo
+  const enCurso = ciclos[ciclos.length - 1];
+  if (enCurso.abierto) {
+    const xf = X(total), yf = Y(enCurso.pts[enCurso.pts.length - 1][1]);
+    const horas = (enCurso.pts[enCurso.pts.length - 1][0] - enCurso.pts[0][0]) / 60;
+    svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 4.5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
+    const xr = ANCHO - MR - 6, yr = ALTO - MB - 6;
+    svg.append(el('line', { x1: xr.toFixed(1), y1: (yr - 15).toFixed(1), x2: xf.toFixed(1), y2: (yf - 5).toFixed(1), stroke: '#c2a15a', 'stroke-width': 0.8, 'stroke-opacity': 0.85 }));
+    rotulo(xr, yr, 'en curso · ' + numero(horas, 1) + ' h', 'end');
+  }
+  // la mediana de los cierres de los cerrados, como referencia
+  const cierres = ciclos.filter((c) => !c.abierto).map((c) => c.pts[c.pts.length - 1][1]).sort((a, b) => a - b);
+  if (cierres.length) {
+    const m = cierres.length % 2 ? cierres[(cierres.length - 1) / 2] : (cierres[cierres.length / 2 - 1] + cierres[cierres.length / 2]) / 2;
+    rotulo(ML + 8, ALTO - MB - 6, 'mediana de los cierres ' + numero(m, 1).replace('-', '\u2212') + ' %');
+  }
+  // el eje: horas acumuladas
+  const pasoH = [6, 12, 24, 48, 96, 192].find((p) => total / 60 / p <= 9) || 240;
+  for (let h = 0; h <= total / 60 + 1e-9; h += pasoH) {
+    const xh = X(h * 60);
+    svg.append(el('line', { x1: xh.toFixed(1), y1: ALTO - MB, x2: xh.toFixed(1), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
+    svg.append(el('text', { x: xh.toFixed(1), y: ALTO - MB + 17, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(h)));
+  }
+  svg.append(el('text', { x: (ML + (ANCHO - MR)) / 2, y: ALTO - 3, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, 'horas acumuladas'));
+  cont.append(svg);
+}
+
 // La mecha de cada tramo con las velas de 1 minuto que la página ya baja (14-dic-2026): el mínimo y el máximo
 // del precio real dentro del tramo, medidos desde su apertura y relativos a ella (como la tabla horneada). Alcanza
 // para todo tramo que caiga
@@ -771,12 +910,13 @@ async function pintar() {
     for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n);
   };
   pintaSemestral(recVisto);
-  const [kL, kS, dL, dS, finas] = await Promise.all([
+  const [kL, kS, dL, dS, finas, tablaCurvas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=60'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=60'),
     velas1mDeLaRazon(), // la línea de la razón, al minuto
+    curvasPR(), // las curvas de PR por ciclo, horneadas: se piden una sola vez
   ]);
   const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
   const puntos = puntos2.slice(-96); // ventana de 24 horas
@@ -786,6 +926,9 @@ async function pintar() {
   const baseRecorrido = tablaCruces && Array.isArray(tablaCruces.recorrido) && tablaCruces.recorrido.length > 10
     ? tablaCruces.recorrido : RECORRIDO;
   pintaSemestral(baseRecorrido);
+  // La gráfica de la PR por ciclo se pinta ya con lo horneado, sin esperar las lecturas: la cola del tramo en
+  // curso entra al final de esta misma vuelta, cuando llegan las velas.
+  if (tablaCurvas) dibujaPRCiclos(document.getElementById('g-pr-ciclos'), curvasDeCiclos(tablaCurvas, null, null, Date.now()));
   const ahora = Date.now();
   if (!puntos.length) {
     estado.textContent = 'No se pudo cargar el precio ahora.';
@@ -883,6 +1026,8 @@ async function pintar() {
     MECHAS_VIVAS = mechasDeVelas(rec, finas);
     guardarRecorrido(rec);
     pintaSemestral(rec);
+    // la misma gráfica, ahora con la cola del tramo en curso y con los cruces que llegaron después de la tabla
+    dibujaPRCiclos(document.getElementById('g-pr-ciclos'), curvasDeCiclos(tablaCurvas, cerradas1m, cauce, Date.now()));
   }
   dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
