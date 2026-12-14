@@ -81,12 +81,14 @@ function metodoDoble(fina) {
     const pad = (hi - lo) * 0.08, mn0 = lo - pad, mx0 = hi + pad;
     // Siete líneas: la banda fija (verde y roja), el rango 15 h (dos doradas apagadas), el eje, la curva neta
     // de precio (violeta) y la razón. La razón va al final, para que quede encima de todas.
+    // todas las líneas al mismo grosor: el valor por defecto de dibujaGrafica, 2 (14-dic-2026,
+    // pedido del dueño: antes la razón iba a 3, la curva neta a 2,4 y la banda a 1,6)
     const series = [
-      { datos: ext(ds('fv')), color: '#00ff00', ancho: 1.6 }, { datos: ext(ds('fr')), color: '#ff0000', ancho: 1.6 },
+      { datos: ext(ds('fv')), color: '#00ff00' }, { datos: ext(ds('fr')), color: '#ff0000' },
       { datos: ext(ds('vu')), color: '#c8a23d' }, { datos: ext(ds('vl')), color: '#c8a23d' },
       { datos: ext(ds('c')), color: '#ffe066' },
-      { datos: netaV, color: '#B388FF', ancho: 2.4 },
-      { datos: serieR, color: '#e8e3d3', ancho: 3 },
+      { datos: netaV, color: '#B388FF' },
+      { datos: serieR, color: '#e8e3d3' },
     ].filter(Boolean);
     dibujaGrafica(c, { t0: v[0].t, t1, formatoY: (x) => x.toFixed(3).replace('.', ','), etiquetaX: dia, pasoX: paso, fijo: { min: mn0, max: mx0, paso: (mx0 - mn0) / 4 }, series });
   };
