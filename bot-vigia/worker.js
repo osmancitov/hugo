@@ -381,8 +381,13 @@ async function revisar(env) {
   // dice "más de" lo que alcanza la historia. Nunca se pide otra consulta.
   {
     const nombre = d.estado === 'verde' ? 'verde' : 'rojo';
-    let desde = d.ultimoCruce && d.ultimoCruce.hacia === d.estado ? Date.parse(d.ultimoCruce.a) : null;
-    if (!desde && anterior === color && inicioAnterior) desde = +inicioAnterior;
+    // La hora del último cambio que el Vigía guardó manda sobre la que sale de
+    // las velas: la cuenta de velas solo mira los últimos ~100 minutos y arranca
+    // en verde, así que inventa un cambio al principio de su ventana (14-dic-2026:
+    // decía "Tiempo: 1,4 h" con la posición abierta desde las 9:46 pm de ayer).
+    // Las velas quedan para cuando no hay nada guardado.
+    let desde = anterior === color && inicioAnterior ? +inicioAnterior
+      : (d.ultimoCruce && d.ultimoCruce.hacia === d.estado ? Date.parse(d.ultimoCruce.a) : null);
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
     // el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el color:
     // el color ya lo dice el emoji de arriba

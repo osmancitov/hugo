@@ -36,14 +36,24 @@ jobs:
           if git diff --quiet -- mercado/fondos/monitor-sox/tabla-cruces.json; then
             echo "La tabla no cambió."
             echo "cambio=no" >> "$GITHUB_OUTPUT"
-          else
-            git config user.name "Osmancito"
-            git config user.email "osmanvielma@gmail.com"
-            git add mercado/fondos/monitor-sox/tabla-cruces.json
-            git commit -m "Tabla de los 30 cruces para las probabilidades del bloque"
-            git push
-            echo "cambio=si" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
+          git config user.name "Osmancito"
+          git config user.email "osmanvielma@gmail.com"
+          git add mercado/fondos/monitor-sox/tabla-cruces.json
+          git commit -m "Tabla de los 30 cruces para las probabilidades del bloque"
+          # la lectura horaria empuja cada 15 minutos y tumbó el push del 14-dic-2026:
+          # se rebasa y se reintenta antes de darlo por perdido
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then
+              echo "cambio=si" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            git pull --rebase --autostash origin main || true
+            sleep 5
+          done
+          echo "no pude publicar la tabla"
+          exit 1
       # Un push hecho con el token de Actions no dispara otros flujos, así que la
       # página se quedaba con el archivo viejo (14-dic-2026). Se despacha Pages a
       # mano; los despachos sí pasan con este token.
