@@ -404,6 +404,21 @@ function graficasEspejo(sufijo, t0, t1, serieL, serieS, etiquetaX, pasoX) {
 
 }
 
+// Espejo del ciclo en curso (14-dic-2026, pedido del dueño): la misma construcción del Espejo, con la ventana
+// arrancando en el cruce que abrió el tramo de ahora. Cada precio se normaliza contra su propio mínimo y máximo
+// del ciclo en logaritmos, así que el espejo se reinicia en cada cruce y muestra el ciclo entero.
+function graficaCiclo(serieL, serieS, pasoX) {
+  const cont = document.getElementById('g-le-ciclo');
+  if (!cont || !serieL || serieL.length < 2) return;
+  const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
+  const lL = curvaPct(serieL, 'log'), lS = curvaPct(serieS, 'log');
+  const t0 = serieL[0].t, t1 = serieL[serieL.length - 1].t + 60000;
+  const largo = t1 - t0 > 24 * 3600000;
+  const etiquetaX = (t) => (largo ? DIAS[new Date(t - 4 * 3600000).getUTCDay()] + ' ' : '') + horaCorta(t);
+  dibujaGrafica(cont, { t0, t1, centro: 0, formatoY: pc, etiquetaX, pasoX, series: [
+    { datos: lL, color: '#7fb069' }, { datos: lS, color: '#c46a5a' }] });
+}
+
 // Franjas centradas en 0: rango 24 h (azul) y erosión del corto (roja) y del largo (verde), grosor lineal.
 function franjas(cont, pts, nVent, etiquetaX, pasoX) {
 const N = 96, d = [];
@@ -919,6 +934,17 @@ async function pintar() {
   }
   const datos = finas.slice(-HISTORIA_1M);
   const cauce = metodoDoble(datos);
+  // Espejo del ciclo: arranca en el cruce que abrió el tramo de ahora (14-dic-2026, pedido del dueño).
+  if (cauce && cauce.desde && cerradas1m.length > 2) {
+    const desde = cauce.desde;
+    const cicloL = cerradas1m.filter((p) => p.t >= desde).map((p) => ({ t: p.t, v: p.l }));
+    const cicloS = cerradas1m.filter((p) => p.t >= desde).map((p) => ({ t: p.t, v: p.s }));
+    if (cicloL.length > 1) {
+      const span = cicloL[cicloL.length - 1].t - cicloL[0].t;
+      const paso = span <= 6 * 3600000 ? 3600000 : span <= 24 * 3600000 ? 7200000 : span <= 72 * 3600000 ? 21600000 : 86400000;
+      graficaCiclo(cicloL, cicloS, paso);
+    }
+  }
   if (cauce && cauce.serie) {
     const rec = extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
     // las mechas de los tramos que caen en la ventana de velas, también la del que corre

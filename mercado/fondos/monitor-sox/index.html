@@ -61,6 +61,8 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <h3>100 ciclos</h3>
 <div id="g-corridas-100" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h2>Espejo</h2>
+<h3>Ciclo actual</h3>
+<div id="g-le-ciclo" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
 <h3>15 horas</h3>
 <div id="g-le-15h" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
 
@@ -90,6 +92,6 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=64efcd5e87"></script>
+<script type="module" src="./monitor-sox.mjs?v=70fabadc1e"></script>
 </body>
 </html>
