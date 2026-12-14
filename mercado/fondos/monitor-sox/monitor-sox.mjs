@@ -930,13 +930,13 @@ async function pintar() {
   // Las dos gráficas de la PR por ciclo (10 y 30) se pintan ya con lo horneado, sin esperar las lecturas: la
   // cola del tramo en curso entra al final de esta misma vuelta, cuando llegan las velas.
   const pintaCurvas = (finasC, cauceC) => {
-    const ahoraC = Date.now();
-    const c10 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10);
-    const c30 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30);
-    window.__pr = { tabla: !!tablaCurvas, tramos: tablaCurvas && tablaCurvas.tramos ? tablaCurvas.tramos.length : -1,
-      n10: c10.length, n30: c30.length, velas: finasC ? finasC.length : 0, cruces: cauceC && cauceC.cruces ? cauceC.cruces.length : -1 };
-    dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), c10);
-    dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), c30);
+    try {
+      const ahoraC = Date.now();
+      const c10 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10);
+      const c30 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30);
+      dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), c10);
+      dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), c30);
+    } catch (e) { window.__err = String(e && e.stack || e); }
   };
   pintaCurvas(null, null);
   const ahora = Date.now();
