@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.90"
+VERSION="v1.91"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -267,7 +267,8 @@ dif_saldos() {
     echo "No pude leer los saldos de después."
     return
   fi
-  lineas="Saldos:"
+  lineas="
+Saldos:"
   for a in SOXLB SOXSB USDT BNB; do
     case $a in SOXLB) n=Verde;; SOXSB) n=Rojo;; *) n=$a;; esac
     b=$(libre_de "$1" "$a"); b=${b:-0}
@@ -1153,7 +1154,9 @@ ejecutar_cambio() {
     elif awk -v x="$otro" 'BEGIN { exit !(x < 5) }'; then
       alin=", sin posicion: solo polvo"
     fi
+    decir ""
     decir "Estado actual: $est$alin."
+    decir ""
     decir "Holding: $(dos "${fv2:-0}") verde · $(dos "${fr2:-0}") roja · $(dos "${fu2:-0}") USDT"
   fi
   return 0
@@ -1435,27 +1438,6 @@ automatico() {
       if awk -v a="$ancho" 'BEGIN { exit !(a >= 3) }'; then
         suma "Prox. cambio: $(fmt1 "$dcc") %"
       fi
-      # La conclusión se escribe solo con una vela vieja o un cruce.
-      if [ -n "$vela_vieja" ] || [ -n "$disparo" ]; then
-        suma ""
-        if [ -n "$vela_vieja" ]; then
-          # título seco y renglón en blanco: el "Conclusión" era resto de una versión
-          # vieja (14-dic-2026, pedido del dueño)
-          suma "Sin vela nueva, no se decide."
-          suma ""
-          if [ $(( $(date +%s) - VELA_AVISO_TS )) -ge 1800 ]; then
-            avisar "La fuente no entregó la vela del minuto nuevo en 5 intentos. La vuelta no decide."
-            VELA_AVISO_TS=$(date +%s)
-          fi
-        elif [ -n "$disparo" ]; then
-          # el bloque ya cierra con "Cruce a X": aquí va el título, sin la frase de la
-          # zona cambiada (14-dic-2026, pedido del dueño)
-          suma "──────────────"
-          suma ""
-          suma "Cruce a $zona"
-          suma ""
-        fi
-      fi
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
@@ -1487,6 +1469,27 @@ automatico() {
         # la IP actual, para agregarla a los permisos de la clave
         if [ -n "$IP_NUEVA" ]; then suma "IP: $IP_NUEVA"; fi
       fi
+      # El titulo va despues del saldo de antes del cruce (14-dic-2026, pedido del dueno):
+      # el reporte cierra igual que uno normal y la divisoria separa lo que viene.
+      if [ -n "$vela_vieja" ] || [ -n "$disparo" ]; then
+        suma ""
+        if [ -n "$vela_vieja" ]; then
+          # título seco y renglón en blanco: el "Conclusión" era resto de una versión
+          # vieja (14-dic-2026, pedido del dueño)
+          suma "Sin vela nueva, no se decide."
+          suma ""
+          if [ $(( $(date +%s) - VELA_AVISO_TS )) -ge 1800 ]; then
+            avisar "La fuente no entregó la vela del minuto nuevo en 5 intentos. La vuelta no decide."
+            VELA_AVISO_TS=$(date +%s)
+          fi
+        elif [ -n "$disparo" ]; then
+          # el bloque ya cierra con "Cruce a X": aquí va el título, sin la frase de la
+          # zona cambiada (14-dic-2026, pedido del dueño)
+          suma "---"
+          suma ""
+          suma "Cruce a $zona"
+        fi
+      fi
       if [ -n "$disparo" ]; then
         suma ""
         vibrar_aviso
@@ -1511,7 +1514,8 @@ automatico() {
           suma "Cruce a $zona perdido: sin lectura de saldos."
           zona_prev="$zona"
         else
-          suma "Cruce a $zona."
+          # el título del cruce ya va arriba, con su divisoria: aquí no se repite
+          # (14-dic-2026, pedido del dueño)
           echo
           CRUCE_LOG=""
           ejecutar_cambio "$zona"; rc=$?
