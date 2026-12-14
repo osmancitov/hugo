@@ -934,11 +934,9 @@ async function pintar() {
       const ahoraC = Date.now();
       const c10 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10);
       const c30 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30);
-      window.__pr = { tabla: !!tablaCurvas, tramos: tablaCurvas && tablaCurvas.tramos ? tablaCurvas.tramos.length : -1,
-        n10: c10.length, n30: c30.length, velas: finasC ? finasC.length : 0 };
       dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), c10);
       dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), c30);
-    } catch (e) { window.__err = String(e && e.stack || e); }
+    } catch { /* si una vuelta falla, la gráfica se queda con lo que ya estaba */ }
   };
   pintaCurvas(null, null);
   const ahora = Date.now();
@@ -1053,7 +1051,7 @@ if (typeof document !== 'undefined') {
   // salga enseguida y no hasta un minuto después (8-dic-2026, pedido del dueño). El reloj se recalcula
   // en cada vuelta, así que no se acumula ni se desfasa si una lectura tarda.
   const ciclo = async () => {
-    try { await pintar(); } catch (e) { window.__err = String(e && e.stack || e); /* el reloj sigue aunque falle una lectura */ }
+    try { await pintar(); } catch { /* el reloj sigue aunque falle una lectura */ }
     const falta = 60000 - (Date.now() % 60000) + 2500;
     setTimeout(ciclo, falta > 1000 ? falta : 1000);
   };
