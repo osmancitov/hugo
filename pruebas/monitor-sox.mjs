@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -138,6 +138,47 @@ test('cada ventana mide el acumulado desde cero y ajusta sus propias velas', () 
   assert.equal(v.serie[2][1], 8, 'y el segundo deja la ventana en 8');
   assert.deepEqual(v.velas.map((x) => x.cuerpo), [-6, 14]);
   assert.equal(v.desde, 1, 'la ventana arranca en el segundo punto del recorrido');
-  const conMecha = ventanaRecorrido(rec, 2, [[0, 0], [0, 0], [95, 112], [0, 0]]);
-  assert.deepEqual([conMecha.velas[1].min, conMecha.velas[1].max], [-9, 8], 'la mecha se mide desde la apertura del tramo');
+  // la mecha llega relativa a la apertura de su tramo: -9 por debajo y +8 por encima
+  const conMecha = ventanaRecorrido(rec, 2, [[0, 0], [0, 0], [-9, 8], [0, 0]]);
+  // la mecha se usa tal cual (ya relativa) y se estira hasta el cuerpo, que llega a 14
+  assert.deepEqual([conMecha.velas[1].min, conMecha.velas[1].max], [-9, 14], 'la mecha se usa tal cual y nunca deja el cuerpo afuera');
+});
+
+test('ventanaRecorrido: cada vela lleva la mecha de su propio tramo', () => {
+  const t = (m) => 1_700_000_000_000 + m * 60_000;
+  const rec = [[t(0), 0], [t(10), 5], [t(20), 3]];
+  // la mecha va relativa a la apertura de su tramo, por tramo desde el primero: [tramo 1, tramo 2]
+  const mechas = [[-2, 7], [-1, 1]];
+  const v = ventanaRecorrido(rec, 1, mechas);
+  assert.equal(v.desde, 1);
+  assert.equal(v.velas.length, 1);
+  assert.equal(v.velas[0].cuerpo, -2);
+  // la mecha nunca deja el cuerpo afuera: el mínimo baja hasta el cuerpo y el máximo se queda
+  assert.equal(v.velas[0].min, -2);
+  assert.equal(v.velas[0].max, 1);
+});
+
+test('mechasDeVelas: mínimo y máximo del precio real dentro de cada tramo', () => {
+  const base = 1_700_000_000_000;
+  const t = (m) => base + m * 60_000;
+  const rec = [[t(0), 0], [t(10), 5], [t(20), 3]];
+  const velas = [];
+  for (let m = 0; m <= 20; m++) velas.push({ t: t(m), l: 100, s: 200 });
+  const pon = (m, campo, v) => { velas.find((x) => x.t === t(m))[campo] = v; };
+  // la ficha que se tenía en cada tramo es la que reproduce el resultado que ya está en la serie
+  for (let m = 10; m <= 20; m++) pon(m, 'l', 105.4);
+  pon(10, 'l', 105.4);      // (105,4/100 − 1)·100 − 0,4 = +5, el cierre del tramo 1
+  pon(20, 'l', 103.7136);   // (103,7136/105,4 − 1)·100 − 0,4 = −2, el cierre del tramo 2
+  pon(4, 'l', 98);          // el mínimo del tramo 1
+  pon(15, 'l', 102.1326);   // el mínimo del tramo 2
+  const m = mechasDeVelas(rec, velas);
+  const pr = (v, p0) => +((v / p0 - 1) * 100 - 0.4).toFixed(2);
+  assert.equal(m.length, 2);
+  // relativas a la apertura de su tramo, como la tabla horneada
+  assert.equal(m[0][0], pr(98, 100));
+  assert.equal(m[0][1], pr(105.4, 100));
+  assert.equal(m[1][0], pr(102.1326, 105.4));
+  assert.equal(m[1][1], pr(105.4, 105.4));
+  // fuera de la ventana de velas no hay dato: ahí manda la tabla horneada
+  assert.equal(mechasDeVelas(rec, velas.slice(12))[0], null);
 });

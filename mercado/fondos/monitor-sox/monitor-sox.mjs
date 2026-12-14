@@ -602,12 +602,16 @@ cont.append(svg);
 // Última vela diaria cerrada con la que se dibujó el desgaste, y cuándo se puede volver a preguntar por las velas:
 // mientras no cambie el cierre, la gráfica no se vuelve a tocar.
 // Los ciclos, para la gráfica de velas: un tramo por cada par de puntos de la acumulada.
-// El mínimo y el máximo de la acumulada dentro de cada ciclo, horneados con velas de 1 minuto de todo el tramo
-// (191.000 minutos, 1-ago 00:00 al último cruce). La mecha nunca deja el cuerpo afuera: donde el camino al minuto
-// quedaba unas centésimas corto, se estira hasta el valor de entrada o salida que ya dibuja la figura (29 ciclos,
-// 0,001 a 0,089 puntos), y en el ciclo 1, que arranca en cero exacto con el ancla del primer minuto corrida 2,67,
-// la mecha llega hasta su cierre de 5,6.
-const RECORRIDO_CICLOS_MECHAS = [[-1.24,5.6],[5.6,12.99],[5.12,23.12],[7.22,35.28],[23.48,29.64],[18.05,25.27],[14.23,26.36],[17.94,25.44],[16.38,20.1],[14.35,21.72],[9.4,17.36],[6.71,12.72],[5.67,15.54],[6.78,11.13],[2,6.8],[1.19,10.06],[2.08,6.34],[0.25,7.04],[-4.6,3.35],[-6.61,-1.05],[-6.5,11.92],[2.8,10.68],[0.6,8.21],[-2.9,2.48],[-6.53,0.48],[-10.99,-3.77],[-9.08,4.68],[-2.44,3.77],[-3.81,0.13],[-8.1,4.98],[-2.18,11.51],[3.9,8.37],[3.36,11.94],[3.43,9.26],[1.28,8.48],[1.55,24.27],[15.01,21.73],[12.2,17.3],[8.57,14.11],[4.96,10.93],[4.6,11.32],[5.42,11.84],[5.33,20.41],[12,19.68],[11.48,17.39],[9.74,47.88],[36.08,41.98],[35.51,41.77],[34.62,44.89],[37.77,47.62],[41.4,48.01],[36.49,41.4],[34.82,40.43],[34.72,40.99],[33.26,37.82],[29.19,40.41],[28.19,36.21],[24.57,36.21],[27.21,34.35],[28.08,32.18],[26.66,34.49],[25.2,29.4],[24.32,35.67],[24.64,30.13],[24.3,45.86],[39.09,45.84],[38.69,65.74],[54.1,62.18],[55.29,73.92],[62.69,66.89],[58.6,62.97],[57.78,71.37],[63.67,74.04],[66.38,75.81],[66.36,71.9],[61.48,66.4],[60.62,83.49],[69.47,76.81],[67.6,72.16],[65.14,69.31],[61.39,66.65],[59.24,70.52],[59.15,64.8],[58.93,76.05],[67.59,74.3],[65.1,72.5],[65.1,90.4],[82.34,90.13],[81.94,99.71],[90.83,100.91],[90.4,102.05],[85.1,96.35],[80.1,88.84],[75,81.1],[71.33,127.24],[100.04,112.54],[97.42,106.39],[95.24,100.08],[94.19,102],[89.45,97.34],[85.7,94.26],[83.15,112.02],[100.19,104.7],[95.7,100.2],[93.06,100.78],[89.95,99.57],[85.6,92.59],[83.85,108.61],[96.68,106.5],[92.61,104.44],[91.43,113.91],[104.5,114.25],[103.99,120.74],[108.17,115.79],[103.5,111.42],[99.1,105.55],[95.26,108.65],[97.78,111.61],[100.66,112.31],[99.05,112.18],[101.2,153.29],[136.92,145.68],[136.8,143.11],[136.43,166.79],[155.37,209.38],[192.6,214.43],[203.8,208.8],[203.72,214.09],[199.5,211.26],[196.05,210.07],[196.4,207.67],[191.29,205],[191.6,198.52],[190.43,202.13],[190.26,196.63],[185.2,191.36],[181.7,187.6],[177.08,182.75],[172.49,179.83],[168.27,175.84],[164.3,172.49],[163.6,178.83],[161.37,180.3],[168.58,179.47],[167.3,184.26],[172.7,179.34],[170.76,182.48],[173.63,184.81],[169.86,174.6],[168.9,183.58],[161.17,169.32],[156.6,163.01],[155.68,175.35]];
+// El recorrido de cada ciclo, horneado con velas de 1 minuto de todo el tramo (194.900 minutos, 1-ago 00:00 al
+// último cruce), RELATIVO a la apertura de su propio tramo: el mínimo y el máximo del resultado dentro del ciclo,
+// en por ciento, sin la apertura sumada. Así el cuadro le suma la apertura que use en su ventana y la mecha no se
+// rompe cuando la serie se recalcula desde cero (14-dic-2026: guardados en absoluto, cada recálculo los dejaba
+// apuntando a otra apertura y la mecha de la ventana de 100 salía enorme). El cuerpo siempre queda dentro de la
+// mecha, porque el mínimo y el máximo incluyen la apertura y el cierre; en el ciclo 1, que arranca en cero exacto
+// con el ancla del primer minuto corrida 2,67, el máximo llega hasta su cierre de 5,6.
+// Las mechas de los tramos que caen dentro de la ventana de velas de 1 minuto, calculadas al abrir la página.
+let MECHAS_VIVAS = [];
+const RECORRIDO_CICLOS_MECHAS = [[-1.24,5.6],[-0.4,7.39],[-3.08,14.92],[-3.88,24.18],[-4.32,1.84],[-5.45,1.77],[-3.87,8.26],[-0.96,6.54],[-3.72,-0.4],[-2.05,5.32],[-5.17,2.76],[-2.69,3.32],[-2.13,7.74],[-3.82,0.53],[-4.72,-0.36],[-0.81,8.06],[-3.62,0.64],[-1.85,4.94],[-4.84,3.05],[-2.01,3.55],[-0.6,17.82],[-3.8,4.08],[-2.2,5.41],[-4.28,1.08],[-3.63,3.38],[-4.49,2.74],[-0.4,13.38],[-0.74,5.47],[-2.81,1.13],[-4.29,8.78],[-1.88,11.81],[-2.57,1.87],[-0.54,8.04],[-4.07,1.76],[-3.72,3.48],[-1.15,21.57],[-3.49,3.23],[-3.72,1.3],[-3.63,1.91],[-3.64,2.33],[-0.4,6.32],[-1.28,5.14],[-0.77,14.31],[-3.6,4.08],[-3.42,2.49],[-1.76,36.38],[-4.12,1.78],[-0.59,5.67],[-2.78,7.49],[-1.53,8.32],[-0.94,5.61],[-4.91,-0.21],[-1.68,3.93],[-0.68,5.59],[-3.44,1.12],[-4.11,7.11],[-4.61,3.41],[-3.63,8.01],[-4.59,2.55],[-1.92,2.18],[-1.44,6.39],[-3.86,0.3],[-0.88,10.47],[-3.56,1.93],[-0.4,21.16],[-0.91,5.84],[-2.01,25.04],[-3.3,4.78],[-1.31,17.32],[-4.11,0.09],[-4.09,0.27],[-0.82,12.77],[-2.23,8.14],[-1.12,8.31],[-4.04,1.5],[-4.92,-0.26],[-0.88,21.99],[-4.53,2.81],[-3.22,1.26],[-2.46,1.71],[-3.81,1.45],[-2.16,9.12],[-4.95,0.7],[-0.4,16.85],[-1.31,5.4],[-4.25,3.1],[-0.4,25.3],[-1.16,6.63],[-2.96,14.81],[-1.77,8.31],[-2.5,9.15],[-5.28,5.95],[-4.99,3.74],[-5.1,1],[-3.67,52.24],[-3.66,8.84],[-5.18,3.79],[-3.46,1.38],[-1.71,6.1],[-4.75,3.14],[-3.76,4.76],[-2.55,26.32],[-4.51,-0.12],[-4.44,-0.01],[-2.64,5.08],[-3.15,6.47],[-4.31,2.59],[-1.75,23.01],[-2.02,7.8],[-5.19,6.64],[-5.07,17.41],[-4.3,5.45],[-3.21,13.54],[-4.33,3.29],[-4.63,3.22],[-4.39,2.05],[-3.84,9.55],[-0.4,13.51],[-1.94,9.71],[-3.86,9.28],[-1.6,50.49],[-3.38,5.38],[-4.38,1.91],[-0.4,29.99],[-2.93,51.08],[-2,19.83],[-4.96,-0.4],[-0.4,10.29],[-4.7,7.06],[-3.45,10.57],[-9.02,2.17],[-5.1,8.6],[-5.68,1.22],[-1.17,10.53],[-2.84,3.53],[-5.03,1.06],[-3.49,2.4],[-4.62,1.05],[-4.61,2.73],[-4.23,3.34],[-3.96,4.19],[-0.7,14.53],[-2.23,16.7],[-4.52,6.37],[-3.1,13.86],[-3.17,3.44],[-1.94,9.78],[-2.27,8.91],[-4.74,-0.4],[-0.93,13.68],[-7.73,0.42],[-4.57,1.81],[-0.92,18.75],[-0.79,15.86]];
 
 let desgasteDia = '', desgasteProx = 0;
 
@@ -725,9 +729,51 @@ function velasSueltas(cont, velas, serie, desde = 0) {
   cont.append(svg);
 }
 
+// La mecha de cada tramo con las velas de 1 minuto que la página ya baja (14-dic-2026): el mínimo y el máximo
+// del precio real dentro del tramo, medidos desde su apertura y relativos a ella (como la tabla horneada). Alcanza
+// para todo tramo que caiga
+// dentro de la ventana de 4400 minutos, incluido el que corre; lo que quede más atrás sigue saliendo de
+// RECORRIDO_CICLOS_MECHAS. La ficha que se tenía en cada tramo se reconoce por la que reproduce el resultado
+// que ya está en la serie, así no hace falta la zona de cada cruce. Devuelve un hueco (null) donde no alcanza.
+export function mechasDeVelas(rec, velas) {
+  const mapa = new Map((velas || []).map((v) => [v.t, v]));
+  const tiempos = [...mapa.keys()].sort((a, b) => a - b);
+  const salida = [];
+  if (!tiempos.length) return salida;
+  const primera = tiempos[0];
+  for (let k = 1; k < (rec || []).length; k++) {
+    const t0 = rec[k - 1][0], t1 = rec[k][0], abre = rec[k - 1][1];
+    const p0 = mapa.get(t0);
+    if (!p0 || t0 < primera) { salida.push(null); continue; }
+    const dentro = [];
+    for (const t of tiempos) { if (t >= t0 && t <= t1) dentro.push(t); else if (t > t1) break; }
+    if (!dentro.length) { salida.push(null); continue; }
+    const fin = mapa.get(t1) || mapa.get(dentro[dentro.length - 1]);
+    const objetivo = rec[k][1] - abre;
+    let campo = null, mejor = Infinity;
+    for (const c of ['l', 's']) {
+      if (!p0[c] || !fin || !fin[c]) continue;
+      const d = Math.abs((fin[c] / p0[c] - 1) * 100 - 0.4 - objetivo);
+      if (d < mejor) { mejor = d; campo = c; }
+    }
+    if (!campo) { salida.push(null); continue; }
+    let mn = Infinity, mx = -Infinity;
+    for (const t of dentro) {
+      const v = mapa.get(t);
+      if (!v || !v[campo]) continue;
+      const pr = (v[campo] / p0[campo] - 1) * 100 - 0.4;
+      if (pr < mn) mn = pr;
+      if (pr > mx) mx = pr;
+    }
+    salida.push(Number.isFinite(mn) ? [+mn.toFixed(2), +mx.toFixed(2)] : null);
+  }
+  return salida;
+}
+
 // La ventana de los últimos n cruces medida desde cero: la serie acumulada (el primer punto vale 0 y desde ahí
-// suma) y las velas del cuadro (cuerpo, mínimo y máximo de cada tramo, medidos desde su apertura). Devuelve
-// también el índice del primer tramo dentro del recorrido completo, que es el que lleva a su mecha horneada.
+// suma) y las velas del cuadro (cuerpo, mínimo y máximo de cada tramo, medidos desde su apertura). Las mechas
+// llegan relativas a la apertura de su tramo, así que valen igual en cualquier ventana. Devuelve también el
+// índice del primer tramo dentro del recorrido completo, que es el que lleva a su mecha.
 export function ventanaRecorrido(rec, n, mechas = []) {
   const desde = Math.max(0, (rec || []).length - 1 - n);
   const trozo = (rec || []).slice(desde);
@@ -736,11 +782,13 @@ export function ventanaRecorrido(rec, n, mechas = []) {
   const serie = trozo.map((p) => [p[0], +(p[1] - cero).toFixed(2)]);
   const velas = trozo.slice(0, -1).map((p, i) => {
     const abre = p[1];
-    // la mecha horneada va por tramo contado desde el primero (su índice 0 es el tramo 1),
-    // y el tramo de esta vela es el número desde+i del recorrido: de ahí el −1, que faltaba
-    // y dejaba cada mecha pegada a la vela de al lado (14-dic-2026)
-    const m = mechas[desde + i - 1] || [Math.min(abre, trozo[i + 1][1]), Math.max(abre, trozo[i + 1][1])];
-    return { cuerpo: +(trozo[i + 1][1] - abre).toFixed(2), min: +(m[0] - abre).toFixed(2), max: +(m[1] - abre).toFixed(2) };
+    // la tabla de mechas va por tramo contado desde el primero (su índice 0 es el tramo 1),
+    // y la vela i cierra en el tramo desde+i+1: de ahí el índice desde+i (14-dic-2026)
+    const cuerpo = +(trozo[i + 1][1] - abre).toFixed(2);
+    // la mecha viene relativa a la apertura de su tramo: se usa tal cual, y se estira hasta el cuerpo
+    // para que nunca quede afuera
+    const m = mechas[desde + i] || [Math.min(0, cuerpo), Math.max(0, cuerpo)];
+    return { cuerpo, min: Math.min(+m[0], cuerpo), max: Math.max(+m[1], cuerpo) };
   });
   return { serie, velas, desde };
 }
@@ -755,7 +803,10 @@ async function pintar() {
   // dos medidos desde su apertura. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el
   // máximo entre su apertura y su cierre.
   const pintaVentana = (id, rec, n) => {
-    const v = ventanaRecorrido(rec, n, RECORRIDO_CICLOS_MECHAS);
+    // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
+    // cae fuera de esos 4400 minutos
+    const mechas = rec.map((p, k) => (k && MECHAS_VIVAS[k - 1]) || RECORRIDO_CICLOS_MECHAS[k - 1]);
+    const v = ventanaRecorrido(rec, n, mechas);
     if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
@@ -865,6 +916,8 @@ async function pintar() {
   const cauce = metodoDoble(datos);
   if (cauce && cauce.serie) {
     const rec = extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
+    // las mechas de los tramos que caen en la ventana de velas, también la del que corre
+    MECHAS_VIVAS = mechasDeVelas(rec, finas);
     guardarRecorrido(rec);
     pintaSemestral(rec);
   }
