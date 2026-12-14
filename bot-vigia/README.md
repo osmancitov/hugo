@@ -26,7 +26,7 @@ El Monitor usa las mismas velas cerradas de la misma ventana, así que los extre
 
 ## En la nube
 
-`worker.js` corre en Cloudflare Workers, despertado cada minuto por un cron. En el canal `#bot-vigia` mantiene dos mensajes por estado:
+`worker.js` corre en Cloudflare Workers, despertado cada minuto por un cron. En el canal que fija la constante `CANAL` de `worker.js` mantiene dos mensajes por estado:
 
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
