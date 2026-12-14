@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -127,4 +127,17 @@ test('el recorrido no vuelve a sumar lo que ya viene horneado en la base', () =>
   const serie = [{ t: 3000, pr: 2.4 }];
   const cruces = [{ t: 2500, pr: 10.8, pos: -1 }, { t: 2800, pr: 4, pos: 1 }];
   assert.deepEqual(extenderRecorrido(base, serie, cruces, 4000), [[1000, 166.3], [2500, 177.1], [2800, 181.1], [4000, 183.5]]);
+});
+
+test('cada ventana mide el acumulado desde cero y ajusta sus propias velas', () => {
+  const rec = [[1, 100], [2, 110], [3, 104], [4, 118]];
+  const v = ventanaRecorrido(rec, 2);
+  assert.equal(v.serie.length, 3, 'dos cruces son tres puntos: el cero de la ventana y dos cierres');
+  assert.equal(v.serie[0][1], 0, 'el primer punto de la ventana vale 0');
+  assert.equal(v.serie[1][1], -6, 'el primer cruce de la ventana baja 6 desde el cero');
+  assert.equal(v.serie[2][1], 8, 'y el segundo deja la ventana en 8');
+  assert.deepEqual(v.velas.map((x) => x.cuerpo), [-6, 14]);
+  assert.equal(v.desde, 1, 'la ventana arranca en el segundo punto del recorrido');
+  const conMecha = ventanaRecorrido(rec, 2, [[0, 0], [0, 0], [95, 112], [0, 0]]);
+  assert.deepEqual([conMecha.velas[1].min, conMecha.velas[1].max], [-9, 8], 'la mecha se mide desde la apertura del tramo');
 });

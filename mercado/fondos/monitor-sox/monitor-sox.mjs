@@ -457,8 +457,19 @@ const MEDIANA_ACUM = {"mL":[0.0,-0.0,-0.01,-0.01,-0.01,-0.02,-0.02,-0.02,-0.03,-
 const RECORRIDO = [[1785556800000,0.0],[1785636600000,5.6],[1785715200000,8.2],[1785768600000,11.1],[1785918420000,27.8],[1785937380000,23.5],[1785940200000,18.1],[1786024020000,18.9],[1786078560000,20.1],[1786090440000,16.4],[1786111080000,14.6],[1786147320000,9.4],[1786365120000,7.8],[1786446180000,10.6],[1786468320000,6.8],[1786502220000,2.0],[1786608780000,5.7],[1786628160000,2.1],[1786668960000,0.3],[1786948440000,-4.6],[1787017800000,-5.9],[1787126220000,6.6],[1787146740000,2.8],[1787200500000,1.4],[1787215680000,-2.9],[1787238060000,-6.5],[1787320380000,-8.7],[1787628540000,-1.7],[1787704080000,-1.0],[1787743080000,-3.8],[1787837880000,-0.3],[1788153420000,6.5],[1788251040000,3.9],[1788355920000,7.5],[1788412980000,5.0],[1788449160000,2.7],[1788825600000,18.5],[1788872400000,16.0],[1788947280000,12.2],[1788960840000,8.6],[1789040820000,5.0],[1789110420000,6.7],[1789289760000,6.1],[1789470540000,15.6],[1789584780000,14.9],[1789602000000,11.5],[1790056980000,40.2],[1790085060000,36.1],[1790162520000,37.4],[1790266680000,39.3],[1790557020000,42.4],[1790602260000,41.4],[1790603460000,36.5],[1790666340000,35.4],[1790734200000,36.7],[1790775060000,33.3],[1790853600000,32.8],[1790876760000,28.2],[1791001200000,31.8],[1791238740000,30.0],[1791338520000,28.1],[1791414180000,29.1],[1791442260000,25.2],[1791524160000,28.2],[1791553320000,24.7],[1791907260000,40.0],[1791970140000,40.7],[1792077180000,57.4],[1792145280000,56.6],[1792287540000,66.8],[1792344600000,62.7],[1792360800000,58.6],[1792431240000,65.9],[1792505160000,67.5],[1792589880000,70.4],[1792603080000,66.4],[1792620960000,61.5],[1792732860000,74.0],[1792785060000,70.9],[1792872060000,67.6],[1792975920000,65.2],[1793014800000,61.4],[1793079720000,64.1],[1793097540000,59.2],[1793219280000,68.9],[1793279580000,69.4],[1793304060000,65.1],[1793425740000,83.5],[1793629800000,84.9],[1793697480000,92.6],[1793751960000,92.9],[1793770980000,90.4],[1793796540000,85.1],[1793803380000,80.1],[1793804160000,75.0],[1793943360000,103.7],[1793978880000,102.6],[1794041760000,98.7],[1794170100000,95.9],[1794189900000,94.2],[1794205920000,89.5],[1794214920000,85.7],[1794293160000,104.7],[1794298380000,100.2],[1794308460000,95.7],[1794321840000,93.1],[1794325860000,90.0],[1794343920000,85.6],[1794436140000,98.7],[1794494160000,97.8],[1794548820000,96.5],[1794715260000,108.8],[1794791460000,107.2],[1794883080000,112.5],[1794906120000,108.2],[1794915360000,103.5],[1794926040000,99.1],[1794949140000,98.1],[1795005360000,102.6],[1795044840000,102.9],[1795102200000,102.8],[1795269540000,140.3],[1795401180000,141.2],[1795403580000,136.8],[1795501380000,158.3],[1795628580000,194.6],[1795733760000,208.8],[1795742820000,203.8],[1795789800000,204.2],[1795798080000,199.5],[1795988220000,205.5],[1796000460000,196.4],[1796106420000,197.3],[1796119500000,191.6],[1796178720000,193.1],[1796222940000,190.3],[1796224560000,185.2],[1796232840000,181.7],[1796249460000,177.1],[1796262060000,172.5],[1796291760000,168.3],[1796308200000,164.3],[1796352720000,163.6],[1796469180000,173.1],[1796605200000,170.4],[1796695680000,175.9],[1796741160000,172.7],[1796821680000,175.9],[1796847660000,174.6],[1796849040000,169.9],[1796867220000,168.9],[1796913480000,161.2],[1796915220000,156.6],[1796983920000,166.3]];
 // La base del recorrido también puede venir del proceso diario (.github/tabla-cruces.mjs deja la serie en
 // tabla-cruces.json); si no viene, manda la horneada de arriba.
-// Cruces que enseña la gráfica de detalle, debajo de la semestral.
-const DETALLE_CRUCES = 30;
+// Las dos ventanas del recorrido que se dibujan, en cruces.
+const VENTANAS = [30, 100];
+// El último recorrido que se vio, para pintarlo al abrir sin que la ventana retroceda mientras llegan las velas.
+const CLAVE_RECORRIDO = 'monitor-sox:recorrido:v1';
+function leerRecorridoGuardado() {
+  try {
+    const g = JSON.parse(localStorage.getItem(CLAVE_RECORRIDO) || 'null');
+    return Array.isArray(g) && g.length > 10 ? g : null;
+  } catch { return null; }
+}
+function guardarRecorrido(rec) {
+  try { localStorage.setItem(CLAVE_RECORRIDO, JSON.stringify(rec)); } catch {}
+}
 // El ancla del tramo en curso: la ficha que se tiene, el precio de la vela del cruce y el minuto del cruce.
 // Es solo la semilla; los cruces que caen dentro de la historia se detectan en cada vuelta.
 const RECORRIDO_TRAMO = { pos: 1, p0: 30.81, t: 1796983920000 };
@@ -650,26 +661,34 @@ function dibujaDesgaste(cont, serie) {
 // arranque) y la mecha del mínimo al máximo que alcanzó dentro de sí misma, los dos medidos desde su arranque. Escala
 // redonda y simétrica, dimensionada por la vela más larga, con la línea del cero bien marcada. El eje de abajo es el
 // número de corrida. Encima va la acumulada del tramo entero, en azul, con su máximo y su valor final marcados.
-function velasSueltas(cont, velas, serie, max) {
+function velasSueltas(cont, velas, serie) {
   if (!cont) return;
   cont.textContent = '';
-  if (!velas || velas.length < 2) return;
+  if (!velas || velas.length < 2 || !serie || serie.length < 2) return;
   const ANCHO = 1200, ALTO = 320, ML = 30, MR = 74, MT = 26, MB = 34;
   const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img' });
   svg.style.width = '100%';
-  // Escala de las velas: de −15 a 60 en pasos de 15, que es lo que pide el recorrido de las corridas.
-  const lo = -15, hi = 60, paso = 15;
+  // La escala de las velas se ajusta a lo que dibuja el cuadro: ni el rango fijo de la figura del método ni uno
+  // más ancho, que con ventanas cortas dejaba las velas aplastadas. El paso sale de los redondos de siempre.
+  let bajo = 0, alto = 0;
+  for (const v of velas) { bajo = Math.min(bajo, v.min, v.cuerpo); alto = Math.max(alto, v.max, v.cuerpo); }
+  const paso = [1, 2, 5, 10, 20, 25, 50, 100].find((p) => (alto - bajo) / p <= 6) || 200;
+  const lo = Math.floor(bajo / paso) * paso;
+  const hi = Math.max(lo + paso, Math.ceil(alto / paso) * paso);
   const Y = (v) => MT + (1 - (v - lo) / (hi - lo)) * (ALTO - MT - MB);
   const ranura = (ANCHO - ML - MR) / velas.length;
   const X = (i) => ML + (i + 0.5) * ranura;
   const XB = (i) => ML + i * ranura;
-  for (let v = lo; v <= hi; v += paso) {
+  for (let v = lo; v <= hi + 1e-9; v += paso) {
     svg.append(el('line', { x1: ML, y1: Y(v), x2: ANCHO - MR, y2: Y(v), stroke: v ? '#323b52' : '#9aa0ac', 'stroke-width': v ? 1 : 1.4 }));
     svg.append(el('text', { x: ANCHO - MR + 12, y: Y(v) + 4, 'font-size': 12, fill: v ? '#b4bac6' : '#e8e3d3' }, numero(v, 0)));
   }
-  // La acumulada de todo el tramo, con su propia escala: su cero cae sobre el cero de las velas y su máximo toca
-  // el borde de arriba, como en la figura del método.
-  const YD = (v) => Y(0) - (v / max.v) * (Y(0) - MT);
+  // La acumulada de la ventana, con su propia escala pero el cero sobre el cero de las velas: lo que sube va al
+  // borde de arriba y lo que baja al de abajo, para que la ventana se lea entera.
+  const lMax = Math.max(0, ...serie.map((p) => p[1])), lMin = Math.min(0, ...serie.map((p) => p[1]));
+  const YD = (v) => (v >= 0
+    ? Y(0) - (lMax > 0 ? (v / lMax) * (Y(0) - MT) : 0)
+    : Y(0) + (lMin < 0 ? (v / lMin) * (ALTO - MB - Y(0)) : 0));
   let d = '';
   serie.forEach((p, i) => { d += (i ? ' L ' : 'M ') + XB(i).toFixed(1) + ' ' + YD(p[1]).toFixed(1); });
   svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 2.4, 'stroke-linejoin': 'round' }));
@@ -696,32 +715,46 @@ function velasSueltas(cont, velas, serie, max) {
   cont.append(svg);
 }
 
+// La ventana de los últimos n cruces medida desde cero: la serie acumulada (el primer punto vale 0 y desde ahí
+// suma) y las velas del cuadro (cuerpo, mínimo y máximo de cada tramo, medidos desde su apertura). Devuelve
+// también el índice del primer tramo dentro del recorrido completo, que es el que lleva a su mecha horneada.
+export function ventanaRecorrido(rec, n, mechas = []) {
+  const desde = Math.max(0, (rec || []).length - 1 - n);
+  const trozo = (rec || []).slice(desde);
+  if (trozo.length < 2) return null;
+  const cero = trozo[0][1];
+  const serie = trozo.map((p) => [p[0], +(p[1] - cero).toFixed(2)]);
+  const velas = trozo.slice(0, -1).map((p, i) => {
+    const abre = p[1];
+    const m = mechas[desde + i] || [Math.min(abre, trozo[i + 1][1]), Math.max(abre, trozo[i + 1][1])];
+    return { cuerpo: +(trozo[i + 1][1] - abre).toFixed(2), min: +(m[0] - abre).toFixed(2), max: +(m[1] - abre).toFixed(2) };
+  });
+  return { serie, velas, desde };
+}
+
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
-  // La figura se dibuja ya, con la serie horneada, sin esperar a las lecturas: es la primera sección de la
-  // página y sus barras y su línea no necesitan la red. El punto de ahora entra al final de esta misma vuelta,
-  // cuando llegan las velas (11-dic-2026).
-  // La misma corrida, desde cero: el cuerpo es el resultado y la mecha el recorrido dentro de la corrida, los dos
-  // medidos desde su arranque. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el máximo
-  // entre su apertura y su cierre.
-  const pintaRecorrido = (id, serie, desde) => {
-    if (!serie || serie.length < 2) return;
-    const ciclos = serie.slice(0, -1).map((p, i) => ({ abre: p[1], cierra: serie[i + 1][1] }));
-    const max = serie.reduce((m, p) => (p[1] > m.v ? { t: p[0], v: p[1] } : m), { t: serie[0][0], v: serie[0][1] });
-    velasSueltas(document.getElementById(id), ciclos.map((c, i) => {
-      const m = RECORRIDO_CICLOS_MECHAS[desde + i] || [Math.min(c.abre, c.cierra), Math.max(c.abre, c.cierra)];
-      return { cuerpo: c.cierra - c.abre, min: m[0] - c.abre, max: m[1] - c.abre };
-    }), serie, max);
+  // Las dos gráficas se dibujan ya, con lo último que se vio (guardado en el navegador) o con la serie horneada,
+  // sin esperar a las lecturas: son la primera sección de la página. El punto de ahora entra al final de esta
+  // misma vuelta, cuando llegan las velas (11-dic-2026).
+  // Cada corrida, desde cero: el cuerpo es el resultado del tramo y la mecha el recorrido dentro del tramo, los
+  // dos medidos desde su apertura. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el
+  // máximo entre su apertura y su cierre.
+  const pintaVentana = (id, rec, n) => {
+    const v = ventanaRecorrido(rec, n, RECORRIDO_CICLOS_MECHAS);
+    if (v) velasSueltas(document.getElementById(id), v.velas, v.serie);
   };
-  // La semestral entera y, debajo, el detalle de los últimos 30 cruces: misma figura y misma escala de las velas,
-  // solo que con las barras más anchas y el acumulado al cierre de cada una a la vista.
+  // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
+  // La ventana no retrocede: si lo que llega trae menos cruces que lo que ya está pintado, no se toca. Así el
+  // primer dibujo (lo guardado) no se deshace con la serie horneada cuando llega la respuesta del JSON.
+  let recVisto = leerRecorridoGuardado() || RECORRIDO;
   const pintaSemestral = (rec) => {
-    pintaRecorrido('g-corridas-cero', rec, 0);
-    const desde = Math.max(0, (rec || []).length - 1 - DETALLE_CRUCES);
-    pintaRecorrido('g-corridas-detalle', (rec || []).slice(desde), desde);
+    if (!rec || rec.length < 2 || rec.length < recVisto.length) return;
+    recVisto = rec;
+    for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n);
   };
-  pintaSemestral(RECORRIDO);
+  pintaSemestral(recVisto);
   const [kL, kS, dL, dS, finas] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
@@ -817,7 +850,11 @@ async function pintar() {
   }
   const datos = finas.slice(-HISTORIA_1M);
   const cauce = metodoDoble(datos);
-  if (cauce && cauce.serie) pintaSemestral(extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now()));
+  if (cauce && cauce.serie) {
+    const rec = extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
+    guardarRecorrido(rec);
+    pintaSemestral(rec);
+  }
   dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
