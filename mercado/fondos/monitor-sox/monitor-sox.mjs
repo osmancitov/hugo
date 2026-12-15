@@ -930,6 +930,20 @@ function dibujaBarrasCiclo(cont, ciclo) {
 // dentro de la ventana de 4400 minutos, incluido el que corre; lo que quede más atrás sigue saliendo de
 // RECORRIDO_CICLOS_MECHAS. La ficha que se tenía en cada tramo se reconoce por la que reproduce el resultado
 // que ya está en la serie, así no hace falta la zona de cada cruce. Devuelve un hueco (null) donde no alcanza.
+// La mecha de cada tramo, sacada de la tabla de curvas de PR (15-dic-2026, pedido del dueño): el mínimo y el
+// máximo de los puntos de la curva de ese ciclo, emparejados por el cruce donde abre el tramo. Una sola fuente
+// con la curva, que es lo que el dueño ve dibujado. Devuelve null donde no hay curva (la cola viva).
+export function mechasDeCurvas(rec, tabla) {
+  const porT = new Map(((tabla && tabla.tramos) || []).map((e) => [e.t, e]));
+  return (rec || []).map((p) => {
+    const e = porT.get(p[0]);
+    if (!e || !Array.isArray(e.pr) || !e.pr.length) return null;
+    let mn = Infinity, mx = -Infinity;
+    for (const v of e.pr) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    return Number.isFinite(mn) ? [mn, mx] : null;
+  });
+}
+
 export function mechasDeVelas(rec, velas) {
   const mapa = new Map((velas || []).map((v) => [v.t, v]));
   const tiempos = [...mapa.keys()].sort((a, b) => a - b);
@@ -1016,8 +1030,14 @@ async function pintar() {
     // las dos tablas van por el cruce donde ABRE el tramo, igual que el rótulo del eje: la mecha
     // del tramo que abre en el cruce k es la entrada k (14-dic-2026: con k-1 cada vela llevaba
     // la mecha del tramo anterior y la última se quedaba sin la suya)
-    const mechas = rec.map((p, k) => MECHAS_VIVAS[k] || RECORRIDO_CICLOS_MECHAS[k]);
-    const v = ventanaRecorrido(rec, n, mechas, conVivo);
+    // La mecha de cada barra sale de la MISMA serie y el mismo cálculo que la curva de PR de ese ciclo
+    // (15-dic-2026, pedido del dueño): el mínimo y el máximo de los puntos de su curva, emparejados por el
+    // cruce donde abre el tramo. Antes venía de una tabla horneada aparte, con su propio desfase, y la mecha
+    // de una barra era la del ciclo vecino. Donde no hay curva (la cola viva) mandan las velas de 1 minuto,
+    // que son la misma serie con la que se dibuja esa cola.
+    const mechas = mechasDeCurvas(rec, TABLA_CURVAS);
+    const mechasFinales = mechas.map((m, k) => m || MECHAS_VIVAS[k] || null);
+    const v = ventanaRecorrido(rec, n, mechasFinales, conVivo);
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, no el de la ventana (15-dic-2026, pedido del
     // dueño). La cuenta es la misma que la del Vigía y la del Executor, y se hace al pintar, cuando la
