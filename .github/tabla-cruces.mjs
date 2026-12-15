@@ -38,7 +38,7 @@ const CRUCES_CURVAS = 101;  // tramos que se publican para las gráficas: cubren
 const CERO_RECORRIDO = Date.UTC(2026, 5, 23, 0, 0, 0);
 const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
 const SALIDA_CURVAS = 'mercado/fondos/monitor-sox/curvas-pr.json';
-const PASO = 5;             // minutos entre puntos de las curvas de PR
+const PASO = 1;             // minutos entre puntos de las curvas de PR (15-dic-2026: al minuto, pedido del dueño)
 
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 

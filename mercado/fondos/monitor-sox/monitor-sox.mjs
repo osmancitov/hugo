@@ -612,7 +612,7 @@ const RECORRIDO_CICLOS_MECHAS = [[-3.22,21.56],[-0.4,39.41],[-0.4,10.35],[-0.4,7
 // 23-jun-2026, y el de ahora el que diga la tabla,
 // el mismo número en los dos cuadros. Encima va la acumulada del tramo entero, en azul, con su máximo y su valor
 // final marcados; el cruce señalado lleva su número global en el rótulo.
-function velasSueltas(cont, velas, serie, desde = 0) {
+function velasSueltas(cont, velas, serie, desde = 0, numeros = null) {
   if (!cont) return;
   cont.textContent = '';
   if (!velas || velas.length < 2 || !serie || serie.length < 2) return;
@@ -683,7 +683,7 @@ function velasSueltas(cont, velas, serie, desde = 0) {
     svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
     // el número global del cruce donde abre el tramo de esa vela: el 1 es el primero después del cero del 23-jun-2026,
     // y así la de 30 va del 125 al 154 y la de 100 del 55 al 154, el mismo número en las dos
-    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(desde + i)));
+    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(numeros ? numeros[i] : desde + i)));
   }
   cont.append(svg);
 }
@@ -1039,10 +1039,11 @@ async function pintar() {
     const mechasFinales = mechas.map((m, k) => m || MECHAS_VIVAS[k] || null);
     const v = ventanaRecorrido(rec, n, mechasFinales, conVivo);
     if (!v) return;
-    // El número de cada ciclo es el de la serie entera, no el de la ventana (15-dic-2026, pedido del
-    // dueño). La cuenta es la misma que la del Vigía y la del Executor, y se hace al pintar, cuando la
-    // tabla y el cauce ya están leídos.
-    velasSueltas(document.getElementById(id), v.velas, v.serie, cicloActual() - v.velas.length + 1);
+    // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
+    // la ventana (15-dic-2026). La ventana se arma con los últimos ciclos y su índice 0 no es el ciclo 0.
+    const numeroDeCruce = (t) => { const i = (baseRecorrido || []).findIndex((p) => p[0] === t); return i >= 0 ? i : null; };
+    const numeros = v.velas.map((_, i) => numeroDeCruce(rec[v.desde + i][0]) ?? v.desde + i);
+    velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde, numeros);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
   // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
