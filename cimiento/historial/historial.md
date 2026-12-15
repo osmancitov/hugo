@@ -72,7 +72,7 @@ Proyecto cerrado el 7 de diciembre de 2026: el saldo de 160,00 USD pasó al proy
 
 −2,25 USD. −3,11 %. Saldo: 221,55 USD. Compra: 0,346 * 208,99763 = 72,31 USD. Venta: 0,346 * 202,50 = 70,07 USD.
 
-## 1 de diciembre: [BMNR](https://osmancitov.github.io/hugo/mercado/stock/BMNR/)
+## 1 de diciembre: BMNR
 
 −0,53 USD. −1,07 %. Saldo: 221,02 USD. Compra: 3,55 * 14,06 = 49,91 USD. Venta: 3,55 * 13,91 = 49,38 USD.
 
@@ -80,7 +80,7 @@ Proyecto cerrado el 7 de diciembre de 2026: el saldo de 160,00 USD pasó al proy
 
 −1,31 USD. −1,31 %. Saldo: 219,71 USD. Compra: 0,948 * 105,39465 = 99,91 USD. Venta: 0,948 * 104,01 = 98,60 USD.
 
-## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
+## 30 de noviembre: GME
 
 −0,16 USD. −0,23 %. Saldo: 223,80 USD. Compra: 1,95 * 25,59 = 49,90 USD. Venta: 1,95 * 25,53 = 49,78 USD.
 
@@ -88,7 +88,7 @@ Proyecto cerrado el 7 de diciembre de 2026: el saldo de 160,00 USD pasó al proy
 
 +0,59 USD. +1,20 %. Saldo: 223,96 USD. Compra: 0,291 * 171,29 = 49,85 USD. Venta: 0,291 * 173,34 = 50,44 USD.
 
-## 30 de noviembre: [MMT](https://osmancitov.github.io/hugo/mercado/cripto/MMT/)
+## 30 de noviembre: MMT
 
 +0,58 USD. +1,15 %. Saldo: 223,37 USD. Compra: 410,1 * 0,1219 = 49,99 USD. Venta: 410,1 * 0,1233 = 50,57 USD.
 
@@ -104,11 +104,11 @@ Proyecto cerrado el 7 de diciembre de 2026: el saldo de 160,00 USD pasó al proy
 
 +0,89 USD. +0,40 %. Saldo: 223,64 USD. Compra: 0,171 * 321,50 = 54,98 USD. Venta: 0,171 * 327,43 = 55,87 USD.
 
-## 30 de noviembre: [GLW](https://osmancitov.github.io/hugo/mercado/stock/GLW/)
+## 30 de noviembre: GLW
 
 +0,21 USD. +0,09 %. Saldo: 222,75 USD. Compra: 0,505 * 108,83 = 54,96 USD. Venta: 0,505 * 109,46 = 55,17 USD.
 
-## 30 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
+## 30 de noviembre: GME
 
 −1,00 USD. −0,45 %. Saldo: 222,54 USD. Compra: 2,08 * 26,37 = 54,85 USD. Venta: 2,08 * 25,94 = 53,85 USD.
 
@@ -116,11 +116,11 @@ Proyecto cerrado el 7 de diciembre de 2026: el saldo de 160,00 USD pasó al proy
 
 −1,21 USD. −0,54 %. Saldo: 223,54 USD. Compra: 2,53468 * 88,67 = 224,75 USD. Venta: 2,53468 * 88,193 = 223,54 USD.
 
-## 27 de noviembre: [MMT](https://osmancitov.github.io/hugo/mercado/cripto/MMT/)
+## 27 de noviembre: MMT
 
 −6,40 USD. −2,77 %. Saldo: 224,75 USD. Compra: 1.376,71 * 0,16790 = 231,15 USD. Venta: 1.376,71 * 0,16325 = 224,75 USD.
 
-## 27 de noviembre: [GME](https://osmancitov.github.io/hugo/mercado/stock/GME/)
+## 27 de noviembre: GME
 
 −4,44 USD. −1,88 %. Saldo: 231,15 USD. Compra: 8,78084 * 26,83 = 235,59 USD. Venta: 8,78084 * 26,324 = 231,15 USD.
 
@@ -140,11 +140,11 @@ Aproximadamente −3,96 USD. −1,64 %. Saldo: 236,82 USD. Compra: 1,80671 * 133
 
 Aproximadamente −4,94 USD. −2,01 %. Saldo: 240,78 USD. Compra: 2,85522 * 86,06 = 245,72 USD. Venta: 2,85522 * 84,33 = 240,78 USD.
 
-## 20 de noviembre: [AAOI](https://osmancitov.github.io/hugo/mercado/stock/AAOI/)
+## 20 de noviembre: AAOI
 
 Aproximadamente −10,28 USD. −4,02 %. Saldo: 245,72 USD. Compra: 6,50903 * 39,33 = 256,00 USD. Venta: 6,50903 * 37,75 = 245,72 USD.
 
-## 18 de noviembre: [AGPU](https://osmancitov.github.io/hugo/mercado/stock/AGPU/)
+## 18 de noviembre: AGPU
 
 Aproximadamente +9,90 USD. +4,02 %. Saldo: 256,00 USD. Compra: 35,3592 * 6,96 = 246,10 USD. Venta: 35,3592 * 7,24 = 256,00 USD.
 
@@ -156,11 +156,11 @@ Aproximadamente −11,06 USD. −4,30 %. Saldo: 246,10 USD.
 
 Aproximadamente −44,76 USD. −14,83 %. Saldo: 257,16 USD. Compra: 1,98658 * 151,98 = 301,92 USD. Venta: 1,98658 * 129,45 = 257,16 USD.
 
-## 5 de noviembre: [ZEC](https://osmancitov.github.io/hugo/mercado/cripto/ZEC/)
+## 5 de noviembre: ZEC
 
 Aproximadamente −1,22 USD. −0,40 %. Saldo: 301,92 USD. Compra: 0,24097 * 1.257,99 = 303,14 USD. Venta: 0,24097 * 1.252,94 = 301,92 USD.
 
-## 3 de noviembre: [BMT](https://osmancitov.github.io/hugo/mercado/cripto/BMT/)
+## 3 de noviembre: BMT
 
 Aproximadamente −3,41 USD. −1,11 %. Saldo: 303,14 USD. Compra: 10.021,25 * 0,03059 = 306,55 USD. Venta: 10.021,25 * 0,03025 = 303,14 USD.
 
