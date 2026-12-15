@@ -462,17 +462,6 @@ const RECORRIDO = [[1785556800000,0.0],[1785636600000,5.6],[1785715200000,8.2],[
 // tabla-cruces.json); si no viene, manda la horneada de arriba.
 // Las dos ventanas del recorrido que se dibujan, en cruces.
 const VENTANAS = [30, 100];
-// El último recorrido que se vio, para pintarlo al abrir sin que la ventana retroceda mientras llegan las velas.
-const CLAVE_RECORRIDO = 'monitor-sox:recorrido:v1';
-function leerRecorridoGuardado() {
-  try {
-    const g = JSON.parse(localStorage.getItem(CLAVE_RECORRIDO) || 'null');
-    return Array.isArray(g) && g.length > 10 ? g : null;
-  } catch { return null; }
-}
-function guardarRecorrido(rec) {
-  try { localStorage.setItem(CLAVE_RECORRIDO, JSON.stringify(rec)); } catch {}
-}
 // El ancla del tramo en curso: la ficha que se tiene, el precio de la vela del cruce y el minuto del cruce.
 // Es solo la semilla; los cruces que caen dentro de la historia se detectan en cada vuelta.
 const RECORRIDO_TRAMO = { pos: 1, p0: 30.81, t: 1796983920000 };
@@ -698,14 +687,18 @@ function velasSueltas(cont, velas, serie, desde = 0) {
 // de 1 minuto que la página ya tiene. La PR es la de siempre: el cambio del precio de la ficha desde el cierre
 // de la vela del cruce, menos los 0,4 de fricción, así que cada curva arranca en su cruce y termina en el
 // resultado del tramo, el mismo número de la tabla.
-let TABLA_CURVAS;
+// La tabla se hornea una vez al día y la pestaña puede quedar abierta horas: se refresca cada media hora. Un
+// fallo de lectura no se guarda, para que la vuelta siguiente lo reintente en vez de dejar las curvas sin tabla
+// toda la sesión (15-dic-2026).
+let TABLA_CURVAS = null, TABLA_LEIDA = 0;
+const TABLA_VENCE = 30 * 60000;
 async function curvasPR() {
-  if (TABLA_CURVAS !== undefined) return TABLA_CURVAS;
+  if (TABLA_CURVAS && Date.now() - TABLA_LEIDA < TABLA_VENCE) return TABLA_CURVAS;
   const reloj = relojDe(ESPERA_MAX);
   try {
     const r = await fetch('./curvas-pr.json', { cache: 'no-cache', signal: reloj.signal });
-    TABLA_CURVAS = r.ok ? await r.json() : null;
-  } catch { TABLA_CURVAS = null; } finally { reloj.fin(); }
+    if (r.ok) { TABLA_CURVAS = await r.json(); TABLA_LEIDA = Date.now(); }
+  } catch { /* se queda la que había; la vuelta siguiente reintenta */ } finally { reloj.fin(); }
   return TABLA_CURVAS;
 }
 
@@ -802,6 +795,10 @@ function dibujaPRCiclos(cont, ciclos) {
     const a = X(x), b = X(x + span(c));
     svg.append(el('rect', { x: a.toFixed(1), y: MT, width: Math.max(0.6, b - a).toFixed(1), height: ALTO - MT - MB,
       fill: c.abierto ? '#c2a15a' : c.zona === 'verde' ? '#7fb069' : '#c46a5a', 'fill-opacity': c.abierto ? 0.2 : 0.16 }));
+    // el bloque que corre lleva borde dorado: cuando el ciclo es corto el fondo ocupa unos píxeles y el borde es
+    // lo único que lo hace visible (15-dic-2026)
+    if (c.abierto) svg.append(el('rect', { x: a.toFixed(1), y: MT, width: Math.max(0.6, b - a).toFixed(1), height: ALTO - MT - MB,
+      fill: 'none', stroke: '#c2a15a', 'stroke-width': 1.4, 'stroke-opacity': 0.9 }));
     x += span(c);
   }
   for (let v = lo; v <= hi + 1e-9; v += paso) {
@@ -975,15 +972,19 @@ async function pintar() {
     if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
-  // La ventana no retrocede: si lo que llega trae menos cruces que lo que ya está pintado, no se toca. Así el
-  // primer dibujo (lo guardado) no se deshace con la serie horneada cuando llega la respuesta del JSON.
-  let recVisto = leerRecorridoGuardado() || RECORRIDO;
+  // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
+  // serie más corta que la última vista y además la guardaba en el navegador: con eso una pestaña abierta se
+  // quedaba dormida con lo que vio una vez y no volvía a actualizarse (15-dic-2026).
   const pintaSemestral = (rec) => {
-    if (!rec || rec.length < 2 || rec.length < recVisto.length) return;
-    recVisto = rec;
+    if (!rec || rec.length < 2) return;
     for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n);
   };
-  pintaSemestral(recVisto);
+  // Cada gráfica se pinta por su cuenta: un fallo en una no puede dejar dormidas las demás ni cortar la vuelta.
+  // Antes una excepción se llevaba por delante todo lo que venía después, en silencio (15-dic-2026).
+  const paso = (nombre, fn) => {
+    try { fn(); } catch (e) { (window.__fallos = window.__fallos || []).push(nombre + ': ' + (e && e.message)); }
+  };
+  paso('corridas', () => pintaSemestral(RECORRIDO));
   // Las velas de 1 minuto llevan su propio tope: si el histórico tarda, la página pinta con lo que tenga y las
   // gráficas que dependen de él esperan a la vuelta siguiente, en vez de dejar la página en blanco.
   const conTope = (promesa, ms) => Promise.race([promesa, new Promise((r) => setTimeout(() => r(null), ms))]);
@@ -1002,7 +1003,7 @@ async function pintar() {
   const tablaCruces = await fetch('./tabla-cruces.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
   const baseRecorrido = tablaCruces && Array.isArray(tablaCruces.recorrido) && tablaCruces.recorrido.length > 10
     ? tablaCruces.recorrido : RECORRIDO;
-  pintaSemestral(baseRecorrido);
+  paso('corridas', () => pintaSemestral(baseRecorrido));
   // Las dos gráficas de la PR por ciclo (10 y 30) se pintan ya con lo horneado, sin esperar las lecturas: la
   // cola del tramo en curso entra al final de esta misma vuelta, cuando llegan las velas.
   const pintaCurvas = (tabla, finasC, cauceC) => {
@@ -1102,17 +1103,18 @@ async function pintar() {
   // Espejo: 15 horas y 1 día con velas de 1 minuto cerradas (900 y 1440 puntos, uno por minuto), con los
   // tramos del día sombreados. Salen del mismo búfer que la razón, así que no piden datos de más.
   const cerradas1m = finas && finas.length && finas[finas.length - 1].t + 60000 > Date.now() ? finas.slice(0, -1) : (finas || []);
-  if (cerradas1m.length > 60) {
+  if (cerradas1m.length > 60) paso('espejo', () => {
     const espejoL = cerradas1m.map((p) => ({ t: p.t, v: p.l })), espejoS = cerradas1m.map((p) => ({ t: p.t, v: p.s }));
     const n15 = Math.min(900, cerradas1m.length), n24 = Math.min(1440, cerradas1m.length);
     const e15L = espejoL.slice(-n15), e15S = espejoS.slice(-n15), e24L = espejoL.slice(-n24), e24S = espejoS.slice(-n24);
     graficasEspejo('15h', e15L[0].t, e15L[n15 - 1].t + 60000, e15L, e15S, horaCorta, 3600000);
     graficasEspejo('dia', e24L[0].t, e24L[n24 - 1].t + 60000, e24L, e24S, horaCorta, 7200000);
-  }
+  });
   const datos = finas.slice(-HISTORIA_1M);
-  const cauce = metodoDoble(datos);
+  let cauce = null;
+  paso('cauce', () => { cauce = metodoDoble(datos); });
   // Espejo del ciclo: arranca en el cruce que abrió el tramo de ahora (14-dic-2026, pedido del dueño).
-  if (cauce && cauce.desde && cerradas1m.length > 2) {
+  if (cauce && cauce.desde && cerradas1m.length > 2) paso('espejo-ciclo', () => {
     const desde = cauce.desde;
     const cicloL = cerradas1m.filter((p) => p.t >= desde).map((p) => ({ t: p.t, v: p.l }));
     const cicloS = cerradas1m.filter((p) => p.t >= desde).map((p) => ({ t: p.t, v: p.s }));
@@ -1121,20 +1123,19 @@ async function pintar() {
       const paso = span <= 6 * 3600000 ? 3600000 : span <= 24 * 3600000 ? 7200000 : span <= 72 * 3600000 ? 21600000 : 86400000;
       graficaCiclo(cicloL, cicloS, paso);
     }
-  }
-  if (cauce && cauce.serie) {
+  });
+  if (cauce && cauce.serie) paso('cauce-vivo', () => {
     const rec = extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
     // las mechas de los tramos que caen en la ventana de velas, también la del que corre
     MECHAS_VIVAS = mechasDeVelas(rec, finas);
-    guardarRecorrido(rec);
     pintaSemestral(rec);
     // las mismas gráficas, ahora con la cola del tramo en curso y con los cruces que llegaron después de la tabla
     pintaCiclos(cerradas1m, cauce);
-  }
-  dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
+  });
+  paso('movimiento', () => dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora));
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
 const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
-if (p3.length > 192) { acumulada(document.getElementById('g-acum'), p3); }
+if (p3.length > 192) { paso('acumulada', () => acumulada(document.getElementById('g-acum'), p3)); }
 
 }
 
