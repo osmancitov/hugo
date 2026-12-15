@@ -8,19 +8,19 @@ Calcula la zona del método cada minuto y avisa cuando cambia de color:
 
 - **Verde**: cambiar a la moneda verde (SOXL).
 - **Roja**: cambiar a la moneda roja (SOXS).
-Si el rango de 15 horas está por debajo del piso, no hay aviso de sueño: el reporte vivo sigue en el último color hasta un cruce contrario.
+No hay piso de rango ni periodo de dormido: el ciclo queda abierto hasta que la razón cruza al otro lado.
 
 ## El método
 
-Usa la misma razón y banda que el Monitor SOX: razón SOXL / SOXS con velas cerradas de 1 minuto, ventana de 15 horas, eje en la raíz de (máximo × mínimo), banda fija de ±4 % del eje que es también el disparo, y piso: cuando `Mov. 15 h` es menor que el ancho de borde a borde (8 %), el Vigía se apaga y mantiene la posición.
+Usa la misma razón y banda que el Monitor SOX: razón SOXL / SOXS con velas cerradas de 1 minuto, ventana de 15 horas, eje en la raíz de (máximo × mínimo), y banda fija de ±4 % del eje que es también el disparo. No hay piso de rango: el ciclo queda abierto hasta que la razón cruza al otro lado, por estrecho que esté el rango.
 
-La regla completa, las constantes y lo que significa cada renglón del bloque están en [docs/metodo-sox.md](../docs/metodo-sox.md). Las constantes se repiten en `vigia.mjs` y en `worker.js`, El piso del 8 % es del Vigía; el Monitor y el Executor no cambian con esta revisión.
+La regla completa, las constantes y lo que significa cada renglón del bloque están en [docs/metodo-sox.md](../docs/metodo-sox.md). Las constantes se repiten en `vigia.mjs` y en `worker.js`.
 
 El Monitor usa las mismas velas cerradas de la misma ventana, así que los extremos salen de los mismos datos. El Vigía mira además el precio en curso para avisar en el momento del cruce, así que puede adelantarse dentro del minuto que todavía no cierra.
 
 ## Archivos
 
-- `vigia.mjs`: el bot local. Lee los precios, calcula la razón, el eje y el rango de 15 h, y devuelve `verde`, `roja` o `dormido` en JSON, con la razón, el eje, el rango y el último cruce visto.
+- `vigia.mjs`: el bot local. Lee los precios, calcula la razón, el eje y el rango de 15 h, y devuelve `verde` o `roja` en JSON, con la razón, el eje, el rango y el último cruce visto.
 - `worker.js`: el bot en la nube, con la misma decisión.
 - `config.json`: la configuración del local en un solo archivo (fuente, símbolos, ventana y la historia extra que necesita para ver el último cruce). Las constantes del método no van aquí.
 
@@ -31,11 +31,11 @@ El Monitor usa las mismas velas cerradas de la misma ventana, así que los extre
 - Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
-Los dos usan el mismo bloque que el Executor, salvo dos líneas: cuando el rango está bajo el piso, el Vigía no muestra «Prox. cambio»; tampoco muestra la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos. La duración se muestra sin puesto.
+Los dos usan el mismo bloque que el Executor, salvo una línea: no muestran la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos. La duración se muestra sin puesto.
 
 El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leídos hacia atrás en las velas; esas velas alcanzan para unos cien minutos y, si el cruce quedó más atrás, se usa la hora del último cambio, que se guarda al cambiar de zona.
 
-**Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 % suelta un mensaje nuevo con una sola línea, y otro al bajar de 1 %. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. En dormido no avisa.
+**Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 % suelta un mensaje nuevo con una sola línea, y otro al bajar de 1 %. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. Lleva la zona: la hora y el color en su línea, y debajo el porcentaje que falta.
 
 El estado vivo (estado, mensaje a editar y hora del último cambio) vive en un almacén de la nube (Workers KV). No hay claves en el código ni en el repositorio: el token del bot de Slack y el del Executor viven como secretos de la nube.
 

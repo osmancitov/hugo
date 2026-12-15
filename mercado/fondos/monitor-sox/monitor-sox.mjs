@@ -33,8 +33,9 @@ const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replac
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Cauce (12-dic-2026; antes «Doble franja»): banda fija desde el 10-dic-2026, pedido del dueño: ventana de 15 h, o sea 900 velas
-// de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. Apagado si el ancho del
-// rango es menor que 3 %. El disparo es uno solo: la banda fija de ±4 % del eje (FIJO = 0,04), verde
+// de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. No hay piso de rango
+// ni periodo de dormido (15-dic-2026): el ciclo queda abierto hasta que la razón cruza al otro lado.
+// El disparo es uno solo: la banda fija de ±4 % del eje (FIJO = 0,04), verde
 // arriba y roja abajo; las constantes salen de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), con el eje
 // y las bandas prolongados al extremo derecho. Siete líneas: banda fija (2), rango (2), razón, eje y la PR.
 // La PR es la del tramo en curso, la misma que llevan el Vigía y el Executor: el cambio del precio de la ficha
@@ -44,7 +45,6 @@ const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // solamente: no altera la posición ni las otras gráficas.
 function metodoDoble(fina) {
   // Constantes del método, en un solo sitio:
-  //   PISO = 0,03: rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
   //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
   //   fijada directa por el dueño el 11-dic-2026.
   const N = 900, FIJO = 0.04;
@@ -485,7 +485,6 @@ function guardarAnclaPR(ancla) {
 export function calcularPR(puntos, anclaInicial) {
   let pos = anclaInicial.pos, p0 = anclaInicial.p0, iniciado = false, ancla = { ...anclaInicial };
   const serie = [], cruces = [];
-  const despierto = (p) => Math.log(p.vu / p.vl) >= 0.03;
   const desvio = (p) => Math.log(p.r / p.c);
   const cruza = (previo, actual, umbral, direccion) => direccion > 0
     ? desvio(previo) < umbral && desvio(actual) >= umbral
@@ -493,7 +492,7 @@ export function calcularPR(puntos, anclaInicial) {
   for (let i = 0; i < puntos.length; i++) {
     const p = puntos[i];
     if (p.t < anclaInicial.t) continue;
-    if (iniciado && i > 0 && despierto(p)) {
+    if (iniciado && i > 0) {
       const prev = puntos[i - 1];
       const nuevo = cruza(prev, p, Math.log(1.04), 1) ? 1
         : cruza(prev, p, Math.log(0.96), -1) ? -1 : pos;

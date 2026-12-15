@@ -10,9 +10,9 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
    - **Congelamiento de perillas**: 11-dic-2026, 06:20, hora de Venezuela; commit 63e2f9ce9. Banda ±3,333 % → ±4 %. Desde ahí ningún parámetro que cambie el resultado se ha movido.
    - **Bautizo (inicio del registro)**: el primer cruce posterior al congelamiento. Todavía no ha ocurrido al 13-dic-2026 18:35, hora de Venezuela.
 
-3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; piso 3 % de ancho de rango (por debajo se apaga y aguanta); fricción 0,4 % por cambio; posición inicial verde.
+3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. No hay piso de rango ni periodo de dormido (15-dic-2026): el ciclo queda abierto hasta que la razón cruza al otro lado.
 
-4. **Nota de excepción**: el Vigía usa piso 8 % (2 × FIJO) y solo avisa; no decide ni opera.
+4. **Sin excepciones de piso**: ninguno de los cuatro programas duerme por rango. El Vigía solo avisa; no decide ni opera.
 
 5. **Regla de registro**: la posición verde abierta el 11-dic a las 06:12, hora de Venezuela, ocho minutos antes del congelamiento, no cuenta ni por la entrada ni por la salida. El registro empieza en el primer cruce posterior al congelamiento.
 
@@ -25,7 +25,7 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
 - **Eje**: raíz de (máximo × mínimo) de la razón en la ventana.
 - **Banda**: eje × (1 ± 0,04), o sea ±4 % del eje, 8 % de borde a borde. Es fija: no depende del rango de la ventana.
 - **Disparo**: el borde de la banda, uno por lado. Cruzar el de arriba cambia a SOXL (verde); cruzar el de abajo, a SOXS (roja). Entre los dos bordes se mantiene la posición.
-- **Piso**: si el ancho del rango de 15 h baja de 3 %, el método se apaga y mantiene la posición (dormido).
+- **Sin piso**: no hay umbral de rango que apague el método ni periodo de dormido. El ciclo sigue abierto, por estrecho que esté el rango, hasta que la razón cruza al otro lado.
 - **Mov. 15 h**: el ancho del rango de 15 h sobre el eje, en porcentaje.
 - **Mov. 1 h**: lo mismo con el rango de la última hora.
 - **PR (precio real)**: el cambio del precio de la ficha que se tiene desde el cierre de la vela del cruce, menos 0,4 % de fricción: (precio de ahora / precio del cruce − 1) × 100 − 0,4, con signo y un decimal. No se voltea el signo: la ficha que se tiene sube cuando va bien, sea verde o roja. Arranca en −0,4 en el cruce y es el número de la curva violeta del Monitor sin el eje.
@@ -40,11 +40,10 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
 ```
 ventana       900 velas de 1 minuto = 15 h
 FIJO          0,04   ±4 % del eje: la banda y el disparo
-PISO          0,03   por debajo, el método se apaga
 fricción      0,4 %  por cambio (0,2 comisión + 0,2 resbalón)
 ```
 
-Los cuatro programas que calculan el método repiten estas constantes en su propio bloque: `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. El Vigía (nube y local) usa un piso del 8 % desde el 12-dic-2026: duerme si `Mov. 15 h` es menor que el ancho de la banda, de borde a borde. El piso del 3 % sigue en el Monitor, el Executor y la tabla de cruces.
+Los cuatro programas que calculan el método repiten estas constantes en su propio bloque: `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`. Ninguno usa piso de rango: el piso del Vigía (8 %) y el del Monitor, el Executor y la tabla de cruces (3 %) se quitaron el 15-dic-2026, por pedido del dueño.
 
 ## La regla
 
@@ -53,7 +52,7 @@ Los cuatro programas que calculan el método repiten estas constantes en su prop
 3. Eje = raíz de (máximo × mínimo).
 4. Banda fija: eje × (1 ± 0,04).
 5. Punto de disparo: el borde de la banda. No hay un disparo aparte.
-6. Piso: con rango de 15 h bajo 3 %, el método se apaga y mantiene la posición.
+6. Sin piso: no hay rango mínimo que apague el método ni periodo de dormido.
 7. La razón cruza el borde de arriba: cambia a SOXL. Cruza el de abajo: cambia a SOXS. Entre los dos, se mantiene.
 
 ## Qué se dibuja
@@ -93,10 +92,10 @@ Prox. cambio: 8,5 %
 Saldo: 166,04 / 0,27 / 0,04
 ```
 
-- El Vigía solo muestra 🟢 verde o 🔴 roja: cuando el rango cae por debajo del piso, sigue mostrando el color del ciclo y no avisa de sueño. El Executor también mantiene el color del ciclo y no muestra avisos de sueño.
+- El Vigía solo muestra 🟢 verde o 🔴 roja, el color del ciclo. No hay aviso de sueño porque no hay dormido.
 - La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
-- `Prox. cambio` es la distancia al borde que manda; cuando el rango está bajo el piso, el Vigía omite el renglón. El Executor indica la distancia al borde contrario, no al piso de rango.
-- La conclusión se escribe solo cuando hay algo que decir: sin vela nueva, cruce o dormido. Sin nada, el bloque cierra en `Prox. cambio`.
+- `Prox. cambio` es la distancia al borde que manda, y se muestra siempre: no hay piso de rango que la omita. El Executor indica la distancia al borde contrario.
+- La conclusión se escribe solo cuando hay algo que decir: sin vela nueva o cruce. Sin nada, el bloque cierra en `Prox. cambio`.
 - La línea del saldo es solo del Executor: el Vigía no consulta saldos.
 
 ## Los resultados
@@ -142,8 +141,8 @@ En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 %
 
 ## Dónde vive
 
-- `mercado/fondos/monitor-sox/monitor-sox.mjs`: `metodoDoble` (banda, eje, rango, piso, siete líneas) y `ventanaRecorrido` con `velasSueltas` (las dos ventanas del recorrido, «Los últimos 30 cruces» y «Los últimos 100 cruces»).
+- `mercado/fondos/monitor-sox/monitor-sox.mjs`: `metodoDoble` (banda, eje, rango, siete líneas) y `ventanaRecorrido` con `velasSueltas` (las dos ventanas del recorrido, «Los últimos 30 cruces» y «Los últimos 100 cruces»).
 - `mercado/fondos/monitor-sox/index.html`: las secciones de la página.
 - `.github/tabla-cruces.mjs`: la tabla diaria de los 30 cruces.
-- `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda; el piso del Vigía es 8 % y el del Executor sigue en 3 %.
+- `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda y el mismo cruce. El Executor repite la banda en su propio bloque.
 - La fuente de las velas es Binance público (`data-api.binance.vision`), `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto, para el Monitor, el Executor y el Vigía local. El Vigía de la nube lee HTX porque Binance bloquea a la nube (403).

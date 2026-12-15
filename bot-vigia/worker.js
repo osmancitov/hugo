@@ -36,11 +36,11 @@ const N = 900;        // 15 horas en minutos
 // guardado (15-dic-2026). Con 500 la ventana mira ocho horas atrás y el cruce entra.
 const EXTRA = 500;
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
-//   PISO = 2 × FIJO (8 %): rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
-//   fijada directa por el dueño el 11-dic-2026. Antes salía de K × TOPE/2 = 0,033333
-//   (±3,333 %); K = 5/3 y TOPE = 0,04 quedan como el registro de esa cuenta.
-const K = 5 / 3, TOPE = 0.04, FIJO = 0.04, PISO = 2 * FIJO;
+//   fijada directa por el dueño el 11-dic-2026.
+// No hay piso de rango ni periodo de dormido (15-dic-2026, pedido del dueño): el ciclo queda abierto
+// hasta que la razón cruza al otro lado, por estrecho que esté el rango.
+const FIJO = 0.04;
 
 async function precios(simbolo) {
   const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=${N + EXTRA}`);
@@ -79,8 +79,7 @@ export async function decidir() {
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2;
     const franja15 = 2 * h;
-    const modo = franja15 < PISO ? 'apagado' : 'fija';
-    if (modo === 'fija' && cAntes !== null) {
+    if (cAntes !== null) {
       const deAntes = lr[i - 1] - cAntes, deAhora = lr[i] - c;
       // solo cuenta cuando cambia la ficha: volver a cruzar el mismo borde no es un ciclo nuevo
       const lado = deAntes < ARRIBA && deAhora >= ARRIBA ? 1
@@ -93,7 +92,7 @@ export async function decidir() {
     cAntes = c;
     if (i === minutos.length - 1) {
       const eje = Math.exp(c), razon = Math.exp(lr[i]);
-      const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
+      const estado = pos === 1 ? 'verde' : 'roja';
       const bandaAlta = eje * (1 + FIJO);
       const bandaBaja = eje * (1 - FIJO);
       const borde = pos === 1 ? bandaBaja : bandaAlta;
@@ -103,9 +102,8 @@ export async function decidir() {
       };
       salida = {
         estado,
-        distancia: franja15 < PISO ? null : distancias[pos === 1 ? 'verde' : 'roja'],
+        distancia: distancias[pos === 1 ? 'verde' : 'roja'],
         distancias,
-        modo,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
@@ -262,7 +260,7 @@ function textoAviso(d, cambio) {
 
 // Aviso de cercania al cambio de color (aprobado 6-dic-2026): mensaje NUEVO al
 // bajar de 2 % y otro al bajar de 1 %. Se rearma cuando la distancia vuelve a
-// pasar de 3 %. En dormido no aplica: se limpia y no avisa. nivel guardado en
+// pasar de 3 %. nivel guardado en
 // KV: 0 = armado, 2 = ya aviso 2 %, 1 = ya aviso 1 %.
 // Texto (10-dic-2026, pedido del dueño): el emoji solo en su línea, una línea en
 // blanco, la hora de la última vela leída (la misma de los reportes) y debajo una
@@ -375,7 +373,7 @@ async function revisar(env) {
     env.ESTADO.get('aviso_nivel'), env.ESTADO.get('cruce_razon'),
     env.ESTADO.get('cruce_precio'),
   ]);
-  const apagado = d.modo === 'apagado';
+
   // El rango sigue filtrando cruces, pero dormir no es una zona del reporte.
   // Sin cruce en la ventana corta, manda el último color guardado, no el verde inicial del cálculo.
   const legado = antes !== 'verde' && antes !== 'roja';
@@ -385,7 +383,7 @@ async function revisar(env) {
   if (color !== 'verde' && color !== 'roja') return d;
   d.estado = color;
   const cambio = anterior != null && anterior !== color;
-  if (!apagado) d.distancia = d.distancias[color];
+  d.distancia = d.distancias[color];
   // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
   // estado, contados hacia atrás sobre las velas que ya se bajan. Esas velas
   // alcanzan para unos 100 minutos; si el cruce quedó más atrás, se usa la hora

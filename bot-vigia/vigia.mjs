@@ -1,6 +1,6 @@
 // Vigía, paso 1 (6-dic-2026): monitoreo y decisión con la Doble franja, un dato por minuto.
 // Lee los precios de la moneda verde y la roja, calcula la razón, el eje y el rango 15 h,
-// y devuelve verde, roja o dormido. No avisa a nadie ni opera: solo responde.
+// y devuelve verde o roja. No avisa a nadie ni opera: solo responde.
 // Uso: node vigia.mjs   (Node 18 o superior; sin dependencias, sin claves)
 // Todo su mundo es esta carpeta: no lee ni toca nada del Observatorio.
 
@@ -14,10 +14,11 @@ const cfg = JSON.parse(readFileSync(join(aqui, 'config.json'), 'utf8'));
 const N = cfg.ventanaMinutos;              // 15 horas en minutos
 const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el último cruce
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
-//   PISO = 2 × FIJO (8 %): rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
 //   fijada directa por el dueño el 11-dic-2026.
-const FIJO = 0.04, PISO = 2 * FIJO;
+// No hay piso de rango ni periodo de dormido (15-dic-2026, pedido del dueño): el ciclo queda abierto
+// hasta que la razón cruza al otro lado, por estrecho que esté el rango.
+const FIJO = 0.04;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.
 // Binance devuelve 1 000 velas por petición, así que la ventana larga se pide en tandas seguidas.
@@ -58,8 +59,7 @@ for (let i = N - 1; i < minutos.length; i++) {
   for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
   const c = (mx + mn) / 2, h = (mx - mn) / 2;
   const franja15 = 2 * h;
-  const modo = franja15 < PISO ? 'apagado' : 'fija';
-  if (modo === 'fija' && cAntes !== null) {
+  if (cAntes !== null) {
     const deAntes = lr[i - 1] - cAntes, deAhora = lr[i] - c;
     // solo cuenta cuando cambia la ficha: volver a cruzar el mismo borde no es un ciclo nuevo
     const lado = deAntes < ARRIBA && deAhora >= ARRIBA ? 1
@@ -69,10 +69,9 @@ for (let i = N - 1; i < minutos.length; i++) {
   cAntes = c;
   if (i === minutos.length - 1) {
     const eje = Math.exp(c), razon = Math.exp(lr[i]);
-    const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
+    const estado = pos === 1 ? 'verde' : 'roja';
     const salida = {
       estado,
-      modo,
       razon: +razon.toFixed(4),
       eje: +eje.toFixed(4),
       franja15: +(franja15 * 100).toFixed(2) + ' %',
