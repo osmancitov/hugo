@@ -131,17 +131,19 @@ test('el recorrido no vuelve a sumar lo que ya viene horneado en la base', () =>
 
 test('cada ventana mide el acumulado desde cero y ajusta sus propias velas', () => {
   const rec = [[1, 100], [2, 110], [3, 104], [4, 118]];
+  // la ventana son n ciclos cerrados y el que corre, y siempre termina en el último punto (15-dic-2026)
   const v = ventanaRecorrido(rec, 2);
-  assert.equal(v.serie.length, 3, 'dos cruces son tres puntos: el cero de la ventana y dos cierres');
+  assert.equal(v.serie.length, 4, 'dos ciclos cerrados y el que corre son cuatro puntos');
   assert.equal(v.serie[0][1], 0, 'el primer punto de la ventana vale 0');
-  assert.equal(v.serie[1][1], -6, 'el primer cruce de la ventana baja 6 desde el cero');
-  assert.equal(v.serie[2][1], 8, 'y el segundo deja la ventana en 8');
-  assert.deepEqual(v.velas.map((x) => x.cuerpo), [-6, 14]);
-  assert.equal(v.desde, 1, 'la ventana arranca en el segundo punto del recorrido');
+  assert.equal(v.serie[1][1], 10, 'el primer cierre deja la ventana en +10 desde el cero');
+  assert.equal(v.serie[2][1], 4, 'el segundo la deja en +4');
+  assert.equal(v.serie[3][1], 18, 'y el que corre, en +18');
+  assert.deepEqual(v.velas.map((x) => x.cuerpo), [10, -6, 14]);
+  assert.equal(v.desde, 0, 'con cuatro puntos y dos ciclos cerrados, la ventana arranca en el primero');
   // la mecha llega relativa a la apertura de su tramo: -9 por debajo y +8 por encima
   const conMecha = ventanaRecorrido(rec, 2, [[0, 0], [0, 0], [-9, 8], [0, 0]]);
   // la mecha se usa tal cual (ya relativa) y se estira hasta el cuerpo, que llega a 14
-  assert.deepEqual([conMecha.velas[1].min, conMecha.velas[1].max], [-9, 14], 'la mecha se usa tal cual y nunca deja el cuerpo afuera');
+  assert.deepEqual([conMecha.velas[2].min, conMecha.velas[2].max], [-9, 14], 'la mecha se usa tal cual y nunca deja el cuerpo afuera');
 });
 
 test('ventanaRecorrido: cada vela lleva la mecha de su propio tramo', () => {
@@ -150,12 +152,14 @@ test('ventanaRecorrido: cada vela lleva la mecha de su propio tramo', () => {
   // la mecha va relativa a la apertura de su tramo, por tramo desde el primero: [tramo 1, tramo 2]
   const mechas = [[-2, 7], [-1, 1]];
   const v = ventanaRecorrido(rec, 1, mechas);
-  assert.equal(v.desde, 1);
-  assert.equal(v.velas.length, 1);
-  assert.equal(v.velas[0].cuerpo, -2);
+  assert.equal(v.desde, 0);
+  assert.equal(v.velas.length, 2, 'un ciclo cerrado y el que corre son dos velas');
+  assert.equal(v.velas[0].cuerpo, 5);
+  assert.deepEqual([v.velas[0].min, v.velas[0].max], [-2, 7], 'la primera vela lleva la mecha de su propio tramo');
+  assert.equal(v.velas[1].cuerpo, -2);
   // la mecha nunca deja el cuerpo afuera: el mínimo baja hasta el cuerpo y el máximo se queda
-  assert.equal(v.velas[0].min, -2);
-  assert.equal(v.velas[0].max, 1);
+  assert.equal(v.velas[1].min, -2);
+  assert.equal(v.velas[1].max, 1);
 });
 
 test('mechasDeVelas: mínimo y máximo del precio real dentro de cada tramo', () => {
