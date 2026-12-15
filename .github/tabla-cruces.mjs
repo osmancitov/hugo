@@ -127,11 +127,12 @@ for (let i = N - 1; i < minutos.length; i++) {
 // la vela del cruce, menos los 0,4 de fricción; por eso la curva arranca en −0,4 y termina en el resultado del
 // tramo, el mismo número de la tabla.
 const ultimoMinuto = minutos[minutos.length - 1];
-const curvaDe = (e) => {
-  const mapa = e.zona === 'verde' ? verde : roja;
+const curvaDe = (e) => {  const mapa = e.zona === 'verde' ? verde : roja;
   // la curva de un tramo cerrado termina en la vela del cruce que lo cierra, no en el minuto
   // anterior: así su último punto es el mismo número que la tabla y que el recorrido (15-dic-2026)
-  const fin = e.tfin == null ? ultimoMinuto : e.tfin + 60;
+  // el tramo que corre se valora hasta el último minuto que hay, igual que uno cerrado hasta su cierre: sin rama
+  // (15-dic-2026). Si no cerró, su tfin es el último minuto; el tope deja el mismo último punto de siempre.
+  const fin = Math.min((e.tfin == null ? ultimoMinuto : e.tfin) + 60, ultimoMinuto);
   const puntos = [];
   for (let t = e.t; t <= fin; t += 60) {
     const p = mapa.get(t);
@@ -139,7 +140,7 @@ const curvaDe = (e) => {
     puntos.push(+((p / e.precio - 1) * 100 - 0.4).toFixed(2));
   }
   const pr = puntos.filter((_, i) => i % PASO === 0 || i === puntos.length - 1);
-  return { t: e.t * 1000, zona: e.zona, p0: e.precio, dur: Math.round((fin - e.t) / 60), abierto: e.tfin == null, pr };
+  return { t: e.t * 1000, zona: e.zona, p0: e.precio, dur: Math.round((fin - e.t) / 60), abierto: e === eps[eps.length - 1], pr };
 };
 
 const cerrados = eps.slice(0, -1);          // el último sigue abierto
@@ -198,14 +199,14 @@ const curvas = {
   fuente: tabla.fuente,
   paso: PASO,
   friccion: 0.4,
-  tramos: [...cerrados.slice(-CRUCES_CURVAS), eps[eps.length - 1]].map(curvaDe),
+  tramos: eps.slice(-(CRUCES_CURVAS + 1)).map(curvaDe),
 };
 writeFileSync(SALIDA_CURVAS, JSON.stringify(curvas) + '\n');
 // La curva de PR de TODOS los ciclos, al minuto (15-dic-2026, pedido del dueño): una entrada por ciclo con su
 // cruce de apertura y su PR desde −0,4, sin encadenar un ciclo con el anterior. Es la serie de la página de
 // Ciclos SOX, donde el zoom decide el detalle; va aparte de las 101 del monitor para no cargar esa página.
 const SALIDA_TODAS = 'mercado/fondos/monitor-sox/curvas-todas.json';
-const todas = [...cerrados, eps[eps.length - 1]].map(curvaDe).filter((c) => c.t >= CERO_RECORRIDO);
+const todas = eps.filter((e) => e.t * 1000 >= CERO_RECORRIDO).map(curvaDe);
 writeFileSync(SALIDA_TODAS, JSON.stringify({ generado: tabla.generado, fuente: tabla.fuente, paso: 1, friccion: 0.4, ciclos: todas }) + '\n');
 console.log(`${todas.length} ciclos al minuto -> ${SALIDA_TODAS}`);
 console.log(`${ultimos.length} cruces, de ${tabla.desde} a ${tabla.hasta} -> ${SALIDA}`);
