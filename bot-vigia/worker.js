@@ -245,7 +245,9 @@ function textoAviso(d, cambio) {
     // puesto que dar entre los positivos, y la línea se queda con el conteo.
     if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) {
       const pos = d.probs[3];
-      const puesto = d.pr > 0 ? ` · ${d.probs[0]}º de ${pos}` : '';
+      // el puesto solo vale si cae dentro de los positivos: con la PR por debajo
+      // del más flojo de ellos no hay puesto que dar y se dice tal cual
+      const puesto = d.pr > 0 && d.probs[0] <= pos ? ` · ${d.probs[0]}º de ${pos}` : ` · fuera de los ${pos}`;
       lineas.push(`positivos: ${pos} de ${d.probs[2]}${puesto}`);
     }
     lineas.push(d.enZona);
