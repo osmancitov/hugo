@@ -16,6 +16,28 @@ if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
   let acum = 0;
   for (const c of ciclos) { c.ini = acum; c.dur = c.pr.length; acum += c.dur; }
   const total = acum;
+
+  // Las cajitas: todo sobre los ciclos CERRADOS, no sobre el que corre (15-dic-2026, pedido del dueño).
+  // Positivo es cierre mayor que cero; negativo, cierre menor o igual. La compuesta multiplica los factores
+  // (1 + cierre/100), no suma.
+  const cerrados = ciclos.filter((c) => !c.abierto);
+  const cierreDe = (c) => c.pr[c.pr.length - 1];
+  const cierres = cerrados.map(cierreDe);
+  const pos = cierres.filter((v) => v > 0);
+  const neg = cierres.filter((v) => v <= 0);
+  const suma = (a) => a.reduce((s, v) => s + v, 0);
+  const compuesta = (a) => (a.reduce((p, v) => p * (1 + v / 100), 1) - 1) * 100;
+  const num = (v) => (v > 0 ? '+' : '') + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const entero = (v) => v.toLocaleString('es-VE');
+  const pone = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
+  pone('verde', entero(cerrados.filter((c) => c.zona === 'verde').length));
+  pone('rojo', entero(cerrados.filter((c) => c.zona === 'roja').length));
+  pone('positivos', entero(pos.length));
+  pone('negativos', entero(neg.length));
+  pone('suma-positivos', num(suma(pos)) + ' %');
+  pone('suma-negativos', num(suma(neg)) + ' %');
+  pone('compuesta-positivos', num(compuesta(pos)) + ' %');
+  pone('compuesta-negativos', num(compuesta(neg)) + ' %');
   let vista = { x0: 0, x1: total };
   let arrastre = null;
 
