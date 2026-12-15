@@ -5,11 +5,34 @@ const lienzo = document.getElementById('curva');
 const nota = document.getElementById('curva-nota');
 const ctx = lienzo.getContext('2d');
 
-const DATOS = await fetch('../../mercado/fondos/monitor-sox/curvas-todas.json', { cache: 'no-cache' })
-  .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+// La serie se pide con un reintento: si el archivo está a medio escribir (justo cuando se publica) la primera
+// lectura falla y la segunda entra. Si las dos fallan, las cajitas dicen "sin dato" y la nota lo explica una vez,
+// nunca un hueco vacío (15-dic-2026).
+async function traeSerie() {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch('../../mercado/fondos/monitor-sox/curvas-todas.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('respuesta ' + r.status);
+      const j = await r.json();
+      if (!j || !Array.isArray(j.ciclos) || !j.ciclos.length) throw new Error('serie vacía');
+      return j;
+    } catch (e) {
+      if (i === 1) return null;
+      await new Promise((r) => setTimeout(r, 900));
+    }
+  }
+}
+const DATOS = await traeSerie();
 
-if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
-  if (nota) nota.textContent = 'No se pudo leer la serie de los ciclos.';
+if (!DATOS) {
+  for (const id of ['primero', 'actual', 'verde', 'rojo', 'positivos', 'negativos', 'suma-positivos',
+    'suma-negativos', 'compuesta-positivos', 'compuesta-negativos', 'suma-todos', 'producto-todos']) {
+    const e = document.getElementById(id);
+    if (e) e.textContent = 'sin dato';
+  }
+  const f = document.getElementById('factor-todos');
+  if (f) f.textContent = 'sin dato';
+  if (nota) nota.textContent = 'No se pudo leer la serie de los ciclos. Recarga en un momento y vuelve a intentarlo.';
 } else {
   const ciclos = DATOS.ciclos.filter((c) => Array.isArray(c.pr) && c.pr.length > 1);
   // el eje X es el tiempo acumulado de la serie: cada ciclo ocupa sus minutos, uno detrás de otro

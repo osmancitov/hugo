@@ -24,6 +24,6 @@ try {
   pone('actual', ciclo.toLocaleString('es-VE'));
   pone('actual-fecha', abren[ciclo - 1] ? 'abrió el ' + fecha(abren[ciclo - 1]) : '');
 } catch (e) {
-  pone('primero-fecha', 'no se pudo leer la tabla de cruces');
+  pone('primero', 'sin dato'); pone('actual', 'sin dato'); pone('primero-fecha', 'no se pudo leer la tabla de cruces'); pone('actual-fecha', '');
 }
 </script><script type="module" src="./curva.mjs"></script></body></html>
