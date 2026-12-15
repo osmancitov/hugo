@@ -927,8 +927,13 @@ export function mechasDeVelas(rec, velas) {
 // suma) y las velas del cuadro (cuerpo, mínimo y máximo de cada tramo, medidos desde su apertura). Las mechas
 // llegan relativas a la apertura de su tramo, así que valen igual en cualquier ventana. Devuelve también el
 // índice del primer tramo dentro del recorrido completo, que es el que lleva a su mecha.
-export function ventanaRecorrido(rec, n, mechas = []) {
-  const desde = Math.max(0, (rec || []).length - 1 - n);
+export function ventanaRecorrido(rec, n, mechas = [], conVivo = true) {
+  // la ventana son n ciclos CERRADOS y, si lo hay, el que corre (15-dic-2026, pedido del
+  // dueño): cuando el recorrido termina en el punto de ahora, la vela que cierra en él es
+  // la del ciclo en curso y hacen falta n + 2 puntos para que salgan los n cerrados. Con
+  // n + 1 salían n velas y la última se comía un cierre: faltaba justo el último, el que
+  // el dueño veía desaparecer. Sin punto de ahora (solo la base horneada) van n + 1.
+  const desde = Math.max(0, (rec || []).length - (conVivo ? 2 : 1) - n);
   const trozo = (rec || []).slice(desde);
   if (trozo.length < 2) return null;
   const cero = trozo[0][1];
@@ -941,7 +946,7 @@ export function ventanaRecorrido(rec, n, mechas = []) {
     // la mecha viene relativa a la apertura de su tramo: se usa tal cual, y se estira hasta el cuerpo
     // para que nunca quede afuera
     const m = mechas[desde + i] || [Math.min(0, cuerpo), Math.max(0, cuerpo)];
-    return { cuerpo, min: Math.min(+m[0], cuerpo), max: Math.max(+m[1], cuerpo), enCurso: i === trozo.length - 2 };
+    return { cuerpo, min: Math.min(+m[0], cuerpo), max: Math.max(+m[1], cuerpo), enCurso: conVivo && i === trozo.length - 2 };
   });
   return { serie, velas, desde };
 }
@@ -955,23 +960,23 @@ async function pintar() {
   // Cada corrida, desde cero: el cuerpo es el resultado del tramo y la mecha el recorrido dentro del tramo, los
   // dos medidos desde su apertura. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el
   // máximo entre su apertura y su cierre.
-  const pintaVentana = (id, rec, n) => {
+  const pintaVentana = (id, rec, n, conVivo) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
     // cae fuera de esos 4400 minutos
     // las dos tablas van por el cruce donde ABRE el tramo, igual que el rótulo del eje: la mecha
     // del tramo que abre en el cruce k es la entrada k (14-dic-2026: con k-1 cada vela llevaba
     // la mecha del tramo anterior y la última se quedaba sin la suya)
     const mechas = rec.map((p, k) => MECHAS_VIVAS[k] || RECORRIDO_CICLOS_MECHAS[k]);
-    const v = ventanaRecorrido(rec, n, mechas);
+    const v = ventanaRecorrido(rec, n, mechas, conVivo);
     if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
   // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
   // serie más corta que la última vista y además la guardaba en el navegador: con eso una pestaña abierta se
   // quedaba dormida con lo que vio una vez y no volvía a actualizarse (15-dic-2026).
-  const pintaSemestral = (rec) => {
+  const pintaSemestral = (rec, conVivo = true) => {
     if (!rec || rec.length < 2) return;
-    for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n);
+    for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n, conVivo);
   };
   // Cada gráfica se pinta por su cuenta: un fallo en una no puede dejar dormidas las demás ni cortar la vuelta.
   // Antes una excepción se llevaba por delante todo lo que venía después, en silencio (15-dic-2026).
@@ -1117,7 +1122,7 @@ async function pintar() {
     paso('corridas', () => pintaSemestral(rec));
     paso('curvas', () => pintaCiclos(cerradas1m, cauce));
   } else {
-    paso('corridas', () => pintaSemestral(baseRecorrido));
+    paso('corridas', () => pintaSemestral(baseRecorrido, false));
   }
   paso('movimiento', () => dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora));
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
