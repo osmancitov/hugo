@@ -157,9 +157,18 @@ export function cayeronJuntos(diarias) {
   return salida;
 }
 
+// Ninguna petición puede quedarse colgada y parar la página (14-dic-2026: una lectura que no volvía dejaba todas
+// las gráficas en blanco). Cada una lleva su reloj: si no contesta en 10 s, se descarta y la página sigue.
+const ESPERA_MAX = 10000;
+const relojDe = (ms) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, fin: () => clearTimeout(t) }; };
+
 async function trae(ruta) {
   for (const h of ANFITRIONES) {
-    try { const r = await fetch(h + ruta, { cache: 'no-cache' }); if (r.ok) return await r.json(); } catch { /* sigue el siguiente */ }
+    const reloj = relojDe(ESPERA_MAX);
+    try {
+      const r = await fetch(h + ruta, { cache: 'no-cache', signal: reloj.signal });
+      if (r.ok) return await r.json();
+    } catch { /* sigue el siguiente */ } finally { reloj.fin(); }
   }
   return null;
 }
@@ -690,10 +699,11 @@ function velasSueltas(cont, velas, serie, desde = 0) {
 let TABLA_CURVAS;
 async function curvasPR() {
   if (TABLA_CURVAS !== undefined) return TABLA_CURVAS;
+  const reloj = relojDe(ESPERA_MAX);
   try {
-    const r = await fetch('./curvas-pr.json', { cache: 'no-cache' });
+    const r = await fetch('./curvas-pr.json', { cache: 'no-cache', signal: reloj.signal });
     TABLA_CURVAS = r.ok ? await r.json() : null;
-  } catch { TABLA_CURVAS = null; }
+  } catch { TABLA_CURVAS = null; } finally { reloj.fin(); }
   return TABLA_CURVAS;
 }
 
@@ -962,14 +972,17 @@ async function pintar() {
     for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n);
   };
   pintaSemestral(recVisto);
-  const [kL, kS, dL, dS, finas, tablaCurvas] = await Promise.all([
+  // Las velas de 1 minuto llevan su propio tope: si el histórico tarda, la página pinta con lo que tenga y las
+  // gráficas que dependen de él esperan a la vuelta siguiente, en vez de dejar la página en blanco.
+  const conTope = (promesa, ms) => Promise.race([promesa, new Promise((r) => setTimeout(() => r(null), ms))]);
+  const [kL, kS, dL, dS, finas1m] = await Promise.all([
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=60'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=60'),
-    velas1mDeLaRazon(), // la línea de la razón, al minuto
-    curvasPR(), // las curvas de PR por ciclo, horneadas: se piden una sola vez
+    conTope(velas1mDeLaRazon(), 20000), // la línea de la razón, al minuto
   ]);
+  const finas = finas1m || [];
   const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
   const puntos = puntos2.slice(-96); // ventana de 24 horas
   const diarias = dL && dS ? alinearDiarias(dL, dS) : [];
@@ -991,7 +1004,10 @@ async function pintar() {
       dibujaBarrasCiclo(document.getElementById('g-barras-ciclo'), c10[c10.length - 1]);
     } catch { /* si una vuelta falla, la gráfica se queda con lo que ya estaba */ }
   };
-  pintaCurvas(null, null);
+  // Las curvas de PR por ciclo son un añadido: se piden aparte y se pintan cuando llegan. Si el archivo falla o
+  // tarda, el resto de la página no se entera.
+  let tablaCurvas = null;
+  curvasPR().then((t) => { tablaCurvas = t; if (t) pintaCurvas(null, null); }).catch(() => {});
   const ahora = Date.now();
   if (!puntos.length) {
     estado.textContent = 'No se pudo cargar el precio ahora.';
