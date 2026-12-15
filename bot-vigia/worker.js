@@ -68,7 +68,7 @@ export async function decidir() {
     monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
   }
   const movHora = +((mx1 - mn1) * 100).toFixed(2);
-  let pos = null, desde = null, ultimo = null, razonCruce = null, precioCruce = null, salida = null;
+  let pos = null, desde = null, ultimo = null, razonCruce = null, precioCruce = null, precioCruceViejo = null, salida = null;
   // El cruce se busca como paso del borde de una vela a la siguiente, no como un estado que se
   // arrastra desde verde: si la ventana empieza en mitad de un ciclo rojo, el cruce de vuelta a
   // verde no cambiaba nada y el Vigía se quedaba con el color guardado para siempre (15-dic-2026).
@@ -85,6 +85,10 @@ export async function decidir() {
       const lado = deAntes < ARRIBA && deAhora >= ARRIBA ? 1
         : deAntes > ABAJO && deAhora <= ABAJO ? -1 : null;
       if (lado !== null && lado !== pos) {
+        // el precio de la ficha que se deja en la vela del cruce: con el se cierra el tramo
+        // anterior, y es lo que queda anotado en el registro de cruces (15-dic-2026)
+        const viejas = pos === 1 ? verde.get(minutos[i]) : pos === -1 ? roja.get(minutos[i]) : null;
+        precioCruceViejo = viejas ? viejas.c : null;
         pos = lado; desde = minutos[i]; ultimo = lado; razonCruce = Math.exp(lr[i]);
         precioCruce = lado === 1 ? verde.get(minutos[i]).c : roja.get(minutos[i]).c;
       }
@@ -124,6 +128,7 @@ export async function decidir() {
         // el precio de la ficha que se tiene en la vela del cruce (null si el
         // cruce quedó más atrás que la historia que se bajó)
         precioCruce: precioCruce === null ? null : +precioCruce.toFixed(6),
+        precioCruceViejo: precioCruceViejo === null ? null : +precioCruceViejo.toFixed(6),
         minutosLeidos: minutos.length,
         minutosVentana: minutos.length - (N - 1),
         movHora,
@@ -384,6 +389,23 @@ async function publicarAviso(request, env) {
   return Response.json({ ok: false, error: r.error }, { status: 502 });
 }
 
+// Registro de cruces (15-dic-2026, pedido del dueño): de cada cambio de ficha queda anotado el
+// cruce y la ficha a la que se pasa, nada más: ni horas, ni relojes, ni precios. Vive en KV, así
+// que no depende de que alguien tenga el canal o la página abiertos, y la página lo lee por
+// /cruces.
+const CLAVE_CRUCES = 'cruces';
+const MAX_CRUCES = 300;
+async function anotarCruce(env, r) {
+  try {
+    let lista = [];
+    try { const j = JSON.parse(await env.ESTADO.get(CLAVE_CRUCES)); if (Array.isArray(j)) lista = j; } catch {}
+    if (lista.some((x) => x && x.vela === r.vela && x.a === r.a)) return;
+    lista.push(r);
+    if (lista.length > MAX_CRUCES) lista = lista.slice(-MAX_CRUCES);
+    await env.ESTADO.put(CLAVE_CRUCES, JSON.stringify(lista));
+  } catch { /* el parte no se cae porque el registro falle */ }
+}
+
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
@@ -403,6 +425,14 @@ async function revisar(env) {
   d.estado = color;
   const cambio = anterior != null && anterior !== color;
   d.distancia = d.distancias[color];
+  if (cambio) {
+    // lo que dejó el tramo que cierra: el precio de la ficha que se deja en la vela del cruce
+    // contra su precio de entrada, menos la fricción. Es el mismo número de la tabla.
+    await anotarCruce(env, {
+      vela: Date.parse(d.ultimoCruce && d.ultimoCruce.hacia === color ? d.ultimoCruce.a : d.vela),
+      a: color,
+    });
+  }
   // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
   // estado, contados hacia atrás sobre las velas que ya se bajan. Esas velas
   // alcanzan para unos 100 minutos; si el cruce quedó más atrás, se usa la hora
@@ -514,6 +544,17 @@ export default {
   async fetch(request, env) {
     try {
       const ruta = new URL(request.url).pathname;
+      if (ruta === '/cruces') {
+        let cruces = [];
+        try { const j = JSON.parse(await env.ESTADO.get(CLAVE_CRUCES)); if (Array.isArray(j)) cruces = j; } catch {}
+        return new Response(JSON.stringify({ cruces }), {
+          headers: {
+            'content-type': 'application/json; charset=utf-8',
+            'access-control-allow-origin': '*',
+            'cache-control': 'no-store',
+          },
+        });
+      }
       if (ruta === '/aviso') return await publicarAviso(request, env);
       if (ruta === '/tick') {
         const d = await revisar(env);

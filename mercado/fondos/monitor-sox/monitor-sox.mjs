@@ -683,6 +683,25 @@ function velasSueltas(cont, velas, serie, desde = 0) {
 // toda la sesión (15-dic-2026).
 let TABLA_CURVAS = null, TABLA_LEIDA = 0;
 const TABLA_VENCE = 30 * 60000;
+// Los cruces que el Vigía anota en la nube (15-dic-2026, pedido del dueño): así un cruce que
+// entró con la página cerrada sigue apareciendo al abrirla, sin depender de que alguien esté
+// mirando el canal. El registro no lleva hora de reloj: trae la vela del cruce, la ficha a la
+// que pasa y las horas desde el cruce anterior.
+const NUBE_CRUCES = 'https://vigia.osmanvielma.workers.dev/cruces';
+let CRUCES_NUBE = [], NUBE_LEIDA = 0;
+const NUBE_VENCE = 2 * 60000;
+async function crucesDeLaNube() {
+  if (NUBE_LEIDA && Date.now() - NUBE_LEIDA < NUBE_VENCE) return CRUCES_NUBE;
+  try {
+    const r = await fetch(NUBE_CRUCES, { cache: 'no-store' });
+    if (r.ok) {
+      const j = await r.json();
+      if (j && Array.isArray(j.cruces)) { CRUCES_NUBE = j.cruces; NUBE_LEIDA = Date.now(); }
+    }
+  } catch { /* sin nube queda lo que ya se tenía */ }
+  return CRUCES_NUBE;
+}
+
 async function curvasPR() {
   if (TABLA_CURVAS && Date.now() - TABLA_LEIDA < TABLA_VENCE) return TABLA_CURVAS;
   const reloj = relojDe(ESPERA_MAX);
@@ -709,7 +728,9 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
     if (!(c.t > ultimo.t) || !Number.isFinite(c.pr)) continue;
     const v = velas.find((p) => p.t === c.t);
     const zona = c.pos === 1 ? 'verde' : 'roja';
-    cortes.push({ t0: c.t, zona, p0: v ? precio(v, zona) : null, horneado: null });
+    // sin vela para esa vela del cruce, manda el precio que trae el registro del Vigía
+    const p0 = v ? precio(v, zona) : (Number.isFinite(c.p0) && c.p0 > 0 ? c.p0 : null);
+    cortes.push({ t0: c.t, zona, p0, horneado: null });
   }
   // El ciclo que corre lo dice el ancla viva, no la tabla: la tabla se hornea una vez al día y el cruce de ahora
   // puede no estar en ella ni entre los cruces de esta vuelta (15-dic-2026). El ancla trae la ficha y el precio
@@ -1113,6 +1134,32 @@ async function pintar() {
   });
   // Una sola pasada: el recorrido se pinta una vez, con lo vivo si lo hay y si no con la base.
   if (cauce && cauce.serie) {
+    // Los cruces anotados en la nube entran con los que ve la página, sin repetir. El registro
+    // solo trae la vela del cruce y la ficha a la que pasa: el precio de entrada y lo que dejó
+    // el tramo se sacan de las velas de 1 minuto que la página ya tiene.
+    const nube = await crucesDeLaNube();
+    const yaVistos = new Set((cauce.cruces || []).map((x) => x.t));
+    const deNube = (nube || [])
+      .filter((c) => Number.isFinite(+c.vela) && !yaVistos.has(+c.vela))
+      .map((c) => ({ t: +c.vela, pos: c.a === 'verde' ? 1 : -1, nube: true }));
+    if (deNube.length) {
+      const todos = [...(cauce.cruces || []), ...deNube].sort((a, b) => a.t - b.t);
+      const velaDe = (t) => finas.find((p) => p.t === t);
+      for (let k = 0; k < todos.length; k++) {
+        const c = todos[k];
+        if (!c.nube) continue;
+        const v = velaDe(c.t);
+        if (v) c.p0 = c.pos === 1 ? v.l : v.s;
+        const ant = todos[k - 1];
+        const va = ant ? velaDe(ant.t) : null;
+        const p0ant = ant ? (Number.isFinite(ant.p0) && ant.p0 > 0 ? ant.p0 : va ? (ant.pos === 1 ? va.l : va.s) : null) : null;
+        if (v && p0ant) {
+          const pv = ant.pos === 1 ? v.l : v.s;
+          c.pr = +(((pv / p0ant) - 1) * 100 - 0.4).toFixed(2);
+        }
+      }
+      cauce.cruces = todos;
+    }
     let rec = baseRecorrido;
     paso('cauce-vivo', () => {
       rec = extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
