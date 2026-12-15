@@ -264,8 +264,8 @@ function textoAviso(d, cambio) {
       ? ` · ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
     // de los ciclos de la ventana, cuántos cerraron en positivo (15-dic-2026, pedido
-    // del dueño): la línea dice "Positivo: top 9" y nada más.
-    if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) lineas.push(`Positivo: top ${d.probs[3]}`);
+    // del dueño): la línea dice "Positivos: top 9" y nada más.
+    if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) lineas.push(`Positivos: top ${d.probs[3]}`);
     lineas.push(d.enZona);
   }
   lineas.push(

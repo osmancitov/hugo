@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.95
+# Executor v1.96
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.95"
+VERSION="v1.96"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1406,9 +1406,9 @@ automatico() {
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
         if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
-        # Positivo: top N (15-dic-2026, pedido del dueño): cuántos cruces de la ventana
+        # Positivos: top N (15-dic-2026, pedido del dueño): cuántos cruces de la ventana
         # cerraron en positivo. La misma cuenta y la misma línea que el Vigía.
-        if [ -n "$ppos" ] && [ "$ppos" -gt 0 ] 2>/dev/null; then suma "Positivo: top $ppos"; fi
+        if [ -n "$ppos" ] && [ "$ppos" -gt 0 ] 2>/dev/null; then suma "Positivos: top $ppos"; fi
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
