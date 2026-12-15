@@ -1,0 +1,51 @@
+# Guardia de versión del Executor (15-dic-2026, pedido del dueño): si un push cambia
+# bot-executor/executor.sh y la línea VERSION="..." queda igual que en el commit anterior,
+# el trabajo falla y deja la X roja. Va en su propio workflow para no bloquear la
+# publicación del sitio. No necesita permisos de escritura: solo lee los dos commits.
+name: Guardia de versión del Executor
+
+on:
+  push:
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar el repositorio con su historia
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Comprobar que VERSION subió junto con executor.sh
+        run: |
+          set -u
+          antes="${{ github.event.before }}"
+          ahora="${{ github.sha }}"
+          if [ -z "$antes" ] || [ "$antes" = "0000000000000000000000000000000000000000" ]; then
+            echo "Push de rama nueva: no hay commit anterior con el que comparar. Nada que comprobar."
+            exit 0
+          fi
+          if ! git cat-file -e "$antes^{commit}" 2>/dev/null; then
+            echo "No tengo el commit anterior ($antes) para comparar. Nada que comprobar."
+            exit 0
+          fi
+          if git diff --quiet "$antes" "$ahora" -- bot-executor/executor.sh; then
+            echo "Este push no toca bot-executor/executor.sh. Nada que comprobar."
+            exit 0
+          fi
+          vieja=$(git show "$antes:bot-executor/executor.sh" 2>/dev/null | sed -n 's/^VERSION="\(.*\)"$/\1/p' | head -1)
+          nueva=$(sed -n 's/^VERSION="\(.*\)"$/\1/p' bot-executor/executor.sh | head -1)
+          echo "VERSION antes: ${vieja:-(sin línea)}"
+          echo "VERSION ahora: ${nueva:-(sin línea)}"
+          if [ -z "$nueva" ]; then
+            echo "::error title=Cambió executor.sh sin subir VERSION::No encontré la línea VERSION=\"...\" en bot-executor/executor.sh."
+            exit 1
+          fi
+          if [ "$vieja" = "$nueva" ]; then
+            echo "::error title=Cambió executor.sh sin subir VERSION::La VERSION sigue en $nueva; el aparato diría que ya está al día y no bajaría nada."
+            exit 1
+          fi
+          echo "Bien: la VERSION subió de ${vieja:-(sin línea)} a $nueva."
