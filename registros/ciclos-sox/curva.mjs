@@ -27,7 +27,7 @@ if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
   const neg = cierres.filter((v) => v <= 0);
   const suma = (a) => a.reduce((s, v) => s + v, 0);
   const compuesta = (a) => (a.reduce((p, v) => p * (1 + v / 100), 1) - 1) * 100;
-  const num = (v) => (v > 0 ? '+' : '') + v.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const num = (v) => ((v > 0 ? '+' : '') + v.toLocaleString('es-VE', { maximumFractionDigits: 0 })).replace('-', '\u2212');
   const entero = (v) => v.toLocaleString('es-VE');
   const pone = (id, t) => { const e = document.getElementById(id); if (e) e.textContent = t; };
   pone('verde', entero(ciclos.filter((c) => c.zona === 'verde').length));
