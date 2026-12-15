@@ -998,6 +998,12 @@ async function pintar() {
   // Cada corrida, desde cero: el cuerpo es el resultado del tramo y la mecha el recorrido dentro del tramo, los
   // dos medidos desde su apertura. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el
   // máximo entre su apertura y su cierre.
+  // El número de cada ciclo es el de la serie entera, no el de la ventana (15-dic-2026, pedido del
+  // dueño): la serie son los cruces del recorrido completo y el que corre va un número más.
+  const tBase = baseRecorrido.length ? baseRecorrido[baseRecorrido.length - 1][0] : 0;
+  // se cuenta al pintar, no al definir: el cauce se lee después
+  const cerradosTotales = () => Math.max(0, baseRecorrido.length - 1)
+    + ((cauce && cauce.cruces) || []).filter((c) => c.t > tBase).length;
   const pintaVentana = (id, rec, n, conVivo) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
     // cae fuera de esos 4400 minutos
@@ -1006,7 +1012,8 @@ async function pintar() {
     // la mecha del tramo anterior y la última se quedaba sin la suya)
     const mechas = rec.map((p, k) => MECHAS_VIVAS[k] || RECORRIDO_CICLOS_MECHAS[k]);
     const v = ventanaRecorrido(rec, n, mechas, conVivo);
-    if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
+    // el rótulo arranca en el número global del primer ciclo de la ventana
+    if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, cerradosTotales() - v.velas.length + 2);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
   // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
