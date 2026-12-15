@@ -61,6 +61,16 @@ if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
       ctx.fillText((v > 0 ? '+' : '') + v.toFixed(paso < 1 ? 1 : 0), ML - 6, y);
     }
 
+    // el fondo de cada ciclo, con el color de su ficha (verde SOXL, roja SOXS), como las bandas de la gráfica de
+    // PR del monitor; el ciclo en curso va en dorado tenue (15-dic-2026, pedido del dueño)
+    for (const c of ciclos) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      const a = X(c.ini), b = X(c.ini + c.dur);
+      ctx.fillStyle = c.abierto ? 'rgba(194,161,90,0.20)' : (c.zona === 'verde' ? 'rgba(127,176,105,0.16)' : 'rgba(196,106,90,0.16)');
+      ctx.fillRect(a, MT, Math.max(0.6, b - a), H - MT - MB);
+      if (c.abierto) { ctx.strokeStyle = 'rgba(194,161,90,0.9)'; ctx.lineWidth = 1.4; ctx.strokeRect(a, MT, Math.max(0.6, b - a), H - MT - MB); }
+    }
+
     // los ciclos: una polilínea por ciclo, con su separación
     const porPixel = (vista.x1 - vista.x0) / Math.max(1, W - ML - MR);
     ctx.save();
@@ -84,6 +94,12 @@ if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
       ctx.strokeStyle = c.abierto ? '#e0c07a' : '#7fb2e5';
       ctx.lineWidth = porPixel > 3 ? 1.6 : 1.1;
       ctx.stroke();
+      // el punto donde muere el ciclo: verde puro si cerró por encima del cero, rojo puro si cerró por debajo
+      const ultimo = c.pr[c.pr.length - 1];
+      ctx.beginPath(); ctx.arc(xf, yf, 3, 0, Math.PI * 2);
+      ctx.fillStyle = ultimo >= 0 ? '#00ff00' : '#ff0000';
+      ctx.fill();
+      ctx.strokeStyle = '#131722'; ctx.lineWidth = 1; ctx.stroke();
     }
     ctx.restore();
 
