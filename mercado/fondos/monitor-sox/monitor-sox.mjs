@@ -1181,7 +1181,8 @@ async function pintar() {
     let rec = baseRecorrido;
     paso('cauce-vivo', () => {
       // primero, el recorrido armado con los ciclos de la gráfica de PR; si no alcanza, el de siempre
-      const ciclos = TABLA_CURVAS ? curvasDeCiclos(TABLA_CURVAS, cerradas1m, cauce, ahora, Math.max(...VENTANAS)) : null;
+      // dos ciclos de más: la ventana necesita los n cerrados y el que corre, y alguno puede quedar corto
+      const ciclos = TABLA_CURVAS ? curvasDeCiclos(TABLA_CURVAS, cerradas1m, cauce, ahora, Math.max(...VENTANAS) + 2) : null;
       const armado = recDeCiclos(ciclos, ahora);
       rec = armado.length > 2 ? armado : extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
       // las mechas de los tramos que caen en la ventana de velas, también la del que corre
