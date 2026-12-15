@@ -159,7 +159,7 @@ export function cayeronJuntos(diarias) {
 
 // Ninguna petición puede quedarse colgada y parar la página (14-dic-2026: una lectura que no volvía dejaba todas
 // las gráficas en blanco). Cada una lleva su reloj: si no contesta en 10 s, se descarta y la página sigue.
-const ESPERA_MAX = 10000;
+const ESPERA_MAX = 10000; // 10 s por lectura y por espejo de la API: no es un número mágico, es el tope que impide que una lectura colgada deje la página en blanco; lo descartado entra en el repintado del minuto siguiente
 const relojDe = (ms) => { const c = new AbortController(); const t = setTimeout(() => c.abort(), ms); return { signal: c.signal, fin: () => clearTimeout(t) }; };
 
 async function trae(ruta) {
@@ -980,7 +980,7 @@ async function pintar() {
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=60'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=60'),
-    conTope(velas1mDeLaRazon(), 20000), // la línea de la razón, al minuto
+    conTope(velas1mDeLaRazon(), 20000), // la razón al minuto: 20 s porque son cinco tandas seguidas; si no llega, esas gráficas esperan a la vuelta siguiente
   ]);
   const finas = finas1m || [];
   const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
