@@ -68,7 +68,7 @@ export async function decidir() {
     monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
   }
   const movHora = +((mx1 - mn1) * 100).toFixed(2);
-  let pos = null, desde = null, ultimo = null, razonCruce = null, precioCruce = null, precioCruceViejo = null, salida = null;
+  let pos = null, desde = null, ultimo = null, razonCruce = null, precioCruce = null, salida = null;
   // El cruce se busca como paso del borde de una vela a la siguiente, no como un estado que se
   // arrastra desde verde: si la ventana empieza en mitad de un ciclo rojo, el cruce de vuelta a
   // verde no cambiaba nada y el Vigía se quedaba con el color guardado para siempre (15-dic-2026).
@@ -85,10 +85,6 @@ export async function decidir() {
       const lado = deAntes < ARRIBA && deAhora >= ARRIBA ? 1
         : deAntes > ABAJO && deAhora <= ABAJO ? -1 : null;
       if (lado !== null && lado !== pos) {
-        // el precio de la ficha que se deja en la vela del cruce: con el se cierra el tramo
-        // anterior, y es lo que queda anotado en el registro de cruces (15-dic-2026)
-        const viejas = pos === 1 ? verde.get(minutos[i]) : pos === -1 ? roja.get(minutos[i]) : null;
-        precioCruceViejo = viejas ? viejas.c : null;
         pos = lado; desde = minutos[i]; ultimo = lado; razonCruce = Math.exp(lr[i]);
         precioCruce = lado === 1 ? verde.get(minutos[i]).c : roja.get(minutos[i]).c;
       }
@@ -128,7 +124,6 @@ export async function decidir() {
         // el precio de la ficha que se tiene en la vela del cruce (null si el
         // cruce quedó más atrás que la historia que se bajó)
         precioCruce: precioCruce === null ? null : +precioCruce.toFixed(6),
-        precioCruceViejo: precioCruceViejo === null ? null : +precioCruceViejo.toFixed(6),
         minutosLeidos: minutos.length,
         minutosVentana: minutos.length - (N - 1),
         movHora,
@@ -426,8 +421,6 @@ async function revisar(env) {
   const cambio = anterior != null && anterior !== color;
   d.distancia = d.distancias[color];
   if (cambio) {
-    // lo que dejó el tramo que cierra: el precio de la ficha que se deja en la vela del cruce
-    // contra su precio de entrada, menos la fricción. Es el mismo número de la tabla.
     await anotarCruce(env, {
       vela: Date.parse(d.ultimoCruce && d.ultimoCruce.hacia === color ? d.ultimoCruce.a : d.vela),
       a: color,
