@@ -153,7 +153,10 @@ function probs(tablaTxt, pr) {
   const n = t.cruces.length;
   const cierre = t.cruces.filter((x) => +x.fin >= pr).length + 1;
   const max = t.cruces.filter((x) => +x.max >= pr).length + 1;
-  return [cierre, max, n];
+  // cuántos de esos ciclos cerraron en positivo (15-dic-2026, pedido del dueño):
+  // el puesto solo dice algo si se sabe de cuántos ciclos buenos sale
+  const positivos = t.cruces.filter((x) => +x.fin > 0).length;
+  return [cierre, max, n, positivos];
 }
 
 // la tabla guardada en KV; si está vieja se baja (una vez al día como mucho y
@@ -234,8 +237,17 @@ function textoAviso(d, cambio) {
     const prTxt = d.pr === null || d.pr === undefined ? '—' : pct(d.pr);
     // los dos puestos sin el "de 30" (11-dic-2026, pedido del dueño: el total se
     // memoriza y estorba en la pantalla del teléfono)
-    const pb = d.probs && d.probs.length === 3 ? ` · ${d.probs[0]}º / ${d.probs[1]}º` : '';
+    const pb = d.probs && d.probs.length >= 3 ? ` · ${d.probs[0]}º / ${d.probs[1]}º` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
+    // de los ciclos de la ventana, cuántos cerraron en positivo y qué puesto
+    // ocupa la PR entre esos (15-dic-2026, pedido del dueño): una línea corta,
+    // el resto del parte no se toca. Con la PR en negativo o en cero no hay
+    // puesto que dar entre los positivos, y la línea se queda con el conteo.
+    if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) {
+      const pos = d.probs[3];
+      const puesto = d.pr > 0 ? ` · ${d.probs[0]}º de ${pos}` : '';
+      lineas.push(`positivos: ${pos} de ${d.probs[2]}${puesto}`);
+    }
     lineas.push(d.enZona);
   }
   lineas.push(
