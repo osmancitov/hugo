@@ -1006,7 +1006,14 @@ async function pintar() {
     // la mecha del tramo anterior y la última se quedaba sin la suya)
     const mechas = rec.map((p, k) => MECHAS_VIVAS[k] || RECORRIDO_CICLOS_MECHAS[k]);
     const v = ventanaRecorrido(rec, n, mechas, conVivo);
-    if (v) velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde);
+    if (!v) return;
+    // El número de cada ciclo es el de la serie entera, no el de la ventana (15-dic-2026, pedido del
+    // dueño): los cruces del recorrido completo más los que llegaron después y todavía no están en la
+    // tabla, y el que corre lleva uno más. Se cuenta aquí, cuando la tabla y el cauce ya están leídos.
+    const base = baseRecorrido || [];
+    const tBase = base.length ? base[base.length - 1][0] : 0;
+    const cerrados = Math.max(0, base.length - 1) + ((cauce && cauce.cruces) || []).filter((c) => c.t > tBase).length;
+    velasSueltas(document.getElementById(id), v.velas, v.serie, cerrados - v.velas.length + 2);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
   // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
