@@ -1,8 +1,12 @@
 import fs from 'node:fs';
 import {ventanasCerradas,fechaBreve,num,pct} from './ventanas.mjs';
+import {conjuntoDeCodigo} from '../app/modulos/conjuntos.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('./movimientos.json',import.meta.url)));
 const price=(n,r)=>{const t=n.toLocaleString('es-VE',{minimumFractionDigits:r.price_decimals??2,maximumFractionDigits:r.price_decimals??2});return r.price_sin_cero_inicial?t.replace(/^0(?=[,.])/,''):t;};
-const activo=r=>r.codigo?`<a href="../mercado/${r.mercado}/${encodeURIComponent(r.codigo)}/">${r.codigo}</a>`:r.asset;
+// La ruta de un código: la de su conjunto en Mercado (mercado/<conjunto>/<código>/, 15-dic-2026). Antes
+// salía mercado/<mercado>/<código>/ con el mercado viejo («stock»), que ya no existe y daba 404.
+const rutaCodigo=(r)=>conjuntoDeCodigo(r.codigo)?`mercado/${conjuntoDeCodigo(r.codigo)}/${encodeURIComponent(r.codigo)}/`:`mercado/${r.mercado}/${encodeURIComponent(r.codigo)}/`;
+const activo=r=>r.codigo?`<a href="../${rutaCodigo(r)}">${r.codigo}</a>`:r.asset;
 const op=(n,r)=>{const d=r.price_decimals??2;return n.toLocaleString('es-VE',{minimumFractionDigits:d,maximumFractionDigits:d})};
 const cant=r=>r.cantidad.toLocaleString('es-VE',{minimumFractionDigits:0,maximumFractionDigits:5});
 const operacion=(r,p)=>`${cant(r)} * ${op(p,r)}`;
@@ -48,7 +52,7 @@ let md=`# La moneda verde, la moneda roja y el registro de cada cambio.\n\nProye
 md+='Las tres ventanas se calculan al abrir la página, contra la fecha de hoy; aquí quedan con el último movimiento asentado.\n\n';
 for(const w of windows)md+=`## ${w.label}: ${fechaBreve(w.start)} → ${fechaBreve(w.end)}\n\n${num(w.base)} USD → ${num(w.current)} USD. Variación: ${pct(w.percent)}.\n\n`;
 md+='## Historial de movimientos\n\n';
-for(const r of data.records){md+=`## ${r.label}: ${r.codigo?`[${r.codigo}](https://osmancitov.github.io/hugo/mercado/${r.mercado}/${encodeURIComponent(r.codigo)}/)`:r.asset}\n\n${r.approximate?'Aproximadamente ':''}${signed(r.change)} USD.`;if(r.percent!==null)md+=` ${signed(r.percent)} %.`;if(r.buy&&r.cantidad)md+=` Compra: ${operacion(r,r.buy)}. Venta: ${operacion(r,r.sell)}.`;if(r.nota)md+=` ${r.nota}.`;if(r.balance!==null){const i=data.records.indexOf(r);if(r.buy&&r.cantidad)md+=` Saldo inicial: ${num(totales(r,i).compra)} USD. Saldo final: ${num(r.balance)} USD.`;else md+=` Saldo: ${num(r.balance)} USD.`;}md+=desgMd(r);md+='\n\n';}
+for(const r of data.records){md+=`## ${r.label}: ${r.codigo?`[${r.codigo}](https://osmancitov.github.io/hugo/${rutaCodigo(r)})`:r.asset}\n\n${r.approximate?'Aproximadamente ':''}${signed(r.change)} USD.`;if(r.percent!==null)md+=` ${signed(r.percent)} %.`;if(r.buy&&r.cantidad)md+=` Compra: ${operacion(r,r.buy)}. Venta: ${operacion(r,r.sell)}.`;if(r.nota)md+=` ${r.nota}.`;if(r.balance!==null){const i=data.records.indexOf(r);if(r.buy&&r.cantidad)md+=` Saldo inicial: ${num(totales(r,i).compra)} USD. Saldo final: ${num(r.balance)} USD.`;else md+=` Saldo: ${num(r.balance)} USD.`;}md+=desgMd(r);md+='\n\n';}
 md+='Cifras del registro personal de Osmancito.\n\n© 2026 Osmancito\n';
 fs.writeFileSync(new URL('./exec.md',import.meta.url),md);
 
