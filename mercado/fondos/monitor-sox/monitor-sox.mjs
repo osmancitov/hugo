@@ -517,24 +517,6 @@ export function extenderRecorrido(base, serie, cruces, ahora) {
 }
 
 
-// El recorrido de las barras sale de los mismos ciclos que dibuja la gráfica de PR (15-dic-2026,
-// pedido del dueño: las dos leen lo mismo). Un punto por cruce con lo acumulado hasta ese cierre y
-// el punto de ahora con lo que lleva el ciclo en curso, que es exactamente lo que pinta la curva
-// de PR: si la de PR tiene el ciclo que corre al día, las barras también.
-function recDeCiclos(ciclos, ahora) {
-  const pts = [];
-  let acum = 0;
-  for (const c of ciclos || []) {
-    if (!c || !c.pts || !c.pts.length) continue;
-    const fin = c.pts[c.pts.length - 1][1];
-    if (!Number.isFinite(fin)) continue;
-    if (c.abierto) { pts.push([ahora, +(acum + fin).toFixed(2)]); return pts; }
-    acum = +(acum + fin).toFixed(2);
-    pts.push([c.t1, acum]);
-  }
-  return pts;
-}
-
 function acumulada(cont, pts) {
 const n = pts.length, u = pts[n - 1], H = 72;
 const cur = [];
@@ -1180,10 +1162,7 @@ async function pintar() {
     }
     let rec = baseRecorrido;
     paso('cauce-vivo', () => {
-      // primero, el recorrido armado con los ciclos de la gráfica de PR; si no alcanza, el de siempre
-      const ciclos = TABLA_CURVAS ? curvasDeCiclos(TABLA_CURVAS, cerradas1m, cauce, ahora, Math.max(...VENTANAS)) : null;
-      const armado = recDeCiclos(ciclos, ahora);
-      rec = armado.length > 2 ? armado : extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
+      rec = extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
       // las mechas de los tramos que caen en la ventana de velas, también la del que corre
       MECHAS_VIVAS = mechasDeVelas(rec, finas);
     });
