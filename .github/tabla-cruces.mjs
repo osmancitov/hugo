@@ -29,7 +29,8 @@ import { dirname } from 'node:path';
 const FUENTE = 'https://data-api.binance.vision/api/v3/klines';
 const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
 const N = 900, FIJO = 0.04;
-const CRUCES = 30;          // los últimos 30 cruces cerrados
+const CRUCES = 30;          // los últimos 30 cruces cerrados, los de la tabla de probabilidades
+const CRUCES_CURVAS = 101;  // tramos que se publican para las gráficas: cubren la ventana de 100
 const DIAS = 175;           // historia que se baja para llegar a 30 cruces de sobra
 const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
 const SALIDA_CURVAS = 'mercado/fondos/monitor-sox/curvas-pr.json';
@@ -124,7 +125,9 @@ for (let i = N - 1; i < minutos.length; i++) {
 const ultimoMinuto = minutos[minutos.length - 1];
 const curvaDe = (e) => {
   const mapa = e.zona === 'verde' ? verde : roja;
-  const fin = e.tfin ?? ultimoMinuto;
+  // la curva de un tramo cerrado termina en la vela del cruce que lo cierra, no en el minuto
+  // anterior: así su último punto es el mismo número que la tabla y que el recorrido (15-dic-2026)
+  const fin = e.tfin == null ? ultimoMinuto : e.tfin + 60;
   const puntos = [];
   for (let t = e.t; t <= fin; t += 60) {
     const p = mapa.get(t);
@@ -185,7 +188,7 @@ const curvas = {
   fuente: tabla.fuente,
   paso: PASO,
   friccion: 0.4,
-  tramos: [...ultimos, eps[eps.length - 1]].map(curvaDe),
+  tramos: [...cerrados.slice(-CRUCES_CURVAS), eps[eps.length - 1]].map(curvaDe),
 };
 writeFileSync(SALIDA_CURVAS, JSON.stringify(curvas) + '\n');
 console.log(`${ultimos.length} cruces, de ${tabla.desde} a ${tabla.hasta} -> ${SALIDA}`);
