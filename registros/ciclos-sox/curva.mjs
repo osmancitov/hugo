@@ -1,0 +1,151 @@
+// La curva de PR de todos los ciclos (15-dic-2026, pedido del dueño): cada ciclo arranca en su cruce, en −0,4,
+// y no se encadena con el anterior. De lejos se ven los 161 de un golpe; la rueda acerca hasta el minuto y el
+// arrastre mueve. Sin menús ni casillas: el zoom es la única herramienta.
+const lienzo = document.getElementById('curva');
+const nota = document.getElementById('curva-nota');
+const ctx = lienzo.getContext('2d');
+
+const DATOS = await fetch('../../mercado/fondos/monitor-sox/curvas-todas.json', { cache: 'no-cache' })
+  .then((r) => (r.ok ? r.json() : null)).catch(() => null);
+
+if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
+  if (nota) nota.textContent = 'No se pudo leer la serie de los ciclos.';
+} else {
+  const ciclos = DATOS.ciclos.filter((c) => Array.isArray(c.pr) && c.pr.length > 1);
+  // el eje X es el tiempo acumulado de la serie: cada ciclo ocupa sus minutos, uno detrás de otro
+  let acum = 0;
+  for (const c of ciclos) { c.ini = acum; c.dur = c.pr.length; acum += c.dur; }
+  const total = acum;
+  let vista = { x0: 0, x1: total };
+  let arrastre = null;
+
+  const ancho = () => lienzo.clientWidth || 1200;
+  const alto = () => lienzo.clientHeight || 440;
+
+  function escala() {
+    // el rango vertical se ajusta a lo que se ve: de lejos los 161 ciclos, de cerca el detalle de uno
+    let mn = Infinity, mx = -Infinity;
+    for (const c of ciclos) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      for (const v of c.pr) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    }
+    if (!Number.isFinite(mn)) { mn = -5; mx = 5; }
+    const m = Math.max(0.6, (mx - mn) * 0.08);
+    return { mn: mn - m, mx: mx + m };
+  }
+
+  function dibuja() {
+    const W = ancho(), H = alto();
+    const dpr = window.devicePixelRatio || 1;
+    if (lienzo.width !== Math.round(W * dpr) || lienzo.height !== Math.round(H * dpr)) {
+      lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr);
+    }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const ML = 44, MR = 12, MT = 12, MB = 26;
+    const { mn, mx } = escala();
+    const X = (m) => ML + ((m - vista.x0) / (vista.x1 - vista.x0)) * (W - ML - MR);
+    const Y = (v) => MT + (1 - (v - mn) / (mx - mn)) * (H - MT - MB);
+
+    // rejilla y escala del eje vertical
+    const paso = [0.5, 1, 2, 5, 10, 20, 50, 100].find((p) => (mx - mn) / p <= 8) || 200;
+    ctx.font = '11px Lora, Georgia, serif';
+    ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(mn / paso) * paso; v <= mx; v += paso) {
+      const y = Y(v);
+      ctx.strokeStyle = v === 0 ? '#9aa0ac' : '#323b52';
+      ctx.lineWidth = v === 0 ? 1.3 : 1;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(W - MR, y); ctx.stroke();
+      ctx.fillStyle = '#b4bac6';
+      ctx.textAlign = 'right';
+      ctx.fillText((v > 0 ? '+' : '') + v.toFixed(paso < 1 ? 1 : 0), ML - 6, y);
+    }
+
+    // los ciclos: una polilínea por ciclo, con su separación
+    const porPixel = (vista.x1 - vista.x0) / Math.max(1, W - ML - MR);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, MT, W - ML - MR, H - MT - MB); ctx.clip();
+    for (const c of ciclos) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      // separador del ciclo
+      const xs = X(c.ini);
+      ctx.strokeStyle = '#2a3140'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xs, MT); ctx.lineTo(xs, H - MB); ctx.stroke();
+      // la curva, muestreada a lo que cabe en pantalla
+      const salto = Math.max(1, Math.floor(porPixel));
+      ctx.beginPath();
+      let primero = true;
+      for (let i = 0; i < c.pr.length; i += salto) {
+        const x = X(c.ini + i), y = Y(c.pr[i]);
+        if (primero) { ctx.moveTo(x, y); primero = false; } else ctx.lineTo(x, y);
+      }
+      const xf = X(c.ini + c.pr.length - 1), yf = Y(c.pr[c.pr.length - 1]);
+      ctx.lineTo(xf, yf);
+      ctx.strokeStyle = c.abierto ? '#e0c07a' : '#7fb2e5';
+      ctx.lineWidth = porPixel > 3 ? 1.6 : 1.1;
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // el número del ciclo cuando hay sitio para ponerlo
+    const anchoCiclo = (c) => (c.dur / (vista.x1 - vista.x0)) * (W - ML - MR);
+    ctx.fillStyle = '#9aa0ac'; ctx.textAlign = 'center';
+    for (const [i, c] of ciclos.entries()) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      if (anchoCiclo(c) < 20) continue;
+      ctx.fillText(String(i + 1), X(c.ini + c.dur / 2), H - MB + 13);
+    }
+
+    // el rótulo de lo que se está viendo
+    if (nota) {
+      const minutos = Math.round(vista.x1 - vista.x0);
+      const cuantos = ciclos.filter((c) => c.ini + c.dur >= vista.x0 && c.ini <= vista.x1).length;
+      nota.textContent = (vista.x1 - vista.x0 >= total - 1
+        ? 'La serie entera: ' + ciclos.length + ' ciclos, ' + total.toLocaleString('es-VE') + ' minutos.'
+        : cuantos + (cuantos === 1 ? ' ciclo' : ' ciclos') + ', ' + minutos.toLocaleString('es-VE') + ' minutos en pantalla.')
+        + ' Cada ciclo arranca en su cruce, en −0,4. La rueda acerca y aleja, el arrastre mueve, doble clic vuelve al principio.';
+    }
+  }
+
+  function acerca(factor, xPixel) {
+    const W = ancho(), ML = 44, MR = 12;
+    const anchoVista = vista.x1 - vista.x0;
+    const nuevo = Math.min(total, Math.max(20, anchoVista * factor));
+    if (nuevo === anchoVista) return;
+    const f = Math.min(1, Math.max(0, (xPixel - ML) / (W - ML - MR)));
+    const centro = vista.x0 + anchoVista * f;
+    let x0 = centro - nuevo * f;
+    x0 = Math.max(0, Math.min(total - nuevo, x0));
+    vista = { x0, x1: x0 + nuevo };
+    dibuja();
+  }
+
+  lienzo.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = lienzo.getBoundingClientRect();
+    acerca(e.deltaY > 0 ? 1.25 : 0.8, e.clientX - r.left);
+  }, { passive: false });
+
+  lienzo.addEventListener('pointerdown', (e) => {
+    arrastre = { x: e.clientX, vista: { ...vista } };
+    lienzo.classList.add('arrastrando');
+    lienzo.setPointerCapture(e.pointerId);
+  });
+  lienzo.addEventListener('pointermove', (e) => {
+    if (!arrastre) return;
+    const W = ancho(), ML = 44, MR = 12;
+    const porPixel = (arrastre.vista.x1 - arrastre.vista.x0) / Math.max(1, W - ML - MR);
+    const d = (e.clientX - arrastre.x) * porPixel;
+    const anchoVista = arrastre.vista.x1 - arrastre.vista.x0;
+    let x0 = Math.max(0, Math.min(total - anchoVista, arrastre.vista.x0 - d));
+    vista = { x0, x1: x0 + anchoVista };
+    dibuja();
+  });
+  const suelta = () => { arrastre = null; lienzo.classList.remove('arrastrando'); };
+  lienzo.addEventListener('pointerup', suelta);
+  lienzo.addEventListener('pointercancel', suelta);
+  lienzo.addEventListener('dblclick', () => { vista = { x0: 0, x1: total }; dibuja(); });
+  window.addEventListener('resize', dibuja);
+  dibuja();
+  window.__curva = { ciclos: ciclos.length, minutos: total, vista };
+}

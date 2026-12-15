@@ -201,5 +201,12 @@ const curvas = {
   tramos: [...cerrados.slice(-CRUCES_CURVAS), eps[eps.length - 1]].map(curvaDe),
 };
 writeFileSync(SALIDA_CURVAS, JSON.stringify(curvas) + '\n');
+// La curva de PR de TODOS los ciclos, al minuto (15-dic-2026, pedido del dueño): una entrada por ciclo con su
+// cruce de apertura y su PR desde −0,4, sin encadenar un ciclo con el anterior. Es la serie de la página de
+// Ciclos SOX, donde el zoom decide el detalle; va aparte de las 101 del monitor para no cargar esa página.
+const SALIDA_TODAS = 'mercado/fondos/monitor-sox/curvas-todas.json';
+const todas = [...cerrados, eps[eps.length - 1]].map(curvaDe).filter((c) => c.t >= CERO_RECORRIDO);
+writeFileSync(SALIDA_TODAS, JSON.stringify({ generado: tabla.generado, fuente: tabla.fuente, paso: 1, friccion: 0.4, ciclos: todas }) + '\n');
+console.log(`${todas.length} ciclos al minuto -> ${SALIDA_TODAS}`);
 console.log(`${ultimos.length} cruces, de ${tabla.desde} a ${tabla.hasta} -> ${SALIDA}`);
 console.log(`${curvas.tramos.length} curvas de PR -> ${SALIDA_CURVAS}`);
