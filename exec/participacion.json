@@ -1,0 +1,133 @@
+{
+ "moneda": "USD",
+ "desde": "2026-12-07",
+ "hasta": "2026-12-14",
+ "puntos": [
+  {
+   "ts": "2026-12-07T00:00:00-04:00",
+   "fecha": "2026-12-07",
+   "hora": null,
+   "saldo": 160,
+   "cambio": 160,
+   "tipo": "inicio",
+   "activo": null
+  },
+  {
+   "ts": "2026-12-08T10:40:00-04:00",
+   "fecha": "2026-12-08",
+   "hora": "10:40",
+   "saldo": 161.64,
+   "cambio": 1.64,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-08T12:16:00-04:00",
+   "fecha": "2026-12-08",
+   "hora": "12:16",
+   "saldo": 170.96,
+   "cambio": 9.32,
+   "tipo": "operacion",
+   "activo": "SOXS"
+  },
+  {
+   "ts": "2026-12-09T11:09:00-04:00",
+   "fecha": "2026-12-09",
+   "hora": "11:09",
+   "saldo": 188.01,
+   "cambio": 17.05,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-09T16:43:00-04:00",
+   "fecha": "2026-12-09",
+   "hora": "16:43",
+   "saldo": 182.64,
+   "cambio": -5.37,
+   "tipo": "operacion",
+   "activo": "SOXS"
+  },
+  {
+   "ts": "2026-12-09T17:20:00-04:00",
+   "fecha": "2026-12-09",
+   "hora": "17:20",
+   "saldo": 198.23,
+   "cambio": 15.59,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-10T00:08:00-04:00",
+   "fecha": "2026-12-10",
+   "hora": "00:08",
+   "saldo": 191.32,
+   "cambio": -6.91,
+   "tipo": "operacion",
+   "activo": "SOXS"
+  },
+  {
+   "ts": "2026-12-10T00:14:00-04:00",
+   "fecha": "2026-12-10",
+   "hora": "00:14",
+   "saldo": 190.61,
+   "cambio": -0.71,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-10T11:08:00-04:00",
+   "fecha": "2026-12-10",
+   "hora": "11:08",
+   "saldo": 181.08,
+   "cambio": -9.53,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-10T11:31:00-04:00",
+   "fecha": "2026-12-10",
+   "hora": "11:31",
+   "saldo": 188.06,
+   "cambio": 6.98,
+   "tipo": "operacion",
+   "activo": "SOXS"
+  },
+  {
+   "ts": "2026-12-11T08:56:00-04:00",
+   "fecha": "2026-12-11",
+   "hora": "08:56",
+   "saldo": 192.72,
+   "cambio": 4.66,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-13T22:22:00-04:00",
+   "fecha": "2026-12-13",
+   "hora": "22:22",
+   "saldo": 193.06,
+   "cambio": 0.34,
+   "tipo": "operacion",
+   "activo": "SOXS"
+  },
+  {
+   "ts": "2026-12-14T11:23:00-04:00",
+   "fecha": "2026-12-14",
+   "hora": "11:23",
+   "saldo": 194.92,
+   "cambio": 1.86,
+   "tipo": "operacion",
+   "activo": "SOXL"
+  },
+  {
+   "ts": "2026-12-14T12:54:00-04:00",
+   "fecha": "2026-12-14",
+   "hora": "12:54",
+   "saldo": 198.08,
+   "cambio": 3.16,
+   "tipo": "operacion",
+   "activo": "SOXS"
+  }
+ ]
+}

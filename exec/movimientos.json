@@ -3,6 +3,520 @@
   "year": 2026,
   "records": [
     {
+      "date": "2026-12-14",
+      "label": "14 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": 3.16,
+      "balance": 198.08,
+      "percent": 1.62,
+      "buy": 49.23,
+      "sell": 50.03,
+      "buy_time": "12:44",
+      "buy_date": "2026-12-14",
+      "sell_date": "2026-12-14",
+      "sell_time": "12:54",
+      "balance_confirmed": true,
+      "cantidad": 3.95,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXSBUSDT",
+      "orden_compra": "212686714",
+      "orden_venta": "212743372",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 49.23,
+            "cantidad": 1.14,
+            "total": 56.1222,
+            "fee_bnb": 9.411e-05
+          },
+          {
+            "precio": 49.23,
+            "cantidad": 2.81,
+            "total": 138.3363,
+            "fee_bnb": 0.000232
+          }
+        ],
+        "venta": [
+          {
+            "precio": 50.03,
+            "cantidad": 2.85,
+            "total": 142.5855,
+            "fee_bnb": 0.00024094
+          },
+          {
+            "precio": 50.03,
+            "cantidad": 1.1,
+            "total": 55.033,
+            "fee_bnb": 9.299e-05
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 194.4585,
+        "venta": 197.6185,
+        "sin_usar": 0.45972
+      },
+      "time_note": "Trade History de Binance, SOXSBUSDT: compra en 2 ejecución(es) de la orden 212686714 por 194.45850 USDT (3.95 a 49.23000), venta en 2 ejecución(es) de la orden 212743372 por 197.61850 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 198.08, con 0.45972 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-14",
+      "label": "14 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": 1.86,
+      "balance": 194.92,
+      "percent": 0.96,
+      "buy": 35.27,
+      "sell": 35.61,
+      "buy_time": "10:39",
+      "buy_date": "2026-12-14",
+      "sell_date": "2026-12-14",
+      "sell_time": "11:23",
+      "balance_confirmed": true,
+      "cantidad": 5.473,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXLBUSDT",
+      "orden_compra": "600340972",
+      "orden_venta": "600833023",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 35.27,
+            "cantidad": 5.473,
+            "total": 193.03271,
+            "fee_bnb": 0.00032133
+          }
+        ],
+        "venta": [
+          {
+            "precio": 35.61,
+            "cantidad": 5.473,
+            "total": 194.89353,
+            "fee_bnb": 0.00032584
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 193.03271,
+        "venta": 194.89353,
+        "sin_usar": 0.02469
+      },
+      "time_note": "Trade History de Binance, SOXLBUSDT: compra en 1 ejecución(es) de la orden 600340972 por 193.03271 USDT (5.473 a 35.27000), venta en 1 ejecución(es) de la orden 600833023 por 194.89353 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 194.92, con 0.02469 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-13",
+      "label": "13 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": 0.34,
+      "balance": 193.06,
+      "percent": 0.18,
+      "buy": 48.5652,
+      "sell": 48.65,
+      "buy_time": "21:47",
+      "buy_date": "2026-12-13",
+      "sell_date": "2026-12-13",
+      "sell_time": "22:22",
+      "balance_confirmed": true,
+      "cantidad": 3.96,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXSBUSDT",
+      "orden_compra": "211040690",
+      "orden_venta": "211148011",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 48.57,
+            "cantidad": 1.9,
+            "total": 92.283,
+            "fee_bnb": 0.00015354
+          },
+          {
+            "precio": 48.57,
+            "cantidad": 0.16,
+            "total": 7.7712,
+            "fee_bnb": 1.293e-05
+          },
+          {
+            "precio": 48.56,
+            "cantidad": 1.9,
+            "total": 92.264,
+            "fee_bnb": 0.00015354
+          }
+        ],
+        "venta": [
+          {
+            "precio": 48.65,
+            "cantidad": 3.96,
+            "total": 192.654,
+            "fee_bnb": 0.0003205
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 192.3182,
+        "venta": 192.654,
+        "sin_usar": 0.4034
+      },
+      "time_note": "Trade History de Binance, SOXSBUSDT: compra en 3 ejecución(es) de la orden 211040690 por 192.31820 USDT (3.96 a 48.56520), venta en 1 ejecución(es) de la orden 211148011 por 192.65400 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 193.06, con 0.40340 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-11",
+      "label": "11 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": 4.66,
+      "balance": 192.72,
+      "percent": 2.48,
+      "buy": 30.68,
+      "sell": 31.44,
+      "buy_time": "06:11",
+      "buy_date": "2026-12-11",
+      "sell_date": "2026-12-11",
+      "sell_time": "08:56",
+      "balance_confirmed": true,
+      "cantidad": 6.129,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXLBUSDT",
+      "orden_compra": "592297211",
+      "orden_venta": "593164895",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 30.68,
+            "cantidad": 6.129,
+            "total": 188.03772,
+            "fee_bnb": 0.00031621
+          }
+        ],
+        "venta": [
+          {
+            "precio": 31.44,
+            "cantidad": 6.129,
+            "total": 192.69576,
+            "fee_bnb": 0.00032798
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 188.03772,
+        "venta": 192.69576,
+        "sin_usar": 0.02584
+      },
+      "time_note": "Trade History de Binance, SOXLBUSDT: compra en 1 ejecución(es) de la orden 592297211 por 188.03772 USDT (6.129 a 30.68000), venta en 1 ejecución(es) de la orden 593164895 por 192.69576 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 192.72, con 0.02584 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-10",
+      "label": "10 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": 6.98,
+      "balance": 188.06,
+      "percent": 3.85,
+      "buy": 50.13679,
+      "sell": 52.07,
+      "buy_time": "11:08",
+      "buy_date": "2026-12-10",
+      "sell_date": "2026-12-10",
+      "sell_time": "11:31",
+      "balance_confirmed": true,
+      "cantidad": 3.61,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXSBUSDT",
+      "orden_compra": "204105706",
+      "orden_venta": "204367207",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 50.14,
+            "cantidad": 2.45,
+            "total": 122.843,
+            "fee_bnb": 0.00020739
+          },
+          {
+            "precio": 50.13,
+            "cantidad": 1.16,
+            "total": 58.1508,
+            "fee_bnb": 9.819e-05
+          }
+        ],
+        "venta": [
+          {
+            "precio": 52.07,
+            "cantidad": 3.61,
+            "total": 187.9727,
+            "fee_bnb": 0.0003188
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 180.9938,
+        "venta": 187.9727,
+        "sin_usar": 0.09086
+      },
+      "time_note": "Trade History de Binance, SOXSBUSDT: compra en 2 ejecución(es) de la orden 204105706 por 180.99380 USDT (3.61 a 50.13679), venta en 1 ejecución(es) de la orden 204367207 por 187.97270 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 188.06, con 0.09086 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-10",
+      "label": "10 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": -9.53,
+      "balance": 181.08,
+      "percent": -5,
+      "buy": 36.21,
+      "sell": 34.4,
+      "buy_time": "10:39",
+      "buy_date": "2026-12-10",
+      "sell_date": "2026-12-10",
+      "sell_time": "11:08",
+      "balance_confirmed": true,
+      "cantidad": 5.264,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXLBUSDT",
+      "orden_compra": "586192047",
+      "orden_venta": "586682915",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 36.21,
+            "cantidad": 5.264,
+            "total": 190.60944,
+            "fee_bnb": 0.00031846
+          }
+        ],
+        "venta": [
+          {
+            "precio": 34.4,
+            "cantidad": 5.264,
+            "total": 181.0816,
+            "fee_bnb": 0.00030645
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 190.60944,
+        "venta": 181.0816,
+        "sin_usar": 0.00306
+      },
+      "time_note": "Trade History de Binance, SOXLBUSDT: compra en 1 ejecución(es) de la orden 586192047 por 190.60944 USDT (5.264 a 36.21000), venta en 1 ejecución(es) de la orden 586682915 por 181.08160 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 181.08, con 0.00306 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-10",
+      "label": "10 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": -0.71,
+      "balance": 190.61,
+      "percent": -0.37,
+      "buy": 34.91,
+      "sell": 34.78,
+      "buy_time": "00:08",
+      "buy_date": "2026-12-10",
+      "sell_date": "2026-12-10",
+      "sell_time": "00:14",
+      "balance_confirmed": true,
+      "cantidad": 5.48,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXLBUSDT",
+      "orden_compra": "583809785",
+      "orden_venta": "583844402",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 34.91,
+            "cantidad": 5.48,
+            "total": 191.3068,
+            "fee_bnb": 0.00031743
+          }
+        ],
+        "venta": [
+          {
+            "precio": 34.78,
+            "cantidad": 5.48,
+            "total": 190.5944,
+            "fee_bnb": 0.00031691
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 191.3068,
+        "venta": 190.5944,
+        "sin_usar": 0.0181
+      },
+      "time_note": "Trade History de Binance, SOXLBUSDT: compra en 1 ejecución(es) de la orden 583809785 por 191.30680 USDT (5.48 a 34.91000), venta en 1 ejecución(es) de la orden 583844402 por 190.59440 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 190.61, con 0.01810 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-10",
+      "label": "10 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": -6.91,
+      "balance": 191.32,
+      "percent": -3.49,
+      "buy": 51.16297,
+      "sell": 49.37749,
+      "buy_time": "21:48",
+      "buy_date": "2026-12-09",
+      "sell_date": "2026-12-10",
+      "sell_time": "00:08",
+      "balance_confirmed": true,
+      "cantidad": 3.87,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXSBUSDT",
+      "orden_compra": "201994370",
+      "orden_venta": "202522311",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 51.16,
+            "cantidad": 2.72,
+            "total": 139.1552,
+            "fee_bnb": 0.00023297
+          },
+          {
+            "precio": 51.17,
+            "cantidad": 1.15,
+            "total": 58.8455,
+            "fee_bnb": 9.849e-05
+          }
+        ],
+        "venta": [
+          {
+            "precio": 49.38,
+            "cantidad": 2.9,
+            "total": 143.202,
+            "fee_bnb": 0.00023781
+          },
+          {
+            "precio": 49.37,
+            "cantidad": 0.97,
+            "total": 47.8889,
+            "fee_bnb": 7.953e-05
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 198.0007,
+        "venta": 191.0909,
+        "sin_usar": 0.234
+      },
+      "time_note": "Trade History de Binance, SOXSBUSDT: compra en 2 ejecución(es) de la orden 201994370 por 198.00070 USDT (3.87 a 51.16297), venta en 2 ejecución(es) de la orden 202522311 por 191.09090 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 191.32, con 0.23400 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-09",
+      "label": "9 de diciembre",
+      "asset": "SOXL",
+      "codigo": "SOXL",
+      "mercado": "stock",
+      "change": 15.59,
+      "balance": 198.23,
+      "percent": 8.54,
+      "buy": 33.37,
+      "sell": 36.22,
+      "buy_time": "16:43",
+      "buy_date": "2026-12-09",
+      "sell_date": "2026-12-09",
+      "sell_time": "17:20",
+      "balance_confirmed": true,
+      "cantidad": 5.472,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXLBUSDT",
+      "orden_compra": "581507644",
+      "orden_venta": "581797851",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 33.37,
+            "cantidad": 5.472,
+            "total": 182.60064,
+            "fee_bnb": 0.00030184
+          }
+        ],
+        "venta": [
+          {
+            "precio": 36.22,
+            "cantidad": 4.049,
+            "total": 146.65478,
+            "fee_bnb": 0.00024105
+          },
+          {
+            "precio": 36.22,
+            "cantidad": 1.423,
+            "total": 51.54106,
+            "fee_bnb": 8.471e-05
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 182.60064,
+        "venta": 198.19584,
+        "sin_usar": 0.03886
+      },
+      "time_note": "Trade History de Binance, SOXLBUSDT: compra en 1 ejecución(es) de la orden 581507644 por 182.60064 USDT (5.472 a 33.37000), venta en 2 ejecución(es) de la orden 581797851 por 198.19584 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 198.23, con 0.03886 USDT que la compra no gastó."
+    },
+    {
+      "date": "2026-12-09",
+      "label": "9 de diciembre",
+      "asset": "SOXS",
+      "codigo": "SOXS",
+      "mercado": "stock",
+      "change": -5.37,
+      "balance": 182.64,
+      "percent": -2.86,
+      "buy": 53.86,
+      "sell": 52.32,
+      "buy_time": "16:20",
+      "buy_date": "2026-12-09",
+      "sell_date": "2026-12-09",
+      "sell_time": "16:43",
+      "balance_confirmed": true,
+      "cantidad": 3.49,
+      "cantidad_origen": "informada por Binance: cantidad ejecutada",
+      "par": "SOXSBUSDT",
+      "orden_compra": "200806335",
+      "orden_venta": "200973804",
+      "ejecuciones": {
+        "compra": [
+          {
+            "precio": 53.86,
+            "cantidad": 3.49,
+            "total": 187.9714,
+            "fee_bnb": 0.00031209
+          }
+        ],
+        "venta": [
+          {
+            "precio": 52.32,
+            "cantidad": 2.58,
+            "total": 134.9856,
+            "fee_bnb": 0.00022333
+          },
+          {
+            "precio": 52.32,
+            "cantidad": 0.91,
+            "total": 47.6112,
+            "fee_bnb": 7.877e-05
+          }
+        ]
+      },
+      "usdt": {
+        "compra": 187.9714,
+        "venta": 182.5968,
+        "sin_usar": 0.0427
+      },
+      "time_note": "Trade History de Binance, SOXSBUSDT: compra en 1 ejecución(es) de la orden 200806335 por 187.97140 USDT (3.49 a 53.86000), venta en 2 ejecución(es) de la orden 200973804 por 182.59680 USDT. Comisiones en BNB, fuera del USDT. El saldo es la wallet en USDT después de la venta: 182.64, con 0.04270 USDT que la compra no gastó."
+    },
+    {
       "date": "2026-12-09",
       "label": "9 de diciembre",
       "asset": "SOXL",
@@ -73,10 +587,10 @@
     }
   ],
   "reconciliation": {
-    "date": "2026-12-09",
-    "current_balance": 188.01,
+    "date": "2026-12-14",
+    "current_balance": 198.08,
     "initial_balance": 160,
-    "status": "Saldo inicial confirmado por Osmancito el 7-dic: es la misma operación que cerró Cimiento, sin hueco entre ambos proyectos.",
-    "method": "Cada cambio de moneda se asienta con el saldo que avisa Osmancito: la operación es la de la moneda que se deja, con el precio de compra registrado en registros/posiciones/binance-spot y la venta calculada para que cuadre con ese saldo."
+    "status": "Empatado con el Trade History de Binance del 15-dic: 10 operaciones del 9-dic 16:20 al 14-dic 12:54, y la wallet queda en 198,08 USDT, el mismo saldo que avisa Executor. La cadena arranca del USDT exacto del cierre del 9-dic (188,0141028, de su saldos.txt; el asiento lo muestra como 188,01) y termina en 198,0782.",
+    "method": "Cada operación es la orden de Binance, no la ejecución: las filas del mismo par y del mismo segundo van como un solo asiento, con la cantidad y el USDT de todas sus ejecuciones. El saldo después de cada operación es la wallet en USDT tras la venta, incluido el USDT que la compra no gastó; el cambio es ese saldo menos el anterior. Las comisiones van en BNB, fuera del USDT."
   }
 }

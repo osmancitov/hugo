@@ -51,3 +51,7 @@ md+='## Historial de movimientos\n\n';
 for(const r of data.records){md+=`## ${r.label}: ${r.codigo?`[${r.codigo}](https://osmancitov.github.io/hugo/mercado/${r.mercado}/${encodeURIComponent(r.codigo)}/)`:r.asset}\n\n${r.approximate?'Aproximadamente ':''}${signed(r.change)} USD.`;if(r.percent!==null)md+=` ${signed(r.percent)} %.`;if(r.buy&&r.cantidad)md+=` Compra: ${operacion(r,r.buy)}. Venta: ${operacion(r,r.sell)}.`;if(r.nota)md+=` ${r.nota}.`;if(r.balance!==null){const i=data.records.indexOf(r);if(r.buy&&r.cantidad)md+=` Saldo inicial: ${num(totales(r,i).compra)} USD. Saldo final: ${num(r.balance)} USD.`;else md+=` Saldo: ${num(r.balance)} USD.`;}md+=desgMd(r);md+='\n\n';}
 md+='Cifras del registro personal de Osmancito.\n\n© 2026 Osmancito\n';
 fs.writeFileSync(new URL('./exec.md',import.meta.url),md);
+
+// Serie de saldos para la gráfica de participación: un punto por movimiento, con su hora.
+const puntos=[...data.records].reverse().map(r=>({ts:`${r.sell_date??r.date}T${r.sell_time??'00:00'}:00-04:00`,fecha:r.date,hora:r.sell_time??null,saldo:r.balance,cambio:r.change,tipo:r.tipo??(r.asset==='Inicio'?'inicio':r.buy&&r.cantidad?'operacion':'movimiento'),activo:r.codigo??null}));
+fs.writeFileSync(new URL('./participacion.json',import.meta.url),JSON.stringify({moneda:data.currency,desde:puntos[0].fecha,hasta:puntos.at(-1).fecha,puntos},null,1)+'\n');

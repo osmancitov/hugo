@@ -13,14 +13,15 @@ test('sin fecha, las ventanas cierran en el último asiento (lo que queda escrit
 
 test('el 15 de diciembre: día plano, semana contra el saldo del 8, mes sin corte',()=>{
   const [dia,semana,mes]=ventanasCerradas(data.records,'2026-12-15');
-  assert.equal(dia.start,'2026-12-14');assert.equal(dia.end,'2026-12-15');assert.equal(dia.base,188.01);assert.equal(dia.current,188.01);assert.equal(dia.percent,0);
-  assert.equal(semana.start,'2026-12-08');assert.equal(semana.base,170.96);assert.equal(semana.current,188.01);assert.equal(semana.percent,9.97);
+  assert.equal(dia.start,'2026-12-14');assert.equal(dia.end,'2026-12-15');assert.equal(dia.base,198.08);assert.equal(dia.current,198.08);assert.equal(dia.percent,0);
+  assert.equal(semana.start,'2026-12-08');assert.equal(semana.base,170.96);assert.equal(semana.current,198.08);
+  assert.equal(semana.percent,Math.round((198.08/170.96-1)*10000)/100);
   assert.equal(mes.start,'2026-11-15');assert.equal(mes.base,0);assert.equal(mes.percent,null);
 });
 
 test('un día después del último asiento el día se compara con ayer, no con el asiento',()=>{
-  const [dia]=ventanasCerradas(data.records,'2026-12-10');
-  assert.equal(dia.start,'2026-12-09');assert.equal(dia.base,188.01);assert.equal(dia.percent,0);
+  const [dia]=ventanasCerradas(data.records,'2026-12-15');
+  assert.equal(dia.start,'2026-12-14');assert.equal(dia.base,198.08);assert.equal(dia.percent,0);
 });
 
 test('la fecha de hoy nunca deja fuera un asiento asentado',()=>{
@@ -56,7 +57,7 @@ test('el guion de la página corre y deja las ventanas de hoy',()=>{
 });
 
 test('un movimiento pequeño entra al registro con su tipo y su etiqueta',()=>{
-  const registros=[{date:'2026-12-12',change:-1.2,balance:186.81,percent:-0.64,tipo:'abortado',asset:'Cuenta',nota:'salí antes de la señal',approximate:false},...data.records];
-  const [dia]=ventanasCerradas(registros,'2026-12-12');
-  assert.equal(dia.current,186.81);assert.equal(dia.base,188.01);assert.equal(dia.percent,-0.64);
+  const registros=[{date:'2026-12-15',change:-1.2,balance:196.88,percent:-0.61,tipo:'abortado',asset:'Cuenta',nota:'salí antes de la señal',approximate:false},...data.records];
+  const [dia]=ventanasCerradas(registros,'2026-12-15');
+  assert.equal(dia.current,196.88);assert.equal(dia.base,198.08);assert.equal(dia.percent,-0.61);
 });
