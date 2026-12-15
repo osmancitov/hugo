@@ -1004,7 +1004,7 @@ aviso_fallo() {
 ejecutar_cambio() {
   local destino="$1"
   local mon_o mon_d nom_o nom_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
-  local coml ds vals2 vv rv uu fv2 fr2 fu2 est otro alin lec ir
+  local coml ds vals2 vv rv uu fv2 fr2 fu2 est pverde projo otro alin lec ir
   HECHO_CAMBIO=0
   case "$destino" in
     verde) mon_d=SOXLB; mon_o=SOXSB; nom_d=verde; nom_o=rojo ;;
@@ -1043,8 +1043,10 @@ ejecutar_cambio() {
         if [ -n "$r" ] && ! printf '%s' "$r" | grep -q '"code"'; then
           eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
           cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-          decir "Vendiendo todo el $nom_o: vendido $(fmt "${eq:-$qty}") por $(fmt "${cq:-0}") USDT."
-          coml=$(mostrar_comision "$r"); [ -n "$coml" ] && decir "$coml"
+          # título con dos puntos y el detalle sangrado debajo (15-dic-2026, pedido del dueño)
+          decir "Vendiendo $nom_o:"
+          decir "  vendido $(fmt "${eq:-$qty}") por $(fmt "${cq:-0}") USDT."
+          coml=$(mostrar_comision "$r"); [ -n "$coml" ] && decir "  $coml"
           ds=$(dif_saldos "$resp" "Venta"); [ -n "$ds" ] && decir "$ds"
           HECHO_CAMBIO=1
           break
@@ -1104,8 +1106,10 @@ ejecutar_cambio() {
       if [ -n "$r" ] && ! printf '%s' "$r" | grep -q '"code"'; then
         eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
         cq=$(printf '%s' "$r" | sed -n 's/.*"cummulativeQuoteQty":"\([^"]*\)".*/\1/p')
-        decir "Comprando todo el $nom_d: comprado $(fmt "${eq:-0}") por $(fmt "${cq:-$monto}") USDT."
-        coml=$(mostrar_comision "$r"); [ -n "$coml" ] && decir "$coml"
+        decir ""
+        decir "Comprando $nom_d:"
+        decir "  comprado $(fmt "${eq:-0}") por $(fmt "${cq:-$monto}") USDT."
+        coml=$(mostrar_comision "$r"); [ -n "$coml" ] && decir "  $coml"
         ds=$(dif_saldos "$resp" "Compra"); [ -n "$ds" ] && decir "$ds"
         HECHO_CAMBIO=1
         break
@@ -1151,9 +1155,11 @@ ejecutar_cambio() {
     # entero, sin mostrar el USDT; sin monedas (todo en USDT) sale 0 % y 0 %
     est=$(awk -v v="$vv" -v r="$rv" -v u="$uu" 'BEGIN {
       t = v + r + u
-      if (t <= 0) { print "0 % verde, 0 % roja"; exit }
-      printf "%.0f %% verde, %.0f %% roja\n", v / t * 100, r / t * 100
+      if (t <= 0) { print "0 0"; exit }
+      printf "%.0f %.0f\n", v / t * 100, r / t * 100
     }')
+    pverde=$(printf '%s' "$est" | awk '{print $1}')
+    projo=$(printf '%s' "$est" | awk '{print $2}')
     # el estado se decide en tres casos, no en dos (14-dic-2026, pedido del dueno:
     # no se puede decir "0 % y alineado" a la vez): alineado solo si la ficha de la
     # zona llega al minimo operable (5 USDT) y la contraria no; sin posicion si
@@ -1161,12 +1167,16 @@ ejecutar_cambio() {
     if [ "$destino" = "verde" ]; then otro="$rv"; propio="$vv"; else otro="$vv"; propio="$rv"; fi
     alin=""
     if awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && awk -v x="$propio" 'BEGIN { exit !(x >= 5) }'; then
-      alin=", alineado con la zona $destino"
+      alin="Alineado con la zona $destino."
     elif awk -v x="$otro" 'BEGIN { exit !(x < 5) }'; then
-      alin=", sin posicion: solo polvo"
+      alin="Sin posición: solo polvo."
     fi
+    # título y cada línea aparte, sangradas como los saldos (15-dic-2026, pedido del dueño)
     decir ""
-    decir "Estado actual: $est$alin."
+    decir "Estado actual:"
+    decir "  Verde: $pverde %"
+    decir "  Rojo: $projo %"
+    if [ -n "$alin" ]; then decir "  $alin"; fi
     decir ""
     # tres numeros separados por barra y sin unidades, igual que el Saldo
     # (14-dic-2026, pedido del dueno)
