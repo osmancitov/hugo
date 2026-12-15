@@ -246,16 +246,14 @@ function textoAviso(d, cambio) {
     const pb = d.probs && d.probs.length >= 3
       ? ` · ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
-    // de los ciclos de la ventana, cuántos cerraron en positivo y qué puesto
-    // ocupa la PR entre esos (15-dic-2026, pedido del dueño): una línea corta,
-    // el resto del parte no se toca. Con la PR en negativo o en cero no hay
-    // puesto que dar entre los positivos, y la línea se queda con el conteo.
+    // de los ciclos de la ventana, cuántos cerraron en positivo (15-dic-2026,
+    // pedido del dueño): una línea de dos números y nada más. Fuera de los
+    // positivos va el conteo, "positivos: 9/30"; dentro, el puesto entre ellos,
+    // "positivos: 6/9". Sin "de", sin explicación y sin nada alrededor.
     if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) {
       const pos = d.probs[3];
-      // el puesto solo vale si cae dentro de los positivos: con la PR por debajo
-      // del más flojo de ellos no hay puesto que dar y se dice tal cual
-      const puesto = d.pr > 0 && d.probs[0] <= pos ? ` · ${d.probs[0]}º de ${pos}` : ` · fuera de los ${pos}`;
-      lineas.push(`positivos: ${pos} de ${d.probs[2]}${puesto}`);
+      const dentro = d.pr > 0 && d.probs[0] <= pos;
+      lineas.push(`positivos: ${dentro ? `${d.probs[0]}/${pos}` : `${pos}/${d.probs[2]}`}`);
     }
     lineas.push(d.enZona);
   }
