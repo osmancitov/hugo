@@ -439,7 +439,9 @@ function graficaCiclo(serieL, serieS, pasoX) {
   if (!cont || !serieL || serieL.length < 2) return;
   const pc = (v) => (v > 0 ? '+' : v < 0 ? '\u2212' : '') + Math.abs(Math.round(v)) + ' %';
   const lL = curvaPct(serieL, 'log'), lS = curvaPct(serieS, 'log');
-  const t0 = serieL[0].t, t1 = serieL[serieL.length - 1].t + 60000;
+  // el eje cierra en el último dato, como el cauce: así el punto de ahora cae en el borde derecho y no queda el
+  // hueco de la vela en curso (15-dic-2026)
+  const t0 = serieL[0].t, t1 = serieL[serieL.length - 1].t;
   const largo = t1 - t0 > 24 * 3600000;
   const etiquetaX = (t) => (largo ? DIAS[new Date(t - 4 * 3600000).getUTCDay()] + ' ' : '') + horaCorta(t);
   dibujaGrafica(cont, { t0, t1, centro: 0, formatoY: pc, etiquetaX, pasoX, series: [
@@ -725,6 +727,16 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
     const zona = c.pos === 1 ? 'verde' : 'roja';
     cortes.push({ t0: c.t, zona, p0: v ? precio(v, zona) : null, horneado: null });
   }
+  // El ciclo que corre lo dice el ancla viva, no la tabla: la tabla se hornea una vez al día y el cruce de ahora
+  // puede no estar en ella ni entre los cruces de esta vuelta (15-dic-2026). El ancla trae la ficha y el precio
+  // del cruce, que es lo mismo que sacaría de las velas.
+  if (cauce && Number.isFinite(cauce.desde) && cauce.desde > ultimo.t && Number.isFinite(cauce.p0) && cauce.p0 > 0
+    && !cortes.some((c) => c.t0 === cauce.desde)) {
+    cortes.push({ t0: cauce.desde, zona: cauce.pos === 1 ? 'verde' : 'roja', p0: cauce.p0, horneado: null });
+  }
+  cortes.sort((a, b) => a.t0 - b.t0);
+  // el corte que se agrega puede dejar uno de más: la ventana sigue siendo de n ciclos cerrados y el que corre
+  if (n > 0 && cortes.length > n + 1) cortes.splice(0, cortes.length - (n + 1));
   cortes.forEach((c, i) => { c.t1 = i + 1 < cortes.length ? cortes[i + 1].t0 : ahora; });
   const salida = [];
   for (const c of cortes) {
@@ -993,11 +1005,12 @@ async function pintar() {
   pintaSemestral(baseRecorrido);
   // Las dos gráficas de la PR por ciclo (10 y 30) se pintan ya con lo horneado, sin esperar las lecturas: la
   // cola del tramo en curso entra al final de esta misma vuelta, cuando llegan las velas.
-  const pintaCurvas = (finasC, cauceC) => {
+  const pintaCurvas = (tabla, finasC, cauceC) => {
     try {
       const ahoraC = Date.now();
-      const c10 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 10);
-      const c30 = curvasDeCiclos(tablaCurvas, finasC, cauceC, ahoraC, 30);
+      const c10 = curvasDeCiclos(tabla, finasC, cauceC, ahoraC, 10);
+      const c30 = curvasDeCiclos(tabla, finasC, cauceC, ahoraC, 30);
+      if (!c10.length) return; // sin ciclos no hay nada que dibujar
       dibujaPRCiclos(document.getElementById('g-pr-ciclo'), [c10[c10.length - 1]]);
       dibujaPRCiclos(document.getElementById('g-pr-ciclos-10'), c10);
       dibujaPRCiclos(document.getElementById('g-pr-ciclos-30'), c30);
@@ -1005,9 +1018,19 @@ async function pintar() {
     } catch { /* si una vuelta falla, la gráfica se queda con lo que ya estaba */ }
   };
   // Las curvas de PR por ciclo son un añadido: se piden aparte y se pintan cuando llegan. Si el archivo falla o
-  // tarda, el resto de la página no se entera.
+  // tarda, el resto de la página no se entera. El orden manda: lo horneado se pinta una sola vez y la cola viva
+  // va siempre después, en la misma cadena. Antes lo horneado se pintaba en su propio .then, que caía siempre
+  // al final de la vuelta y tapaba el ciclo en curso, así que la página se quedaba con el que corría cuando se
+  // horneó la tabla, de unas 15 horas (15-dic-2026).
   let tablaCurvas = null;
-  curvasPR().then((t) => { tablaCurvas = t; if (t) pintaCurvas(null, null); }).catch(() => {});
+  const pintaCiclos = (finasC, cauceC) => {
+    curvasPR().then((t) => {
+      if (!t) return;
+      if (tablaCurvas !== t) { tablaCurvas = t; pintaCurvas(t, null, null); }
+      if (finasC) pintaCurvas(t, finasC, cauceC);
+    }).catch(() => {});
+  };
+  pintaCiclos(null, null);
   const ahora = Date.now();
   if (!puntos.length) {
     estado.textContent = 'No se pudo cargar el precio ahora.';
@@ -1106,7 +1129,7 @@ async function pintar() {
     guardarRecorrido(rec);
     pintaSemestral(rec);
     // las mismas gráficas, ahora con la cola del tramo en curso y con los cruces que llegaron después de la tabla
-    pintaCurvas(cerradas1m, cauce);
+    pintaCiclos(cerradas1m, cauce);
   }
   dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora);
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
