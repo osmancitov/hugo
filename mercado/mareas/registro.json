@@ -1,6 +1,15 @@
 [
   {
     "fecha": "15 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 33,1 a las 10:31 am, rebote a 32,7 a las 2:07 pm y cierre en 30,2, casi en el piso del tramo.",
+    "titulo": "El repunte a 33,1 no duró: el tramo cerró en 30,2",
+    "visto": "SOXL abrió en 31,8 a las 10:00 am y marcó el techo de 33,1 a las 10:31 am. Cayó a 30,6 a las 11:15 am y rebotó a 32,3 a las 12:54 pm. A las 2:07 pm tocó 32,7, sin alcanzar el techo de la mañana, y a las 2:42 pm volvió a 31,1. El último rebote llegó a 32,0 a las 4:07 pm. De ahí bajó hasta el piso de 30,19 a las 4:59 pm y cerró en 30,2 a las 5:00 pm (−5,0 % en el tramo).",
+    "modelo": "Los rebotes de la tarde quedaron por debajo del techo de la mañana. Para el corte de las 4:00 am, mirar si aguanta el 30,2 o si el precio recupera el 31,1 de la tarde."
+  },
+  {
+    "fecha": "15 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja bajista",
     "desenlace": "Piso de 31,0 a las 6:52 am, rebote hasta 32,4 a las 9:30 am y cierre en 31,8.",
