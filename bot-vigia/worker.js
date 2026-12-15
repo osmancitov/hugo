@@ -31,7 +31,10 @@ const CANAL_EXECUTOR = 'C0CPUD7B8N9';   // canal del Executor (9-dic-2026): ahí
 // la anterior y no se reintenta por una hora.
 const TABLA_URL = 'https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/tabla-cruces.json';
 const N = 900;        // 15 horas en minutos
-const EXTRA = 90;     // historia extra para ver el último cruce
+// historia extra para ver el último cruce. Eran 90 minutos y no alcanzaban: la ventana empezaba dentro
+// del ciclo anterior y el cruce que abrió el de ahora quedaba fuera, así que el color se quedaba en el
+// guardado (15-dic-2026). Con 500 la ventana mira ocho horas atrás y el cruce entra.
+const EXTRA = 500;
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
 //   PISO = 2 × FIJO (8 %): rango 15 h mínimo; por debajo el método se apaga y mantiene la posición.
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
@@ -40,7 +43,7 @@ const EXTRA = 90;     // historia extra para ver el último cruce
 const K = 5 / 3, TOPE = 0.04, FIJO = 0.04, PISO = 2 * FIJO;
 
 async function precios(simbolo) {
-  const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=1000`);
+  const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=${N + EXTRA}`);
   if (!r.ok) throw new Error(`la fuente respondió ${r.status} para ${simbolo}`);
   const k = await r.json();
   if (k.status !== 'ok' || !Array.isArray(k.data)) throw new Error(`la fuente no dio velas para ${simbolo}`);
@@ -65,23 +68,29 @@ export async function decidir() {
     monto += verde.get(minutos[j]).v + roja.get(minutos[j]).v;
   }
   const movHora = +((mx1 - mn1) * 100).toFixed(2);
-  let pos = 1, desde = null, ultimo = null, razonCruce = null, precioCruce = null, salida = null;
+  let pos = null, desde = null, ultimo = null, razonCruce = null, precioCruce = null, salida = null;
+  // El cruce se busca como paso del borde de una vela a la siguiente, no como un estado que se
+  // arrastra desde verde: si la ventana empieza en mitad de un ciclo rojo, el cruce de vuelta a
+  // verde no cambiaba nada y el Vigía se quedaba con el color guardado para siempre (15-dic-2026).
+  const ARRIBA = Math.log(1 + FIJO), ABAJO = Math.log(1 - FIJO);
+  let cAntes = null;
   for (let i = N - 1; i < minutos.length; i++) {
     let mn = Infinity, mx = -Infinity;
     for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
     const c = (mx + mn) / 2, h = (mx - mn) / 2;
     const franja15 = 2 * h;
     const modo = franja15 < PISO ? 'apagado' : 'fija';
-    const sube = modo === 'fija' && lr[i] >= c + Math.log(1 + FIJO);
-    const baja = modo === 'fija' && lr[i] <= c + Math.log(1 - FIJO);
-    const antes = pos;
-    if (sube) pos = 1; else if (baja) pos = -1;
-    if (pos !== antes) {
-      desde = minutos[i]; ultimo = pos; razonCruce = Math.exp(lr[i]);
-      // el precio de la ficha nueva en la vela del cruce (11-dic-2026): es la
-      // base del precio real que va como renglón "PR" en el bloque
-      precioCruce = pos === 1 ? verde.get(minutos[i]).c : roja.get(minutos[i]).c;
+    if (modo === 'fija' && cAntes !== null) {
+      const deAntes = lr[i - 1] - cAntes, deAhora = lr[i] - c;
+      // solo cuenta cuando cambia la ficha: volver a cruzar el mismo borde no es un ciclo nuevo
+      const lado = deAntes < ARRIBA && deAhora >= ARRIBA ? 1
+        : deAntes > ABAJO && deAhora <= ABAJO ? -1 : null;
+      if (lado !== null && lado !== pos) {
+        pos = lado; desde = minutos[i]; ultimo = lado; razonCruce = Math.exp(lr[i]);
+        precioCruce = lado === 1 ? verde.get(minutos[i]).c : roja.get(minutos[i]).c;
+      }
     }
+    cAntes = c;
     if (i === minutos.length - 1) {
       const eje = Math.exp(c), razon = Math.exp(lr[i]);
       const estado = franja15 < PISO ? 'dormido' : pos === 1 ? 'verde' : 'roja';
@@ -268,7 +277,10 @@ export function nivelAviso(distancia, nivelPrev) {
 }
 
 export function textoCercania(d) {
-  return [':warning:', '', horaVela(d.vela), `Prox. cambio: ${coma1(d.distancia)} %`].join('\n');
+  // la zona va en el aviso (15-dic-2026, pedido del dueño): sin ella había que buscar el último
+  // parte completo para saber dónde está. Zona, lo que falta para cambiar y la hora, nada más.
+  const zona = d.estado === 'verde' ? 'Verde' : 'Roja';
+  return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `Prox. cambio: ${coma1(d.distancia)} %`].join('\n');
 }
 
 async function slack(env, metodo, cuerpo, token) {

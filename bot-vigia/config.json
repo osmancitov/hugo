@@ -2,5 +2,5 @@
   "fuente": "https://data-api.binance.vision/api/v3/klines",
   "simbolos": { "verde": "SOXLBUSDT", "roja": "SOXSBUSDT" },
   "ventanaMinutos": 900,
-  "historiaExtraMinutos": 90
+  "historiaExtraMinutos": 500
 }
