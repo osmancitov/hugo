@@ -738,7 +738,10 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
     }
     if (velas.length && c.p0 > 0) {
       for (const p of velas) {
-        if (p.t < c.t0 || p.t >= c.t1) continue;
+        // el cierre de un ciclo se valora en la vela del cruce, como la tabla horneada, el proceso diario y
+        // el Executor: así el punto final de la curva y la vela de esa corrida dan el mismo número
+        // (15-dic-2026, pedido del dueño)
+        if (p.t < c.t0 || p.t > c.t1) continue;
         const minuto = Math.round((p.t - c.t0) / 60000);
         if (pts.length && minuto <= pts[pts.length - 1][0]) continue;
         pts.push([minuto, +((precio(p, c.zona) / c.p0 - 1) * 100 - FRIC).toFixed(2)]);
