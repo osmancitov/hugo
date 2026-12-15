@@ -601,7 +601,6 @@ cont.append(svg);
 // mecha, porque el mínimo y el máximo incluyen la apertura y el cierre; en el ciclo 1, que arranca en cero exacto
 // con el ancla del primer minuto corrida 2,67, el máximo llega hasta su cierre de 5,6.
 // Las mechas de los tramos que caen dentro de la ventana de velas de 1 minuto, calculadas al abrir la página.
-let MECHAS_VIVAS = [];
 const RECORRIDO_CICLOS_MECHAS = [[-3.22,21.56],[-0.4,39.41],[-0.4,10.35],[-0.4,7.39],[-3.08,14.92],[-3.88,24.18],[-4.32,1.84],[-5.45,1.77],[-3.87,8.26],[-0.96,6.54],[-3.72,-0.4],[-2.05,5.32],[-5.17,2.76],[-2.69,3.32],[-2.13,7.74],[-3.82,0.53],[-4.72,-0.36],[-0.81,8.06],[-3.62,0.64],[-1.85,4.94],[-4.84,3.05],[-2.01,3.55],[-0.6,17.82],[-3.8,4.08],[-2.2,5.41],[-4.28,1.08],[-3.63,3.38],[-4.49,2.74],[-0.4,13.38],[-0.74,5.47],[-2.81,1.13],[-4.29,8.78],[-1.88,11.81],[-2.57,1.87],[-0.54,8.04],[-4.07,1.76],[-3.72,3.48],[-1.15,21.57],[-3.49,3.23],[-3.72,1.3],[-3.63,1.91],[-3.64,2.33],[-0.4,6.32],[-1.28,5.14],[-0.77,14.31],[-3.6,4.08],[-3.42,2.49],[-1.76,36.38],[-4.12,1.78],[-0.59,5.67],[-2.78,7.49],[-1.53,8.32],[-0.94,5.61],[-4.91,-0.21],[-1.68,3.93],[-0.68,5.59],[-3.44,1.12],[-4.11,7.11],[-4.61,3.41],[-3.63,8.01],[-4.59,2.55],[-1.92,2.18],[-1.44,6.39],[-3.86,0.3],[-0.88,10.47],[-3.56,1.93],[-0.4,21.16],[-0.91,5.84],[-2.01,25.04],[-3.3,4.78],[-1.31,17.32],[-4.11,0.09],[-4.09,0.27],[-0.82,12.77],[-2.23,8.14],[-1.12,8.31],[-4.04,1.5],[-4.92,-0.26],[-0.88,21.99],[-4.53,2.81],[-3.22,1.26],[-2.46,1.71],[-3.81,1.45],[-2.16,9.12],[-4.95,0.7],[-0.4,16.85],[-1.31,5.4],[-4.25,3.1],[-0.4,25.3],[-1.16,6.63],[-2.96,14.81],[-1.77,8.31],[-2.5,9.15],[-5.28,5.95],[-4.99,3.74],[-5.1,1],[-3.67,52.24],[-3.66,8.84],[-5.18,3.79],[-3.46,1.38],[-1.71,6.1],[-4.75,3.14],[-3.76,4.76],[-2.55,26.32],[-4.51,-0.12],[-4.44,-0.01],[-2.64,5.08],[-3.15,6.47],[-4.31,2.59],[-1.75,23.01],[-2.02,7.8],[-5.19,6.64],[-5.07,17.41],[-4.3,5.45],[-3.21,13.54],[-4.33,3.29],[-4.63,3.22],[-4.39,2.05],[-3.84,9.55],[-0.4,13.51],[-1.94,9.71],[-3.86,9.28],[-1.6,50.49],[-3.38,5.38],[-4.38,1.91],[-0.4,29.99],[-2.93,51.08],[-2,19.83],[-4.96,-0.4],[-0.4,10.29],[-4.7,7.06],[-3.45,10.57],[-9.02,2.17],[-5.1,8.6],[-5.68,1.22],[-1.17,10.53],[-2.84,3.53],[-5.03,1.06],[-3.49,2.4],[-4.62,1.05],[-4.61,2.73],[-4.23,3.34],[-3.96,4.19],[-0.7,14.53],[-2.23,16.7],[-4.52,6.37],[-3.1,13.86],[-3.17,3.44],[-1.94,9.78],[-2.27,8.91],[-4.74,-0.4],[-0.93,13.68],[-7.73,0.42],[-4.57,1.81],[-0.92,18.75],[-0.79,15.86],[-2.98,3.35],[-4.1,2.62],[-0.42,8.67],[-3.27,2]];
 
 
@@ -1035,9 +1034,14 @@ async function pintar() {
     // que son la misma serie con la que se dibuja esa cola.
     // La mecha sale de la misma curva que se dibuja: la horneada cuando el ciclo está horneado, y la viva
     // (velas de 1 minuto) para la cola que la tabla no alcanza.
+    // Una sola forma de calcular la mecha (15-dic-2026): el mínimo y el máximo de la curva de PR de su ciclo,
+    // la misma serie que se dibuja. La horneada manda en los ciclos horneados y la curva viva en la cola; antes
+    // la cola se calculaba aparte, barriendo las velas de 1 minuto y adivinando la ficha por el resultado.
     const curvasHorneadas = TABLA_CURVAS ? TABLA_CURVAS.tramos.map((e) => ({ t0: e.t, pts: e.pr.map((v, i) => [i, v]) })) : [];
+    const curvasDibujadas = (CICLOS_DIBUJADOS || []).map((c) => ({ t0: c.t0, pts: c.pts }));
     const mechas = mechasDeCurvas(rec, curvasHorneadas);
-    const mechasFinales = mechas.map((m, k) => m || MECHAS_VIVAS[k] || null);
+    const mechasVivas = mechasDeCurvas(rec, curvasDibujadas);
+    const mechasFinales = mechas.map((m, k) => m || mechasVivas[k] || null);
     const v = ventanaRecorrido(rec, n, mechasFinales);
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
@@ -1238,8 +1242,6 @@ async function pintar() {
       CICLOS_DIBUJADOS = ciclos;
       const armado = recDeCiclos(ciclos, ahora);
       rec = armado.length > 2 ? armado : extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
-      // las mechas de los tramos que caen en la ventana de velas, también la del que corre
-      MECHAS_VIVAS = mechasDeVelas(rec, finas);
     });
     paso('corridas', () => pintaSemestral(rec));
     CICLO_N = cicloActual();
