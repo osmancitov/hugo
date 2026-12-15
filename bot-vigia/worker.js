@@ -165,7 +165,9 @@ function probs(tablaTxt, pr) {
 async function tablaVigente(env) {
   const guardada = await env.ESTADO.get('tabla');
   const generado = (() => { try { return Date.parse(JSON.parse(guardada).generado); } catch { return 0; } })();
-  if (guardada && Date.now() - generado < 26 * 3600000) return guardada;
+  // la tabla se hornea una vez al día, pero el número de ciclo y los puestos tienen que ir al día:
+  // se refresca cada media hora (15-dic-2026)
+  if (guardada && Date.now() - generado < 30 * 60000) return guardada;
   const intento = +(await env.ESTADO.get('tabla_intento')) || 0;
   if (Date.now() - intento < 3600000) return guardada;
   await env.ESTADO.put('tabla_intento', String(Date.now()));
