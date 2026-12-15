@@ -522,6 +522,7 @@ export function extenderRecorrido(base, serie, cruces, ahora) {
 // pedido del dueño: las dos leen lo mismo). Un punto por cruce con lo acumulado hasta ese cierre y
 // el punto de ahora con lo que lleva el ciclo en curso, que es exactamente lo que pinta la curva
 // de PR: si la de PR tiene el ciclo que corre al día, las barras también.
+let CICLOS_DIBUJADOS = null; // las mismas curvas que se dibujan, para sacar de ellas la mecha de cada barra
 function recDeCiclos(ciclos, ahora) {
   const pts = [];
   let acum = 0;
@@ -930,16 +931,16 @@ function dibujaBarrasCiclo(cont, ciclo) {
 // dentro de la ventana de 4400 minutos, incluido el que corre; lo que quede más atrás sigue saliendo de
 // RECORRIDO_CICLOS_MECHAS. La ficha que se tenía en cada tramo se reconoce por la que reproduce el resultado
 // que ya está en la serie, así no hace falta la zona de cada cruce. Devuelve un hueco (null) donde no alcanza.
-// La mecha de cada tramo, sacada de la tabla de curvas de PR (15-dic-2026, pedido del dueño): el mínimo y el
-// máximo de los puntos de la curva de ese ciclo, emparejados por el cruce donde abre el tramo. Una sola fuente
-// con la curva, que es lo que el dueño ve dibujado. Devuelve null donde no hay curva (la cola viva).
-export function mechasDeCurvas(rec, tabla) {
-  const porT = new Map(((tabla && tabla.tramos) || []).map((e) => [e.t, e]));
+// La mecha de cada tramo, sacada de las MISMAS curvas de PR que se dibujan (15-dic-2026, pedido del dueño): el
+// mínimo y el máximo de los puntos de la curva de ese ciclo, emparejados por el cruce donde abre. Una sola serie
+// para las dos cosas, también la cola viva. Devuelve null donde no hay curva.
+export function mechasDeCurvas(rec, ciclos) {
+  const porT = new Map((ciclos || []).map((c) => [c.t0, c]));
   return (rec || []).map((p) => {
-    const e = porT.get(p[0]);
-    if (!e || !Array.isArray(e.pr) || !e.pr.length) return null;
+    const c = porT.get(p[0]);
+    if (!c || !Array.isArray(c.pts) || !c.pts.length) return null;
     let mn = Infinity, mx = -Infinity;
-    for (const v of e.pr) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    for (const q of c.pts) { if (q[1] < mn) mn = q[1]; if (q[1] > mx) mx = q[1]; }
     return Number.isFinite(mn) ? [mn, mx] : null;
   });
 }
@@ -1035,13 +1036,23 @@ async function pintar() {
     // cruce donde abre el tramo. Antes venía de una tabla horneada aparte, con su propio desfase, y la mecha
     // de una barra era la del ciclo vecino. Donde no hay curva (la cola viva) mandan las velas de 1 minuto,
     // que son la misma serie con la que se dibuja esa cola.
-    const mechas = mechasDeCurvas(rec, TABLA_CURVAS);
+    // La mecha sale de la misma curva que se dibuja: la horneada cuando el ciclo está horneado, y la viva
+    // (velas de 1 minuto) para la cola que la tabla no alcanza.
+    const curvasHorneadas = TABLA_CURVAS ? TABLA_CURVAS.tramos.map((e) => ({ t0: e.t, pts: e.pr.map((v, i) => [i, v]) })) : [];
+    const mechas = mechasDeCurvas(rec, curvasHorneadas);
     const mechasFinales = mechas.map((m, k) => m || MECHAS_VIVAS[k] || null);
     const v = ventanaRecorrido(rec, n, mechasFinales, conVivo);
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
     // la ventana (15-dic-2026). La ventana se arma con los últimos ciclos y su índice 0 no es el ciclo 0.
-    const numeroDeCruce = (t) => { const i = (baseRecorrido || []).findIndex((p) => p[0] === t); return i >= 0 ? i : null; };
+    const numeroDeCruce = (t) => {
+      const i = (baseRecorrido || []).findIndex((p) => p[0] === t);
+      if (i >= 0) return i;
+      // un cruce que llegó después de la tabla: sigue la cuenta desde el último punto horneado
+      const ultimoHorneado = baseRecorrido && baseRecorrido.length ? baseRecorrido[baseRecorrido.length - 1][0] : 0;
+      const posteriores = (rec || []).filter((p) => p[0] > ultimoHorneado && p[0] <= t).length;
+      return posteriores ? (baseRecorrido.length - 1) + posteriores : null;
+    };
     const numeros = v.velas.map((_, i) => numeroDeCruce(rec[v.desde + i][0]) ?? v.desde + i);
     velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde, numeros);
   };
@@ -1219,6 +1230,7 @@ async function pintar() {
       // primero, el recorrido armado con los ciclos de la gráfica de PR; si no alcanza, el de siempre
       // dos ciclos de más: la ventana necesita los n cerrados y el que corre, y alguno puede quedar corto
       const ciclos = TABLA_CURVAS ? curvasDeCiclos(TABLA_CURVAS, cerradas1m, cauce, ahora, Math.max(...VENTANAS) + 2) : null;
+      CICLOS_DIBUJADOS = ciclos;
       const armado = recDeCiclos(ciclos, ahora);
       rec = armado.length > 2 ? armado : extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
       // las mechas de los tramos que caen en la ventana de velas, también la del que corre
