@@ -246,15 +246,9 @@ function textoAviso(d, cambio) {
     const pb = d.probs && d.probs.length >= 3
       ? ` · ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
-    // de los ciclos de la ventana, cuántos cerraron en positivo (15-dic-2026,
-    // pedido del dueño): una línea de dos números y nada más. Fuera de los
-    // positivos va el conteo, "positivos: 9/30"; dentro, el puesto entre ellos,
-    // "positivos: 6/9". Sin "de", sin explicación y sin nada alrededor.
-    if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) {
-      const pos = d.probs[3];
-      const dentro = d.pr > 0 && d.probs[0] <= pos;
-      lineas.push(`positivos: ${dentro ? `${d.probs[0]}/${pos}` : `${pos}/${d.probs[2]}`}`);
-    }
+    // de los ciclos de la ventana, cuántos cerraron en positivo (15-dic-2026, pedido
+    // del dueño): la línea dice "Positivo: top 9" y nada más.
+    if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) lineas.push(`Positivo: top ${d.probs[3]}`);
     lineas.push(d.enZona);
   }
   lineas.push(

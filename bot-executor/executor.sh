@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.93
+# Executor v1.94
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.93"
+VERSION="v1.94"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -736,9 +736,9 @@ puestos() {
   awk -v p="$p" '
     {
       if (match($0, /"max": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nm++; if (s + 0 >= p) am++ }
-      if (match($0, /"fin": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nf++; if (s + 0 >= p) af++ }
+      if (match($0, /"fin": *-?[0-9.]+/)) { s = substr($0, RSTART, RLENGTH); sub(/.*: */, "", s); nf++; if (s + 0 >= p) af++; if (s + 0 > 0) ap++ }
     }
-    END { if (nm < 1 || nf < 1) exit; printf "%d %d %d", af + 1, am + 1, nf }
+    END { if (nm < 1 || nf < 1) exit; printf "%d %d %d %d", af + 1, am + 1, nf, ap }
   ' "$f"
 }
 
@@ -1375,11 +1375,11 @@ automatico() {
         # de los últimos 30 cruces, cuántos cerraron en este nivel o más y
         # cuántos llegaron a este nivel en su mejor momento. Se recalculan en
         # cada vuelta con la PR del momento.
-        pcierre=""; pmax=""; pn=""
+        pcierre=""; pmax=""; pn=""; ppos=""
         if [ -n "$pneto" ]; then
           # la PR con punto y sin el "+", que es como la compara awk
           pnum="${pneto/,/.}"; pnum="${pnum#+}"
-          read -r pcierre pmax pn <<< "$(puestos "$pnum")"
+          read -r pcierre pmax pn ppos <<< "$(puestos "$pnum")"
         fi
         # el renglón, el archivo del aviso y la notificación llevan lo mismo
         if [ -n "$pneto" ]; then
@@ -1389,6 +1389,9 @@ automatico() {
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
         if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
+        # Positivo: top N (15-dic-2026, pedido del dueño): cuántos cruces de la ventana
+        # cerraron en positivo. La misma cuenta y la misma línea que el Vigía.
+        if [ -n "$ppos" ] && [ "$ppos" -gt 0 ] 2>/dev/null; then suma "Positivo: top $ppos"; fi
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
