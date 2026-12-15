@@ -38,6 +38,10 @@ if (!DATOS || !Array.isArray(DATOS.ciclos) || !DATOS.ciclos.length) {
   pone('suma-negativos', num(suma(neg)) + ' %');
   pone('compuesta-positivos', num(compuesta(pos)) + ' %');
   pone('compuesta-negativos', num(compuesta(neg)) + ' %');
+  pone('suma-todos', num(suma(cierres)) + ' %');
+  pone('producto-todos', num(compuesta(cierres)) + ' %');
+  const factorTodos = cierres.reduce((p, v) => p * (1 + v / 100), 1);
+  pone('factor-todos', 'factor ' + factorTodos.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · multiplicando los factores, en orden');
   let vista = { x0: 0, x1: total };
   let arrastre = null;
 
