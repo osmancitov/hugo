@@ -31,10 +31,11 @@ const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
 const N = 900, FIJO = 0.04;
 const CRUCES = 30;          // los últimos 30 cruces cerrados, los de la tabla de probabilidades
 const CRUCES_CURVAS = 101;  // tramos que se publican para las gráficas: cubren la ventana de 100
-const DIAS = 175;           // historia que se baja para llegar a 30 cruces de sobra
-// El cero del recorrido: el 1-ago. El número de ciclo se cuenta desde ahí y no se renumera
-// nunca, así que la descarga siempre tiene que alcanzarlo.
-const CERO_RECORRIDO = Date.UTC(2026, 7, 1, 4, 0, 0);
+// El cero del recorrido: el 23-jun-2026 a las 0:00 UTC, decidido por el dueño el 15-dic-2026. Es la
+// única renumeración que hubo: de aquí en adelante no se mueve nunca, así que el corte de la descarga
+// es fijo (un día antes, para que la ventana del método tenga sus 900 velas al llegar al cero) y no
+// una ventana que se desliza con el calendario.
+const CERO_RECORRIDO = Date.UTC(2026, 5, 23, 0, 0, 0);
 const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
 const SALIDA_CURVAS = 'mercado/fondos/monitor-sox/curvas-pr.json';
 const PASO = 5;             // minutos entre puntos de las curvas de PR
@@ -70,7 +71,7 @@ async function velas(simbolo, desdeMs) {
   return salida;
 }
 
-const desde = Math.min(Date.now() - DIAS * 86400000, CERO_RECORRIDO - 86400000);
+const desde = CERO_RECORRIDO - 86400000;
 let verde, roja;
 if (process.env.DATOS) {
   const d = JSON.parse(readFileSync(process.env.DATOS, 'utf8'));
@@ -143,7 +144,7 @@ const curvaDe = (e) => {
 
 const cerrados = eps.slice(0, -1);          // el último sigue abierto
 const ultimos = cerrados.slice(-CRUCES);
-// Recorrido acumulado desde el 1-ago: la misma serie que dibuja Rendimiento semestral, un punto por cruce
+// Recorrido acumulado desde el cero del 23-jun-2026: la misma serie que dibuja Rendimiento semestral, un punto por cruce
 // cerrado con lo que dejó la ficha que se tenía, sin componer. Va solo con los cerrados; el punto del tramo en
 // curso lo pone la página con el precio del minuto, así que aquí no se guarda.
 let acumulado = 0;
@@ -163,7 +164,7 @@ for (let k = 0; k < cerrados.length; k++) {
   acumulado += r;
   recorrido.push([cierre.t * 1000, +acumulado.toFixed(2)]);
   // el número de ciclo es el índice en el recorrido: el 1 es el primero que cerró después del
-  // 1-ago, y de ahí no se mueve
+  // cero del 23-jun-2026, y de ahí no se mueve nunca más (15-dic-2026)
   numeroDeCruce.set(cierre.t * 1000, recorrido.length - 1);
 }
 if (ultimos.length < CRUCES) {
@@ -183,9 +184,9 @@ const tabla = {
   // Lo lee el puesto de duración que va pegado al tiempo en la zona.
   cruces: ultimos.map((e) => ({ t: iso(e.t), n: numeroDeCruce.get(e.t * 1000) ?? null, zona: e.zona, max: r1(e.max), fin: r1(e.fin), dur: Math.round((e.tfin - e.t) / 60) + 1 })),
   // el número del ciclo que corría al generarse: el del último cruce del recorrido, que es el que
-  // lo abrió. El recorrido[0] es el cero del 1-ago, no un cruce
+  // lo abrió. El recorrido[0] es el cero del 23-jun-2026, no un cruce
   ciclo: recorrido.length - 1,
-  // El recorrido completo desde el 1-ago, para la gráfica semestral del monitor: [[ms, puntos], ...].
+  // El recorrido completo desde el cero del 23-jun-2026, para la gráfica semestral del monitor: [[ms, puntos], ...].
   recorrido,
 };
 mkdirSync(dirname(SALIDA), { recursive: true });
