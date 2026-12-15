@@ -38,7 +38,7 @@ const EXTRA = 500;
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
 //   fijada directa por el dueño el 11-dic-2026.
-// No hay piso de rango ni periodo de dormido (15-dic-2026, pedido del dueño): el ciclo queda abierto
+// El ciclo queda abierto
 // hasta que la razón cruza al otro lado, por estrecho que esté el rango.
 const FIJO = 0.04;
 
@@ -183,6 +183,10 @@ async function tablaVigente(env) {
 
 const coma1 = (x) => (+x).toFixed(1).replace('.', ',');
 const coma2 = (x) => x.toFixed(2).replace('.', ',');
+// el puesto en un ranking de n ciclos, sin pasarse nunca de n: cuando el valor
+// queda por debajo de todos no hay puesto que dar y se dice "fuera" (15-dic-2026;
+// antes salía 31º sobre una ventana de 30)
+const puestoDe = (p, n) => (p > n ? 'fuera' : `${p}º`);
 // el porcentaje de la razón sobre el eje: signo explícito en los dos sentidos
 // (+ encima del eje, - debajo) y un decimal
 const pct = (p) => {
@@ -236,8 +240,11 @@ function textoAviso(d, cambio) {
     // precio de cruce guardado, un guion; sin tabla, solo la PR.
     const prTxt = d.pr === null || d.pr === undefined ? '—' : pct(d.pr);
     // los dos puestos sin el "de 30" (11-dic-2026, pedido del dueño: el total se
-    // memoriza y estorba en la pantalla del teléfono)
-    const pb = d.probs && d.probs.length >= 3 ? ` · ${d.probs[0]}º / ${d.probs[1]}º` : '';
+    // memoriza y estorba en la pantalla del teléfono). El puesto no puede pasarse
+    // de la ventana: con la PR por debajo de todos, la cuenta daba 31º sobre 30
+    // ciclos y el parte parecía hablar de dos conjuntos distintos (15-dic-2026).
+    const pb = d.probs && d.probs.length >= 3
+      ? ` · ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}` : '';
     lineas.push(`PR: ${prTxt}${pb}`);
     // de los ciclos de la ventana, cuántos cerraron en positivo y qué puesto
     // ocupa la PR entre esos (15-dic-2026, pedido del dueño): una línea corta,
