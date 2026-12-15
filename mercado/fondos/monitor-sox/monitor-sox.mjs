@@ -984,13 +984,10 @@ export function mechasDeVelas(rec, velas) {
 // suma) y las velas del cuadro (cuerpo, mínimo y máximo de cada tramo, medidos desde su apertura). Las mechas
 // llegan relativas a la apertura de su tramo, así que valen igual en cualquier ventana. Devuelve también el
 // índice del primer tramo dentro del recorrido completo, que es el que lleva a su mecha.
-export function ventanaRecorrido(rec, n, mechas = [], conVivo = true) {
-  // la ventana son n ciclos CERRADOS y, si lo hay, el que corre (15-dic-2026, pedido del
-  // dueño): cuando el recorrido termina en el punto de ahora, la vela que cierra en él es
-  // la del ciclo en curso y hacen falta n + 2 puntos para que salgan los n cerrados. Con
-  // n + 1 salían n velas y la última se comía un cierre: faltaba justo el último, el que
-  // el dueño veía desaparecer. Sin punto de ahora (solo la base horneada) van n + 1.
-  const desde = Math.max(0, (rec || []).length - (conVivo ? 2 : 1) - n);
+export function ventanaRecorrido(rec, n, mechas = []) {
+  // La ventana son n ciclos cerrados y el que corre, y la serie SIEMPRE termina en el punto de ahora: por eso son
+  // n + 2 puntos, sin depender de si hay serie viva o solo la horneada (15-dic-2026, un solo camino).
+  const desde = Math.max(0, (rec || []).length - 2 - n);
   const trozo = (rec || []).slice(desde);
   if (trozo.length < 2) return null;
   const cero = trozo[0][1];
@@ -1003,7 +1000,7 @@ export function ventanaRecorrido(rec, n, mechas = [], conVivo = true) {
     // la mecha viene relativa a la apertura de su tramo: se usa tal cual, y se estira hasta el cuerpo
     // para que nunca quede afuera
     const m = mechas[desde + i] || [Math.min(0, cuerpo), Math.max(0, cuerpo)];
-    return { cuerpo, min: Math.min(+m[0], cuerpo), max: Math.max(+m[1], cuerpo), enCurso: conVivo && i === trozo.length - 2 };
+    return { cuerpo, min: Math.min(+m[0], cuerpo), max: Math.max(+m[1], cuerpo), enCurso: i === trozo.length - 2 };
   });
   return { serie, velas, desde };
 }
@@ -1025,7 +1022,7 @@ async function pintar() {
     const despues = ((cauce && cauce.cruces) || []).filter((c) => c.t > ultimo).length;
     return Math.max(0, base.length - 1) + despues;
   };
-  const pintaVentana = (id, rec, n, conVivo) => {
+  const pintaVentana = (id, rec, n) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
     // cae fuera de esos 4400 minutos
     // las dos tablas van por el cruce donde ABRE el tramo, igual que el rótulo del eje: la mecha
@@ -1041,7 +1038,7 @@ async function pintar() {
     const curvasHorneadas = TABLA_CURVAS ? TABLA_CURVAS.tramos.map((e) => ({ t0: e.t, pts: e.pr.map((v, i) => [i, v]) })) : [];
     const mechas = mechasDeCurvas(rec, curvasHorneadas);
     const mechasFinales = mechas.map((m, k) => m || MECHAS_VIVAS[k] || null);
-    const v = ventanaRecorrido(rec, n, mechasFinales, conVivo);
+    const v = ventanaRecorrido(rec, n, mechasFinales);
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
     // la ventana (15-dic-2026). La ventana se arma con los últimos ciclos y su índice 0 no es el ciclo 0.
@@ -1060,9 +1057,17 @@ async function pintar() {
   // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
   // serie más corta que la última vista y además la guardaba en el navegador: con eso una pestaña abierta se
   // quedaba dormida con lo que vio una vez y no volvía a actualizarse (15-dic-2026).
-  const pintaSemestral = (rec, conVivo = true) => {
+  // La serie que se dibuja siempre termina en el punto de ahora: si la que llega no lo trae (la horneada), se le
+  // añade con el último valor. Así la ventana es la misma en los dos casos y no hay rama (15-dic-2026).
+  const conAhora = (rec) => {
+    if (!rec || rec.length < 2) return rec;
+    const ultimo = rec[rec.length - 1];
+    return ultimo[0] >= Date.now() - 6 * 60000 ? rec : [...rec, [Date.now(), ultimo[1]]];
+  };
+  const pintaSemestral = (rec) => {
     if (!rec || rec.length < 2) return;
-    for (const n of VENTANAS) pintaVentana('g-corridas-' + n, rec, n, conVivo);
+    const serie = conAhora(rec);
+    for (const n of VENTANAS) pintaVentana('g-corridas-' + n, serie, n);
   };
   // Cada gráfica se pinta por su cuenta: un fallo en una no puede dejar dormidas las demás ni cortar la vuelta.
   // Antes una excepción se llevaba por delante todo lo que venía después, en silencio (15-dic-2026).
@@ -1240,7 +1245,7 @@ async function pintar() {
     CICLO_N = cicloActual();
     paso('curvas', () => pintaCiclos(cerradas1m, cauce));
   } else {
-    paso('corridas', () => pintaSemestral(baseRecorrido, false));
+    paso('corridas', () => pintaSemestral(baseRecorrido));
   }
   paso('movimiento', () => dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora));
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);

@@ -161,15 +161,6 @@ if (!DATOS) {
       ctx.fillText(String(i + 1), X(c.ini + c.dur / 2), H - MB + 13);
     }
 
-    // el rótulo de lo que se está viendo
-    if (nota) {
-      const minutos = Math.round(vista.x1 - vista.x0);
-      const cuantos = ciclos.filter((c) => c.ini + c.dur >= vista.x0 && c.ini <= vista.x1).length;
-      nota.textContent = (vista.x1 - vista.x0 >= total - 1
-        ? 'La serie entera: ' + ciclos.length + ' ciclos, ' + total.toLocaleString('es-VE') + ' minutos.'
-        : cuantos + (cuantos === 1 ? ' ciclo' : ' ciclos') + ', ' + minutos.toLocaleString('es-VE') + ' minutos en pantalla.')
-        + ' Cada ciclo arranca en su cruce, en −0,4. La rueda acerca y aleja, el arrastre mueve, doble clic vuelve al principio.';
-    }
   }
 
   function acerca(factor, xPixel) {
