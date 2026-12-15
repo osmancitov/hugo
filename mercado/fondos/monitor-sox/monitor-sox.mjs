@@ -699,6 +699,8 @@ function velasSueltas(cont, velas, serie, desde = 0) {
 // fallo de lectura no se guarda, para que la vuelta siguiente lo reintente en vez de dejar las curvas sin tabla
 // toda la sesión (15-dic-2026).
 let TABLA_CURVAS = null, TABLA_LEIDA = 0;
+// el número del ciclo en curso, para el rótulo de las curvas de PR
+let CICLO_N = null;
 const TABLA_VENCE = 30 * 60000;
 // Los cruces que el Vigía anota en la nube (15-dic-2026, pedido del dueño): así un cruce que
 // entró con la página cerrada sigue apareciendo al abrirla, sin depender de que alguien esté
@@ -872,7 +874,7 @@ function dibujaPRCiclos(cont, ciclos) {
     svg.append(el('circle', { cx: xf.toFixed(1), cy: yf.toFixed(1), r: 4.5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
     const xr = ANCHO - MR - 6, yr = ALTO - MB - 6;
     svg.append(el('line', { x1: xr.toFixed(1), y1: (yr - 15).toFixed(1), x2: xf.toFixed(1), y2: (yf - 5).toFixed(1), stroke: '#c2a15a', 'stroke-width': 0.8, 'stroke-opacity': 0.85 }));
-    rotulo(xr, yr, 'en curso · ' + numero(horas, 1) + ' h', 'end');
+    rotulo(xr, yr, 'en curso · ciclo ' + (CICLO_N ?? '—') + ' · ' + numero(horas, 1) + ' h', 'end');
   }
   // la mediana de los cierres de los cerrados, como referencia
   const cierres = ciclos.filter((c) => !c.abierto).map((c) => c.pts[c.pts.length - 1][1]).sort((a, b) => a - b);
@@ -998,6 +1000,14 @@ async function pintar() {
   // Cada corrida, desde cero: el cuerpo es el resultado del tramo y la mecha el recorrido dentro del tramo, los
   // dos medidos desde su apertura. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el
   // máximo entre su apertura y su cierre.
+  // El número del ciclo en curso: el de la tabla más los cruces que ya llegaron después de su último
+  // punto. La misma cuenta en el Vigía, en el Executor y aquí (15-dic-2026).
+  const cicloActual = () => {
+    const base = baseRecorrido || [];
+    const ultimo = base.length ? base[base.length - 1][0] : 0;
+    const despues = ((cauce && cauce.cruces) || []).filter((c) => c.t > ultimo).length;
+    return Math.max(0, base.length - 1) + despues;
+  };
   const pintaVentana = (id, rec, n, conVivo) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
     // cae fuera de esos 4400 minutos
@@ -1008,12 +1018,9 @@ async function pintar() {
     const v = ventanaRecorrido(rec, n, mechas, conVivo);
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, no el de la ventana (15-dic-2026, pedido del
-    // dueño): los cruces del recorrido completo más los que llegaron después y todavía no están en la
-    // tabla, y el que corre lleva uno más. Se cuenta aquí, cuando la tabla y el cauce ya están leídos.
-    const base = baseRecorrido || [];
-    const tBase = base.length ? base[base.length - 1][0] : 0;
-    const cerrados = Math.max(0, base.length - 1) + ((cauce && cauce.cruces) || []).filter((c) => c.t > tBase).length;
-    velasSueltas(document.getElementById(id), v.velas, v.serie, cerrados - v.velas.length + 2);
+    // dueño). La cuenta es la misma que la del Vigía y la del Executor, y se hace al pintar, cuando la
+    // tabla y el cauce ya están leídos.
+    velasSueltas(document.getElementById(id), v.velas, v.serie, cicloActual() - v.velas.length + 1);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
   // Se repintan con lo que llegue, siempre, de lo horneado a lo vivo. Antes la ventana se negaba a pintar una
@@ -1195,6 +1202,7 @@ async function pintar() {
       MECHAS_VIVAS = mechasDeVelas(rec, finas);
     });
     paso('corridas', () => pintaSemestral(rec));
+    CICLO_N = cicloActual();
     paso('curvas', () => pintaCiclos(cerradas1m, cauce));
   } else {
     paso('corridas', () => pintaSemestral(baseRecorrido, false));

@@ -32,6 +32,9 @@ const N = 900, FIJO = 0.04;
 const CRUCES = 30;          // los últimos 30 cruces cerrados, los de la tabla de probabilidades
 const CRUCES_CURVAS = 101;  // tramos que se publican para las gráficas: cubren la ventana de 100
 const DIAS = 175;           // historia que se baja para llegar a 30 cruces de sobra
+// El cero del recorrido: el 1-ago. El número de ciclo se cuenta desde ahí y no se renumera
+// nunca, así que la descarga siempre tiene que alcanzarlo.
+const CERO_RECORRIDO = Date.UTC(2026, 7, 1, 4, 0, 0);
 const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
 const SALIDA_CURVAS = 'mercado/fondos/monitor-sox/curvas-pr.json';
 const PASO = 5;             // minutos entre puntos de las curvas de PR
@@ -67,7 +70,7 @@ async function velas(simbolo, desdeMs) {
   return salida;
 }
 
-const desde = Date.now() - DIAS * 86400000;
+const desde = Math.min(Date.now() - DIAS * 86400000, CERO_RECORRIDO - 86400000);
 let verde, roja;
 if (process.env.DATOS) {
   const d = JSON.parse(readFileSync(process.env.DATOS, 'utf8'));
@@ -143,9 +146,9 @@ const ultimos = cerrados.slice(-CRUCES);
 // Recorrido acumulado desde el 1-ago: la misma serie que dibuja Rendimiento semestral, un punto por cruce
 // cerrado con lo que dejó la ficha que se tenía, sin componer. Va solo con los cerrados; el punto del tramo en
 // curso lo pone la página con el precio del minuto, así que aquí no se guarda.
-const CERO_RECORRIDO = Date.UTC(2026, 7, 1, 4, 0, 0);
 let acumulado = 0;
 const recorrido = [[CERO_RECORRIDO, 0]];
+const numeroDeCruce = new Map();
 // El resultado de un tramo va en el cruce donde CIERRA, no donde abre
 // (14-dic-2026). El tramo que empieza en e.t cierra en el cruce siguiente, y es
 // ahí donde el punto se publica: el mismo criterio de la serie horneada del
@@ -159,6 +162,9 @@ for (let k = 0; k < cerrados.length; k++) {
   if (!Number.isFinite(r)) continue;
   acumulado += r;
   recorrido.push([cierre.t * 1000, +acumulado.toFixed(2)]);
+  // el número de ciclo es el índice en el recorrido: el 1 es el primero que cerró después del
+  // 1-ago, y de ahí no se mueve
+  numeroDeCruce.set(cierre.t * 1000, recorrido.length - 1);
 }
 if (ultimos.length < CRUCES) {
   console.error(`solo ${ultimos.length} cruces cerrados: se publican esos`);
@@ -175,7 +181,10 @@ const tabla = {
   // dur: minutos que duró el cruce, del minuto del cruce al último minuto con
   // esa posición (los dos contados, como el tiempo en la zona de los bloques).
   // Lo lee el puesto de duración que va pegado al tiempo en la zona.
-  cruces: ultimos.map((e) => ({ t: iso(e.t), zona: e.zona, max: r1(e.max), fin: r1(e.fin), dur: Math.round((e.tfin - e.t) / 60) + 1 })),
+  cruces: ultimos.map((e) => ({ t: iso(e.t), n: numeroDeCruce.get(e.t * 1000) ?? null, zona: e.zona, max: r1(e.max), fin: r1(e.fin), dur: Math.round((e.tfin - e.t) / 60) + 1 })),
+  // el número del ciclo que corría al generarse: el del último cruce del recorrido, que es el que
+  // lo abrió. El recorrido[0] es el cero del 1-ago, no un cruce
+  ciclo: recorrido.length - 1,
   // El recorrido completo desde el 1-ago, para la gráfica semestral del monitor: [[ms, puntos], ...].
   recorrido,
 };

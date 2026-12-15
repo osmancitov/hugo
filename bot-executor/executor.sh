@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.94
+# Executor v1.95
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.94"
+VERSION="v1.95"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -726,6 +726,20 @@ tabla_cruces() {
   rm -f "$f.nueva" 2>/dev/null
 }
 
+# Número del ciclo en curso (15-dic-2026, pedido del dueño): el que calcula el Vigía con la tabla y
+# los cruces anotados; si no responde, el que trae la tabla en "ciclo". La misma cuenta que el Vigía
+# y la página, sin tocar ninguna decisión.
+VIGIA_CRUCES="https://vigia.osmanvielma.workers.dev/cruces"
+ciclo_actual() {
+  local n=""
+  n=$(curl -sS --max-time 6 "$VIGIA_CRUCES" 2>/dev/null | grep -o '"ciclo": *[0-9]*' | head -1 | grep -o '[0-9]*')
+  if [ -z "$n" ]; then
+    local f="$DIR_CLAVES/.tabla-cruces.json"
+    [ -f "$f" ] && n=$(grep -o '"ciclo": *[0-9]*' "$f" | head -1 | grep -o '[0-9]*')
+  fi
+  printf '%s' "$n"
+}
+
 # puestos en el ranking de la tabla para una PR dada: imprime "cierre max de"
 # (enteros), o nada si no hay tabla. El puesto es cuántos cruces cerraron (o
 # llegaron en su máximo) a ese nivel o más, más uno: el 1º es el mejor. Misma
@@ -1171,7 +1185,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
+  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
@@ -1318,6 +1332,9 @@ automatico() {
       esac
       suma ""
       suma "$hora_lectura"
+      # el número de ciclo, el mismo que el Vigía y la página (15-dic-2026, pedido del dueño)
+      ciclo_n=$(ciclo_actual)
+      [ -n "$ciclo_n" ] && suma "Ciclo $ciclo_n"
       # precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
       # debajo de la hora y encima del tiempo en la zona, porque siempre cabe.
       # Es el cambio del precio de la ficha que se tiene desde el cierre de la

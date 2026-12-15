@@ -181,6 +181,19 @@ async function tablaVigente(env) {
   }
 }
 
+// El número del ciclo en curso: el que trae la tabla (el del último cruce de su recorrido) más los
+// cruces anotados después de ese punto. Una sola cuenta para los tres programas (15-dic-2026).
+function cicloDe(tablaTxt, crucesTxt) {
+  let t;
+  try { t = JSON.parse(tablaTxt); } catch { return null; }
+  if (!t || !Array.isArray(t.recorrido) || t.recorrido.length < 2) return null;
+  const ultimo = t.recorrido[t.recorrido.length - 1][0];
+  let cruces = [];
+  try { const j = JSON.parse(crucesTxt); if (Array.isArray(j)) cruces = j; } catch {}
+  const despues = cruces.filter((c) => c && Number.isFinite(+c.vela) && +c.vela > ultimo).length;
+  return (Number.isFinite(t.ciclo) ? t.ciclo : t.recorrido.length - 1) + despues;
+}
+
 const coma1 = (x) => (+x).toFixed(1).replace('.', ',');
 const coma2 = (x) => x.toFixed(2).replace('.', ',');
 // el puesto en un ranking de n ciclos, sin pasarse nunca de n: cuando el valor
@@ -232,6 +245,8 @@ function horaVela(iso) {
 function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const lineas = [t.emoji, '', horaVela(d.vela)];
+  // el número de ciclo, el mismo que llevan el Executor y la página (15-dic-2026, pedido del dueño)
+  if (Number.isFinite(d.ciclo)) lineas.push(`Ciclo ${d.ciclo}`);
   if (cambio) lineas.push(`Cambia a ${d.estado}`);
   else if (d.enZona) {
     // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
@@ -477,7 +492,11 @@ async function revisar(env) {
       await env.ESTADO.put('cruce_precio', String(nuevoP));
     }
     // los dos porcentajes de la tabla de cruces, con la PR del momento
-    d.probs = probs(await tablaVigente(env), d.pr);
+    const tablaTxt = await tablaVigente(env);
+    d.probs = probs(tablaTxt, d.pr);
+    // Número de ciclo: el de la tabla más los cruces anotados después de su último punto. La misma
+    // cuenta en el Vigía, en el Executor y en la página.
+    d.ciclo = cicloDe(tablaTxt, await env.ESTADO.get(CLAVE_CRUCES));
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
@@ -534,7 +553,9 @@ export default {
       if (ruta === '/cruces') {
         let cruces = [];
         try { const j = JSON.parse(await env.ESTADO.get(CLAVE_CRUCES)); if (Array.isArray(j)) cruces = j; } catch {}
-        return new Response(JSON.stringify({ cruces }), {
+        const tablaTxt = await tablaVigente(env);
+        const ciclo = cicloDe(tablaTxt, await env.ESTADO.get(CLAVE_CRUCES));
+        return new Response(JSON.stringify({ ciclo, cruces }), {
           headers: {
             'content-type': 'application/json; charset=utf-8',
             'access-control-allow-origin': '*',
