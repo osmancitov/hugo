@@ -6,9 +6,11 @@ La moneda verde, la moneda roja y el registro de cada cambio. Un fondo que opera
 
 `ventanas.mjs` calcula el saldo realizado acumulando los movimientos cerrados hasta cada fecha de corte: un día, siete días y un mes calendario hacia atrás. No valora posiciones abiertas. Si no hay movimiento en un corte, conserva el saldo acumulado hasta ese día. Los porcentajes se redondean al entero, no las operaciones.
 
+Las tres ventanas se calculan **al abrir la página, contra la fecha de hoy**, no contra el último asiento: el día es hoy contra ayer, la semana contra el saldo de hace siete días y el mes contra el de hace un mes calendario. El mismo `ventanas.mjs` corre en el navegador con la fecha de hoy, y la página trae ya escritas las ventanas del último asiento por si el navegador no ejecuta el guion. Por eso la página no se regenera cada día: solo cuando hay un movimiento nuevo.
+
 La ilustración es `recorrido.jpg`, sin recorte y comprimida al 75 %; es también la imagen de la página. Las barras históricas representan el 100 % del capital de cada movimiento, con un segmento a la derecha para el porcentaje: rojo las pérdidas, verde las ganancias, y el Inicio en verde completo.
 
-Pruebas: `node --test pruebas/historial.mjs`, desde la raíz del repositorio.
+Pruebas: `node --test pruebas/historial.mjs pruebas/exec-ventanas.mjs`, desde la raíz del repositorio.
 
 ## Asentar un cambio
 
@@ -20,6 +22,25 @@ node exec/registrar.mjs --activo SOXL --mercado stock --compra 42.52 --saldo-fin
 ```
 
 Con `--solo-mostrar` no escribe. El cálculo está en `operacion.mjs`. Una operación por aviso, desde el último saldo del registro. Después se actualiza `registros/posiciones/binance-spot` con la moneda nueva: su precio de entrada y la cantidad.
+
+## Movimientos pequeños
+
+Además de las operaciones completas se asientan los movimientos pequeños: una venta o compra parcial, un ciclo abortado y una salida manual. Cada uno es un asiento más del registro, con su fecha, su hora, su cambio y el saldo de la wallet después; así las ventanas y la futura gráfica de participación cuentan con todos los puntos, no solo con las operaciones grandes. La vista los muestra con su etiqueta (Parcial, Ciclo abortado, Salida manual) y sin precios de compra y venta.
+
+Osmancito los manda **una línea por movimiento**:
+
+```
+12 dic 14:20 · saldo 191,40 · vendí la mitad del verde
+```
+
+fecha y hora · saldo de la wallet después del movimiento · qué pasó (la nota es opcional). El saldo es el único dato que no se puede deducir; el cambio y el porcentaje salen de él y del último saldo asentado.
+
+```
+node exec/movimiento.mjs --tipo parcial --saldo-final 191.40 --fecha 2026-12-12 --hora 14:20 \
+  --nota "vendí la mitad del verde" [--activo SOXL --mercado stock] [--solo-mostrar]
+```
+
+`--tipo` es `parcial`, `abortado` o `manual`. Con `--solo-mostrar` no escribe. Después se publica y se verifica en vivo, igual que una operación completa.
 
 ## Asentar con Instinct
 

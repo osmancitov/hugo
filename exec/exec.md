@@ -4,6 +4,8 @@ Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roj
 
 ## Rendimiento de la cuenta
 
+Las tres ventanas se calculan al abrir la página, contra la fecha de hoy; aquí quedan con el último movimiento asentado.
+
 ## Día: 8 dic → 9 dic
 
 170,96 USD → 188,01 USD. Variación: +9,97%.
