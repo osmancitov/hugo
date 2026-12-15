@@ -648,13 +648,12 @@ function velasSueltas(cont, velas, serie, desde = 0) {
   svg.append(el('path', { d, fill: 'none', stroke: '#7fb2e5', 'stroke-width': 2, 'stroke-linejoin': 'round' }));
   const ancho = Math.max(1.2, ranura * 0.62);
   velas.forEach((v, i) => {
-    // el ciclo que corre no lleva vela porque todavía no cerró: va marcado con banda dorada y su valor vive en
-    // el punto vivo de la acumulada. Así la última vela del cuadro es siempre la última cerrada (15-dic-2026)
+    // el ciclo que corre lleva su banda dorada y además su vela, con el valor de ahora, y se mueve en cada
+    // refresco como las demás (15-dic-2026, pedido del dueño)
     if (v.enCurso) {
       const xb = XB(i).toFixed(1), an = Math.max(1, ranura).toFixed(1);
       svg.append(el('rect', { x: xb, y: MT, width: an, height: ALTO - MT - MB, fill: '#c2a15a', 'fill-opacity': 0.14 }));
       svg.append(el('rect', { x: xb, y: MT, width: an, height: ALTO - MT - MB, fill: 'none', stroke: '#c2a15a', 'stroke-width': 1.2, 'stroke-opacity': 0.85 }));
-      return;
     }
     const col = v.cuerpo >= 0 ? '#7fb069' : '#c46a5a';
     svg.append(el('line', { x1: X(i).toFixed(1), y1: Y(v.max).toFixed(1), x2: X(i).toFixed(1), y2: Y(v.min).toFixed(1), stroke: col, 'stroke-width': 1.4 }));
