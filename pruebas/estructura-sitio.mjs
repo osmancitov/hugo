@@ -25,8 +25,8 @@ test('el módulo extraído de la portada no tiene errores de sintaxis', () => { 
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(raiz, 'app/observatorio.mjs')], { stdio: 'pipe' }), 'app/observatorio.mjs debe parsear completo');
 });
 
-test('menú principal: solo las secciones (Mercado y Exec), sin duplicados', () => {
-  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Exec'], 'index.html: el menú principal lleva solo las secciones');
+test('menú principal: solo las secciones (Mercado, Exec y Registros), sin duplicados', () => {
+  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Exec', 'Registros'], 'index.html: el menú principal lleva solo las secciones');
   for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html']) {
     assert.deepEqual(etiquetasNav(leer(f)), ['Mercado'], `${f}: dentro de Mercado el menú se pliega a la rama elegida`);
   }
