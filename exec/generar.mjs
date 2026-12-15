@@ -18,6 +18,70 @@ const lastKnown=data.records.findIndex(r=>r.balance!==null);
 const current=data.records[lastKnown].balance+data.records.slice(0,lastKnown).reduce((sum,r)=>sum+r.change,0);
 const windows=ventanasCerradas(data.records);
 const barraDe=(p)=>`<div class="barra ${p>0?'ganancia':p<0?'perdida':''}" data-barra aria-hidden="true"><i style="width:${p==null?0:Math.min(100,Math.abs(p))}%"></i></div>`; // la misma barra del historial, con su punta según el signo (15-dic-2026)
+// El capital en una sola curva (15-dic-2026, pedido del dueño): Cimiento y Exec empalman el 7-dic con 160,
+// un solo punto en esa fecha, sin duplicar ni dejar hueco. Cada operación lleva su punto, verde si cerró en
+// positivo y rojo si en negativo, como el cierre de la curva de Ciclos SOX; el saldo de hoy cierra la serie.
+const cim=JSON.parse(fs.readFileSync(new URL('../cimiento/historial/movimientos.json',import.meta.url))).records;
+const serieCapital=[...cim.slice().reverse(),...data.records.slice().reverse().filter(r=>r.asset!=='Inicio')]
+ .map(r=>({t:r.date,v:r.balance,p:r.percent==null?null:r.percent,s:r.asset==='SOXL'||r.asset==='SOXS'?1:0}));
+const datosCapital=`<script type="application/json" id="capital-datos">${JSON.stringify(serieCapital)}</script>`;
+const lineaCapital=`<p class="capital-linea">${windows.map(w=>`${w.label} <b data-v="${w.label}" class="${w.percent<0?'baja':w.percent>0?'sube':'igual'}">${pct(w.percent)}</b>`).join('<i>·</i>')}</p>`;
+const dibujoCapital=[
+ '<script>(function(){',
+ 'var d=document.getElementById("capital-datos"),lienzo=document.getElementById("capital");',
+ 'if(!d||!lienzo)return;',
+ 'var S=JSON.parse(d.textContent);',
+ 'var dos=function(n){return String(n).padStart(2,"0")},h=new Date();',
+ 'var hoy=h.getFullYear()+"-"+dos(h.getMonth()+1)+"-"+dos(h.getDate());',
+ 'var ultimo=S[S.length-1];',
+ 'if(ultimo&&hoy>ultimo.t)S=S.concat([{t:hoy,v:ultimo.v,p:null,hoy:true}]);',
+ 'var ctx=lienzo.getContext("2d");',
+ 'var MES=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];',
+ 'var ms=function(t){var a=t.split("-").map(Number);return Date.UTC(a[0],a[1]-1,a[2])};',
+ 'var corto=function(t){var a=t.split("-").map(Number);return a[2]+" "+MES[a[1]-1]};',
+ 'var n2=function(v){return v.toLocaleString("es-VE",{minimumFractionDigits:2,maximumFractionDigits:2})};',
+ 'function dibuja(){',
+ ' var W=lienzo.clientWidth||1100,H=lienzo.clientHeight||340,dpr=window.devicePixelRatio||1;',
+ ' if(lienzo.width!==Math.round(W*dpr)||lienzo.height!==Math.round(H*dpr)){lienzo.width=Math.round(W*dpr);lienzo.height=Math.round(H*dpr)}',
+ ' ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);',
+ ' var ML=66,MR=18,MT=16,MB=30;',
+ ' var x0=ms(S[0].t),x1=ms(S[S.length-1].t);if(x1<=x0)x1=x0+86400000;',
+ ' var mn=Infinity,mx=-Infinity;for(var i=0;i<S.length;i++){if(S[i].v<mn)mn=S[i].v;if(S[i].v>mx)mx=S[i].v}',
+ ' var m=Math.max(4,(mx-mn)*0.10);mn=Math.floor((mn-m)/10)*10;mx=Math.ceil((mx+m)/10)*10;',
+ ' var X=function(t){return ML+((t-x0)/(x1-x0))*(W-ML-MR)},Y=function(v){return MT+(1-(v-mn)/(mx-mn))*(H-MT-MB)};',
+ ' ctx.font="11px Lora, Georgia, serif";ctx.textBaseline="middle";',
+ ' var paso=[5,10,20,25,50,100].find(function(p){return (mx-mn)/p<=7})||200;',
+ ' for(var v=Math.ceil(mn/paso)*paso;v<=mx;v+=paso){var y=Y(v);',
+ '  ctx.strokeStyle="#323b52";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(ML,y);ctx.lineTo(W-MR,y);ctx.stroke();',
+ '  ctx.fillStyle="#b4bac6";ctx.textAlign="right";ctx.fillText(n2(v),ML-8,y)}',
+ ' ctx.textAlign="left";ctx.fillStyle="#9aa0ac";ctx.fillText("USD",ML+4,MT+8);',
+ ' ctx.textAlign="center";',
+ ' var semana=7*86400000,t=Math.ceil(x0/semana)*semana;',
+ ' for(;t<=x1;t+=semana){var x=X(t);ctx.strokeStyle="#242b39";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,MT);ctx.lineTo(x,H-MB);ctx.stroke();',
+ '  ctx.fillStyle="#9aa0ac";ctx.fillText(corto(new Date(t).toISOString().slice(0,10)),x,H-MB+14)}',
+ ' ctx.textAlign="left";ctx.fillStyle="#9aa0ac";ctx.fillText(corto(S[0].t),ML,H-MB+14);',
+ ' var hitos=[{t:"2026-11-25",n:"empieza SOX"},{t:"2026-12-07",n:"empieza el Exec"}];',
+ ' ctx.save();ctx.setLineDash([3,4]);ctx.lineWidth=1;ctx.strokeStyle="rgba(194,161,90,0.55)";',
+ ' hitos.forEach(function(o){var x=X(ms(o.t));if(x<ML||x>W-MR)return;',
+ '  ctx.beginPath();ctx.moveTo(x,MT);ctx.lineTo(x,H-MB);ctx.stroke();',
+ '  ctx.fillStyle="#c2a15a";ctx.font="10px Lora, Georgia, serif";ctx.textAlign="center";',
+ '  ctx.fillText(o.n,x,MT+8)});',
+ ' ctx.restore();ctx.font="11px Lora, Georgia, serif";',
+ ' ctx.beginPath();S.forEach(function(p,i){var x=X(ms(p.t)),y=Y(p.v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});',
+ ' ctx.strokeStyle="#7fb2e5";ctx.lineWidth=1.8;ctx.stroke();',
+ ' S.forEach(function(p){var x=X(ms(p.t)),y=Y(p.v);',
+ '  if(p.hoy||!p.s||p.p==null)return;',
+ '  ctx.beginPath();ctx.arc(x,y,2.8,0,6.2832);',
+ '  ctx.fillStyle=p.p>0?"#00ff00":"#ff0000";ctx.fill();',
+ '  ctx.strokeStyle="#131722";ctx.lineWidth=1;ctx.stroke()});',
+ ' var pf=S[S.length-1],xf=X(ms(pf.t)),yf=Y(pf.v);',
+ ' ctx.beginPath();ctx.arc(xf,yf,4.2,0,6.2832);ctx.fillStyle="#e0c07a";ctx.fill();ctx.strokeStyle="#131722";ctx.lineWidth=1;ctx.stroke();',
+ ' ctx.font="12px Lora, Georgia, serif";ctx.fillStyle="#e8eaed";ctx.textAlign="right";',
+ ' ctx.fillText(n2(pf.v)+" USD",xf-10,yf-13);',
+ '}',
+ 'window.addEventListener("resize",dibuja);dibuja();',
+ '})();</script>'
+].join('');
 const summaries=windows.map(w=>`<section class="ventana" data-ventana="${w.label}" aria-label="Variación ${w.label}"><h2>${w.label}</h2><div class="corte"><div><span data-desde-fecha>${fechaBreve(w.start)}</span><strong><span data-desde-saldo>${num(w.base)}</span> <small>USD</small></strong></div><div class="puente"><span class="flecha" aria-hidden="true">→</span><strong class="variacion-total ${w.percent<0?'baja':w.percent>0?'sube':'igual'}" data-variacion>${pct(w.percent)}</strong></div><div><span data-hasta-fecha>${fechaBreve(w.end)}</span><strong><span data-hasta-saldo>${num(w.current)}</span> <small>USD</small></strong></div>${barraDe(w.percent)}</div></section>`).join('');
 const sg=n=>(n>=0?'+':'−')+num(n);
 const mv=n=>n.toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -40,19 +104,14 @@ const vivo=[
  'var hoy=new Date(),dos=function(n){return String(n).padStart(2,"0")};',
  'var iso=hoy.getFullYear()+"-"+dos(hoy.getMonth()+1)+"-"+dos(hoy.getDate());',
  'var ws;try{ws=ventanasCerradas(JSON.parse(datos.textContent).records,iso)}catch(e){return}',
- 'ws.forEach(function(w){var s=document.querySelector(\'[data-ventana="\'+w.label+\'"]\');if(!s)return;',
- 's.querySelector("[data-desde-fecha]").textContent=fechaBreve(w.start);',
- 's.querySelector("[data-desde-saldo]").textContent=num(w.base);',
- 's.querySelector("[data-hasta-fecha]").textContent=fechaBreve(w.end);',
- 's.querySelector("[data-hasta-saldo]").textContent=num(w.current);',
- 'var v=s.querySelector("[data-variacion]");v.textContent=pct(w.percent);v.className="variacion-total "+(w.percent<0?"baja":w.percent>0?"sube":"igual");',
- 'var b=s.querySelector("[data-barra]");if(b){b.className="barra "+(w.percent<0?"perdida":w.percent>0?"ganancia":"");b.firstElementChild.style.width=(w.percent==null?0:Math.min(100,Math.abs(w.percent)))+"%"}});',
- '})();</script>'
+ 'ws.forEach(function(w){var b=document.querySelector(\'[data-v="\'+w.label+\'"]\');if(!b)return;',
+ 'b.textContent=pct(w.percent);b.className=w.percent<0?"baja":w.percent>0?"sube":"igual"});',
+'})();</script>'
 ].join('');
-const content=`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080604"><title>Proyecto Exec · Observatorio Bursátil Osmancito</title><meta name="description" content="La moneda verde, la moneda roja y el registro de cada cambio."><meta property="og:title" content="Proyecto Exec"><meta property="og:description" content="La moneda verde, la moneda roja y el registro de cada cambio."><meta property="og:type" content="website"><meta property="og:image" content="https://osmancitov.github.io/hugo/exec/recorrido.jpg"><meta property="og:url" content="https://osmancitov.github.io/hugo/exec/"><meta property="og:image:width" content="1672"><meta property="og:image:height" content="941"><meta property="og:image:alt" content="Cuaderno abierto con un recorrido dorado, bajo la luz de una lámpara y junto a un observatorio nocturno."><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="../identidad/icono.png"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Lora:ital@0;1&display=swap" rel="stylesheet"><link rel="stylesheet" href="exec.css?v=2"></head><body><header class="cabecera"><a class="tit-link" href="../"><img class="avatar" src="../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a></header><section id="portada-observatorio" aria-label="El recorrido registrado"><img src="./recorrido.jpg" alt="Cuaderno abierto con un recorrido dorado, bajo la luz de una lámpara y junto a un observatorio nocturno." width="1672" height="941" fetchpriority="high"></section><nav class="mercados" aria-label="Mercados"><a href="../" class="actual" title="Cambiar selección">Exec</a></nav><script>// Volver desde un nivel encendido: a la navegación de entrada; Entrar: a la imagen (3-dic-2026, pedido del dueño).for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', () => {  const raiz = '/' + location.pathname.split('/')[1] + '/';  if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');  else sessionStorage.removeItem('menu');});</script><main><div class="intro"><p class="etiqueta">${periodo}</p></div><p class="presentacion">Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roja (SOXS). Cada cambio de moneda queda asentado con su precio de compra, su precio de venta y el saldo que marca la wallet.</p>${data.cierre?`<p class="presentacion"><a href="${data.cierre.enlace}">${data.cierre.texto}</a></p>`:''}<h2 class="titulo-bloque">Rendimiento de la cuenta</h2><p class="nota-ventanas">Las tres ventanas se calculan al abrir la página, contra la fecha de hoy.</p><div class="ventanas">${summaries}</div><h2 class="titulo-bloque historial-titulo">Historial de movimientos</h2><ol class="movimientos">${rows}</ol><footer><p>© 2026 Osmancito</p><a href="../">Volver al Observatorio</a></footer></main>${datosVentanas}${vivo}</body></html>`;
+const content=`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#080604"><title>Proyecto Exec · Observatorio Bursátil Osmancito</title><meta name="description" content="La moneda verde, la moneda roja y el registro de cada cambio."><meta property="og:title" content="Proyecto Exec"><meta property="og:description" content="La moneda verde, la moneda roja y el registro de cada cambio."><meta property="og:type" content="website"><meta property="og:image" content="https://osmancitov.github.io/hugo/exec/recorrido.jpg"><meta property="og:url" content="https://osmancitov.github.io/hugo/exec/"><meta property="og:image:width" content="1672"><meta property="og:image:height" content="941"><meta property="og:image:alt" content="Cuaderno abierto con un recorrido dorado, bajo la luz de una lámpara y junto a un observatorio nocturno."><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="../identidad/icono.png"><link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600&family=Lora:ital@0;1&display=swap" rel="stylesheet"><link rel="stylesheet" href="exec.css?v=3"></head><body><header class="cabecera"><a class="tit-link" href="../"><img class="avatar" src="../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a></header><section id="portada-observatorio" aria-label="El recorrido registrado"><img src="./recorrido.jpg" alt="Cuaderno abierto con un recorrido dorado, bajo la luz de una lámpara y junto a un observatorio nocturno." width="1672" height="941" fetchpriority="high"></section><nav class="mercados" aria-label="Mercados"><a href="../" class="actual" title="Cambiar selección">Exec</a></nav><script>// Volver desde un nivel encendido: a la navegación de entrada; Entrar: a la imagen (3-dic-2026, pedido del dueño).for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', () => {  const raiz = '/' + location.pathname.split('/')[1] + '/';  if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');  else sessionStorage.removeItem('menu');});</script><main><div class="intro"><p class="etiqueta">${periodo}</p></div><p class="presentacion">Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roja (SOXS). Cada cambio de moneda queda asentado con su precio de compra, su precio de venta y el saldo que marca la wallet.</p>${data.cierre?`<p class="presentacion"><a href="${data.cierre.enlace}">${data.cierre.texto}</a></p>`:''}<h2 class="titulo-bloque">Rendimiento de la cuenta</h2><p class="nota-ventanas">El capital en una sola curva, desde el 23 de octubre. Cimiento empieza con acciones sueltas y el SOX entra el 25 de noviembre; los puntos marcan los cruces desde entonces, verde si cerraron en positivo y rojo si en negativo. El dorado del final es el saldo de hoy.</p><div class="capital"><canvas id="capital" role="img" aria-label="Capital del fondo en dólares desde el 23 de octubre de 2026 hasta hoy"></canvas></div>${lineaCapital}<h2 class="titulo-bloque historial-titulo">Historial de movimientos</h2><ol class="movimientos">${rows}</ol><footer><p>© 2026 Osmancito</p><a href="../">Volver al Observatorio</a></footer></main>${datosVentanas}${datosCapital}${dibujoCapital}${vivo}</body></html>`;
 fs.writeFileSync(new URL('./index.html',import.meta.url),content);
 let md=`# La moneda verde, la moneda roja y el registro de cada cambio.\n\nProyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roja (SOXS).${data.cierre?`\n\n${data.cierre.texto}`:''}\n\n## Rendimiento de la cuenta\n\n`;
-md+='Las tres ventanas se calculan al abrir la página, contra la fecha de hoy; aquí quedan con el último movimiento asentado.\n\n';
+md+='El capital va en una sola curva en la página, desde el 23 de octubre, con cada cruce marcado. Los tres números se calculan al abrir la página contra la fecha de hoy; aquí quedan con el último movimiento asentado.\n\n';
 for(const w of windows)md+=`## ${w.label}: ${fechaBreve(w.start)} → ${fechaBreve(w.end)}\n\n${num(w.base)} USD → ${num(w.current)} USD. Variación: ${pct(w.percent)}.\n\n`;
 md+='## Historial de movimientos\n\n';
 for(const r of data.records){md+=`## ${r.label}: ${r.codigo?(rutaCodigo(r)?`[${r.codigo}](https://osmancitov.github.io/hugo/${rutaCodigo(r)})`:r.codigo):r.asset}\n\n${r.approximate?'Aproximadamente ':''}${signed(r.change)} USD.`;if(r.percent!==null)md+=` ${signed(r.percent)} %.`;if(r.buy&&r.cantidad)md+=` Compra: ${operacion(r,r.buy)}. Venta: ${operacion(r,r.sell)}.`;if(r.nota)md+=` ${r.nota}.`;if(r.balance!==null){const i=data.records.indexOf(r);if(r.buy&&r.cantidad)md+=` Saldo inicial: ${num(totales(r,i).compra)} USD. Saldo final: ${num(r.balance)} USD.`;else md+=` Saldo: ${num(r.balance)} USD.`;}md+=desgMd(r);md+='\n\n';}
