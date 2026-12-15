@@ -13,8 +13,8 @@
 // La historia es de velas de 1 minuto de Binance (SOXLBUSDT / SOXSBUSDT), la
 // única fuente con meses de historial, y la misma que usan la gráfica y el
 // Executor desde el 14-dic-2026: HTX solo entrega 2 000 velas, unas 33 h.
-// Mismo motor que el método: ventana de 15 h (N = 900), banda fija al 4 %
-// (FIJO = 0,04), piso del 3 % (PISO = 0,03). Un cruce es un cambio de posición;
+// Mismo motor que el método: ventana de 15 h (N = 900) y banda fija al 4 %
+// (FIJO = 0,04). Un cruce es un cambio de posición;
 // el episodio va del cruce al cruce siguiente. La PR de un episodio es el cambio
 // del precio de la ficha que se tiene (SOXL en verde, SOXS en roja) desde el
 // cierre de la vela del cruce, menos los 0,4 de fricción de la entrada.
@@ -28,7 +28,7 @@ import { dirname } from 'node:path';
 
 const FUENTE = 'https://data-api.binance.vision/api/v3/klines';
 const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
-const N = 900, PISO = 0.03, FIJO = 0.04;
+const N = 900, FIJO = 0.04;
 const CRUCES = 30;          // los últimos 30 cruces cerrados
 const DIAS = 175;           // historia que se baja para llegar a 30 cruces de sobra
 const SALIDA = 'mercado/fondos/monitor-sox/tabla-cruces.json';
@@ -90,12 +90,9 @@ const eps = [];
 for (let i = N - 1; i < minutos.length; i++) {
   let mn = Infinity, mx = -Infinity;
   for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
-  const c = (mx + mn) / 2, h = (mx - mn) / 2, franja = 2 * h;
-  let sube = false, baja = false;
-  if (franja >= PISO) {
-    sube = lr[i] >= c + Math.log(1 + FIJO);
-    baja = lr[i] <= c + Math.log(1 - FIJO);
-  }
+  const c = (mx + mn) / 2;
+  const sube = lr[i] >= c + Math.log(1 + FIJO);
+  const baja = lr[i] <= c + Math.log(1 - FIJO);
   const antes = pos;
   if (sube) pos = 1; else if (baja) pos = -1;
   if (pos !== antes) {
@@ -168,7 +165,7 @@ const r1 = (x) => +x.toFixed(1);
 const tabla = {
   generado: new Date().toISOString(),
   fuente: 'binance.vision velas de 1 minuto',
-  metodo: { ventana: N, piso: PISO, fijo: FIJO, friccion: 0.4 },
+  metodo: { ventana: N, fijo: FIJO, friccion: 0.4 },
   n: ultimos.length,
   desde: iso(ultimos[0].t),
   hasta: iso(ultimos[ultimos.length - 1].t),

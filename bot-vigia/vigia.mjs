@@ -16,8 +16,7 @@ const TOTAL = N + cfg.historiaExtraMinutos; // ventana + historia para ver el ú
 // Constantes del método, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
 //   FIJO = 0,04: la banda fija y el único disparo, a ±4 % del eje (8 % de borde a borde),
 //   fijada directa por el dueño el 11-dic-2026.
-// No hay piso de rango ni periodo de dormido (15-dic-2026, pedido del dueño): el ciclo queda abierto
-// hasta que la razón cruza al otro lado, por estrecho que esté el rango.
+// El ciclo queda abierto hasta que la razón cruza al otro lado, por estrecho que esté el rango.
 const FIJO = 0.04;
 
 // Descarga velas de 1 minuto y devuelve { minuto: cierre }.

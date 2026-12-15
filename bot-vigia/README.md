@@ -8,11 +8,11 @@ Calcula la zona del método cada minuto y avisa cuando cambia de color:
 
 - **Verde**: cambiar a la moneda verde (SOXL).
 - **Roja**: cambiar a la moneda roja (SOXS).
-No hay piso de rango ni periodo de dormido: el ciclo queda abierto hasta que la razón cruza al otro lado.
+El ciclo queda abierto hasta que la razón cruza al otro lado.
 
 ## El método
 
-Usa la misma razón y banda que el Monitor SOX: razón SOXL / SOXS con velas cerradas de 1 minuto, ventana de 15 horas, eje en la raíz de (máximo × mínimo), y banda fija de ±4 % del eje que es también el disparo. No hay piso de rango: el ciclo queda abierto hasta que la razón cruza al otro lado, por estrecho que esté el rango.
+Usa la misma razón y banda que el Monitor SOX: razón SOXL / SOXS con velas cerradas de 1 minuto, ventana de 15 horas, eje en la raíz de (máximo × mínimo), y banda fija de ±4 % del eje que es también el disparo. El ciclo queda abierto hasta que la razón cruza al otro lado, por estrecho que esté el rango.
 
 La regla completa, las constantes y lo que significa cada renglón del bloque están en [docs/metodo-sox.md](../docs/metodo-sox.md). Las constantes se repiten en `vigia.mjs` y en `worker.js`.
 

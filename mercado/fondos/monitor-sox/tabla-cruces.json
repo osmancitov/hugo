@@ -3,7 +3,6 @@
  "fuente": "binance.vision velas de 1 minuto",
  "metodo": {
   "ventana": 900,
-  "piso": 0.03,
   "fijo": 0.04,
   "friccion": 0.4
  },

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.92
+# Executor v1.93
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.92"
+VERSION="v1.93"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -590,7 +590,6 @@ zona_actual() {
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (el rango 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
-  #   PISO = 0,03: rango 15 h minimo para habilitar un cruce; no cambia el color del ciclo.
   #   FIJO = 0,04: la banda fija y el unico disparo, ±4 % del eje (8 % de borde a borde),
   #   fijada directa el 11-dic-2026.
   #   Verde arriba (SOXL) y roja abajo (SOXS).
@@ -598,7 +597,7 @@ zona_actual() {
     <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk -v previo="$color_previo" '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; px[NR] = $4; ps[NR] = $5; M = NR }
     END {
-      N = 900; PISO = 0.03; FIJO = 0.04
+      N = 900; FIJO = 0.04
       if (M < N + 8) exit 1
       # Si la ventana corta no muestra un cruce, conserva el color previo.
       pos = (previo == "roja") ? -1 : 1; ic = 0
@@ -607,8 +606,7 @@ zona_actual() {
         for (j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
         c = (mx + mn) / 2; h = (mx - mn) / 2
         g = 2 * h
-        sube = 0; baja = 0
-        if (g >= PISO) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
+        sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO))
         antes = pos
         if (sube) pos = 1; else if (baja) pos = -1
         if (pos != antes) ic = i
@@ -661,15 +659,14 @@ minutos_en_color() {
       NR == FNR { r[$1] = $2; next }
       ($1 in r) { M++; lr[M] = log($2 / r[$1]); px[M] = $2; ps[M] = r[$1]; tim[M] = $1 }
       END {
-        N = 900; PISO = 0.03; FIJO = 0.04
+        N = 900; FIJO = 0.04
         if (M < N + 1) exit
         pos = 1
         for (i = N; i <= M; i++) {
           mn = lr[i - N + 1]; mx = mn
           for (j = i - N + 2; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j] }
           c = (mx + mn) / 2; h = (mx - mn) / 2
-          g = 2 * h; sube = 0; baja = 0
-          if (g >= PISO) { sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO)) }
+          sube = (lr[i] >= c + log(1 + FIJO)); baja = (lr[i] <= c + log(1 - FIJO))
           if (sube) pos = 1; else if (baja) pos = -1
           est[i] = (pos == 1 ? "verde" : "roja")
         }
@@ -1174,7 +1171,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" ancho="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
+  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
@@ -1263,7 +1260,6 @@ automatico() {
         echo "Zona: no disponible (la fuente no respondió)."
       fi
     else
-      ancho=$(printf '%s' "$sz" | awk '{print $2}')
       razon=$(printf '%s' "$sz" | awk '{print $3}')
       eje=$(printf '%s' "$sz" | awk '{print $4}')
       borde=$(printf '%s' "$sz" | awk '{print $5}')
@@ -1433,13 +1429,9 @@ automatico() {
       efi_h=$(fmt1 "$efi")
       suma "Movimiento: $efi_h %"
       suma "Monto: $mon_h"
-      # Prox. cambio con la regla del Vigía (13-dic-2026, pedido del dueño): solo
-      # cuando el rango de 15 h deja pasar el cruce. Con el rango por debajo del
-      # piso (PISO = 0,03, o sea 3 en el ancho que viene en %) no hay próximo
-      # cruce que anunciar y el renglón no sale. El ancho se sigue calculando.
-      if awk -v a="$ancho" 'BEGIN { exit !(a >= 3) }'; then
-        suma "Prox. cambio: $(fmt1 "$dcc") %"
-      fi
+      # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
+      # todas las vueltas, como en el Vigía.
+      suma "Prox. cambio: $(fmt1 "$dcc") %"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola

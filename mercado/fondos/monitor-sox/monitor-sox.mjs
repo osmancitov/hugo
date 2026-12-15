@@ -33,8 +33,8 @@ const porcentaje = (x) => (x >= 0 ? '+' : '−') + Math.abs(x).toFixed(1).replac
 const horaUTC4 = (t) => ((t - 4 * 3600000) / 3600000) % 24;
 const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
 // Cauce (12-dic-2026; antes «Doble franja»): banda fija desde el 10-dic-2026, pedido del dueño: ventana de 15 h, o sea 900 velas
-// de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana. No hay piso de rango
-// ni periodo de dormido (15-dic-2026): el ciclo queda abierto hasta que la razón cruza al otro lado.
+// de 1 minuto cerradas, y eje = raíz de máx × mín de la razón SOXL/SOXS en esa ventana.
+// El ciclo queda abierto hasta que la razón cruza al otro lado.
 // El disparo es uno solo: la banda fija de ±4 % del eje (FIJO = 0,04), verde
 // arriba y roja abajo; las constantes salen de docs/metodo-sox.md. Dos gráficas (15 horas y 1 día), con el eje
 // y las bandas prolongados al extremo derecho. Siete líneas: banda fija (2), rango (2), razón, eje y la PR.
