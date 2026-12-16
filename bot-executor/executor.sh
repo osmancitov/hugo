@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.98
+# Executor v1.99
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.98"
+VERSION="v1.99"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -735,20 +735,27 @@ VIGIA_CRUCES="https://vigia.osmanvielma.workers.dev/cruces"
 # "ciclo" que publica el Vigía, que va un paso por detrás de los cruces que él mismo ya lista; por eso
 # el Executor decía 160 mientras el monitor decía 161.
 ciclo_actual() {
-  local f="$DIR_CLAVES/.tabla-cruces.json" n="" ultimo="" ult="" resp="" despues=0
-  [ -f "$f" ] || { printf ''; return; }
-  n=$(grep -o '"ciclo": *[0-9]*' "$f" | head -1 | grep -o '[0-9]*')
-  [ -n "$n" ] || { printf ''; return; }
-  ultimo=$(grep -o '"t": *"[^"]*"' "$f" | tail -1 | cut -d'"' -f4)
+  # Tres escalones, del mas fiel al mas viejo (15-dic-2026): la tabla mas los cruces que llegaron
+  # despues de su ultimo punto (la misma cuenta que el monitor); si no, el contador del Vigia tal
+  # cual; si no, el ultimo numero bueno que se guardo. Nunca deja el renglon vacio.
+  local f="$DIR_CLAVES/.tabla-cruces.json" c="$DIR_CLAVES/.ciclo-ultimo" n="" resp="" cruces="" out=""
   resp=$(curl -sS --max-time 6 "$VIGIA_CRUCES" 2>/dev/null)
-  if [ -n "$ultimo" ] && [ -n "$resp" ]; then
-    ult=$(date -d "$ultimo" +%s%3N 2>/dev/null)
-    if [ -n "$ult" ]; then
-      despues=$(printf '%s' "$resp" | grep -o '"vela": *[0-9]*' | grep -o '[0-9]*' | awk -v u="$ult" '$1+0 > u+0' | wc -l)
-    fi
+  if [ -f "$f" ]; then
+    n=$(grep -o '"ciclo": *[0-9]*' "$f" | head -1 | grep -o '[0-9]*')
+    cruces=$(printf '%s' "$resp" | grep -o '"vela": *[0-9]*' | wc -l)
+    [ -n "$n" ] && out=$(( n + cruces ))
   fi
-  printf '%s' "$(( n + despues ))"
+  if [ -z "$out" ]; then
+    out=$(printf '%s' "$resp" | grep -o '"ciclo": *[0-9]*' | head -1 | grep -o '[0-9]*')
+  fi
+  if [ -n "$out" ]; then
+    printf '%s' "$out" > "$c" 2>/dev/null
+  elif [ -f "$c" ]; then
+    out=$(cat "$c" 2>/dev/null)
+  fi
+  printf '%s' "$out"
 }
+
 
 # puestos en el ranking de la tabla para una PR dada: imprime "cierre max de"
 # (enteros), o nada si no hay tabla. El puesto es cuántos cruces cerraron (o

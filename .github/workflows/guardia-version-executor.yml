@@ -48,4 +48,10 @@ jobs:
             echo "::error title=Cambió executor.sh sin subir VERSION::La VERSION sigue en $nueva; el aparato diría que ya está al día y no bajaría nada."
             exit 1
           fi
-          echo "Bien: la VERSION subió de ${vieja:-(sin línea)} a $nueva."
+          leida=$(sed -n 's/.*\*\*\(v[0-9][0-9.]*\)\*\*.*/\1/p' bot-executor/README.md | head -1)
+          echo "VERSION en el README: ${leida:-(sin versión)}"
+          if [ "$leida" != "$nueva" ]; then
+            echo "::error title=El README no acompaña la versión::bot-executor/README.md dice ${leida:-(nada)} y el script va por $nueva. Ponlos de acuerdo en el mismo push."
+            exit 1
+          fi
+          echo "Bien: la VERSION subió de ${vieja:-(sin línea)} a $nueva y el README dice lo mismo."
