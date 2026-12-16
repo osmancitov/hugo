@@ -9,6 +9,8 @@ const ruta = new URL('./movimientos.json', import.meta.url);
 const data = JSON.parse(fs.readFileSync(ruta, 'utf8'));
 const reg = nuevoRegistro({ anteriores: data.records, activo: a.activo, codigo: a.mercado ? a.activo : undefined, mercado: a.mercado,
   compra: Number(a.compra), saldoFinal: Number(a['saldo-final']), fecha: a.fecha, horaCompra: a['hora-compra'], horaVenta: a['hora-venta'], fechaCompra: a['fecha-compra'] });
+if (a.tipo) reg.tipo = a.tipo;
+if (a.nota) reg.nota = a.nota;
 console.log(JSON.stringify(reg, null, 2));
 if (a['solo-mostrar']) process.exit(0);
 data.records.unshift(reg);
