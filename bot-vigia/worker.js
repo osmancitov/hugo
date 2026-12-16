@@ -105,8 +105,11 @@ export async function decidir() {
       // El piso en PR (16-dic-2026, pedido del dueño): los puntos de PR que se mueve la ficha que se
       // tiene si la razón toca su borde, repartiendo igual entre las dos. Con f = borde / razón, cada
       // ficha se mueve (f - 1) / (f + 1); para la ficha que se tiene, el signo lo pone el lado.
+      // Va siempre en negativo (16-dic-2026, pedido del dueño): el ciclo nunca cierra a favor, porque la
+      // banda del otro lado siempre está contra la ficha que se tiene. Por encima del eje cierra cayendo; por
+      // debajo cierra subiendo y la que pierde es la roja. En los dos lados el PR baja.
       const fPiso = (pos === 1 ? bandaBaja : bandaAlta) / razon;
-      const piso = +(((pos === 1 ? 1 : -1) * (fPiso - 1)) / (fPiso + 1) * 100).toFixed(1);
+      const piso = -Math.abs(+(((fPiso - 1) / (fPiso + 1)) * 100).toFixed(1));
       salida = {
         estado,
         distancia: distancias[pos === 1 ? 'verde' : 'roja'],
