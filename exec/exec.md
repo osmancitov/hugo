@@ -6,10 +6,6 @@ Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roj
 
 El capital va en una sola curva: Cimiento del 23 de octubre al 7 de diciembre y el Exec del 7 de diciembre a hoy.
 
-## Monto negociado
-
-18 operaciones desde el 8 de diciembre: 3.307,48 USD movidos, media de 183,75 USD por operación.
-
 ## Historial de movimientos
 
 ## 16 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/alcistas/SOXL/)
