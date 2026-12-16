@@ -524,15 +524,17 @@ export function extenderRecorrido(base, serie, cruces, ahora) {
 // de PR: si la de PR tiene el ciclo que corre al día, las barras también.
 let CICLOS_DIBUJADOS = null; // las mismas curvas que se dibujan, para sacar de ellas la mecha de cada barra
 function recDeCiclos(ciclos, ahora) {
+  // Un ciclo, un punto, entre por donde entre: lo acumulado hasta su cierre, en el minuto en que cierra.
+  // El que corre no tiene cierre todavía y su `t1` ya es el minuto de ahora, así que no necesita una rama
+  // aparte (16-dic-2026: era el último sitio donde el ciclo en curso tomaba otro camino en el cálculo).
   const pts = [];
   let acum = 0;
   for (const c of ciclos || []) {
     if (!c || !c.pts || !c.pts.length) continue;
     const fin = c.pts[c.pts.length - 1][1];
     if (!Number.isFinite(fin)) continue;
-    if (c.abierto) { pts.push([ahora, +(acum + fin).toFixed(2)]); return pts; }
     acum = +(acum + fin).toFixed(2);
-    pts.push([c.t1, acum]);
+    pts.push([Number.isFinite(c.t1) ? c.t1 : ahora, acum]);
   }
   return pts;
 }
@@ -908,7 +910,8 @@ function dibujaPRCiclos(cont, ciclos) {
     svg.append(el('line', { x1: xr.toFixed(1), y1: (yr - 15).toFixed(1), x2: xf.toFixed(1), y2: (yf - 5).toFixed(1), stroke: '#c2a15a', 'stroke-width': 0.8, 'stroke-opacity': 0.85 }));
     rotulo(xr, yr, 'en curso · ciclo ' + (CICLO_N ?? '—') + ' · ' + numero(horas, 1) + ' h', 'end');
   }
-  // la mediana de los cierres de los cerrados, como referencia
+  // la mediana de los cierres, como referencia: el que corre no entra porque todavía no tiene cierre,
+  // no por ser el que corre (16-dic-2026)
   const cierres = ciclos.filter((c) => !c.abierto).map((c) => c.pts[c.pts.length - 1][1]).sort((a, b) => a - b);
   if (cierres.length) {
     const m = cierres.length % 2 ? cierres[(cierres.length - 1) / 2] : (cierres[cierres.length / 2 - 1] + cierres[cierres.length / 2]) / 2;
@@ -1082,10 +1085,11 @@ async function pintar() {
     const numeroDeCruce = (t) => {
       const i = (baseRecorrido || []).findIndex((p) => p[0] === t);
       if (i >= 0) return i;
-      // un cruce que llegó después de la tabla: sigue la cuenta desde el último punto horneado
-      const ultimoHorneado = baseRecorrido && baseRecorrido.length ? baseRecorrido[baseRecorrido.length - 1][0] : 0;
-      const posteriores = (rec || []).filter((p) => p[0] > ultimoHorneado && p[0] <= t).length;
-      return posteriores ? (baseRecorrido.length - 1) + posteriores : null;
+      // Un cruce que todavía no está en la tabla se cuenta desde el ciclo en curso hacia atrás, con los
+      // cruces que se dibujan (los del registro y los que la página ya vio). Una sola cuenta, sin el caso
+      // aparte de "posterior a la tabla" (16-dic-2026).
+      const posteriores = ((cauce && cauce.cruces) || []).filter((c) => c.t > t).length;
+      return Number.isFinite(CICLO_N) ? CICLO_N - posteriores : null;
     };
     const numeros = v.velas.map((_, i) => numeroDeCruce(rec[v.desde + i][0]) ?? v.desde + i);
     velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde, numeros);
