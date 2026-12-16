@@ -4,19 +4,7 @@ Proyecto Exec es un fondo que opera entre la moneda verde (SOXL) y la moneda roj
 
 ## Rendimiento de la cuenta
 
-El capital va en una sola curva en la página, desde el 23 de octubre, con cada cruce marcado. Los tres números se calculan al abrir la página contra la fecha de hoy; aquí quedan con el último movimiento asentado.
-
-## Día: 13 dic → 14 dic
-
-193,06 USD → 198,08 USD. Variación: +2,60%.
-
-## Semana: 7 dic → 14 dic
-
-160,00 USD → 198,08 USD. Variación: +23,80%.
-
-## Mes: 14 nov → 14 dic
-
-0,00 USD → 198,08 USD. Variación: Sin corte.
+El capital va en una sola curva: Cimiento del 23 de octubre al 7 de diciembre y el Exec del 7 de diciembre a hoy.
 
 ## Historial de movimientos
 
