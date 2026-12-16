@@ -10,7 +10,7 @@ El capital va en una sola curva: Cimiento del 23 de octubre al 7 de diciembre y 
 
 ## 16 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/alcistas/SOXL/)
 
-+11,75 USD. +6,97 %. Compra: 5,3193 * 31,68. Venta: 5,3193 * 33,89. Salida manual, un aborto preventivo: no hay compra de rojo después; la cuenta queda en USDT esperando el ciclo siguiente. Saldo inicial: 168,51 USD. Saldo final: 180,26 USD.
++11,75 USD. +6,97 %. Compra: 5,3193 * 31,68. Venta: 5,3193 * 33,89. Saldo inicial: 168,51 USD. Saldo final: 180,26 USD.
 
 ## 15 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/inversos/SOXS/)
 

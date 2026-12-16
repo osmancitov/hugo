@@ -19,9 +19,7 @@
       "sell_time": "09:16",
       "balance_confirmed": true,
       "cantidad": 5.3193,
-      "cantidad_origen": "derivada: saldo / precio de compra (la operación usó todo el saldo)",
-      "tipo": "manual",
-      "nota": "Salida manual, un aborto preventivo: no hay compra de rojo después; la cuenta queda en USDT esperando el ciclo siguiente."
+      "cantidad_origen": "derivada: saldo / precio de compra (la operación usó todo el saldo)"
     },
     {
       "date": "2026-12-15",

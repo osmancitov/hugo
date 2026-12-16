@@ -171,7 +171,7 @@
    "hora": "09:16",
    "saldo": 180.26,
    "cambio": 11.75,
-   "tipo": "manual",
+   "tipo": "operacion",
    "activo": "SOXL"
   }
  ]
