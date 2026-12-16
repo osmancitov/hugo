@@ -26,6 +26,14 @@ const serieCapital=[...cim.slice().reverse(),...data.records.slice().reverse().f
 const curvasCiclos=JSON.parse(fs.readFileSync(new URL('../mercado/fondos/monitor-sox/curvas-todas.json',import.meta.url))).ciclos;
 const desdeSox=Date.UTC(2026,10,25);
 const fronteras=curvasCiclos.map((c,i)=>({n:i+1,t:c.t,abierto:c.abierto===true})).filter((f)=>f.t>=desdeSox);
+// El saldo de hoy, leído del canal del Executor (15-dic-2026, pedido del dueño): va como último punto de la
+// curva, con su hora, para que la línea llegue hasta lo que vale la cuenta ahora y no se quede en el último cierre.
+const vivoCapital=(()=>{try{return JSON.parse(fs.readFileSync(new URL('./saldo-actual.json',import.meta.url)))}catch{return null}})();
+if(vivoCapital&&Number.isFinite(vivoCapital.total)&&vivoCapital.leido){
+ const ultimoCierre=serieCapital[serieCapital.length-1];
+ if(!ultimoCierre||vivoCapital.leido>=ultimoCierre.t)
+  serieCapital.push({t:vivoCapital.leido,v:vivoCapital.total,p:null,s:0,vivo:true,hora:vivoCapital.hora||null});
+}
 const datosCapital=`<script type="application/json" id="capital-datos">${JSON.stringify({serie:serieCapital,fronteras})}</script>`;
 const dibujoCapital=[
  '<script>(function(){',
@@ -101,7 +109,12 @@ const dibujoCapital=[
  '  anota("",n2(pc.v),xcp,ycp+18,"center")}',
  ' var pf=S[S.length-1],xf=Xp(pf),yf=Yp(pf);',
  ' ctx.beginPath();ctx.arc(xf,yf,4.4,0,6.2832);ctx.fillStyle="#e0c07a";ctx.fill();ctx.strokeStyle="#131722";ctx.lineWidth=1;ctx.stroke();',
- ' anota(corto(pf.t)+" ·",n2(pf.v),xf-9,yf-14,"right");',
+ ' if(pf.vivo){',
+ '  var pc2=S.length>1?S[S.length-2]:null;',
+ '  if(pc2)anota(corto(pc2.t)+" ·",n2(pc2.v),Xp(pc2)-7,Yp(pc2)-13,"right");',
+ '  anota((pf.hora?pf.hora+" ·":""),n2(pf.v),xf-9,yf+18,"right");',
+ ' }else{',
+ '  anota(corto(pf.t)+" ·",n2(pf.v),xf-9,yf-14,"right")}',
  '}',
  'window.addEventListener("resize",dibuja);dibuja();',
  '})();</script>'
