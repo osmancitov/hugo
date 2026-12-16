@@ -38,7 +38,9 @@ test('menú principal: solo las secciones (Mercado, Exec y Registros), sin dupli
 
 test('Entrar solo vive en la portada; el encabezado hace las veces de Entrar', () => {
   const h = leer('index.html');
-  assert.ok(h.includes('id="entrar-enlace">Entrar</a>'), 'la portada ofrece el botón Entrar');
+  // el botón lleva su marca de menú en línea para que responda al primer toque, sin esperar al script del final (16-dic-2026)
+  assert.ok(/id="entrar-enlace"[^>]*>Entrar<\/a>/.test(h), 'la portada ofrece el botón Entrar');
+  assert.ok(h.includes("id=\"entrar-enlace\" onclick=\"sessionStorage.setItem('menu','1')\""), 'Entrar marca el menú desde el primer toque');
   assert.ok(h.includes("getElementById('nav-entrada').hidden=!(enPortada&&!menuEntrada)"), 'Entrar no es un nivel: solo aparece en la portada, con la imagen');
   assert.ok(h.includes('menuEntrada = false;'), 'el encabezado vuelve a la portada con su imagen');
   for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html', 'cimiento/historial/index.html']) {
