@@ -1019,11 +1019,12 @@ async function pintar() {
     // El número es el del ciclo que CORRE, no el de los cerrados (15-dic-2026, decisión del dueño): sale de la
     // MISMA serie que se dibuja, una entrada por ciclo. Antes se contaba "puntos del recorrido menos uno", que son
     // los ciclos cerrados, y por eso el monitor decía 162 mientras la serie tenía 163.
-    if (TABLA_CURVAS && Array.isArray(TABLA_CURVAS.ciclos) && TABLA_CURVAS.ciclos.length) return TABLA_CURVAS.ciclos.length;
     const base = baseRecorrido || [];
     const ultimo = base.length ? base[base.length - 1][0] : 0;
     const despues = ((cauce && cauce.cruces) || []).filter((c) => c.t > ultimo).length;
-    return Math.max(0, base.length - 1) + despues;
+    // el recorrido lleva el cero del 23-jun más un punto por cruce cerrado: los ciclos son uno más que esos
+    // puntos cerrados, no uno menos (15-dic-2026, decisión del dueño: el número es el del ciclo que corre)
+    return Math.max(0, base.length) + despues;
   };
   const pintaVentana = (id, rec, n) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que

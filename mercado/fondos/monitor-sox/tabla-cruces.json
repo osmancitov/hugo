@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-16T00:12:04.086Z",
+ "generado": "2026-12-16T00:22:01.537Z",
  "fuente": "binance.vision velas de 1 minuto",
  "metodo": {
   "ventana": 900,
@@ -251,7 +251,7 @@
    "dur": 169
   }
  ],
- "ciclo": 162,
+ "ciclo": 163,
  "recorrido": [
   [
    1782172800000,

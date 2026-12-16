@@ -184,9 +184,10 @@ const tabla = {
   // esa posición (los dos contados, como el tiempo en la zona de los bloques).
   // Lo lee el puesto de duración que va pegado al tiempo en la zona.
   cruces: ultimos.map((e) => ({ t: iso(e.t), n: numeroDeCruce.get(e.t * 1000) ?? null, zona: e.zona, max: r1(e.max), fin: r1(e.fin), dur: Math.round((e.tfin - e.t) / 60) + 1 })),
-  // el número del ciclo que corría al generarse: el del último cruce del recorrido, que es el que
-  // lo abrió. El recorrido[0] es el cero del 23-jun-2026, no un cruce
-  ciclo: recorrido.length - 1,
+  // el número del ciclo que CORRE al generarse (15-dic-2026, decisión del dueño): el recorrido lleva el cero
+  // del 23-jun-2026 más un punto por cruce cerrado, así que los ciclos son uno más que esos puntos cerrados.
+  // Antes iba "recorrido menos uno", que son los cerrados, y el número salía uno corto en el Vigía y el Executor.
+  ciclo: recorrido.length,
   // El recorrido completo desde el cero del 23-jun-2026, para la gráfica semestral del monitor: [[ms, puntos], ...].
   recorrido,
 };
