@@ -1,3 +1,5 @@
+// (16-dic-2026) El número de ciclo y la lista de cruces salen del registro único del repositorio:
+// de él leen también la página y el Executor, y aquí ya no se anotan cruces propios.
 // Vigía, paso 5 (9-dic-2026): corre solo en la nube (Cloudflare Worker, cron cada
 // minuto) y mantiene UN mensaje en el canal que edita cada minuto con los datos
 // vivos; al cambiar de color (verde o roja) suelta un mensaje nuevo que
@@ -100,10 +102,16 @@ export async function decidir() {
         verde: +((razon / bandaBaja - 1) * 100).toFixed(2),
         roja: +((1 - razon / bandaAlta) * 100).toFixed(2),
       };
+      // El piso en PR (16-dic-2026, pedido del dueño): los puntos de PR que se mueve la ficha que se
+      // tiene si la razón toca su borde, repartiendo igual entre las dos. Con f = borde / razón, cada
+      // ficha se mueve (f - 1) / (f + 1); para la ficha que se tiene, el signo lo pone el lado.
+      const fPiso = (pos === 1 ? bandaBaja : bandaAlta) / razon;
+      const piso = +(((pos === 1 ? 1 : -1) * (fPiso - 1)) / (fPiso + 1) * 100).toFixed(1);
       salida = {
         estado,
         distancia: distancias[pos === 1 ? 'verde' : 'roja'],
         distancias,
+        piso,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
@@ -183,17 +191,45 @@ async function tablaVigente(env) {
   }
 }
 
-// El número del ciclo en curso: el que trae la tabla (el del último cruce de su recorrido) más los
-// cruces anotados después de ese punto. Una sola cuenta para los tres programas (15-dic-2026).
-function cicloDe(tablaTxt, crucesTxt) {
-  let t;
-  try { t = JSON.parse(tablaTxt); } catch { return null; }
-  if (!t || !Array.isArray(t.recorrido) || t.recorrido.length < 2) return null;
-  const ultimo = t.recorrido[t.recorrido.length - 1][0];
-  let cruces = [];
-  try { const j = JSON.parse(crucesTxt); if (Array.isArray(j)) cruces = j; } catch {}
-  const despues = cruces.filter((c) => c && Number.isFinite(+c.vela) && +c.vela > ultimo).length;
-  return (Number.isFinite(t.ciclo) ? t.ciclo : t.recorrido.length - 1) + despues;
+// El registro único de cruces (16-dic-2026, pedido del dueño): lo escribe cada pocos minutos un
+// trabajo del repositorio con velas de Binance, la misma casa donde opera el Executor. De él leen
+// la página, este aviso y el Executor, así que aquí ya no se anotan cruces propios: se leen los
+// suyos. Se guarda en KV para no bajarlo en cada vuelta; si la descarga falla sigue el guardado.
+const REGISTRO_URL = 'https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/cruces.json';
+async function registroVigente(env) {
+  const guardado = await env.ESTADO.get('registro');
+  const generado = (() => { try { return Date.parse(JSON.parse(guardado).generado); } catch { return 0; } })();
+  if (guardado && Date.now() - generado < 2 * 60000) return guardado;
+  const intento = +(await env.ESTADO.get('registro_intento')) || 0;
+  if (Date.now() - intento < 60000) return guardado;
+  await env.ESTADO.put('registro_intento', String(Date.now()));
+  try {
+    const r = await fetch(REGISTRO_URL);
+    if (!r.ok) return guardado;
+    const t = await r.text();
+    JSON.parse(t);
+    await env.ESTADO.put('registro', t);
+    return t;
+  } catch {
+    return guardado;
+  }
+}
+
+// El número del ciclo en curso (16-dic-2026): el del registro único, más uno cuando el Vigía ya vio el
+// cruce y el registro todavía no lo publicó. El aviso sale en el minuto del cruce y el registro se escribe
+// cada quince minutos, así que entre los dos hace falta este puente, sin listas guardadas: manda la hora
+// del cruce que el Vigía acaba de ver, solo si es más nueva que la última del registro y tiene menos de
+// media hora, que es de sobra lo que tarda la lectura en publicarlo.
+const PUENTE_MS = 30 * 60000;
+function cicloDe(registroTxt, ultimoCruceVivo) {
+  let j;
+  try { j = JSON.parse(registroTxt); } catch { return null; }
+  if (!j || !Number.isFinite(+j.ciclo)) return null;
+  const velas = (j.cruces || []).map((c) => +c.vela).filter(Number.isFinite);
+  const ultimo = velas.length ? Math.max(...velas) : 0;
+  const vivo = Number.isFinite(+ultimoCruceVivo) ? +ultimoCruceVivo : null;
+  const fresco = vivo !== null && vivo > ultimo && Date.now() - vivo < PUENTE_MS;
+  return +j.ciclo + (fresco ? 1 : 0);
 }
 
 const coma1 = (x) => (+x).toFixed(1).replace('.', ',');
@@ -284,7 +320,8 @@ function textoAviso(d, cambio) {
     `Movimiento: ${coma1(d.movHora)} %`,
     `Monto: ${montoTxt(d.montoHora)}`,
   );
-  if (d.distancia !== null) lineas.push(`Prox. cambio: ${coma1(d.distancia)} %`);
+  // El piso en PR, con su signo y sin ninguna palabra más (16-dic-2026, pedido del dueño)
+  if (Number.isFinite(d.piso)) lineas.push(`piso ${coma1(d.piso).replace('-', '\u2212')} %`);
   return lineas.join('\n');
 }
 
@@ -308,7 +345,7 @@ export function textoCercania(d) {
   // la zona va en el aviso (15-dic-2026, pedido del dueño): sin ella había que buscar el último
   // parte completo para saber dónde está. Zona, lo que falta para cambiar y la hora, nada más.
   const zona = d.estado === 'verde' ? 'Verde' : 'Roja';
-  return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `Prox. cambio: ${coma1(d.distancia)} %`].join('\n');
+  return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `piso ${coma1(d.piso).replace('-', '\u2212')} %`].join('\n');
 }
 
 async function slack(env, metodo, cuerpo, token) {
@@ -395,23 +432,6 @@ async function publicarAviso(request, env) {
   return Response.json({ ok: false, error: r.error }, { status: 502 });
 }
 
-// Registro de cruces (15-dic-2026, pedido del dueño): de cada cambio de ficha queda anotado el
-// cruce y la ficha a la que se pasa, nada más: ni horas, ni relojes, ni precios. Vive en KV, así
-// que no depende de que alguien tenga el canal o la página abiertos, y la página lo lee por
-// /cruces.
-const CLAVE_CRUCES = 'cruces';
-const MAX_CRUCES = 300;
-async function anotarCruce(env, r) {
-  try {
-    let lista = [];
-    try { const j = JSON.parse(await env.ESTADO.get(CLAVE_CRUCES)); if (Array.isArray(j)) lista = j; } catch {}
-    if (lista.some((x) => x && x.vela === r.vela && x.a === r.a)) return;
-    lista.push(r);
-    if (lista.length > MAX_CRUCES) lista = lista.slice(-MAX_CRUCES);
-    await env.ESTADO.put(CLAVE_CRUCES, JSON.stringify(lista));
-  } catch { /* el parte no se cae porque el registro falle */ }
-}
-
 async function revisar(env) {
   const d = await decidir();
   if (!d || d.estado === 'sin datos') return d;
@@ -431,12 +451,6 @@ async function revisar(env) {
   d.estado = color;
   const cambio = anterior != null && anterior !== color;
   d.distancia = d.distancias[color];
-  if (cambio) {
-    await anotarCruce(env, {
-      vela: Date.parse(d.ultimoCruce && d.ultimoCruce.hacia === color ? d.ultimoCruce.a : d.vela),
-      a: color,
-    });
-  }
   // Tiempo en la zona, como lo cuenta el Executor: minutos seguidos con el mismo
   // estado, contados hacia atrás sobre las velas que ya se bajan. Esas velas
   // alcanzan para unos 100 minutos; si el cruce quedó más atrás, se usa la hora
@@ -496,9 +510,8 @@ async function revisar(env) {
     // los dos porcentajes de la tabla de cruces, con la PR del momento
     const tablaTxt = await tablaVigente(env);
     d.probs = probs(tablaTxt, d.pr);
-    // Número de ciclo: el de la tabla más los cruces anotados después de su último punto. La misma
-    // cuenta en el Vigía, en el Executor y en la página.
-    d.ciclo = cicloDe(tablaTxt, await env.ESTADO.get(CLAVE_CRUCES));
+    // Número de ciclo: el del registro único, el mismo que leen el Executor y la página.
+    d.ciclo = cicloDe(await registroVigente(env), d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : null);
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
@@ -553,10 +566,13 @@ export default {
     try {
       const ruta = new URL(request.url).pathname;
       if (ruta === '/cruces') {
-        let cruces = [];
-        try { const j = JSON.parse(await env.ESTADO.get(CLAVE_CRUCES)); if (Array.isArray(j)) cruces = j; } catch {}
-        const tablaTxt = await tablaVigente(env);
-        const ciclo = cicloDe(tablaTxt, await env.ESTADO.get(CLAVE_CRUCES));
+        // El registro único: los mismos cruces que leen la página y el Executor.
+        const registroTxt = await registroVigente(env);
+        let reg = null;
+        try { reg = JSON.parse(registroTxt); } catch {}
+        const cruces = reg && Array.isArray(reg.cruces) ? reg.cruces : [];
+        const vivo = await decidir();
+        const ciclo = cicloDe(registroTxt, vivo && vivo.ultimoCruce ? Date.parse(vivo.ultimoCruce.a) : null);
         return new Response(JSON.stringify({ ciclo, cruces }), {
           headers: {
             'content-type': 'application/json; charset=utf-8',
@@ -581,3 +597,4 @@ export default {
     ctx.waitUntil(revisar(env));
   },
 };
+
