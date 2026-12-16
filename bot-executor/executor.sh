@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.97
+# Executor v1.98
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.97"
+VERSION="v1.98"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -730,14 +730,24 @@ tabla_cruces() {
 # los cruces anotados; si no responde, el que trae la tabla en "ciclo". La misma cuenta que el Vigía
 # y la página, sin tocar ninguna decisión.
 VIGIA_CRUCES="https://vigia.osmanvielma.workers.dev/cruces"
+# El número sale de la MISMA cuenta que en el monitor (15-dic-2026, pedido del dueño): el ciclo que
+# trae la tabla horneada más los cruces que llegaron después de su último punto. Antes se copiaba el
+# "ciclo" que publica el Vigía, que va un paso por detrás de los cruces que él mismo ya lista; por eso
+# el Executor decía 160 mientras el monitor decía 161.
 ciclo_actual() {
-  local n=""
-  n=$(curl -sS --max-time 6 "$VIGIA_CRUCES" 2>/dev/null | grep -o '"ciclo": *[0-9]*' | head -1 | grep -o '[0-9]*')
-  if [ -z "$n" ]; then
-    local f="$DIR_CLAVES/.tabla-cruces.json"
-    [ -f "$f" ] && n=$(grep -o '"ciclo": *[0-9]*' "$f" | head -1 | grep -o '[0-9]*')
+  local f="$DIR_CLAVES/.tabla-cruces.json" n="" ultimo="" ult="" resp="" despues=0
+  [ -f "$f" ] || { printf ''; return; }
+  n=$(grep -o '"ciclo": *[0-9]*' "$f" | head -1 | grep -o '[0-9]*')
+  [ -n "$n" ] || { printf ''; return; }
+  ultimo=$(grep -o '"t": *"[^"]*"' "$f" | tail -1 | cut -d'"' -f4)
+  resp=$(curl -sS --max-time 6 "$VIGIA_CRUCES" 2>/dev/null)
+  if [ -n "$ultimo" ] && [ -n "$resp" ]; then
+    ult=$(date -d "$ultimo" +%s%3N 2>/dev/null)
+    if [ -n "$ult" ]; then
+      despues=$(printf '%s' "$resp" | grep -o '"vela": *[0-9]*' | grep -o '[0-9]*' | awk -v u="$ult" '$1+0 > u+0' | wc -l)
+    fi
   fi
-  printf '%s' "$n"
+  printf '%s' "$(( n + despues ))"
 }
 
 # puestos en el ranking de la tabla para una PR dada: imprime "cierre max de"
