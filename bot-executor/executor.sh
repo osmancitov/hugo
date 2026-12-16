@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.00"
+VERSION="v2.01"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -617,6 +617,11 @@ zona_actual() {
       fb = eje * (1 - FIJO)
       dcc = (pos == 1) ? (razon - fb) / fb * 100 : (fa - razon) / fa * 100
       borde = (pos == 1) ? fb : fa
+      # piso en PR (16-dic-2026, pedido del dueño): los puntos de PR que se mueve la ficha que se tiene
+      # si la razón toca su borde, repartiendo igual entre las dos. Con f = borde / razón, cada ficha se
+      # mueve (f - 1) / (f + 1); para la ficha que se tiene, el signo lo pone el lado.
+      f = borde / razon
+      piso = (pos == 1 ? 1 : -1) * (f - 1) / (f + 1) * 100
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
       efi = (mx1 - mn1) * 100
@@ -629,7 +634,7 @@ zona_actual() {
       pc = (ic > 0) ? (pos == 1 ? px[ic] : ps[ic]) : 0
       pa = (pos == 1) ? px[M] : ps[M]
       tc = (ic > 0) ? vid[ic] : 0
-      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f %.6f %.6f %s\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc, pc, pa, tc
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f %.6f %.6f %s %.2f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc, pc, pa, tc, piso
     }'
 }
 
@@ -1210,7 +1215,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
+  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
@@ -1303,6 +1308,7 @@ automatico() {
       eje=$(printf '%s' "$sz" | awk '{print $4}')
       borde=$(printf '%s' "$sz" | awk '{print $5}')
       dcc=$(printf '%s' "$sz" | awk '{print $6}')
+      piso=$(printf '%s' "$sz" | awk '{print $14}')
       efi=$(printf '%s' "$sz" | awk '{print $7}')
       mon=$(printf '%s' "$sz" | awk '{print $8}')
       # la razón en la vela del cruce, si el historial bajado alcanza a verlo
@@ -1476,7 +1482,8 @@ automatico() {
       suma "Monto: $mon_h"
       # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
       # todas las vueltas, como en el Vigía.
-      suma "Prox. cambio: $(fmt1 "$dcc") %"
+      # El piso en PR, con su signo y sin ninguna palabra más (16-dic-2026, pedido del dueño)
+      suma "piso $(fmt1 "$piso" | sed 's/-/\xe2\x88\x92/') %"
       [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
