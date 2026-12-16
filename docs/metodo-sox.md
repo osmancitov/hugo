@@ -80,26 +80,27 @@ El Vigía y el Executor escriben bloques parecidos: líneas cortas, separadas po
 ```
 🟢
 
-6:45 am
-PR: +5,6 · 4º / 9º
-Tiempo: 8,6 h · 17º
+10:56 am
+Ciclo 164
+PR: +6,6 · 4º / 12º
+Positivos: top 8
+Tiempo: 11,8 h
 
-L / S: 35,07 / 49,82
+L/S: 33,86 / 47,83 / +11,4 %
 Razón: 0,71
-R/E: +9,2 %
 
-Monto h: $1,6 M
-Mov. 1 h: 2,4 %
-Mov. 15 h: 9,1 %
-Prox. cambio: 8,5 %
+Movimiento: 10,7 %
+Monto: $409 mil
+piso −10,4 %
 
 Saldo: 166,04 / 0,27 / 0,04
 ```
 
 - El Vigía solo muestra 🟢 verde o 🔴 roja, el color del ciclo.
 - La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
-- `Prox. cambio` es la distancia al borde que manda, y se muestra siempre. El Executor indica la distancia al borde contrario.
-- La conclusión se escribe solo cuando hay algo que decir: sin vela nueva o cruce. Sin nada, el bloque cierra en `Prox. cambio`.
+- `piso` es la distancia en puntos de PR entre el PR de ahora y el que habría si la razón tocara su borde, con reparto igual entre las dos fichas: si la razón tiene que multiplicarse por f, cada ficha se mueve (f−1)/(f+1) y el PR se mueve esos puntos. Va con su signo y sin ninguna palabra más, en el Vigía y en el Executor.
+- El número de ciclo es el del registro único de cruces (ver [arquitectura.md](arquitectura.md)); cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más.
+- La conclusión se escribe solo cuando hay algo que decir: sin vela nueva o cruce. Sin nada, el bloque cierra en `piso`.
 - La línea del saldo es solo del Executor: el Vigía no consulta saldos.
 
 ## Los resultados
