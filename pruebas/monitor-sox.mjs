@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -185,4 +185,53 @@ test('mechasDeVelas: mínimo y máximo del precio real dentro de cada tramo', ()
   assert.equal(m[1][1], pr(105.4, 105.4));
   // fuera de la ventana de velas no hay dato: ahí manda la tabla horneada
   assert.equal(mechasDeVelas(rec, velas.slice(12))[0], null);
+});
+
+test('los cruces del registro son los únicos: la página les pone precio y no los busca', () => {
+  const m = 60000, t0 = 1000 * m;
+  const velas = [
+    { t: t0, l: 30, s: 60 },
+    { t: t0 + m, l: 31, s: 59 },
+    { t: t0 + 2 * m, l: 30.6, s: 59.5 },
+  ];
+  const nube = [
+    { vela: t0, a: 'verde' },
+    { vela: t0 + m, a: 'roja' },
+    { vela: t0 + 2 * m, a: 'verde' },
+  ];
+  const cruces = crucesDelRegistro(nube, velas);
+  assert.deepEqual(cruces.map((c) => [c.t, c.pos]), [[t0, 1], [t0 + m, -1], [t0 + 2 * m, 1]]);
+  assert.deepEqual(cruces.map((c) => c.p0), [30, 59, 30.6], 'el precio de la ficha en la vela del cruce');
+  // lo que dejó el tramo que se cierra: la ficha que se tenía, valorada en la vela del cruce, menos la fricción
+  assert.equal(cruces[1].pr, +(((31 / 30 - 1) * 100 - 0.4).toFixed(2)), 'cierra el tramo verde con el precio del verde en esa vela');
+  assert.equal(cruces[2].pr, +(((59.5 / 59 - 1) * 100 - 0.4).toFixed(2)), 'y el rojo, con el precio del rojo');
+  assert.deepEqual(crucesDelRegistro(null, velas), [], 'sin registro no hay cruces inventados');
+  assert.deepEqual(crucesDelRegistro([{ vela: 'x', a: 'verde' }], velas), [], 'lo que no es una vela no entra');
+});
+
+test('la tabla se concilia con el registro por la vela del cruce, no por cercanía', () => {
+  const m = 60000, t = (k) => 1000 * m + k * m;
+  const tabla = { tramos: [{ t: t(0), zona: 'verde', p0: 10, pr: [0], dur: 1 }, { t: t(10), zona: 'roja', p0: 11, pr: [0], dur: 1 }] };
+  // el registro trae el mismo cruce en la misma vela y uno nuevo después
+  const iguales = cortesDeCiclos(tabla, [{ t: t(0), pos: 1 }, { t: t(10), pos: -1 }, { t: t(20), pos: 1, p0: 12 }]);
+  assert.deepEqual(iguales.map((c) => [c.t0, c.zona]), [[t(0), 'verde'], [t(10), 'roja'], [t(20), 'verde']]);
+  assert.equal(iguales.length, 3, 'el cruce que la tabla ya tenía no se duplica');
+  // un cruce del registro una vela después del último tramo de la tabla es un ciclo nuevo: no se junta por cercanía
+  const desfasado = cortesDeCiclos(tabla, [{ t: t(11), pos: -1 }]);
+  assert.deepEqual(desfasado.map((c) => [c.t0, c.zona]), [[t(0), 'verde'], [t(10), 'roja'], [t(11), 'roja']]);
+  assert.equal(desfasado.length, 3, 'si la tabla y el registro no marcan la misma vela, no son el mismo cruce');
+  // sin registro manda la tabla tal cual
+  assert.equal(cortesDeCiclos(tabla, []).length, 2);
+});
+
+test('un ciclo de una vela no se dibuja como ciclo aparte si el registro no lo abre', () => {
+  const m = 60000, t = (k) => 1000 * m + k * m;
+  const tabla = { paso: 1, friccion: 0.4, tramos: [{ t: t(0), zona: 'verde', p0: 10, pr: [0], dur: 1 }, { t: t(10), zona: 'roja', p0: 11, pr: [0], dur: 1 }] };
+  const velas = [];
+  for (let k = 0; k <= 30; k++) velas.push({ t: t(k), l: 10 + k * 0.1, s: 20 - k * 0.1 });
+  // el registro confirma los dos cruces de la tabla: dos ciclos, el segundo en curso
+  const ciclos = curvasDeCiclos(tabla, velas, { cruces: [{ t: t(0), pos: 1 }, { t: t(10), pos: -1 }] }, t(30));
+  assert.equal(ciclos.length, 2);
+  assert.deepEqual(ciclos.map((c) => c.abierto), [false, true]);
+  assert.equal(ciclos[0].t1, t(10));
 });
