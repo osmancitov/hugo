@@ -1081,7 +1081,9 @@ async function pintar() {
     // de ese ciclo quedó congelada en el horneado y su mecha se quedaba en lo que había llegado entonces, así
     // que la barra no mostraba el máximo ya tocado. Las cerradas no cambian: en ellas la viva y la horneada
     // son la misma curva, y donde no hay viva sigue mandando la horneada.
-    const ultimaBarra = (rec || []).length - 1;
+    // la vela del ciclo que corre es la última y su mecha es la entrada (rec.length - 2): cada entrada k del
+    // recorrido es el cierre del ciclo k, que es donde ABRE el k+1
+    const ultimaBarra = (rec || []).length - 2;
     const mechasFinales = mechas.map((m, k) => (k === ultimaBarra && mechasVivas[k] ? mechasVivas[k] : (m || mechasVivas[k] || null)));
     const v = ventanaRecorrido(rec, n, mechasFinales);
     if (!v) return;
