@@ -182,26 +182,69 @@ if (!DATOS) {
     acerca(e.deltaY > 0 ? 1.25 : 0.8, e.clientX - r.left);
   }, { passive: false });
 
+  // Dos dedos: el pellizco acerca y aleja, y el punto que se pellizca se queda debajo de los dedos
+  // (16-dic-2026, pedido del dueño: en el teléfono no hay rueda). Un dedo sigue arrastrando y con el ratón
+  // todo queda como estaba: un puntero arrastra, la rueda acerca.
+  const punteros = new Map();
+  let pellizco = null;
   lienzo.addEventListener('pointerdown', (e) => {
-    arrastre = { x: e.clientX, vista: { ...vista } };
-    lienzo.classList.add('arrastrando');
-    lienzo.setPointerCapture(e.pointerId);
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    try { lienzo.setPointerCapture(e.pointerId); } catch { /* un puntero sintético no se puede capturar */ }
+    if (punteros.size === 2) {
+      const [a, b] = [...punteros.values()];
+      pellizco = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, medio: (a.x + b.x) / 2, vista: { ...vista } };
+      arrastre = null;
+      lienzo.classList.add('arrastrando');
+      return;
+    }
+    if (punteros.size === 1) {
+      arrastre = { x: e.clientX, vista: { ...vista } };
+      lienzo.classList.add('arrastrando');
+    }
   });
   lienzo.addEventListener('pointermove', (e) => {
+    if (!punteros.has(e.pointerId)) return;
+    punteros.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const W = ancho(), ML = 44, MR = 12, util = Math.max(1, W - ML - MR);
+    if (pellizco && punteros.size >= 2) {
+      const [a, b] = [...punteros.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const medio = (a.x + b.x) / 2;
+      const anchoIni = pellizco.vista.x1 - pellizco.vista.x0;
+      // separar los dedos encoge la ventana: se acerca; juntarlos la abre
+      const nuevo = Math.max(0.5, Math.min(total, anchoIni * (pellizco.d / d)));
+      const r = lienzo.getBoundingClientRect();
+      const enVista = (x) => Math.min(1, Math.max(0, (x - r.left - ML) / util));
+      const ancla = pellizco.vista.x0 + anchoIni * enVista(pellizco.medio);
+      const x0 = Math.max(0, Math.min(total - nuevo, ancla - nuevo * enVista(medio)));
+      vista = { x0, x1: x0 + nuevo };
+      dibuja();
+      return;
+    }
     if (!arrastre) return;
-    const W = ancho(), ML = 44, MR = 12;
-    const porPixel = (arrastre.vista.x1 - arrastre.vista.x0) / Math.max(1, W - ML - MR);
+    const porPixel = (arrastre.vista.x1 - arrastre.vista.x0) / util;
     const d = (e.clientX - arrastre.x) * porPixel;
     const anchoVista = arrastre.vista.x1 - arrastre.vista.x0;
     let x0 = Math.max(0, Math.min(total - anchoVista, arrastre.vista.x0 - d));
     vista = { x0, x1: x0 + anchoVista };
     dibuja();
   });
-  const suelta = () => { arrastre = null; lienzo.classList.remove('arrastrando'); };
+  const suelta = (e) => {
+    if (e && e.pointerId !== undefined) punteros.delete(e.pointerId);
+    if (punteros.size < 2) pellizco = null;
+    if (punteros.size === 1) {
+      // queda un dedo: sigue arrastrando desde donde está, sin saltar
+      const [p] = [...punteros.values()];
+      arrastre = { x: p.x, vista: { ...vista } };
+    } else if (!punteros.size) {
+      arrastre = null;
+      lienzo.classList.remove('arrastrando');
+    }
+  };
   lienzo.addEventListener('pointerup', suelta);
   lienzo.addEventListener('pointercancel', suelta);
   lienzo.addEventListener('dblclick', () => { vista = { x0: 0, x1: total }; dibuja(); });
   window.addEventListener('resize', dibuja);
   dibuja();
-  window.__curva = { ciclos: ciclos.length, minutos: total, vista };
+  window.__curva = { ciclos: ciclos.length, minutos: total, get vista() { return { ...vista }; } };
 }
