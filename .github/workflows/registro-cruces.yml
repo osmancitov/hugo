@@ -1,0 +1,50 @@
+# Registro único de cruces (16-dic-2026, pedido del dueño). Corre en el repositorio porque es el
+# único sitio siempre encendido que alcanza Binance: desde Cloudflare, Binance responde 403/451, y
+# por eso el Vigía de la nube leía HTX y marcaba el mismo cruce una vela después que la tabla, con
+# lo que salía un ciclo falso de un minuto. Aquí el registro sale de Binance, la misma casa donde
+# opera el Executor, y de él leen la página, el aviso del Vigía y el Executor.
+name: Registro de cruces
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: registro-cruces
+  cancel-in-progress: false
+
+jobs:
+  registro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Calcular el registro
+        run: node .github/registro-cruces.mjs
+      - name: Guardar si cambió
+        run: |
+          if git diff --quiet -- mercado/fondos/monitor-sox/cruces.json; then
+            echo "El registro no cambió."
+            exit 0
+          fi
+          git config user.name "Osmancito"
+          git config user.email "osmanvielma@gmail.com"
+          git add mercado/fondos/monitor-sox/cruces.json
+          git commit -m "Registro de cruces"
+          # la lectura horaria empuja cada 15 minutos: se rebasa y se reintenta antes de darlo por perdido
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            sleep 5
+            git pull --rebase --autostash origin main
+          done
+          echo "No se pudo empujar el registro."
+          exit 1
