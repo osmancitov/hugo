@@ -1077,7 +1077,12 @@ async function pintar() {
     const curvasDibujadas = (CICLOS_DIBUJADOS || []).map((c) => ({ t0: c.t0, pts: c.pts }));
     const mechas = mechasDeCurvas(rec, curvasHorneadas);
     const mechasVivas = mechasDeCurvas(rec, curvasDibujadas);
-    const mechasFinales = mechas.map((m, k) => m || mechasVivas[k] || null);
+    // La mecha del ciclo que corre sale SIEMPRE de la curva viva (16-dic-2026, pedido del dueño): la horneada
+    // de ese ciclo quedó congelada en el horneado y su mecha se quedaba en lo que había llegado entonces, así
+    // que la barra no mostraba el máximo ya tocado. Las cerradas no cambian: en ellas la viva y la horneada
+    // son la misma curva, y donde no hay viva sigue mandando la horneada.
+    const ultimaBarra = (rec || []).length - 1;
+    const mechasFinales = mechas.map((m, k) => (k === ultimaBarra && mechasVivas[k] ? mechasVivas[k] : (m || mechasVivas[k] || null)));
     const v = ventanaRecorrido(rec, n, mechasFinales);
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
