@@ -31,11 +31,20 @@ Un visor estático publicado por GitHub Pages, con sus registros guardados como 
 | `.github/*.mjs` | Los programas que ejecutan los flujos. |
 | `registros/` | Todos los datos publicados. Ver [datos.md](datos.md). |
 | `mercado/` | Las páginas de Mercado: el Monitor SOX y Mareas. |
+| `registros/` | Las páginas de Registros: hoy solo Ciclos SOX, la curva de PR de todos los ciclos. |
+| `mercado/fondos/monitor-sox/cruces.json` | El registro único de cruces: lo escribe Actions y de él leen la página, el Vigía y el Executor. |
 | `docs/` | Esta documentación. |
 | `pruebas/` | Pruebas sin red. |
-| `bot-executor/`, `bot-vigia/` | El Executor y el Vigía, cada uno con su README. |
+| `bot-executor/`, `bot-vigia/` | El Executor y el Vigía; el Vigía lleva su `worker.js` desplegado y su README. |
 | `exec/`, `cimiento/` | Los dos proyectos personales de operación. |
 | `identidad/`, `img/` | Imágenes del sitio. |
+
+## El reporte, el Vigía y el Executor
+
+- **El reporte** es el mensaje de Slack que se edita cada minuto con el estado del ciclo: color, número de ciclo, PR con sus dos puestos, tiempo en la zona, los dos precios con el porcentaje de la razón, la razón, lo negociado en la hora y el `piso`. Al cambiar de color sale un mensaje nuevo, en el minuto del cruce.
+- **El Vigía** (`bot-vigia/`) es el programa de la nube que arma ese mensaje: mira el precio cada minuto y decide el color. Su código desplegado es el de `bot-vigia/worker.js`.
+- **El Executor** (`bot-executor/`) opera entre las dos fichas y escribe su propio bloque con las mismas líneas.
+- **El registro único de cruces** (`mercado/fondos/monitor-sox/cruces.json`) es la única lista de cruces del sistema: la escribe `registro-cruces.mjs` dentro de la lectura de cada 15 minutos, con la misma casa que el Executor (Binance), y de ella leen la página de Ciclos SOX, el Vigía y el Executor. El número de ciclo sale de ahí; cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más.
 
 ## Los programas de `.github/`
 
@@ -56,6 +65,7 @@ Un visor estático publicado por GitHub Pages, con sus registros guardados como 
 | `datos-publicos-diaria.mjs` | Desvía dos rutas de Binance al host público de datos en Actions. |
 | `contexto-diaria.mjs` | Identidad de la corrida para los avisos. |
 | `tabla-cruces.mjs` | Publica la tabla diaria de los 30 cruces del método. |
+| `registro-cruces.mjs` | Escribe el registro único de cruces con velas de 1 minuto de Binance. Corre dentro de la lectura de cada 15 minutos y solo escribe cuando cambia la lista. |
 
 ## Módulos de `app/modulos/`
 
