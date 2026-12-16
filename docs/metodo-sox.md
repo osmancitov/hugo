@@ -18,6 +18,12 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
 
 6. **Fuente de las velas**: Binance, `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de un minuto. Es la única con historia suficiente para el recorrido: Binance entrega meses de velas de un minuto, y HTX solo devuelve las últimas 2 000, unas 33 horas. El Monitor, el Executor y el Vigía local leen esa fuente y dan el mismo número en el mismo minuto. El Vigía de la nube es la excepción: corre en Cloudflare, y Binance bloquea a la nube (403 en `data-api.binance.vision`, 451 en `api.binance.com`, medido el 14-dic-2026; ningún espejo público lo resuelve), así que lee la misma pareja y la misma ventana en HTX. Entre las dos casas el hueco es de 0,06 % en la mediana y 0,15 % en el p90, y por eso un cruce puede caer un minuto antes o después. El precio real de compra es el de la casa donde se ejecuta: el Executor opera en Binance.
 
+## El registro de cruces
+
+Hay un solo registro de cruces, y sale de Binance: `mercado/fondos/monitor-sox/cruces.json`, que escribe cada cinco minutos el trabajo «Registro de cruces» del repositorio con la misma regla del método. De él leen los tres: la página, el aviso del Vigía en Slack y el Executor. Vive en el repositorio porque es el único sitio siempre encendido que alcanza Binance; desde Cloudflare Binance responde 403 y 451, y por eso el registro nació antes en la nube del Vigía leyendo HTX, que marcaba el mismo cruce una vela después que la tabla horneada y sacaba un ciclo falso de un minuto con su punto.
+
+La tabla horneada no compite con el registro: la identidad de un cruce es su vela, no una cercanía. Un cruce que la tabla ya horneó no se vuelve a dibujar, y uno que la tabla todavía no horneó abre su ciclo. El número del ciclo en curso es el del registro más los cruces que cada programa ya vio y el registro todavía no publicó, así que la página, el aviso y el Executor dicen el mismo número.
+
 ## Los nombres
 
 - **Razón**: SOXL / SOXS, con velas cerradas de 1 minuto de Binance (`SOXLBUSDT` / `SOXSBUSDT`). La vela del minuto en curso no entra.
