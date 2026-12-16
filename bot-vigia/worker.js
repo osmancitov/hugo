@@ -335,13 +335,17 @@ function textoAviso(d, cambio) {
 // Texto (10-dic-2026, pedido del dueño): el emoji solo en su línea, una línea en
 // blanco, la hora de la última vela leída (la misma de los reportes) y debajo una
 // sola línea con la distancia, abreviada como en el bloque vivo.
-export function nivelAviso(distancia, nivelPrev) {
-  if (distancia === null || distancia === undefined) return { nivel: 0, avisar: 0 };
-  let nivel = nivelPrev;
-  if (distancia > 3) nivel = 0;
-  if (distancia < 1 && nivel !== 1) return { nivel: 1, avisar: 1 };
-  if (distancia < 2 && nivel === 0) return { nivel: 2, avisar: 2 };
-  return { nivel, avisar: 0 };
+export function nivelAviso(piso, nivelPrev) {
+  // Avisos de cercania (16-dic-2026, pedido del dueño): en puntos de PR, los mismos del piso, y tres
+  // niveles: 3, 2 y 1. Se mira la magnitud, porque el piso siempre va en negativo. Cada nivel se avisa
+  // una vez, al pasar de lejos a cerca; si se aleja del todo se rearma.
+  if (piso === null || piso === undefined || !Number.isFinite(+piso)) return { nivel: 0, avisar: 0 };
+  const d = Math.abs(+piso);
+  const previo = Number.isFinite(+nivelPrev) ? +nivelPrev : 0;
+  if (d > 3) return { nivel: 0, avisar: 0 };
+  const toca = d < 1 ? 1 : d < 2 ? 2 : 3;
+  if (previo === 0 || toca < previo) return { nivel: toca, avisar: toca };
+  return { nivel: previo, avisar: 0 };
 }
 
 export function textoCercania(d) {
@@ -518,7 +522,7 @@ async function revisar(env) {
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
-  const aviso = nivelAviso(cambio ? null : d.distancia, nivelPrev);
+  const aviso = nivelAviso(cambio ? null : d.piso, nivelPrev);
   if (aviso.nivel !== (nivelTxt === null ? 0 : +nivelTxt)) {
     await env.ESTADO.put('aviso_nivel', String(aviso.nivel));
   }
