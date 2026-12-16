@@ -16,6 +16,7 @@ on:
 
 permissions:
   contents: write
+  actions: write      # para despachar el registro de cruces
 
 concurrency:
   group: lectura-horaria
@@ -113,3 +114,18 @@ jobs:
             sleep $((i * 5))
           done
           echo "No pude publicar la lectura de cripto."; exit 1
+
+      # El registro de cruces tiene su propio trabajo cada cinco minutos, pero GitHub puede demorar o descartar
+      # un cron. El reloj que despacha esta lectura cada quince minutos lo empuja también, así el registro
+      # nunca se queda viejo y la página y el Vigía leen algo al día (16-dic-2026).
+      - name: Empujar el registro de cruces
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          curl -fsS -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            -H "X-GitHub-Api-Version: 2022-11-28" \
+            -d '{"ref":"main"}' \
+            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/registro-cruces.yml/dispatches"
+          echo "Registro de cruces despachado."
