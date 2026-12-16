@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.02"
+VERSION="v2.03"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1218,7 +1218,7 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
+  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
@@ -1487,7 +1487,7 @@ automatico() {
       # todas las vueltas, como en el Vigía.
       # El piso en PR, con su signo y sin ninguna palabra más (16-dic-2026, pedido del dueño)
       suma "piso $(fmt1 "$piso" | sed 's/-/\xe2\x88\x92/') %"
-      [ -z "$primera" ] && avisos_distancia "$dcc_prev" "$dcc"
+      [ -z "$primera" ] && avisos_piso "$piso_prev" "$piso"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
       # lectura por vuelta: el cruce usa la misma, no pide otra.
@@ -1592,7 +1592,7 @@ automatico() {
         fi
       fi
     fi
-    if [ -n "$zona" ] && [ -z "$vela_vieja" ]; then zona_prev="$zona"; dcc_prev="$dcc"; primera=""; fi
+    if [ -n "$zona" ] && [ -z "$vela_vieja" ]; then zona_prev="$zona"; dcc_prev="$dcc"; piso_prev="$piso"; primera=""; fi
     # espejo: se manda el bloque tal cual, sin que el Worker lo toque. Mensaje
     # nuevo en un cruce; el resto refresca el vivo, que la pantalla redibuja
     # una vez por minuto. El corte de 20 s solo evita mandar dos veces en el
@@ -1716,17 +1716,22 @@ hablar_aviso() {
 # avisos por la distancia al cambio de color: al entrar al 2 % y al
 # 1 % vibra y dice el porcentaje; al llegar (cruce) vibra y dice "Cambio de
 # tendencia" (eso vive en el disparador)
-avisos_distancia() {
-  local a="$1" b="$2"
+# Avisos de cercania al cruce (16-dic-2026, pedido del dueño): en puntos de PR, los mismos del piso, y
+# tres niveles: 3, 2 y 1. Se comparan las magnitudes, porque el piso siempre va en negativo, y se dice
+# el número que toca.
+avisos_piso() {
+  local a="$1" b="$2" n
   [ -n "$a" ] && [ -n "$b" ] || return 0
-  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 2 && b <= 2) }'; then
-    vibrar_aviso
-    hablar_aviso "2 por ciento"
-  fi
-  if awk -v a="$a" -v b="$b" 'BEGIN { exit !(a > 1 && b <= 1) }'; then
-    vibrar_aviso
-    hablar_aviso "1 por ciento"
-  fi
+  n=$(awk -v a="$a" -v b="$b" 'BEGIN {
+    a = (a < 0 ? -a : a); b = (b < 0 ? -b : b);
+    if (b > 3) { print 0; exit }
+    toca = (b < 1 ? 1 : (b < 2 ? 2 : 3));
+    previo = (a > 3 ? 0 : (a < 1 ? 1 : (a < 2 ? 2 : 3)));
+    print ((previo == 0 || toca < previo) ? toca : 0)
+  }')
+  case "$n" in 0|"") return 0;; esac
+  vibrar_aviso
+  if [ "$n" = "1" ]; then hablar_aviso "1 punto"; else hablar_aviso "$n puntos"; fi
 }
 
 tomar_wakelock
