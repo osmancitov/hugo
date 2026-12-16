@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v1.99
+# Executor v2.00
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v1.99"
+VERSION="v2.00"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -726,27 +726,25 @@ tabla_cruces() {
   rm -f "$f.nueva" 2>/dev/null
 }
 
-# Número del ciclo en curso (15-dic-2026, pedido del dueño): el que calcula el Vigía con la tabla y
-# los cruces anotados; si no responde, el que trae la tabla en "ciclo". La misma cuenta que el Vigía
-# y la página, sin tocar ninguna decisión.
-VIGIA_CRUCES="https://vigia.osmanvielma.workers.dev/cruces"
-# El número sale de la MISMA cuenta que en el monitor (15-dic-2026, pedido del dueño): el ciclo que
-# trae la tabla horneada más los cruces que llegaron después de su último punto. Antes se copiaba el
-# "ciclo" que publica el Vigía, que va un paso por detrás de los cruces que él mismo ya lista; por eso
-# el Executor decía 160 mientras el monitor decía 161.
+# Número del ciclo en curso (16-dic-2026, pedido del dueño): el del registro único de cruces, que se
+# escribe cada cinco minutos con velas de Binance y leen la página, el Vigía y el Executor. Si la ficha
+# de ahora ya no es la del último cruce anotado, hubo un cruce que el registro todavía no publicó y se
+# suma uno. Antes se sumaba al número de la tabla TODAS las entradas del registro, y el número se iba
+# separando solo.
+REGISTRO_CRUCES="https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/cruces.json"
 ciclo_actual() {
-  # Tres escalones, del mas fiel al mas viejo (15-dic-2026): la tabla mas los cruces que llegaron
-  # despues de su ultimo punto (la misma cuenta que el monitor); si no, el contador del Vigia tal
-  # cual; si no, el ultimo numero bueno que se guardo. Nunca deja el renglon vacio.
-  local f="$DIR_CLAVES/.tabla-cruces.json" c="$DIR_CLAVES/.ciclo-ultimo" n="" resp="" cruces="" out=""
-  resp=$(curl -sS --max-time 6 "$VIGIA_CRUCES" 2>/dev/null)
-  if [ -f "$f" ]; then
-    n=$(grep -o '"ciclo": *[0-9]*' "$f" | head -1 | grep -o '[0-9]*')
-    cruces=$(printf '%s' "$resp" | grep -o '"vela": *[0-9]*' | wc -l)
-    [ -n "$n" ] && out=$(( n + cruces ))
+  local f="$DIR_CLAVES/.registro-cruces.json" c="$DIR_CLAVES/.ciclo-ultimo" n="" a="" out="" resp=""
+  resp=$(curl -sS --max-time 6 "$REGISTRO_CRUCES" 2>/dev/null)
+  if [ -n "$resp" ]; then
+    printf '%s' "$resp" > "$f" 2>/dev/null
+  elif [ -f "$f" ]; then
+    resp=$(cat "$f" 2>/dev/null)
   fi
-  if [ -z "$out" ]; then
-    out=$(printf '%s' "$resp" | grep -o '"ciclo": *[0-9]*' | head -1 | grep -o '[0-9]*')
+  n=$(printf '%s' "$resp" | grep -o '"ciclo": *[0-9]*' | head -1 | grep -o '[0-9]*')
+  a=$(printf '%s' "$resp" | grep -o '"a": *"[a-z]*"' | tail -1 | sed 's/.*"\([a-z]*\)"$/\1/')
+  if [ -n "$n" ]; then
+    out=$n
+    if [ -n "$a" ] && [ -n "$zona" ] && [ "$zona" != "$a" ]; then out=$(( n + 1 )); fi
   fi
   if [ -n "$out" ]; then
     printf '%s' "$out" > "$c" 2>/dev/null
