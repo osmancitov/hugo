@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.01"
+VERSION="v2.02"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -620,8 +620,11 @@ zona_actual() {
       # piso en PR (16-dic-2026, pedido del dueño): los puntos de PR que se mueve la ficha que se tiene
       # si la razón toca su borde, repartiendo igual entre las dos. Con f = borde / razón, cada ficha se
       # mueve (f - 1) / (f + 1); para la ficha que se tiene, el signo lo pone el lado.
+      # va siempre en negativo (16-dic-2026, pedido del dueño): la banda del otro lado siempre está contra
+      # la ficha que se tiene, así que el PR baja en los dos lados del eje
       f = borde / razon
-      piso = (pos == 1 ? 1 : -1) * (f - 1) / (f + 1) * 100
+      pp = (f - 1) / (f + 1) * 100
+      piso = (pp < 0 ? pp : -pp)
       mn1 = 1e18; mx1 = -1e18; s1 = 0
       for (j = M - 59; j <= M; j++) { if (lr[j] < mn1) mn1 = lr[j]; if (lr[j] > mx1) mx1 = lr[j]; s1 += mo[j] }
       efi = (mx1 - mn1) * 100
