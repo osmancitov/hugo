@@ -704,23 +704,72 @@ let TABLA_CURVAS = null, TABLA_LEIDA = 0;
 // el número del ciclo en curso, para el rótulo de las curvas de PR
 let CICLO_N = null;
 const TABLA_VENCE = 30 * 60000;
-// Los cruces que el Vigía anota en la nube (15-dic-2026, pedido del dueño): así un cruce que
-// entró con la página cerrada sigue apareciendo al abrirla, sin depender de que alguien esté
-// mirando el canal. El registro no lleva hora de reloj: trae la vela del cruce, la ficha a la
-// que pasa y las horas desde el cruce anterior.
-const NUBE_CRUCES = 'https://vigia.osmanvielma.workers.dev/cruces';
-let CRUCES_NUBE = [], NUBE_LEIDA = 0;
-const NUBE_VENCE = 2 * 60000;
-async function crucesDeLaNube() {
-  if (NUBE_LEIDA && Date.now() - NUBE_LEIDA < NUBE_VENCE) return CRUCES_NUBE;
+// El registro único de cruces (16-dic-2026, pedido del dueño). Lo escribe cada cinco minutos el
+// trabajo "Registro de cruces" del repositorio, con velas de Binance, la misma casa donde opera el
+// Executor, y aquí lo leen la página, el aviso del Vigía y el Executor. Antes este registro nacía en
+// la nube del Vigía, que no puede leer Binance y lee HTX: el mismo cruce quedaba anotado una vela
+// después que en la tabla horneada y salía un ciclo falso de un minuto con su punto. La página no
+// calcula cruces para el registro: los dibuja de su propia lectura de Binance, que es la misma regla
+// y la misma casa, y de aquí solo toma el número del ciclo y lo que su ventana no alcanza a ver.
+const REGISTRO_CRUCES = './cruces.json';
+let CRUCES_REGISTRO = [], REGISTRO_CICLO = null, REGISTRO_LEIDO = 0;
+const REGISTRO_VENCE = 2 * 60000;
+async function registroDeCruces() {
+  if (REGISTRO_LEIDO && Date.now() - REGISTRO_LEIDO < REGISTRO_VENCE) return CRUCES_REGISTRO;
   try {
-    const r = await fetch(NUBE_CRUCES, { cache: 'no-store' });
+    const r = await fetch(REGISTRO_CRUCES, { cache: 'no-cache' });
     if (r.ok) {
       const j = await r.json();
-      if (j && Array.isArray(j.cruces)) { CRUCES_NUBE = j.cruces; NUBE_LEIDA = Date.now(); }
+      if (j && Array.isArray(j.cruces)) {
+        CRUCES_REGISTRO = j.cruces;
+        REGISTRO_CICLO = Number.isFinite(+j.ciclo) ? +j.ciclo : null;
+        REGISTRO_LEIDO = Date.now();
+      }
     }
-  } catch { /* sin nube queda lo que ya se tenía */ }
-  return CRUCES_NUBE;
+  } catch { /* sin registro queda lo que ya se tenía */ }
+  return CRUCES_REGISTRO;
+}
+
+// Los cruces del registro con la ficha y el precio que les pone la página, para lo que su ventana de
+// velas no alcanza a ver (un cruce que entró con la página cerrada más de tres días atrás).
+export function crucesDelRegistro(registro, velas) {
+  const lista = (registro || [])
+    .filter((c) => c && Number.isFinite(+c.vela) && (c.a === 'verde' || c.a === 'roja'))
+    .map((c) => ({ t: +c.vela, pos: c.a === 'verde' ? 1 : -1 }))
+    .sort((a, b) => a.t - b.t);
+  const velaDe = (t) => (velas || []).find((p) => p.t === t) || null;
+  for (let k = 0; k < lista.length; k++) {
+    const c = lista[k], v = velaDe(c.t);
+    if (v) c.p0 = c.pos === 1 ? v.l : v.s;
+    const ant = lista[k - 1], va = ant ? velaDe(ant.t) : null;
+    const p0ant = ant ? (Number.isFinite(ant.p0) && ant.p0 > 0 ? ant.p0 : va ? (ant.pos === 1 ? va.l : va.s) : null) : null;
+    if (v && p0ant) c.pr = +(((ant.pos === 1 ? v.l : v.s) / p0ant - 1) * 100 - 0.4).toFixed(2);
+  }
+  return lista;
+}
+
+// La tabla horneada y el registro son el mismo registro (16-dic-2026): la identidad de un cruce es su
+// vela, no una cercanía. Un cruce que la tabla ya horneó no se vuelve a dibujar, y uno que la tabla
+// todavía no horneó abre su ciclo. Como los dos salen de Binance, coinciden en la vela exacta; si
+// algún día no coinciden, es que una de las dos lecturas cambió de casa, y eso se arregla en la
+// lectura, no aquí.
+export function cortesDeCiclos(tabla, cruces) {
+  const tramos = (tabla && tabla.tramos) || [];
+  const cortes = tramos.map((x) => ({ t0: x.t, zona: x.zona, p0: x.p0, horneado: x }));
+  const lista = (cruces || []).filter((c) => Number.isFinite(c.t)).slice().sort((a, b) => a.t - b.t);
+  const usados = new Set();
+  for (const c of cortes) {
+    const k = lista.findIndex((v, i) => !usados.has(i) && v.t === c.t0 && (v.pos === 1 ? 'verde' : 'roja') === c.zona);
+    if (k < 0) continue;
+    usados.add(k);
+    if (Number.isFinite(lista[k].p0) && lista[k].p0 > 0) c.p0 = lista[k].p0;
+  }
+  const ultimo = cortes.length ? cortes[cortes.length - 1].t0 : -Infinity;
+  lista.forEach((v, k) => {
+    if (usados.has(k) || !(v.t > ultimo)) return;
+    cortes.push({ t0: v.t, zona: v.pos === 1 ? 'verde' : 'roja', p0: Number.isFinite(v.p0) && v.p0 > 0 ? v.p0 : null, horneado: null });
+  });
+  return cortes.sort((a, b) => a.t0 - b.t0);
 }
 
 async function curvasPR() {
@@ -740,29 +789,10 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
   const PASO = tabla.paso || 5, FRIC = tabla.friccion ?? 0.4;
   const precio = (p, zona) => (zona === 'verde' ? p.l : p.s);
   const velas = finas && finas.length ? finas : [];
-  // n = cuántos cruces cerrados se dibujan (los últimos); 0 o de más, todos los que traiga la tabla
-  const base = n > 0 ? tabla.tramos.slice(-(n + 1)) : tabla.tramos;
-  const cortes = base.map((x) => ({ t0: x.t, zona: x.zona, p0: x.p0, horneado: x }));
-  const ultimo = tabla.tramos[tabla.tramos.length - 1];
-  // los cruces que llegaron después de la tabla parten el tramo que corría al generarse
-  for (const c of (cauce && cauce.cruces) || []) {
-    if (!(c.t > ultimo.t) || !Number.isFinite(c.pr)) continue;
-    const v = velas.find((p) => p.t === c.t);
-    const zona = c.pos === 1 ? 'verde' : 'roja';
-    // sin vela para esa vela del cruce, manda el precio que trae el registro del Vigía
-    const p0 = v ? precio(v, zona) : (Number.isFinite(c.p0) && c.p0 > 0 ? c.p0 : null);
-    cortes.push({ t0: c.t, zona, p0, horneado: null });
-  }
-  // El ciclo que corre lo dice el ancla viva, no la tabla: la tabla se hornea una vez al día y el cruce de ahora
-  // puede no estar en ella ni entre los cruces de esta vuelta (15-dic-2026). El ancla trae la ficha y el precio
-  // del cruce, que es lo mismo que sacaría de las velas.
-  if (cauce && Number.isFinite(cauce.desde) && cauce.desde > ultimo.t && Number.isFinite(cauce.p0) && cauce.p0 > 0
-    && !cortes.some((c) => c.t0 === cauce.desde)) {
-    cortes.push({ t0: cauce.desde, zona: cauce.pos === 1 ? 'verde' : 'roja', p0: cauce.p0, horneado: null });
-  }
-  cortes.sort((a, b) => a.t0 - b.t0);
-  // el corte que se agrega puede dejar uno de más: la ventana sigue siendo de n ciclos cerrados y el que corre
-  if (n > 0 && cortes.length > n + 1) cortes.splice(0, cortes.length - (n + 1));
+  // Los cortes son los de la tabla conciliada con los cruces que trae el cauce (16-dic-2026); n =
+  // cuántos ciclos cerrados se dibujan (los últimos), 0 o de más, todos los que haya
+  const todos = cortesDeCiclos(tabla, cauce && cauce.cruces);
+  const cortes = n > 0 ? todos.slice(-(n + 1)) : todos;
   cortes.forEach((c, i) => { c.t1 = i + 1 < cortes.length ? cortes[i + 1].t0 : ahora; });
   const salida = [];
   for (const c of cortes) {
@@ -1013,18 +1043,16 @@ async function pintar() {
   // Cada corrida, desde cero: el cuerpo es el resultado del tramo y la mecha el recorrido dentro del tramo, los
   // dos medidos desde su apertura. La mecha de un ciclo nuevo, que no tiene una horneada, es el mínimo y el
   // máximo entre su apertura y su cierre.
-  // El número del ciclo en curso: el de la tabla más los cruces que ya llegaron después de su último
-  // punto. La misma cuenta en el Vigía, en el Executor y aquí (15-dic-2026).
+  // El número del ciclo en curso: el del registro único más los cruces que la página ya vio y el
+  // registro todavía no publicó (16-dic-2026). El registro se escribe cada cinco minutos y la página
+  // mira al minuto; entre los dos, el número tiene que ir con lo que la página dibuja.
   const cicloActual = () => {
-    // El número es el del ciclo que CORRE, no el de los cerrados (15-dic-2026, decisión del dueño): sale de la
-    // MISMA serie que se dibuja, una entrada por ciclo. Antes se contaba "puntos del recorrido menos uno", que son
-    // los ciclos cerrados, y por eso el monitor decía 162 mientras la serie tenía 163.
     const base = baseRecorrido || [];
-    const ultimo = base.length ? base[base.length - 1][0] : 0;
-    const despues = ((cauce && cauce.cruces) || []).filter((c) => c.t > ultimo).length;
-    // el recorrido lleva el cero del 23-jun más un punto por cruce cerrado: los ciclos son uno más que esos
-    // puntos cerrados, no uno menos (15-dic-2026, decisión del dueño: el número es el del ciclo que corre)
-    return Math.max(0, base.length) + despues;
+    if (!Number.isFinite(REGISTRO_CICLO)) return Math.max(0, base.length);
+    const velasRegistro = (CRUCES_REGISTRO || []).map((c) => +c.vela).filter(Number.isFinite);
+    const ultimoRegistro = velasRegistro.length ? Math.max(...velasRegistro) : 0;
+    const despues = ((cauce && cauce.cruces) || []).filter((c) => c.t > ultimoRegistro).length;
+    return REGISTRO_CICLO + despues;
   };
   const pintaVentana = (id, rec, n) => {
     // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
@@ -1213,31 +1241,15 @@ async function pintar() {
   });
   // Una sola pasada: el recorrido se pinta una vez, con lo vivo si lo hay y si no con la base.
   if (cauce && cauce.serie) {
-    // Los cruces anotados en la nube entran con los que ve la página, sin repetir. El registro
-    // solo trae la vela del cruce y la ficha a la que pasa: el precio de entrada y lo que dejó
-    // el tramo se sacan de las velas de 1 minuto que la página ya tiene.
-    const nube = await crucesDeLaNube();
-    const yaVistos = new Set((cauce.cruces || []).map((x) => x.t));
-    const deNube = (nube || [])
-      .filter((c) => Number.isFinite(+c.vela) && !yaVistos.has(+c.vela))
-      .map((c) => ({ t: +c.vela, pos: c.a === 'verde' ? 1 : -1, nube: true }));
-    if (deNube.length) {
-      const todos = [...(cauce.cruces || []), ...deNube].sort((a, b) => a.t - b.t);
-      const velaDe = (t) => finas.find((p) => p.t === t);
-      for (let k = 0; k < todos.length; k++) {
-        const c = todos[k];
-        if (!c.nube) continue;
-        const v = velaDe(c.t);
-        if (v) c.p0 = c.pos === 1 ? v.l : v.s;
-        const ant = todos[k - 1];
-        const va = ant ? velaDe(ant.t) : null;
-        const p0ant = ant ? (Number.isFinite(ant.p0) && ant.p0 > 0 ? ant.p0 : va ? (ant.pos === 1 ? va.l : va.s) : null) : null;
-        if (v && p0ant) {
-          const pv = ant.pos === 1 ? v.l : v.s;
-          c.pr = +(((pv / p0ant) - 1) * 100 - 0.4).toFixed(2);
-        }
-      }
-      cauce.cruces = todos;
+    // El registro único solo aporta lo que la página no alcanza a ver con su ventana de velas (un cruce
+    // que entró con la página cerrada hace más de tres días). Lo demás lo dibuja la página con la misma
+    // regla y la misma casa, así que coinciden en la vela del cruce.
+    const registro = await registroDeCruces();
+    const delRegistro = crucesDelRegistro(registro, finas);
+    if (delRegistro.length) {
+      const propios = new Set((cauce.cruces || []).map((x) => x.t));
+      const extra = delRegistro.filter((c) => !propios.has(c.t));
+      if (extra.length) cauce.cruces = [...(cauce.cruces || []), ...extra].sort((a, b) => a.t - b.t);
     }
     let rec = baseRecorrido;
     paso('cauce-vivo', () => {
