@@ -115,17 +115,35 @@ jobs:
           done
           echo "No pude publicar la lectura de cripto."; exit 1
 
-      # El registro de cruces tiene su propio trabajo cada cinco minutos, pero GitHub puede demorar o descartar
-      # un cron. El reloj que despacha esta lectura cada quince minutos lo empuja también, así el registro
-      # nunca se queda viejo y la página y el Vigía leen algo al día (16-dic-2026).
-      - name: Empujar el registro de cruces
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  # Registro de cruces (16-dic-2026, pedido del dueño): antes era un trabajo aparte que esta lectura
+  # despachaba cada quince minutos; ahora el paso vive aquí, en la misma corrida, para que no dependa de
+  # un segundo trabajo ni de un cron que GitHub puede demorar. Solo escribe cuando cambia la lista de
+  # cruces: entre cruces el archivo no se toca, así que su hora se queda quieta a propósito.
+  registro:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    steps:
+      - name: Descargar el repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Calcular el registro de cruces
+        run: node .github/registro-cruces.mjs
+      - name: Publicar el registro si cambió
         run: |
-          curl -fsS -X POST \
-            -H "Authorization: Bearer $GH_TOKEN" \
-            -H "Accept: application/vnd.github+json" \
-            -H "X-GitHub-Api-Version: 2022-11-28" \
-            -d '{"ref":"main"}' \
-            "https://api.github.com/repos/${{ github.repository }}/actions/workflows/registro-cruces.yml/dispatches"
-          echo "Registro de cruces despachado."
+          git config user.name Osmancito
+          git config user.email osmanvielma@gmail.com
+          git add mercado/fondos/monitor-sox/cruces.json
+          if git diff --cached --quiet; then echo "El registro no cambió."; exit 0; fi
+          git commit -m "Registro de cruces"
+          for i in 1 2 3 4 5; do
+            if git push origin HEAD:main; then exit 0; fi
+            git pull --rebase --quiet origin main
+            sleep $((i * 5))
+          done
+          echo "No pude publicar el registro de cruces."; exit 1
