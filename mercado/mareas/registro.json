@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "16 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja alcista",
+    "desenlace": "Piso de 32,0 a las 6:35 am, subida a 33,8 a las 8:42 am y techo de 34,4 a las 9:58 am. Cierra en 34,4.",
+    "titulo": "SOXL aceleró después de las 8 am y cerró cerca del techo en 34,4",
+    "visto": "SOXL abrió en 32,2 a las 4:00 am, tocó 32,7 a las 5:03 am y luego bajó al piso de 32,0 a las 6:35 am. A las 7:42 am ya había rebotado a 32,8. La subida tomó fuerza en la hora siguiente y llegó a 33,8 a las 8:42 am. En la última hora no bajó de 33,7, marcó el techo de 34,4 a las 9:58 am y cerró en 34,4 a las 10:00 am (+6,9 % en el tramo).",
+    "modelo": "La última hora sostuvo lo ganado después de las 8 am. En el tramo que cierra a las 5:00 pm, mirar si supera el 34,4 o vuelve al 33,7."
+  },
+  {
     "fecha": "15 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja alcista",
