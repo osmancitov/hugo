@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.11**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.12**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -36,9 +36,11 @@ Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al to
 
 ## El espejo en Slack
 
-El programa arma el mismo bloque de la pantalla y lo manda por la ruta `/aviso` del Worker del Vigía, que solo publica o edita. Mientras corre mantiene un mensaje vivo que se refresca cuando la pantalla se redibuja. En un cruce manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado.
+El programa arma el mismo bloque de la pantalla y lo publica él mismo en el canal del Executor, con el token de su bot: `chat.postMessage` para el mensaje nuevo y `chat.update` para el vivo. Mientras corre mantiene un mensaje vivo que se edita cuando la pantalla se redibuja. En un cruce, y en cada operación a mano, manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado.
 
-La llave del aviso vive en `keys/.aviso-clave`, se genera en el aparato y de ahí no sale; del lado de la nube solo queda su huella. Sin llave registrada no manda nada y no estorba.
+El token vive en `keys/.slack-token`, se lee de ahí y nunca se imprime ni entra al repo; su ruta se puede cambiar con la variable `EXECUTOR_SLACK_TOKEN_FILE`. El id del mensaje vivo se guarda al lado, en `keys/.slack-ts`: con ese id edita el mismo mensaje y, si el archivo falta o Slack responde que el mensaje ya no existe, publica uno nuevo y guarda el suyo.
+
+Sin token el programa funciona igual: el parte sigue saliendo por la ruta `/aviso` del Worker del Vigía, como antes, y en pantalla avisa una vez que falta el token. La llave de ese camino, si se usa, vive en `keys/.aviso-clave`, se genera en el aparato y de ahí no sale; del lado de la nube solo queda su huella.
 
 Las operaciones a mano también dejan su registro. Al pedir el saldo va al canal el mismo texto de la pantalla, con su hora. Al comprar o vender va lo que se hizo: cuánto, a qué precio, a qué hora, la comisión y los saldos de antes y de después. Si la operación no se hizo, va el motivo tal cual lo dio la casa.
 
@@ -48,7 +50,7 @@ Pregunta a la API de GitHub cuál es el commit más reciente del archivo y baja 
 
 ## Claves
 
-Viven solo en `keys/`, junto al script: `.binance-api-key`, `.binance-secret-key` y `.aviso-clave`. Nunca se imprimen, nunca entran al repositorio y nunca van al chat. La clave de la casa de cambio lleva permisos de lectura y de operar al contado, nunca de retiro.
+Viven solo en `keys/`, junto al script: `.binance-api-key`, `.binance-secret-key`, `.slack-token` y, si se usa el camino del Vigía, `.aviso-clave`. Nunca se imprimen, nunca entran al repositorio y nunca van al chat. La clave de la casa de cambio lleva permisos de lectura y de operar al contado, nunca de retiro. El token de Slack es el del bot del Executor: sirve para publicar y editar en su canal; si se pierde el aparato, se revoca y se hace otro.
 
 ## Registros
 
