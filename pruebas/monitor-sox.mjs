@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, mechasDeCurvas, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -216,10 +216,10 @@ test('la tabla se concilia con el registro por la vela del cruce, no por cercan�
   const iguales = cortesDeCiclos(tabla, [{ t: t(0), pos: 1 }, { t: t(10), pos: -1 }, { t: t(20), pos: 1, p0: 12 }]);
   assert.deepEqual(iguales.map((c) => [c.t0, c.zona]), [[t(0), 'verde'], [t(10), 'roja'], [t(20), 'verde']]);
   assert.equal(iguales.length, 3, 'el cruce que la tabla ya tenía no se duplica');
-  // un cruce del registro una vela después del último tramo de la tabla es un ciclo nuevo: no se junta por cercanía
+  // otra entrada roja no cambia el tramo; una verde sí, aunque haya pasado solo una vela
   const desfasado = cortesDeCiclos(tabla, [{ t: t(11), pos: -1 }]);
-  assert.deepEqual(desfasado.map((c) => [c.t0, c.zona]), [[t(0), 'verde'], [t(10), 'roja'], [t(11), 'roja']]);
-  assert.equal(desfasado.length, 3, 'si la tabla y el registro no marcan la misma vela, no son el mismo cruce');
+  assert.deepEqual(desfasado.map((c) => [c.t0, c.zona]), [[t(0), 'verde'], [t(10), 'roja']]);
+  assert.deepEqual(cortesDeCiclos(tabla, [{t:t(11), pos:1}]).at(-1).t0, t(11));
   // sin registro manda la tabla tal cual
   assert.equal(cortesDeCiclos(tabla, []).length, 2);
 });
@@ -234,4 +234,19 @@ test('un ciclo de una vela no se dibuja como ciclo aparte si el registro no lo a
   assert.equal(ciclos.length, 2);
   assert.deepEqual(ciclos.map((c) => c.abierto), [false, true]);
   assert.equal(ciclos[0].t1, t(10));
+});
+
+test('la mecha exige la misma apertura y cierre; solo toma los extremos de esa curva', () => {
+  const rec = [[100,0],[200,-2.62],[300,38.44]];
+  const bien = {t0:100,t1:200,pts:[[0,-0.4],[1,5.43],[2,-2.62]]};
+  const larga = {t0:200,t1:400,pts:[[0,-0.4],[1,35.42],[2,-0.37]]};
+  assert.deepEqual(mechasDeCurvas(rec,[bien,larga]),[[-2.62,5.43],null,null]);
+  assert.equal(ventanaRecorrido(rec,30,mechasDeCurvas(rec,[bien,larga])).velas[0].max,5.43);
+});
+
+test('el cierre archivado en la vela de cruce no se pierde al casar el tramo', () => {
+  const t=120000;
+  const archivo={paso:1,tramos:[{t,zona:'verde',p0:10,pr:[-.4,1,-4.10],dur:2},{t:t+120000,zona:'roja',pr:[-.4,0],dur:1}]};
+  const c=curvasDeCiclos(archivo,[],null,t+180000);
+  assert.deepEqual(c[0].pts.at(-1),[2,-4.10]);
 });

@@ -1,3 +1,5 @@
+import { alternarCruces } from './cruces-logicos.mjs';
+
 // Monitor SOX: SOXL y SOXS (bull y bear por tres del mismo índice de semiconductores)
 // y los activos virtuales que los relacionan: la suma (SOXL + SOXS) y el cociente (SOXL / SOXS).
 // Espejo y cauce con velas cerradas de 1 minuto (ventanas de 15 horas y 1 día); erosión con velas de
@@ -668,16 +670,17 @@ function velasSueltas(cont, velas, serie, desde = 0, numeros = null) {
   const iMax = serie.reduce((mejor, p, i) => (p[1] > serie[mejor][1] ? i : mejor), 0);
   svg.append(el('circle', { cx: XB(iMax), cy: YD(serie[iMax][1]), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
   svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 16, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(serie[iMax][1], 1)));
-  // el número global del cruce señalado, debajo de su valor y en chico
-  svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 1, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, 'cruce ' + (desde + iMax)));
   const iFin = serie.length - 1, vFin = serie[iFin][1];
+  // El extremo de una vela abierta aún no es un cruce; el resto usa el número del mismo eje.
+  const cruceMax = iMax === iFin && velas.at(-1)?.enCurso ? 'en curso' : 'cruce ' + (numeros?.[iMax] ?? desde + iMax);
+  svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 1, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, cruceMax));
   svg.append(el('circle', { cx: XB(iFin), cy: YD(vFin), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
   // el rótulo del final va arriba a la izquierda, fuera de las velas y de la banda del ciclo en curso: pegado al
   // punto tapaba las últimas velas (15-dic-2026)
   svg.append(el('text', { x: ML + 6, y: MT + 12, 'text-anchor': 'start', 'font-size': 11, fill: '#e8e3d3' }, 'acumulada'));
   svg.append(el('text', { x: ML + 6, y: MT + 30, 'text-anchor': 'start', 'font-size': 15, fill: '#e8e3d3' }, numero(vFin, 1)));
-  // el último punto es un cruce cerrado cuando cae en un minuto redondo; si es el punto de ahora, no lleva número
-  if (serie[iFin][0] % 60000 === 0) {
+  // Un minuto redondo por sí solo no acredita un cruce.
+  if (!velas.at(-1)?.enCurso && serie[iFin][0] % 60000 === 0) {
     svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) + 18, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, 'cruce ' + (desde + iFin)));
   }
   const p = velas.length > 80 ? 20 : velas.length > 40 ? 10 : 5;
@@ -735,10 +738,8 @@ async function registroDeCruces() {
 // Los cruces del registro con la ficha y el precio que les pone la página, para lo que su ventana de
 // velas no alcanza a ver (un cruce que entró con la página cerrada más de tres días atrás).
 export function crucesDelRegistro(registro, velas) {
-  const lista = (registro || [])
-    .filter((c) => c && Number.isFinite(+c.vela) && (c.a === 'verde' || c.a === 'roja'))
-    .map((c) => ({ t: +c.vela, pos: c.a === 'verde' ? 1 : -1 }))
-    .sort((a, b) => a.t - b.t);
+  const lista = alternarCruces((registro || []).map(c => ({...c, vela:+c.vela})))
+    .map(c => ({t:c.vela, pos:c.a === 'verde' ? 1 : -1}));
   const velaDe = (t) => (velas || []).find((p) => p.t === t) || null;
   for (let k = 0; k < lista.length; k++) {
     const c = lista[k], v = velaDe(c.t);
@@ -768,8 +769,11 @@ export function cortesDeCiclos(tabla, cruces) {
   }
   const ultimo = cortes.length ? cortes[cortes.length - 1].t0 : -Infinity;
   lista.forEach((v, k) => {
-    if (usados.has(k) || !(v.t > ultimo)) return;
-    cortes.push({ t0: v.t, zona: v.pos === 1 ? 'verde' : 'roja', p0: Number.isFinite(v.p0) && v.p0 > 0 ? v.p0 : null, horneado: null });
+    if (usados.has(k) || !(v.t > ultimo) || !(v.pos === 1 || v.pos === -1)) return;
+    const zona = v.pos === 1 ? 'verde' : 'roja';
+    const previo = cortes.at(-1);
+    if (previo && (previo.zona === zona || previo.t0 === v.t)) return;
+    cortes.push({ t0: v.t, zona, p0: Number.isFinite(v.p0) && v.p0 > 0 ? v.p0 : null, horneado: null });
   });
   return cortes.sort((a, b) => a.t0 - b.t0);
 }
@@ -806,7 +810,7 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
       const h = c.horneado;
       for (let i = 0; i < h.pr.length; i++) {
         const minuto = Math.min(i * PASO, h.dur);
-        if (c.t0 + minuto * 60000 >= c.t1) break;
+        if (c.t0 + minuto * 60000 > c.t1) break;
         pts.push([minuto, h.pr[i]]);
       }
     }
@@ -968,9 +972,9 @@ function dibujaBarrasCiclo(cont, ciclo) {
 // para las dos cosas, también la cola viva. Devuelve null donde no hay curva.
 export function mechasDeCurvas(rec, ciclos) {
   const porT = new Map((ciclos || []).map((c) => [c.t0, c]));
-  return (rec || []).map((p) => {
+  return (rec || []).map((p, i) => {
     const c = porT.get(p[0]);
-    if (!c || !Array.isArray(c.pts) || !c.pts.length) return null;
+    if (!c || c.t1 !== rec[i + 1]?.[0] || !Array.isArray(c.pts) || !c.pts.length) return null;
     let mn = Infinity, mx = -Infinity;
     for (const q of c.pts) { if (q[1] < mn) mn = q[1]; if (q[1] > mx) mx = q[1]; }
     return Number.isFinite(mn) ? [mn, mx] : null;
@@ -1058,34 +1062,10 @@ async function pintar() {
     return REGISTRO_CICLO + despues;
   };
   const pintaVentana = (id, rec, n) => {
-    // la mecha de la ventana de las velas manda; la tabla horneada queda para lo que
-    // cae fuera de esos 4400 minutos
-    // las dos tablas van por el cruce donde ABRE el tramo, igual que el rótulo del eje: la mecha
-    // del tramo que abre en el cruce k es la entrada k (14-dic-2026: con k-1 cada vela llevaba
-    // la mecha del tramo anterior y la última se quedaba sin la suya)
-    // La mecha de cada barra sale de la MISMA serie y el mismo cálculo que la curva de PR de ese ciclo
-    // (15-dic-2026, pedido del dueño): el mínimo y el máximo de los puntos de su curva, emparejados por el
-    // cruce donde abre el tramo. Antes venía de una tabla horneada aparte, con su propio desfase, y la mecha
-    // de una barra era la del ciclo vecino. Donde no hay curva (la cola viva) mandan las velas de 1 minuto,
-    // que son la misma serie con la que se dibuja esa cola.
-    // La mecha sale de la misma curva que se dibuja: la horneada cuando el ciclo está horneado, y la viva
-    // (velas de 1 minuto) para la cola que la tabla no alcanza.
-    // Una sola forma de calcular la mecha (15-dic-2026): el mínimo y el máximo de la curva de PR de su ciclo,
-    // la misma serie que se dibuja. La horneada manda en los ciclos horneados y la curva viva en la cola; antes
-    // la cola se calculaba aparte, barriendo las velas de 1 minuto y adivinando la ficha por el resultado.
-    const curvasHorneadas = TABLA_CURVAS ? TABLA_CURVAS.tramos.map((e) => ({ t0: e.t, pts: e.pr.map((v, i) => [i, v]) })) : [];
-    const curvasDibujadas = (CICLOS_DIBUJADOS || []).map((c) => ({ t0: c.t0, pts: c.pts }));
-    const mechas = mechasDeCurvas(rec, curvasHorneadas);
-    const mechasVivas = mechasDeCurvas(rec, curvasDibujadas);
-    // La mecha del ciclo que corre sale SIEMPRE de la curva viva (16-dic-2026, pedido del dueño): la horneada
-    // de ese ciclo quedó congelada en el horneado y su mecha se quedaba en lo que había llegado entonces, así
-    // que la barra no mostraba el máximo ya tocado. Las cerradas no cambian: en ellas la viva y la horneada
-    // son la misma curva, y donde no hay viva sigue mandando la horneada.
-    // la vela del ciclo que corre es la última y su mecha es la entrada (rec.length - 2): cada entrada k del
-    // recorrido es el cierre del ciclo k, que es donde ABRE el k+1
-    const ultimaBarra = (rec || []).length - 2;
-    const mechasFinales = mechas.map((m, k) => (k === ultimaBarra && mechasVivas[k] ? mechasVivas[k] : (m || mechasVivas[k] || null)));
-    const v = ventanaRecorrido(rec, n, mechasFinales);
+    // Emparejar apertura y cierre: ni la mecha de otro tramo ni la de una curva más larga.
+    const curvas = CICLOS_DIBUJADOS?.length ? CICLOS_DIBUJADOS :
+      curvasDeCiclos(TABLA_CURVAS, [], null, rec.at(-1)?.[0]);
+    const v = ventanaRecorrido(rec, n, mechasDeCurvas(rec, curvas));
     if (!v) return;
     // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
     // la ventana (15-dic-2026). La ventana se arma con los últimos ciclos y su índice 0 no es el ciclo 0.
@@ -1271,11 +1251,16 @@ async function pintar() {
       const armado = recDeCiclos(ciclos, ahora);
       rec = armado.length > 2 ? armado : extenderRecorrido(baseRecorrido, cauce.serie, cauce.cruces, Date.now());
     });
-    paso('corridas', () => pintaSemestral(rec));
     CICLO_N = cicloActual();
+    paso('corridas', () => pintaSemestral(rec));
     paso('curvas', () => pintaCiclos(cerradas1m, cauce));
   } else {
-    paso('corridas', () => pintaSemestral(baseRecorrido));
+    paso('corridas', () => {
+      CICLOS_DIBUJADOS = curvasDeCiclos(TABLA_CURVAS, [], null, ahora, Math.max(...VENTANAS) + 2);
+      const rec = recDeCiclos(CICLOS_DIBUJADOS, ahora);
+      pintaSemestral(rec.length > 2 ? rec : baseRecorrido);
+    });
+    paso('curvas', () => pintaCiclos([], null));
   }
   paso('movimiento', () => dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora));
   const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
