@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.05"
+VERSION="v2.06"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -687,7 +687,7 @@ minutos_en_color() {
         pc = (n < M - N + 1) ? (zona == "verde" ? px[M - n + 1] : ps[M - n + 1]) : 0
         # quinto campo: el minuto del cruce (0 si no se alcanza a ver)
         tm = (n < M - N + 1) ? tim[M - n + 1] : 0
-        printf "%d %d %.6f %.6f %s", n, M - N + 1, rc, pc, tm
+        mxp = 0; for (i = M - n + 1; i <= M; i++) { v = (zona == "verde") ? px[i] : ps[i]; if (v > mxp) mxp = v } printf "%d %d %.6f %.6f %s %.6f", n, M - N + 1, rc, pc, tm, mxp
       }' "$tmpd/s" "$tmpd/l")
     [ -n "$res" ] || break
     read -r n tot rc pc <<< "$res"
@@ -707,7 +707,7 @@ minutos_en_color() {
   read -r n tot rc pc <<< "$res"
   [ "$n" -ge 1 ] || return 1
   #  minutos tope razón_cruce precio_cruce
-  if [ "$n" -lt "$tot" ]; then printf '%s 0 %s %s\n' "$n" "$rc" "$pc"; else printf '%s 1 %s %s\n' "$n" "$rc" "$pc"; fi
+  mxp=$(printf '%s' "$res" | awk '{print $6}'); if [ "$n" -lt "$tot" ]; then printf '%s 0 %s %s %s\n' "$n" "$rc" "$pc" "$mxp"; else printf '%s 1 %s %s %s\n' "$n" "$rc" "$pc" "$mxp"; fi
 }
 
 # Tabla de los últimos 30 cruces (11-dic-2026): la publica todos los días el
@@ -1218,9 +1218,9 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
+  local prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
-  local precio_cruce="" precio_actual="" pclm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
+  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1241,7 +1241,7 @@ automatico() {
     # alcanza a calcularla, ni el aviso ni el archivo repiten el número del
     # tramo anterior, que es como la notificación llegó a mostrar el +11 del
     # tramo de SOXL que cerró a las 9:46 pm
-    pneto=""; prtxt=""
+    pneto=""; prtxt=""; prmax=""
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
@@ -1343,7 +1343,7 @@ automatico() {
         if [ "$zona" != "$lleva_zona" ] || [ "$forzar_deep" = "1" ] || [ $(( $(date +%s) - lleva_ts )) -ge 1800 ]; then
           lm=$(minutos_en_color "$zona")
           if [ -n "$lm" ]; then
-            read -r lleva_base lleva_tope rc_lm pclm tclm <<< "$lm"
+            read -r lleva_base lleva_tope rc_lm pclm mxp_lm <<< "$lm"
             # si el cruce quedó más atrás que el historial de la vuelta, este
             # valor (que viene de más lejos) manda, y con él su minuto
             awk -v x="$rc_lm" 'BEGIN { exit !(x > 0) }' && razon_cruce="$rc_lm"
@@ -1375,7 +1375,7 @@ automatico() {
       # Es el cambio del precio de la ficha que se tiene desde el cierre de la
       # vela del cruce, menos los 0,4 de fricción de la entrada, sin voltear el
       # signo; arranca en -0,4 en el cruce. Sin precio de cruce, un guion.
-      pneto=""; prtxt=""
+      pneto=""; prtxt=""; prmax=""
       if [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
         # la razón y el precio del cruce se guardan en keys/.cruce para que la
         # distancia recorrida y el precio real sobrevivan a un reinicio; se
@@ -1421,7 +1421,7 @@ automatico() {
         fi
         if [ "$cz" = "$zona" ] && [ -n "$cp" ] && [ -n "$precio_actual" ] \
            && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
-          pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
+          pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')"); [ -n "$mxp_lm" ] && prmax=$(pct1 "$(awk -v p="$mxp_lm" -v q="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; if (q > p) p = q; print (p / b - 1) * 100 - 0.4 }')")
         fi
         # dos probabilidades pegadas a la PR (11-dic-2026, pedido del dueño):
         # de los últimos 30 cruces, cuántos cerraron en este nivel o más y
@@ -1440,7 +1440,7 @@ automatico() {
           # total se memoriza y estorba en la pantalla del teléfono)
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
-        if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi
+        if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi; if [ -n "$prmax" ]; then suma "PRmax: $prmax"; fi
         # Positivos: top N (15-dic-2026, pedido del dueño): cuántos cruces de la ventana
         # cerraron en positivo. La misma cuenta y la misma línea que el Vigía.
         if [ -n "$ppos" ] && [ "$ppos" -gt 0 ] 2>/dev/null; then suma "Positivos: top $ppos"; fi
