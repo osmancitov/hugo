@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, mechasDeCurvas, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, mechasDeCurvas, numeroCicloDeApertura, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -249,4 +249,12 @@ test('el cierre archivado en la vela de cruce no se pierde al casar el tramo', (
   const archivo={paso:1,tramos:[{t,zona:'verde',p0:10,pr:[-.4,1,-4.10],dur:2},{t:t+120000,zona:'roja',pr:[-.4,0],dur:1}]};
   const c=curvasDeCiclos(archivo,[],null,t+180000);
   assert.deepEqual(c[0].pts.at(-1),[2,-4.10]);
+});
+
+test('el ciclo en curso de las barras usa la misma numeración de la serie completa', () => {
+  const base=[[0,0],[100,3],[200,6]];
+  assert.equal(numeroCicloDeApertura(base,200),3);
+  assert.equal(numeroCicloDeApertura(base,300,[{t0:200},{t0:300},{t0:300}]),4);
+  assert.equal(numeroCicloDeApertura(base,400,[{t0:200},{t0:300},{t0:400}]),5);
+  assert.equal(numeroCicloDeApertura(base,450,[{t0:200},{t0:300}]),null);
 });

@@ -1,3 +1,5 @@
+import { alternarCruces } from '../mercado/fondos/monitor-sox/cruces-logicos.mjs';
+
 // La curva de PR de todos los ciclos (15-dic-2026, pedido del dueño): cada ciclo arranca en su cruce, en −0,4,
 // y no se encadena con el anterior. De lejos se ven los 161 de un golpe; la rueda acerca hasta el minuto y el
 // arrastre mueve. Sin menús ni casillas: el zoom es la única herramienta.
@@ -67,6 +69,7 @@ if (!DATOS) {
     pone('compuesta-positivos', num(compuesta(pos)) + ' %');
     pone('compuesta-negativos', num(compuesta(neg)) + ' %');
     pone('suma-todos', num(suma(cierres)) + ' %');
+    pone('cuenta-todos', 'los ' + entero(ciclos.length) + ' ciclos dibujados, sumados');
     pone('producto-todos', num(compuesta(cierres)) + ' %');
     const factorTodos = cierres.reduce((p, v) => p * (1 + v / 100), 1);
     pone('factor-todos', 'factor ' + factorTodos.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · multiplicando los factores, en orden');
@@ -291,10 +294,14 @@ if (!DATOS) {
       .then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const velas = await velasDesde(abierto.t);
     if (velas.length < 2) return;
-    const nuevos = ((registro && registro.cruces) || [])
-      .map((c) => ({ t: +c.vela, zona: c.a }))
-      .filter((c) => Number.isFinite(c.t) && c.t > abierto.t)
-      .sort((a, b) => a.t - b.t);
+    const nuevos = alternarCruces((registro?.cruces || []).filter(c => c.vela > abierto.t), abierto.zona)
+      .map(c => ({t:c.vela,zona:c.a}));
+    if (Number.isSafeInteger(registro?.ciclo)) {
+      const e = document.getElementById('actual'); if (e) e.textContent = registro.ciclo.toLocaleString('es-VE');
+      const f = document.getElementById('actual-fecha');
+      const fecha = new Intl.DateTimeFormat('es-VE', {timeZone:'America/Caracas',day:'numeric',month:'long',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true});
+      if (f) f.textContent = 'abrió el ' + fecha.format(new Date(nuevos.at(-1)?.t ?? abierto.t));
+    }
     const tramos = [{ t: abierto.t, zona: abierto.zona, p0: abierto.p0, ciclo: abierto },
       ...nuevos.map((c) => ({ t: c.t, zona: c.zona, p0: null, ciclo: null }))];
     for (const tr of tramos) {
@@ -307,7 +314,7 @@ if (!DATOS) {
       const tr = tramos[k];
       if (!(tr.p0 > 0)) continue;
       const hasta = k + 1 < tramos.length ? tramos[k + 1].t : Infinity;
-      const serie = velas.filter((v) => v.t >= tr.t && v.t < hasta).map((v) => prDe(v, tr.zona, tr.p0));
+      const serie = velas.filter((v) => v.t >= tr.t && v.t <= hasta).map((v) => prDe(v, tr.zona, tr.p0));
       if (serie.length < 2) continue;
       const ciclo = tr.ciclo || { t: tr.t, zona: tr.zona, p0: tr.p0 };
       ciclo.pr = serie;

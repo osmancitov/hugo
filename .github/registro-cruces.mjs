@@ -11,6 +11,9 @@
 // la razón SOXL/SOXS, y un cruce cuando la razón pasa el borde de la banda fija del ±4 % del eje.
 // Solo se guarda cuando cambia: entre cruces el archivo no se toca y no hay nada que publicar.
 import fs from 'node:fs';
+import { resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { alternarCruces } from '../mercado/fondos/monitor-sox/cruces-logicos.mjs';
 
 const FUENTE = 'https://data-api.binance.vision/api/v3/klines';
 const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
@@ -59,9 +62,29 @@ export function crucesDeLaSerie(minutos) {
     if (previo.desvio < arriba && actual.desvio >= arriba) crudos.push({ vela: actual.t, a: 'verde' });
     else if (previo.desvio > abajo && actual.desvio <= abajo) crudos.push({ vela: actual.t, a: 'roja' });
   }
-  const salida = [];
-  for (const c of crudos) if (!salida.length || salida[salida.length - 1].a !== c.a) salida.push(c);
-  return salida;
+  return alternarCruces(crudos);
+}
+
+// La tabla reconstruye de manera continua desde junio. Corrige los cortes viejos que se
+// colaron al juntar ventanas, y su ficha en curso ancla todos los cortes posteriores.
+export function conciliarRegistro(previos, nuevos, tabla) {
+  const porVela = new Map();
+  for (const c of [...(previos || []), ...(nuevos || [])]) {
+    if (c && Number.isFinite(+c.vela) && (c.a === 'verde' || c.a === 'roja')) porVela.set(+c.vela, {vela:+c.vela,a:c.a});
+  }
+  const candidatos = [...porVela.values()];
+  const desde = tabla?.recorrido?.at(-1)?.[0];
+  const archivo = (tabla?.cruces || []).map(c => ({vela:Date.parse(c.t),a:c.zona}))
+    .filter(c => Number.isFinite(c.vela) && (c.a === 'verde' || c.a === 'roja')).sort((a,b) => a.vela-b.vela);
+  const cerrado = archivo.at(-1);
+  if (!Number.isFinite(desde) || !cerrado || cerrado.vela >= desde) return alternarCruces(candidatos);
+  const ancla = {vela:desde, a:cerrado.a === 'verde' ? 'roja' : 'verde'};
+  const inicio = candidatos.length ? Math.min(...candidatos.map(c => c.vela)) : desde;
+  const prefijo = alternarCruces(candidatos.filter(c => c.vela < archivo[0].vela));
+  if (prefijo.at(-1)?.a === archivo[0].a) prefijo.pop(); // el archivo tiene la apertura verificada
+  const canon = alternarCruces([...archivo, ancla]).filter(c => c.vela >= inicio || c.vela === desde);
+  const cola = alternarCruces(candidatos.filter(c => c.vela > desde), ancla.a);
+  return [...prefijo, ...canon, ...cola];
 }
 
 function leer(ruta, porDefecto) {
@@ -79,15 +102,9 @@ async function principal() {
   if (cerradas.length < N + 8) throw new Error(`solo ${cerradas.length} velas alineadas`);
 
   const previo = leer(RUTA_REGISTRO, { cruces: [] });
-  const porVela = new Map();
-  for (const c of previo.cruces || []) if (c && Number.isFinite(+c.vela)) porVela.set(+c.vela, { vela: +c.vela, a: c.a });
-  for (const c of crucesDeLaSerie(cerradas)) porVela.set(c.vela, c);
-  let cruces = [...porVela.values()].sort((a, b) => a.vela - b.vela);
-  if (cruces.length > MAX_CRUCES) cruces = cruces.slice(-MAX_CRUCES);
-
-  // El número del ciclo en curso: el que trae la tabla horneada (el del cruce que abrió el ciclo que
-  // corría al hornearla) más los cruces del registro posteriores a ese cruce.
   const tabla = leer(RUTA_TABLA, null);
+  const cruces = conciliarRegistro(previo.cruces, crucesDeLaSerie(cerradas), tabla).slice(-MAX_CRUCES);
+  // Cuenta solo cambios de ficha posteriores a la última apertura confirmada por la tabla.
   const recorrido = tabla && Array.isArray(tabla.recorrido) ? tabla.recorrido : [];
   const base = Number.isFinite(tabla && tabla.ciclo) ? tabla.ciclo : null;
   const desde = recorrido.length ? recorrido[recorrido.length - 1][0] : null;
@@ -112,6 +129,6 @@ async function principal() {
   console.log(`Registro escrito: ${cruces.length} cruces, ciclo ${ciclo}, último ${new Date(cruces[cruces.length - 1].vela).toISOString()}`);
 }
 
-if (process.argv[1] && process.argv[1].endsWith('registro-cruces.mjs')) {
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   principal().catch((e) => { console.error(e); process.exit(1); });
 }

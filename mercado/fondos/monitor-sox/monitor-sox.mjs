@@ -672,7 +672,8 @@ function velasSueltas(cont, velas, serie, desde = 0, numeros = null) {
   svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 16, 'text-anchor': 'end', 'font-size': 15, fill: '#e8e3d3' }, numero(serie[iMax][1], 1)));
   const iFin = serie.length - 1, vFin = serie[iFin][1];
   // El extremo de una vela abierta aún no es un cruce; el resto usa el número del mismo eje.
-  const cruceMax = iMax === iFin && velas.at(-1)?.enCurso ? 'en curso' : 'cruce ' + (numeros?.[iMax] ?? desde + iMax);
+  const cruceMax = iMax === iFin && velas.at(-1)?.enCurso ? 'en curso' :
+    iMax === 0 ? 'inicio' : 'cierre ciclo ' + (numeros?.[iMax - 1] ?? desde + iMax);
   svg.append(el('text', { x: XB(iMax) - 14, y: YD(serie[iMax][1]) - 1, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, cruceMax));
   svg.append(el('circle', { cx: XB(iFin), cy: YD(vFin), r: 5, fill: '#7fb2e5', stroke: '#131722', 'stroke-width': 2 }));
   // el rótulo del final va arriba a la izquierda, fuera de las velas y de la banda del ciclo en curso: pegado al
@@ -681,14 +682,15 @@ function velasSueltas(cont, velas, serie, desde = 0, numeros = null) {
   svg.append(el('text', { x: ML + 6, y: MT + 30, 'text-anchor': 'start', 'font-size': 15, fill: '#e8e3d3' }, numero(vFin, 1)));
   // Un minuto redondo por sí solo no acredita un cruce.
   if (!velas.at(-1)?.enCurso && serie[iFin][0] % 60000 === 0) {
-    svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) + 18, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, 'cruce ' + (desde + iFin)));
+    svg.append(el('text', { x: XB(iFin) - 12, y: YD(vFin) + 18, 'text-anchor': 'end', 'font-size': 11, fill: '#9aa0ac' }, 'cierre ciclo ' + (numeros?.[iFin - 1] ?? desde + iFin)));
   }
   const p = velas.length > 80 ? 20 : velas.length > 40 ? 10 : 5;
-  for (let i = 0; i < velas.length; i += p) {
+  const indices = velas.map((_,i)=>i).filter(i=>i === velas.length-1 || (i%p===0 && i < velas.length-2));
+  for (const i of indices) {
     svg.append(el('line', { x1: X(i), y1: ALTO - MB, x2: X(i), y2: ALTO - MB + 2, stroke: '#2a3140', 'stroke-width': 1 }));
     // el número global del cruce donde abre el tramo de esa vela: el 1 es el primero después del cero del 23-jun-2026,
     // y así la de 30 va del 125 al 154 y la de 100 del 55 al 154, el mismo número en las dos
-    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(numeros ? numeros[i] : desde + i)));
+    svg.append(el('text', { x: X(i), y: ALTO - MB + 20, 'text-anchor': 'middle', 'font-size': 11, fill: '#9aa0ac' }, String(numeros ? numeros[i] : desde + i + 1)));
   }
   cont.append(svg);
 }
@@ -1041,6 +1043,15 @@ export function ventanaRecorrido(rec, n, mechas = []) {
   return { serie, velas, desde };
 }
 
+export function numeroCicloDeApertura(base, t, curvas = []) {
+  const i = (base || []).findIndex(p => p[0] === t);
+  if (i >= 0) return i + 1;
+  const ultimo = base?.at(-1)?.[0];
+  if (!Number.isFinite(ultimo) || !(t > ultimo)) return null;
+  const posteriores = [...new Set(curvas.map(c => c.t0))].filter(a => a > ultimo && a <= t);
+  return posteriores.includes(t) ? base.length + posteriores.length : null;
+}
+
 async function pintar() {
   const estado = document.getElementById('estado');
   const cajaStats = document.getElementById('stats');
@@ -1067,18 +1078,8 @@ async function pintar() {
       curvasDeCiclos(TABLA_CURVAS, [], null, rec.at(-1)?.[0]);
     const v = ventanaRecorrido(rec, n, mechasDeCurvas(rec, curvas));
     if (!v) return;
-    // El número de cada ciclo es el de la serie entera, sacado del cruce donde abre su barra, no del índice de
-    // la ventana (15-dic-2026). La ventana se arma con los últimos ciclos y su índice 0 no es el ciclo 0.
-    const numeroDeCruce = (t) => {
-      const i = (baseRecorrido || []).findIndex((p) => p[0] === t);
-      if (i >= 0) return i;
-      // Un cruce que todavía no está en la tabla se cuenta desde el ciclo en curso hacia atrás, con los
-      // cruces que se dibujan (los del registro y los que la página ya vio). Una sola cuenta, sin el caso
-      // aparte de "posterior a la tabla" (16-dic-2026).
-      const posteriores = ((cauce && cauce.cruces) || []).filter((c) => c.t > t).length;
-      return Number.isFinite(CICLO_N) ? CICLO_N - posteriores : null;
-    };
-    const numeros = v.velas.map((_, i) => numeroDeCruce(rec[v.desde + i][0]) ?? v.desde + i);
+    // Cada barra se rotula con su ciclo (1-based), no con el índice del cruce que lo abre.
+    const numeros = v.velas.map((_, i) => numeroCicloDeApertura(baseRecorrido, rec[v.desde+i][0], curvas) ?? v.desde+i+1);
     velasSueltas(document.getElementById(id), v.velas, v.serie, v.desde, numeros);
   };
   // Dos ventanas del mismo recorrido, una debajo de la otra: los últimos 30 cruces y los últimos 100.
