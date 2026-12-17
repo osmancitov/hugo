@@ -52,7 +52,7 @@ async function precios(simbolo) {
   return new Map(k.data.map((v) => [v.id * 1000, { c: +v.close, v: +v.vol }]));
 }
 
-export async function decidir() {
+async function maxHastaCruce(simbolo, desdeMs) { let to = Math.floor(Date.now() / 1000); let mx = null; for (let pag = 0; pag < 4; pag++) { const r = await fetch(`${FUENTE}?symbol=${simbolo}&period=1min&size=2000&to=${to}`); if (!r.ok) break; const k = await r.json(); if (k.status !== 'ok' || !Array.isArray(k.data) || !k.data.length) break; let viejo = Infinity; for (const v of k.data) { const t = v.id * 1000; if (t >= desdeMs && (mx === null || +v.close > mx)) mx = +v.close; if (v.id < viejo) viejo = v.id; } if (viejo * 1000 <= desdeMs) break; to = viejo - 60; } return mx; } export async function decidir(desdeMs = null) { // maxHastaCruce: el maximo del ciclo cuando el cruce queda mas atras que la ventana (17-dic-2026)
   const [verde, roja] = await Promise.all([precios(SIMBOLOS.verde), precios(SIMBOLOS.roja)]);
   const minutos = [...verde.keys()].filter((t) => roja.has(t)).sort((a, b) => a - b);
   if (minutos.length < N + 8) {
@@ -110,11 +110,11 @@ export async function decidir() {
       // debajo cierra subiendo y la que pierde es la roja. En los dos lados el PR baja.
       const fPiso = (pos === 1 ? bandaBaja : bandaAlta) / razon;
       const piso = -Math.abs(+(((fPiso - 1) / (fPiso + 1)) * 100).toFixed(1));
-      salida = {
+      let maxDesde = null; if (desdeMs) { const desdeMax = Math.max(+desdeMs, minutos[0]); let mv = null, mr = null; for (let j = 0; j < minutos.length; j++) { if (minutos[j] < desdeMax) continue; const cv = verde.get(minutos[j]).c, cr = roja.get(minutos[j]).c; if (mv === null || cv > mv) mv = cv; if (mr === null || cr > mr) mr = cr; } maxDesde = { verde: mv, roja: mr, completo: +desdeMs >= minutos[0] }; } salida = {
         estado,
         distancia: distancias[pos === 1 ? 'verde' : 'roja'],
         distancias,
-        piso,
+        piso, maxDesde,
         pVerde: verde.get(minutos[minutos.length - 1]).c,
         pRoja: roja.get(minutos[minutos.length - 1]).c,
         razon: +razon.toFixed(4),
@@ -301,7 +301,7 @@ function textoAviso(d, cambio) {
     // ciclos y el parte parecía hablar de dos conjuntos distintos (15-dic-2026).
     const pb = d.probs && d.probs.length >= 3
       ? ` · ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}` : '';
-    lineas.push(`PR: ${prTxt}${pb}`);
+    lineas.push(`PR: ${prTxt}${pb}`); if (d.prMax !== null && d.prMax !== undefined) lineas.push(`PRmax: ${pct(d.prMax)}`);
     // de los ciclos de la ventana, cuántos cerraron en positivo (15-dic-2026, pedido
     // del dueño): la línea dice "Positivos: top 9" y nada más.
     if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) lineas.push(`Positivos: top ${d.probs[3]}`);
@@ -440,7 +440,7 @@ async function publicarAviso(request, env) {
 }
 
 async function revisar(env) {
-  const d = await decidir();
+  const cuandoPrev = await env.ESTADO.get('cuando'); const d = await decidir(cuandoPrev ? +cuandoPrev : null);
   if (!d || d.estado === 'sin datos') return d;
   const [antes, msgTs, cuandoTxt, nivelTxt, cruceTxt, crucePrecioTxt] = await Promise.all([
     env.ESTADO.get('estado'), env.ESTADO.get('msg_ts'), env.ESTADO.get('cuando'),
@@ -507,7 +507,7 @@ async function revisar(env) {
     const nuevoP = d.precioCruce > 0 ? d.precioCruce : null;
     const baseP = cambio ? nuevoP : (guardadoP !== null ? guardadoP : nuevoP);
     const precioAhora = d.estado === 'verde' ? d.pVerde : d.pRoja;
-    d.pr = baseP === null || !precioAhora ? null : +(((precioAhora / baseP) - 1) * 100 - 0.4).toFixed(1);
+    d.pr = baseP === null || !precioAhora ? null : +(((precioAhora / baseP) - 1) * 100 - 0.4).toFixed(1); { const ladoM = d.estado === 'verde' ? 'verde' : 'roja'; let mxM = d.maxDesde ? d.maxDesde[ladoM] : null; if (d.maxDesde && !d.maxDesde.completo) { const extra = await maxHastaCruce(d.estado === 'verde' ? SIMBOLOS.verde : SIMBOLOS.roja, cuandoPrev ? +cuandoPrev : 0); if (extra !== null && (mxM === null || extra > mxM)) mxM = extra; } if (cambio) mxM = precioAhora; d.prMax = baseP !== null && mxM > 0 ? +(((mxM / baseP) - 1) * 100 - 0.4).toFixed(1) : null; }
     if (cambio) {
       if (nuevoP !== null) await env.ESTADO.put('cruce_precio', String(nuevoP));
       else await env.ESTADO.delete('cruce_precio');
