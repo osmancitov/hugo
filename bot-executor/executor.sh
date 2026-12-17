@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.04"
+VERSION="v2.05"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1368,7 +1368,8 @@ automatico() {
       suma "$hora_lectura"
       # el número de ciclo, el mismo que el Vigía y la página (15-dic-2026, pedido del dueño)
       ciclo_n=$(ciclo_actual)
-      [ -n "$ciclo_n" ] && suma "Ciclo $ciclo_n"
+      # la línea en blanco separa la hora y el ciclo del bloque del PR (17-dic-2026, pedido del dueño)
+      [ -n "$ciclo_n" ] && { suma "Ciclo $ciclo_n"; suma ""; }
       # precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
       # debajo de la hora y encima del tiempo en la zona, porque siempre cabe.
       # Es el cambio del precio de la ficha que se tiene desde el cierre de la
