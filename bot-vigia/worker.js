@@ -93,7 +93,7 @@ export async function decidir() {
     }
     cAntes = c;
     if (i === minutos.length - 1) {
-      const eje = Math.exp(c), razon = Math.exp(lr[i]);
+      const eje = Math.exp(c), razon = Math.exp(lr[i]); const deA = lr[i] - c; if (deA >= ARRIBA) pos = 1; else if (deA <= ABAJO) pos = -1; if (pos === null) pos = deA >= 0 ? 1 : -1; // lado por nivel, como el Executor (17-dic-2026)
       const estado = pos === 1 ? 'verde' : 'roja';
       const bandaAlta = eje * (1 + FIJO);
       const bandaBaja = eje * (1 - FIJO);
