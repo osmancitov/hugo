@@ -13,11 +13,16 @@ Pegar las dos claves (solo viven en el teléfono):
     nano keys/.binance-secret-key
     chmod 600 keys/.binance-api-key keys/.binance-secret-key
 
-Para que el espejo del Automático llegue al canal de Slack, la llave del aviso se genera aquí mismo y no sale del teléfono. Este comando la crea y muestra su huella (la huella es lo único que se registra del lado de la nube; la llave no se copia a ningún lado):
+Para que el parte llegue al canal de Slack, el token del bot del Executor se pega en un archivo que solo vive en el teléfono:
+
+    nano keys/.slack-token
+    chmod 600 keys/.slack-token
+
+Se copia de la app del Executor en Slack (OAuth & Permissions, Bot User OAuth Token). Sin ese archivo el programa funciona igual: el parte sale por el camino viejo, el del Worker del Vigía, y en pantalla avisa una vez que falta el token. El id del mensaje vivo se guarda solo, al lado: `keys/.slack-ts`.
+
+Si se vuelve al camino del Vigía, la llave del aviso se genera aquí mismo y no sale del teléfono. Este comando la crea y muestra su huella (la huella es lo único que se registra del lado de la nube; la llave no se copia a ningún lado):
 
     mkdir -p keys && openssl rand -hex 16 > keys/.aviso-clave && chmod 600 keys/.aviso-clave && sha256sum keys/.aviso-clave
-
-Con esa huella registrada, el espejo queda andando. Sin registrar, el programa funciona igual y no manda nada.
 
 Arrancar el programa (el aviso de vivo arranca solo y se detiene solo al salir):
 
