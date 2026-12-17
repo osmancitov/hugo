@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.08"
+VERSION="v2.09"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1223,8 +1223,8 @@ ejecutar_cambio() {
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
 automatico() {
   leer_claves || return
-  local prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
-  local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
+  local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
+  local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pzona_g="" pmax_g="" pmax_v="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1299,9 +1299,14 @@ automatico() {
     # un número viejo se vea viejo (14-dic-2026, la misma marca del Vigía)
     if [ -n "$vela_s" ]; then
       hora_lectura=$(TZ=America/Caracas date -d "@$vela_s" '+%-I:%M %P')
+      # la fecha de la vela, delante de la hora (17-dic-2026, pedido del dueño): tres letras del mes y el día
+      meses_v=(Ene Feb Mar Abr May Jun Jul Ago Sep Oct Nov Dic)
+      mm_v=$(date -u -d "@$(( vela_s - 14400 ))" '+%-m' 2>/dev/null)
+      dd_v=$(date -u -d "@$(( vela_s - 14400 ))" '+%-d' 2>/dev/null)
+      fecha_lectura="${meses_v[$(( ${mm_v:-1} - 1 ))]} $dd_v"
       [ -n "$vela_vieja" ] && hora_lectura="$hora_lectura atrasada"
     else
-      hora_lectura="sin hora"
+      hora_lectura="sin hora"; fecha_lectura=""
     fi
     zona=$(printf '%s' "$sz" | awk '{print $1}')
     ncambios=$(contar_cambios 54000)
@@ -1370,11 +1375,11 @@ automatico() {
         roja)  suma "$(printf '\360\237\224\264')" ;;
       esac
       suma ""
-      suma "$hora_lectura"
+      suma "${fecha_lectura:+$fecha_lectura · }$hora_lectura"
       # el número de ciclo, el mismo que el Vigía y la página (15-dic-2026, pedido del dueño)
       ciclo_n=$(ciclo_actual)
       # la línea en blanco separa la hora y el ciclo del bloque del PR (17-dic-2026, pedido del dueño)
-      [ -n "$ciclo_n" ] && { suma "Ciclo $ciclo_n"; suma ""; }
+      [ -n "$ciclo_n" ] && suma "Ciclo: $ciclo_n"
       # precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
       # debajo de la hora y encima del tiempo en la zona, porque siempre cabe.
       # Es el cambio del precio de la ficha que se tiene desde el cierre de la
@@ -1461,10 +1466,12 @@ automatico() {
           # total se memoriza y estorba en la pantalla del teléfono)
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
-        if [ -n "$prtxt" ]; then suma "PR: $prtxt"; else suma "PR: —"; fi; if [ -n "$prmax" ]; then suma "PRmax: $prmax"; fi
-        # Positivos: top N (15-dic-2026, pedido del dueño): cuántos cruces de la ventana
-        # cerraron en positivo. La misma cuenta y la misma línea que el Vigía.
-        if [ -n "$ppos" ] && [ "$ppos" -gt 0 ] 2>/dev/null; then suma "Positivos: top $ppos"; fi
+        # W (17-dic-2026, pedido del dueño): cuántos de los últimos 30 ciclos cerraron
+        # en ganancia, con el total de la ventana. La misma cuenta y la misma línea que el Vigía.
+        if [ -n "$ppos" ] && [ -n "$pn" ] 2>/dev/null; then suma "W: $ppos/$pn"; fi
+        suma ""
+        if [ -n "$pneto" ]; then suma "PR: ${pneto#+} / ${prmax#+}"; else suma "PR: —"; fi
+        if [ -n "$pcierre" ] && [ -n "$pmax" ]; then suma "Ranking: ${pcierre}º / ${pmax}º"; fi
       fi
 
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
@@ -1472,8 +1479,8 @@ automatico() {
         hh=$(awk -v m="$lleva_min" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         # el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el
         # color: el color ya lo dice el emoji de arriba
-        linea_zona="Tiempo: $hh h"
-        [ "$lleva_tope" = "1" ] && linea_zona="Tiempo: más de $hh h"
+        linea_zona="Vida: $hh h"
+        [ "$lleva_tope" = "1" ] && linea_zona="Vida: más de $hh h"
         suma "$linea_zona"
       fi
       # los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
@@ -1494,9 +1501,7 @@ automatico() {
       fi
       retxt="—"
       [ -n "$pct" ] && retxt="$pct %"
-      suma "L/S: ${pv2:-—} / ${pr2:-—} / $retxt"
-      # la razón sola en su renglón, debajo de los precios
-      if [ -n "$razon" ]; then suma "Razón: $(fmt2 "$razon")"; else suma "Razón: —"; fi
+      suma "L/S: ${pv2:-—} / ${pr2:-—}"
       suma ""
       # Movimiento y Monto (13-dic-2026, pedido del dueño: el rótulo ya no dice
       # que son de una hora), con el mismo orden del Vigía: primero el ancho del
