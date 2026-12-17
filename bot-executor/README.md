@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.15**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.16**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -28,9 +28,13 @@ Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al to
 
 **El número de ciclo y `t`.** El número se toma de `cruces.json` en cada vuelta; si el color local no coincide con el último publicado, el Executor le suma uno. Si falla la lectura usa lo que guardó. El historial largo que reconstruye `t` y el precio del cruce se sigue pidiendo al entrar, al cumplirse 30 minutos desde la última lectura larga válida o en la primera vuelta sin un cruce nuevo después de un cruce. No se cambia ese ritmo porque podría cambiar el número que muestra el parte.
 
-**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR y PRmax, Ranking, t, L/S, Mov, Q, Piso y saldo. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
+**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR y PRmax, Ranking, t, L/S, Mov, Q, Salida, Cruce y saldo. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
 
 **En un cruce** vende lo que haya del color saliente y compra el nuevo con todo el saldo. El reporte va con títulos secos y el detalle sangrado debajo, uno por bloque: `Vendiendo rojo:` con lo vendido y la comisión, `Saldos:` con verde, rojo, USDT y BNB, un renglón en blanco, `Comprando verde:` igual que la venta, y al final `Estado actual:` con el verde, el rojo y la línea de alineación, cada uno en su renglón, más el `Holding`. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja, espera cinco segundos y relee, hasta tres veces, antes de decir que no hay con qué comprar. El ciclo se mantiene hasta un cruce al color contrario; si solo tiene dólares, solo compra; si no hay nada que convertir, no hace nada.
+
+**Salida.** El nivel de Salida es el PR máximo del ciclo menos 4 puntos. Si el PR de una vela cerrada toca o baja de ese nivel y el Executor confirma la ficha y su saldo disponible, vende esa ficha a mercado sin comprar otra. Compara los valores del parte, que ya llevan el descuento de entrada de 0,4 puntos; no lo descuenta de nuevo. Si la misma vela cruza de color, manda el cruce normal y no se envía una venta aparte. Cruce muestra una proyección del borde de la banda en la escala del PR y no manda órdenes. Aplica el desplazamiento estimado de la ficha desde el precio actual y lo expresa respecto del precio de entrada: `PR + (100 + PR + 0,4) × d`, con `d` en fracción (por ejemplo, `−0,099` para `−9,9 %`). Supone que ambas fichas se mueven el mismo porcentaje en sentidos opuestos.
+
+La salida queda en `registros/saldos.txt` y su estado se guarda en `keys/.salida-suelo`. Si se confirma, no hay otra venta por Salida para ese mismo ciclo; la siguiente entrada se decide en el cruce normal. Si Binance no confirma la orden, el Automático para y no la vuelve a enviar; al volver a entrar consulta su estado antes de operar. El precio final lo decide el mercado, no el nivel de PR. Si instalas el Executor en más de un aparato, ejecuta el Automático en uno solo por cuenta.
 
 **Los topes y las fallas.** Seis cambios en 15 horas, con venta y compra contando como uno; al llegar, para y avisa. Una orden fallida se reintenta y, a la tercera falla seguida, para y avisa con notificación, sonido y anotación. Antes de reintentar relee saldos, para no operar dos veces si la orden pasó y la respuesta se perdió. Los errores de saldo insuficiente o de mínimo no son falla: se narran como un paso normal.
 

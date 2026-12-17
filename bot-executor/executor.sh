@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.15
+# Executor v2.16
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -26,7 +26,7 @@
 
 set -u
 
-VERSION="v2.15"
+VERSION="v2.16"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1356,6 +1356,114 @@ ejecutar_cambio() {
   return 0
 }
 
+# Cada salida tiene un identificador de orden que puede consultarse sin volver a enviarla.
+consulta_suelo() {
+  local par="$1" id="$2" q firma
+  q="symbol=$par&origClientOrderId=$id&timestamp=$(date +%s%3N)&recvWindow=5000"
+  firma=$(printf '%s' "$q" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+  curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" "$API/api/v3/order?$q&signature=$firma" 2>/dev/null
+}
+
+campo_suelo() {
+  printf '%s' "$1" | sed -n 's/.*"'"$2"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
+}
+
+guardar_suelo() {
+  local f="$DIR_CLAVES/.salida-suelo" tmp
+  tmp=$(mktemp "$f.XXXXXX" 2>/dev/null) || return 1
+  if printf '%s %s %s %s\n' "$1" "$2" "$3" "$4" > "$tmp" && mv -f "$tmp" "$f"; then return 0; fi
+  rm -f "$tmp"
+  return 1
+}
+
+resultado_suelo() {
+  local r="$1" estado eq cq p
+  estado=$(campo_suelo "$r" status)
+  eq=$(campo_suelo "$r" executedQty)
+  if [ "$estado" = "FILLED" ] && [ -n "$eq" ] && awk -v q="$eq" 'BEGIN { exit !(q > 0) }'; then
+    guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" vendido || return 2
+    suelo_hist_estado="vendido"
+    cq=$(campo_suelo "$r" cummulativeQuoteQty)
+    p=$(awk -v q="$eq" -v c="$cq" 'BEGIN { if (c > 0) print c / q }')
+    decir "Vendida la ficha: $(fmt "$eq")${p:+ a $(fmt "$p")} por $(fmt "${cq:-0}") USDT."
+    coml_suelo=$(mostrar_comision "$r")
+    [ -z "$coml_suelo" ] || decir "$coml_suelo"
+    decir "Ciclo terminado. Sin reentrada hasta el próximo cruce."
+    return 0
+  fi
+  case "$estado" in
+    CANCELED|REJECTED|EXPIRED|EXPIRED_IN_MATCH)
+      guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" "$estado" || return 2
+      suelo_hist_estado="$estado"
+      decir "Orden de suelo sin completar: $estado${eq:+ (ejecutado: $eq)}. No se reenvía."
+      return 1 ;;
+  esac
+  return 2
+}
+
+cantidad_suelo() {
+  local info="$1" libre="$2" precio="$3" lote mercado nocional
+  lote=$(printf '%s' "$info" | grep -o '{[^{}]*}' | grep -m1 '"filterType"[[:space:]]*:[[:space:]]*"LOT_SIZE"')
+  mercado=$(printf '%s' "$info" | grep -o '{[^{}]*}' | grep -m1 '"filterType"[[:space:]]*:[[:space:]]*"MARKET_LOT_SIZE"')
+  nocional=$(printf '%s' "$info" | grep -o '{[^{}]*}' | grep -m1 '"filterType"[[:space:]]*:[[:space:]]*"\(MIN_NOTIONAL\|NOTIONAL\)"')
+  [ -n "$lote" ] && [ -n "$mercado" ] && [ -n "$nocional" ] || return 2
+  awk -v q="$libre" -v p="$precio" -v s="$(campo_suelo "$lote" stepSize)" -v mn="$(campo_suelo "$lote" minQty)" -v mx="$(campo_suelo "$lote" maxQty)" \
+    -v ms="$(campo_suelo "$mercado" stepSize)" -v mmn="$(campo_suelo "$mercado" minQty)" -v mmx="$(campo_suelo "$mercado" maxQty)" \
+    -v vmin="$(campo_suelo "$nocional" minNotional)" -v vmax="$(campo_suelo "$nocional" maxNotional)" '
+      BEGIN {
+        if (!(p > 0 && s > 0 && mx > 0 && vmin > 0) || ms == "" || mmx == "") exit 2
+        if (ms > 0 && ms != s) exit 2
+        n = int(q / s + 1e-9) * s
+        if (n <= 0 || n > q + 1e-12 || n < mn || n < mmn || n * p < vmin) exit 1
+        if (n > mx || (mmx > 0 && n > mmx) || (vmax > 0 && n * p > vmax)) exit 2
+        printf "%.8f", n
+      }'
+}
+
+vender_suelo() {
+  local ficha par libre p info qty rc r motivo reserva
+  case "$zona" in verde) ficha=SOXLB ;; roja) ficha=SOXSB ;; *) return 3 ;; esac
+  par="${ficha}USDT"
+  libre=$(libre_de "$RESP_ACT" "$ficha")
+  # No vende otra ficha y no crea orden si el saldo libre no es operable.
+  awk -v q="$libre" 'BEGIN { exit !(q > 0) }' || return 3
+  if [ "$zona" = "verde" ]; then p="$pv"; else p="$pr"; fi
+  [ -n "$p" ] || p=$(precio_de "$par")
+  info=$(reglas_de "$par")
+  qty=$(cantidad_suelo "$info" "$libre" "$p"); rc=$?
+  [ "$rc" != 1 ] || return 3
+  if [ "$rc" != 0 ]; then
+    motivo=$(mensaje_api "$info")
+    decir "${motivo:-No pude comprobar las reglas o el precio de la ficha para vender por suelo.}"
+    return 1
+  fi
+  suelo_hist_ts="$max_cruce_observado"; suelo_hist_par="$par"; suelo_hist_id="ex-suelo-$par-$suelo_hist_ts"
+  reserva="$DIR_CLAVES/.suelo-$suelo_hist_ts"
+  mkdir "$reserva" 2>/dev/null || return 3
+  if ! guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" pendiente; then
+    rmdir "$reserva" 2>/dev/null
+    decir "No pude guardar la salida por suelo; no envié la orden."
+    return 1
+  fi
+  suelo_hist_estado="pendiente"
+  decir "Venta por salida: PR ${pneto#+} / nivel $suelo."
+  r=$(orden order "symbol=$par&side=SELL&type=MARKET&quantity=$qty&newClientOrderId=$suelo_hist_id&newOrderRespType=FULL")
+  resultado_suelo "$r"; rc=$?
+  [ "$rc" = 2 ] || return "$rc"
+  motivo=$(mensaje_api "$r")
+  [ -z "$motivo" ] || decir "$motivo"
+  case "$(printf '%s' "$r" | sed -n 's/.*"code"[[:space:]]*:[[:space:]]*\(-[0-9][0-9]*\).*/\1/p')" in
+    -1013|-1021|-1022|-1100|-1102|-1111|-1121|-2014|-2015)
+      # Petición rechazada antes de entrar en el motor; queda anotada y no se reintenta.
+      guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" rechazada && suelo_hist_estado="rechazada"
+      return 1 ;;
+  esac
+  r=$(consulta_suelo "$par" "$suelo_hist_id")
+  resultado_suelo "$r"; rc=$?
+  if [ "$rc" = 2 ]; then decir "Binance no confirmó la venta. Automático parado; no se reenvía la orden."; fi
+  return "$rc"
+}
+
 # el bucle del Automático: cada minuto muestra el reporte completo (horas en el
 # color, R/E, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
@@ -1369,8 +1477,26 @@ automatico() {
   local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pmax_ts="" pmax_g="" pmax_v="" mxp_lm_ts="" mxp_inicio="" max_cruce_observado="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
-  local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp=""
+  local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp="" suelo="" suelo_num="" subsuelo="" suelo_evento="" coml_suelo=""
   local ESTADO_LECTURA="" RESP_ACT=""
+  local suelo_hist_ts="" suelo_hist_par="" suelo_hist_id="" suelo_hist_estado="" sz_z="" sz_r="" sz_p="" sz_t="" respuesta_suelo=""
+  if [ -s "$DIR_CLAVES/.salida-suelo" ]; then
+    read -r suelo_hist_ts suelo_hist_par suelo_hist_id suelo_hist_estado < "$DIR_CLAVES/.salida-suelo"
+    if ! [[ "$suelo_hist_ts" =~ ^[0-9]+$ && "$suelo_hist_par" =~ ^SOX[LS]BUSDT$ && "$suelo_hist_id" = "ex-suelo-$suelo_hist_par-$suelo_hist_ts" ]]; then
+      printf '%s\n' 'Estado de la salida por suelo ilegible. No se inició el Automático.'
+      return
+    fi
+  fi
+  if [ "$suelo_hist_estado" = "pendiente" ]; then
+    CRUCE_LOG=""
+    respuesta_suelo=$(consulta_suelo "$suelo_hist_par" "$suelo_hist_id")
+    resultado_suelo "$respuesta_suelo"; rc=$?
+    [ -z "$CRUCE_LOG" ] || anotar "Salida por suelo pendiente" "$CRUCE_LOG"
+    if [ "$rc" = 2 ]; then
+      printf '%s\n' 'La venta por suelo sigue sin confirmación. No se inició el Automático ni se reenvió la orden.'
+      return
+    fi
+  fi
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
   if { command -v termux-tts-speak >/dev/null 2>&1 || command -v termux-vibrate >/dev/null 2>&1; } \
@@ -1389,7 +1515,7 @@ automatico() {
     # alcanza a calcularla, ni el aviso ni el archivo repiten el número del
     # tramo anterior, que es como la notificación llegó a mostrar el +11 del
     # tramo de SOXL que cerró a las 9:46 pm
-    pneto=""; prtxt=""; prmax=""
+    pneto=""; prtxt=""; prmax=""; suelo_evento=""
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
@@ -1478,7 +1604,7 @@ automatico() {
       # color acaba de empezar (0, sin pedir datos, para no frenar el
       # disparo); si no, se cuenta hacia atrás en las velas de 1 minuto,
       # a lo sumo una vez cada 30 min
-      # DISPARADOR (decidido por Osman): solo en un cruce nuevo de la señal.
+      # El cruce nuevo tiene prioridad sobre la salida por suelo.
       # En el cruce se vende lo que haya del color saliente (si pasa el
       # mínimo) y se compra el nuevo con todo.
       disparo=""
@@ -1671,8 +1797,19 @@ automatico() {
       suma "Q: $mon_h"
       # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
       # todas las vueltas, como en el Vigía.
-      # El piso en PR, siempre en negativo, con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
-      suma "Piso: $(fmt1 "$piso" | sed 's/-/\xe2\x88\x92/') %"
+      # Niveles en puntos de PR. El movimiento de banda se mide desde el precio
+      # actual; (100 + PR + 0,4) lo convierte a la base de entrada sin cobrar otra fricción.
+      suelo_num=""; suelo=""; subsuelo=""
+      if [ -n "$prmax" ]; then
+        suelo_num=$(awk -v p="${prmax/,/.}" 'BEGIN { printf "%.1f", p - 4 }')
+      fi
+      if [ -n "$pneto" ] && [ -n "$piso" ]; then
+        subsuelo=$(awk -v p="${pneto/,/.}" -v d="$piso" 'BEGIN { printf "%.1f", p + (100 + p + 0.4) * d / 100 }')
+      fi
+      [ -z "$suelo_num" ] || suelo=$(fmt1 "$suelo_num" | sed 's/-/\xe2\x88\x92/')
+      [ -z "$subsuelo" ] || subsuelo=$(fmt1 "$subsuelo" | sed 's/-/\xe2\x88\x92/')
+      suma "Salida: ${suelo:-—}"
+      suma "Cruce: ${subsuelo:-—}"
       [ -z "$primera" ] && avisos_piso "$piso_prev" "$piso"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
@@ -1725,6 +1862,25 @@ automatico() {
           suma "---"
           suma ""
           suma "Cruce a $zona"
+        fi
+      fi
+      # Solo el Suelo puede vender aquí. Una orden a mercado no garantiza ese precio;
+      # la comparación es con el PR de la vela cerrada, en la misma escala del parte.
+      if [ -z "$disparo" ] && [ -z "$vela_vieja" ] && [ "$ESTADO_LECTURA" = "ok" ] \
+         && [ -n "$suelo_num" ] && [ -n "$pneto" ] && [ -n "$max_cruce_observado" ] \
+         && [ "$max_cruce_observado" != "$suelo_hist_ts" ] \
+         && awk -v p="${pneto/,/.}" -v s="$suelo_num" 'BEGIN { exit !(p <= s) }'; then
+        sz_t=""; sz_z=""; sz_p=""
+        if [ -f "$DIR_CLAVES/.cruce" ]; then read -r sz_z sz_r sz_p sz_t < "$DIR_CLAVES/.cruce"; fi
+        # La base usada para el PR también debe pertenecer al cruce identificado.
+        if [ "$sz_t" = "$max_cruce_observado" ] && [ "$sz_z" = "$zona" ] && [ "$sz_p" = "$cp" ]; then
+          CRUCE_LOG=""
+          vender_suelo; rc=$?
+          if [ "$rc" != 3 ]; then
+            suelo_evento=1
+            [ "$rc" = 0 ] || { decir "Automático parado: venta de salida sin completar."; alto=1; }
+            [ -z "$CRUCE_LOG" ] || anotar "Salida por suelo" "$CRUCE_LOG"
+          fi
         fi
       fi
       if [ -n "$disparo" ]; then
@@ -1787,7 +1943,7 @@ automatico() {
     # mismo segundo cuando la espera cae justo en el :00.
     if [ -n "$bloque" ]; then
       marca="refresco"
-      [ -n "$disparo" ] && marca="corte"
+      { [ -n "$disparo" ] || [ -n "$suelo_evento" ]; } && marca="corte"
       ahora=$(date +%s)
       if [ "$marca" = "corte" ] || [ $((ahora - ESPEJO_TS)) -ge 20 ]; then
         espejo "$marca" "$bloque"
