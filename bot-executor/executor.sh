@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.07"
+VERSION="v2.08"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -637,7 +637,11 @@ zona_actual() {
       pc = (ic > 0) ? (pos == 1 ? px[ic] : ps[ic]) : 0
       pa = (pos == 1) ? px[M] : ps[M]
       tc = (ic > 0) ? vid[ic] : 0
-      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f %.6f %.6f %s %.2f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc, pc, pa, tc, piso
+      # campo 15 (17-dic-2026, pedido del dueño): el precio más alto de la ficha que se tiene desde la
+      # vela del cruce, o desde el principio de la ventana si el cruce quedó más atrás. Con esto el
+      # máximo del ciclo se ve en cada pasada, sin esperar la lectura larga.
+      mxp = 0; for (i = (ic > 0 ? ic : N); i <= M; i++) { v = (pos == 1 ? px[i] : ps[i]); if (v > mxp) mxp = v }
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f %.6f %.6f %s %.2f %.6f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc, pc, pa, tc, piso, mxp
     }'
 }
 
@@ -707,7 +711,8 @@ minutos_en_color() {
   read -r n tot rc pc <<< "$res"
   [ "$n" -ge 1 ] || return 1
   #  minutos tope razón_cruce precio_cruce
-  mxp=$(printf '%s' "$res" | awk '{print $6}'); if [ "$n" -lt "$tot" ]; then printf '%s 0 %s %s %s\n' "$n" "$rc" "$pc" "$mxp"; else printf '%s 1 %s %s %s\n' "$n" "$rc" "$pc" "$mxp"; fi
+  read -r n tot rc pc tm mxp <<< "$res"
+  if [ "$n" -lt "$tot" ]; then printf '%s %s %s %s %s %s\n' "$n" 0 "$rc" "$pc" "$tm" "$mxp"; else printf '%s %s %s %s %s %s\n' "$n" 1 "$rc" "$pc" "$tm" "$mxp"; fi
 }
 
 # Tabla de los últimos 30 cruces (11-dic-2026): la publica todos los días el
@@ -1220,7 +1225,7 @@ automatico() {
   leer_claves || return
   local prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
-  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" pzona_g="" pmax_g="" pmax_v="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
+  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pzona_g="" pmax_g="" pmax_v="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1343,7 +1348,7 @@ automatico() {
         if [ "$zona" != "$lleva_zona" ] || [ "$forzar_deep" = "1" ] || [ $(( $(date +%s) - lleva_ts )) -ge 1800 ]; then
           lm=$(minutos_en_color "$zona")
           if [ -n "$lm" ]; then
-            read -r lleva_base lleva_tope rc_lm pclm mxp_lm <<< "$lm"
+            read -r lleva_base lleva_tope rc_lm pclm tclm mxp_lm <<< "$lm"
             # si el cruce quedó más atrás que el historial de la vuelta, este
             # valor (que viene de más lejos) manda, y con él su minuto
             awk -v x="$rc_lm" 'BEGIN { exit !(x > 0) }' && razon_cruce="$rc_lm"
@@ -1428,9 +1433,14 @@ automatico() {
           pzona_g=""; pmax_g=""
           [ -f "$DIR_CLAVES/.prmax" ] && read -r pzona_g pmax_g < "$DIR_CLAVES/.prmax" 2>/dev/null
           [ "$pzona_g" = "$zona" ] || pmax_g=""
+          # el máximo de esta pasada: el precio más alto de la ficha que se tiene desde el cruce,
+          # dentro de las velas que ya se bajaron (campo 15 de la lectura de la banda)
+          mxp_paso=$(printf '%s' "$sz" | awk '{print $15}')
           pmax_v=$precio_actual
-          [ -n "$mxp_lm" ] && awk -v a="$mxp_lm" -v b="$pmax_v" 'BEGIN { exit !(a > b) }' && pmax_v=$mxp_lm
-          [ -n "$pmax_g" ] && awk -v a="$pmax_g" -v b="$pmax_v" 'BEGIN { exit !(a > b) }' && pmax_v=$pmax_g
+          for cand in "$mxp_paso" "$mxp_lm" "$pmax_g"; do
+            case "$cand" in ''|*[!0-9.]*) continue;; esac
+            awk -v a="$cand" -v b="$pmax_v" 'BEGIN { exit !(a + 0 > b + 0) }' && pmax_v=$cand
+          done
           printf '%s %s\n' "$zona" "$pmax_v" > "$DIR_CLAVES/.prmax" 2>/dev/null
           prmax=$(pct1 "$(awk -v p="$pmax_v" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
         fi
