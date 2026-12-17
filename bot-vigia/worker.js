@@ -321,11 +321,11 @@ function textoAviso(d, cambio) {
     // Movimiento y Monto (13-dic-2026, pedido del dueño): el rótulo ya no dice
     // que son de una hora
     `Mov: ${coma1(d.movHora)} %`,
-    `Caudal: ${montoTxt(d.montoHora)}`,
+    `Q: ${montoTxt(d.montoHora)}`,
   );
   // El piso en PR, siempre en negativo y con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
   if (Number.isFinite(d.piso)) lineas.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`);
-  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (cambio) L.push(`Cambia a ${d.estado}`); else { if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Caudal: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
+  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (cambio) L.push(`Cambia a ${d.estado}`); else { if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
 }
 
 // Aviso de cercania al cambio de color (aprobado 6-dic-2026): mensaje NUEVO al
