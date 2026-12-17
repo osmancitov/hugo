@@ -270,7 +270,7 @@ function horaLocal(ms, conSegundos) {
 // la hora de la última vela leída, la que decide: la hora sola, sin nada
 // delante, y "atrasada" si esa vela no es la del minuto en curso (la vela
 // sale del dato que ya se baja, sin pedir nada nuevo)
-function horaVela(iso) {
+const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic']; function fechaVela(iso) { const ms = Date.parse(iso); const t = new Date((Number.isFinite(ms) ? ms : Date.now()) - 4 * 3600000); return `${MESES[t.getUTCMonth()]} ${t.getUTCDate()} \u00b7 ${horaVela(iso)}`; } function horaVela(iso) {
   const ms = Date.parse(iso);
   if (!Number.isFinite(ms)) return horaLocal(Date.now(), false);
   const atras = Math.floor(ms / 60000) !== Math.floor(Date.now() / 60000);
@@ -325,7 +325,7 @@ function textoAviso(d, cambio) {
   );
   // El piso en PR, siempre en negativo y con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
   if (Number.isFinite(d.piso)) lineas.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`);
-  return lineas.join('\n');
+  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (cambio) L.push(`Cambia a ${d.estado}`); else { if (d.probs && d.probs.length >= 4) L.push(`W: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Movimiento: ${coma1(d.movHora)} %`, `Monto: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
 }
 
 // Aviso de cercania al cambio de color (aprobado 6-dic-2026): mensaje NUEVO al
@@ -475,7 +475,7 @@ async function revisar(env) {
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
     // el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el color:
     // el color ya lo dice el emoji de arriba
-    d.enZona = min === null ? `Tiempo: más de ${horas(d.minutosVentana)}` : `Tiempo: ${horas(min)}`;
+    d.enZona = min === null ? `Vida: más de ${horas(d.minutosVentana)}` : `Vida: ${horas(min)}`;
   }
   // Distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el cambio
   // de la razón desde el valor que tenía al cruzar, (razón de ahora / razón en el
