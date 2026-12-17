@@ -323,8 +323,8 @@ function textoAviso(d, cambio) {
     `Movimiento: ${coma1(d.movHora)} %`,
     `Monto: ${montoTxt(d.montoHora)}`,
   );
-  // El piso en PR, con su signo y sin ninguna palabra más (16-dic-2026, pedido del dueño)
-  if (Number.isFinite(d.piso)) lineas.push(`piso ${coma1(d.piso).replace('-', '\u2212')} %`);
+  // El piso en PR, siempre en negativo y con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
+  if (Number.isFinite(d.piso)) lineas.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`);
   return lineas.join('\n');
 }
 
