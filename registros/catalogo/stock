@@ -1,6 +1,6 @@
 {
  "mercado": "stock",
- "generado": "2026-12-11",
+ "generado": "2026-12-17",
  "activos": [
   {
    "codigo": "AAOI",
@@ -419,6 +419,13 @@
    ]
   },
   {
+   "codigo": "BYD",
+   "nombre": "BYD Company Limited",
+   "meses": [
+    "2612"
+   ]
+  },
+  {
    "codigo": "CBRS",
    "nombre": "Cerebras",
    "tipo": "empresa",
@@ -751,6 +758,13 @@
    "meses": [
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "GIGADEV",
+   "nombre": "GigaDevice Semiconductor Inc",
+   "meses": [
     "2612"
    ]
   },
@@ -1400,6 +1414,13 @@
     "2609",
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "POPMART",
+   "nombre": "Pop Mart International Group Ltd",
+   "meses": [
     "2612"
    ]
   },
