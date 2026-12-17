@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.06"
+VERSION="v2.07"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1220,7 +1220,7 @@ automatico() {
   leer_claves || return
   local prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
-  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
+  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" pzona_g="" pmax_g="" pmax_v="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1421,7 +1421,18 @@ automatico() {
         fi
         if [ "$cz" = "$zona" ] && [ -n "$cp" ] && [ -n "$precio_actual" ] \
            && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
-          pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')"); [ -n "$mxp_lm" ] && prmax=$(pct1 "$(awk -v p="$mxp_lm" -v q="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; if (q > p) p = q; print (p / b - 1) * 100 - 0.4 }')")
+          pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
+          # El máximo del ciclo se guarda en keys/.prmax y se actualiza en cada pasada con el precio de
+          # ahora (17-dic-2026, pedido del dueño): la lectura larga solo lo rearma cada 30 minutos y el
+          # pico que ya pasó se perdía. Al cambiar de zona el archivo se rearma con el precio del cruce.
+          pzona_g=""; pmax_g=""
+          [ -f "$DIR_CLAVES/.prmax" ] && read -r pzona_g pmax_g < "$DIR_CLAVES/.prmax" 2>/dev/null
+          [ "$pzona_g" = "$zona" ] || pmax_g=""
+          pmax_v=$precio_actual
+          [ -n "$mxp_lm" ] && awk -v a="$mxp_lm" -v b="$pmax_v" 'BEGIN { exit !(a > b) }' && pmax_v=$mxp_lm
+          [ -n "$pmax_g" ] && awk -v a="$pmax_g" -v b="$pmax_v" 'BEGIN { exit !(a > b) }' && pmax_v=$pmax_g
+          printf '%s %s\n' "$zona" "$pmax_v" > "$DIR_CLAVES/.prmax" 2>/dev/null
+          prmax=$(pct1 "$(awk -v p="$pmax_v" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
         fi
         # dos probabilidades pegadas a la PR (11-dic-2026, pedido del dueño):
         # de los últimos 30 cruces, cuántos cerraron en este nivel o más y
