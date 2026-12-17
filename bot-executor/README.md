@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.16**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.17**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -28,7 +28,7 @@ Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al to
 
 **El número de ciclo y `t`.** El número se toma de `cruces.json` en cada vuelta; si el color local no coincide con el último publicado, el Executor le suma uno. Si falla la lectura usa lo que guardó. El historial largo que reconstruye `t` y el precio del cruce se sigue pidiendo al entrar, al cumplirse 30 minutos desde la última lectura larga válida o en la primera vuelta sin un cruce nuevo después de un cruce. No se cambia ese ritmo porque podría cambiar el número que muestra el parte.
 
-**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR y PRmax, Ranking, t, L/S, Mov, Q, Salida, Cruce y saldo. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
+**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR/max, S/C (Salida / Cruce), M/Q (movimiento / monto), Rank, T, L/S y saldo. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
 
 **En un cruce** vende lo que haya del color saliente y compra el nuevo con todo el saldo. El reporte va con títulos secos y el detalle sangrado debajo, uno por bloque: `Vendiendo rojo:` con lo vendido y la comisión, `Saldos:` con verde, rojo, USDT y BNB, un renglón en blanco, `Comprando verde:` igual que la venta, y al final `Estado actual:` con el verde, el rojo y la línea de alineación, cada uno en su renglón, más el `Holding`. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja, espera cinco segundos y relee, hasta tres veces, antes de decir que no hay con qué comprar. El ciclo se mantiene hasta un cruce al color contrario; si solo tiene dólares, solo compra; si no hay nada que convertir, no hace nada.
 

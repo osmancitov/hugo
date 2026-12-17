@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.16
+# Executor v2.17
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -26,7 +26,7 @@
 
 set -u
 
-VERSION="v2.16"
+VERSION="v2.17"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1763,38 +1763,32 @@ automatico() {
         # en ganancia, con el total de la ventana. La misma cuenta y la misma línea que el Vigía.
         if [ -n "$ppos" ] && [ -n "$pn" ] 2>/dev/null; then suma "G: $ppos/$pn"; fi
         suma ""
-        if [ -n "$pneto" ]; then suma "PR: ${pneto#+} / ${prmax#+}"; else suma "PR: —"; fi
-        if [ -n "$pcierre" ] && [ -n "$pmax" ]; then suma "Ranking: ${pcierre}º / ${pmax}º"; fi
+        if [ -n "$pneto" ]; then suma "PR/max: ${pneto#+} / ${prmax#+}"; else suma "PR/max: —"; fi
       fi
 
+      linea_zona=""
       if [ -n "$lleva_zona" ] && [ "$lleva_zona" = "$zona" ]; then
         lleva_min=$((lleva_base + ($(date +%s) - lleva_ts) / 60))
         hh=$(awk -v m="$lleva_min" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         # el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el
         # color: el color ya lo dice el emoji de arriba
-        linea_zona="t: $hh h"
-        [ "$lleva_tope" = "1" ] && linea_zona="t: más de $hh h"
-        suma "$linea_zona"
+        linea_zona="T: $hh h"
+        [ "$lleva_tope" = "1" ] && linea_zona="T: más de $hh h"
       fi
       # los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
       # pedido del dueño: largo y corto), solo los precios: el corte aproximado al
       # próximo cruce se fue esa misma tarde
-      suma ""
       pv2=""; pr2=""
       [ -n "$pv" ] && pv2=$(fmt2 "$pv")
       [ -n "$pr" ] && pr2=$(fmt2 "$pr")
       # El porcentaje de la razón sobre el eje y el renglón de la razón salieron del parte el
       # 17-dic-2026 (pedido del dueño): la línea de L/S lleva solo los dos precios. La cuenta del
       # porcentaje se va con ellos para no dejar código que ya no alimenta nada.
-      suma "L/S: ${pv2:-—} / ${pr2:-—}"
-      suma ""
       # Movimiento y Monto (13-dic-2026, pedido del dueño: el rótulo ya no dice
       # que son de una hora), con el mismo orden del Vigía: primero el ancho del
       # rango de la última hora relativo al eje y después lo negociado en esa hora.
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
-      suma "Mov: $efi_h %"
-      suma "Q: $mon_h"
       # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
       # todas las vueltas, como en el Vigía.
       # Niveles en puntos de PR. El movimiento de banda se mide desde el precio
@@ -1808,8 +1802,12 @@ automatico() {
       fi
       [ -z "$suelo_num" ] || suelo=$(fmt1 "$suelo_num" | sed 's/-/\xe2\x88\x92/')
       [ -z "$subsuelo" ] || subsuelo=$(fmt1 "$subsuelo" | sed 's/-/\xe2\x88\x92/')
-      suma "Salida: ${suelo:-—}"
-      suma "Cruce: ${subsuelo:-—}"
+      suma "S/C: ${suelo:-—} / ${subsuelo:-—}"
+      suma "M/Q: $efi_h % / $mon_h"
+      if [ -n "$pcierre" ] && [ -n "$pmax" ]; then suma "Rank: ${pcierre}º / ${pmax}º"; fi
+      [ -z "$linea_zona" ] || suma "$linea_zona"
+      suma ""
+      suma "L/S: ${pv2:-—} / ${pr2:-—}"
       [ -z "$primera" ] && avisos_piso "$piso_prev" "$piso"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
