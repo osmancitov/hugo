@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.13
+# Executor v2.14
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -26,7 +26,7 @@
 
 set -u
 
-VERSION="v2.13"
+VERSION="v2.14"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -201,12 +201,8 @@ $cuerpo"
 
 
 buscar_precios() {
-  pv=""; pr=""
-  local res
-  mide precios curl -sS --max-time 15 "https://data-api.binance.vision/api/v3/ticker/price?symbols=%5B%22SOXLBUSDT%22%2C%22SOXSBUSDT%22%5D"
-  res="$RESP_T"
-  pv=$(printf '%s' "$res" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXLBUSDT".*"price":"\([^"]*\)".*/\1/p')
-  pr=$(printf '%s' "$res" | tr '{' '\n' | sed -n 's/.*"symbol":"SOXSBUSDT".*"price":"\([^"]*\)".*/\1/p')
+  pv=$(precio_de SOXLBUSDT)
+  pr=$(precio_de SOXSBUSDT)
 }
 
 
@@ -1566,7 +1562,7 @@ automatico() {
             if [ -n "$tclm" ] && [ "$tclm" != "0" ]; then
               tcross=$(( tclm / 1000 ))
               mxp_lm_ts="$tcross"
-              max_cruce_observado="$tcross"
+              [ -n "$max_cruce_observado" ] || max_cruce_observado="$tcross"
             fi
             lleva_ts=$(date +%s); lleva_zona=$zona
           fi
@@ -1610,8 +1606,9 @@ automatico() {
         fi
         if [ -n "$minuto_cruce" ] && [ "$minuto_cruce" != "0" ]; then
           ct="$minuto_cruce"
-          max_cruce_observado="$ct"
+          [ -n "$max_cruce_observado" ] || max_cruce_observado="$ct"
         fi
+        if [ -n "$flip_pend" ] && [ -z "$max_cruce_observado" ]; then max_cruce_observado="$vela_s"; fi
         [ -z "$ct" ] && [ -n "$tcross" ] && ct="$tcross"
         if [ "$cz" != "$zona" ] || [ -z "$cr" ]; then
           if [ -n "$razon_cruce" ] && awk -v x="$razon_cruce" 'BEGIN { exit !(x > 0) }'; then
@@ -1644,12 +1641,12 @@ automatico() {
           # Si no se pudo identificar el cruce, no se importa un pico de otro ciclo.
           pmax_ts=""; pmax_g=""; mxp_paso=""
           mxp_inicio=$(printf '%s' "$sz" | awk '{print $16}')
-          if [ -n "$ct" ] && [ "$ct" = "$max_cruce_observado" ]; then
+          if [ -n "$max_cruce_observado" ]; then
             if [ -f "$DIR_CLAVES/.prmax" ]; then
               read -r pmax_ts pmax_g < "$DIR_CLAVES/.prmax" 2>/dev/null
-              [ "$pmax_ts" = "$ct" ] || pmax_g=""
+              [ "$pmax_ts" = "$max_cruce_observado" ] || pmax_g=""
             fi
-            if [ -n "$mxp_inicio" ] && [ "$mxp_inicio" -ge "$ct" ]; then
+            if [ -n "$mxp_inicio" ] && [ "$mxp_inicio" -ge "$max_cruce_observado" ]; then
               mxp_paso=$(printf '%s' "$sz" | awk '{print $15}')
             fi
           fi
@@ -1658,13 +1655,13 @@ automatico() {
             case "$cand" in ''|*[!0-9.]*) continue;; esac
             awk -v a="$cand" -v b="$pmax_v" 'BEGIN { exit !(a + 0 > b + 0) }' && pmax_v=$cand
           done
-          if [ -n "$ct" ] && [ "$ct" = "$max_cruce_observado" ]; then
-            if [ "$mxp_lm_ts" = "$ct" ] && [ -n "$mxp_lm" ]; then
+          if [ -n "$max_cruce_observado" ]; then
+            if [ "$mxp_lm_ts" = "$max_cruce_observado" ] && [ -n "$mxp_lm" ]; then
               awk -v a="$mxp_lm" -v b="$pmax_v" 'BEGIN { exit !(a + 0 > b + 0) }' && pmax_v=$mxp_lm
             fi
             pmax_tmp=$(mktemp "$DIR_CLAVES/.prmax.XXXXXX") || pmax_tmp=""
             if [ -n "$pmax_tmp" ]; then
-              printf '%s %s\n' "$ct" "$pmax_v" > "$pmax_tmp" && mv -f "$pmax_tmp" "$DIR_CLAVES/.prmax"
+              printf '%s %s\n' "$max_cruce_observado" "$pmax_v" > "$pmax_tmp" && mv -f "$pmax_tmp" "$DIR_CLAVES/.prmax"
               rm -f "$pmax_tmp"
             fi
           fi
