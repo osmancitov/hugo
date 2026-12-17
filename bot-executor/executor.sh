@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.14
+# Executor v2.15
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -26,7 +26,7 @@
 
 set -u
 
-VERSION="v2.14"
+VERSION="v2.15"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -106,15 +106,6 @@ leer_claves() {
   return 0
 }
 
-ip_publica() {
-  ip=$(curl -fsS --max-time 10 https://api.ipify.org 2>/dev/null) || ip=""
-  if [ -n "$ip" ]; then
-    echo "$ip"
-  else
-    echo "No pude leer la IP pública (sin internet o el servicio no responde)."
-  fi
-}
-
 activos() {
   ts=$(date +%s%3N)
   consulta="timestamp=${ts}&recvWindow=15000"
@@ -125,30 +116,19 @@ activos() {
 }
 
 saldo() {
-  local ipn msg texto precios
+  local msg precios
   leer_claves || return
-  # la IP va primero, siempre: es lo que se agrega a los permisos de la clave
-  ipn=$(ip_publica)
-  texto="IP: ${ipn:-sin lectura}"
-  echo "$texto"
-  echo
   resp=$(activos)
   if [ -z "$resp" ]; then
     msg="No respondió (sin internet o el servicio no responde)."
-    echo "$msg"
-    aviso_manual "Saldo" "$texto
-
-$msg"
+    printf '%s\n' "$msg"
+    aviso_manual "Saldo" "$msg"
     return
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
-    # el mensaje de la casa tal cual llega, sin avisos propios
-    msg=$(printf '%s' "$resp" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-    [ -n "$msg" ] || msg="Falló."
+    msg=$(error_api "$resp")
     printf '%s\n' "$msg"
-    aviso_manual "Saldo" "$texto
-
-$msg"
+    aviso_manual "Saldo" "$msg"
     return
   fi
   cuerpo=$(printf '%s' "$resp" | grep -o '{[^{}]*}' \
@@ -193,9 +173,7 @@ $precios"
   fi
   anotar "Saldo manual" "Saldo:
 $cuerpo"
-  aviso_manual "Saldo" "$texto
-
-Saldo:
+  aviso_manual "Saldo" "Saldo:
 $cuerpo"
 }
 
@@ -302,21 +280,30 @@ $(printf '%s' "$linea" | tr '.' ',')"
   anotar "$2" "$lineas"
 }
 
+# El mensaje de la API se muestra tal cual, también si trae comillas o barras.
+mensaje_api() {
+  printf '%s' "$1" | awk '
+    match($0, /"msg"[[:space:]]*:[[:space:]]*"/) {
+      resto = substr($0, RSTART + RLENGTH)
+      for (i = 1; i <= length(resto); i++) {
+        c = substr(resto, i, 1)
+        if (c == "\"") { printf "%s", out; exit }
+        if (c == "\\") {
+          c = substr(resto, ++i, 1)
+          if (c == "n") c = "\n"
+          else if (c == "r") c = "\r"
+          else if (c == "t") c = "\t"
+          else if (c == "u") { c = "\\" substr(resto, i, 5); i += 4 }
+        }
+        out = out c
+      }
+    }'
+}
+
 error_api() {
-  msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
-  if printf '%s' "$msg" | grep -qi 'insufficient'; then
-    echo "No te alcanza."
-  elif printf '%s' "$msg" | grep -qi 'notional\|filter failure\|lot_size'; then
-    echo "Queda por debajo del mínimo."
-  elif [ -n "$msg" ]; then
-    # lo que no se narra solo se muestra como llega: el mensaje de la casa
-    printf '%s\n' "$msg"
-    return
-  else
-    echo "Falló."
-  fi
-  # el texto original de la API, tal cual, debajo del aviso breve
-  [ -n "$msg" ] && printf "  \033[2m%s\033[0m\n" "$msg"
+  local msg
+  msg=$(mensaje_api "$1")
+  printf '%s\n' "${msg:-Falló.}"
 }
 
 # ¿error de "nada que convertir"? saldo insuficiente, bajo el mínimo o paso:
@@ -929,34 +916,11 @@ mide() {
   fi
 }
 
-# la IP pública con la que salimos a internet
-ip_publica() {
-  mide ip curl -sS --max-time 10 https://api.ipify.org
-  printf '%s' "$RESP_T"
-}
-
-# permisos reales de la llave, consultados a la casa (9-dic-2026): lectura,
-# spot, retiro e IP restringida. Sirve para comprobarlo en la fuente y no de
-# memoria: la llave opera el saldo y no puede sacarlo.
-# registro de IP del programa (keys/.ips): con $2 = ok aprende la IP,
-# con $2 = mala la saca del registro
-aprender_ip() {
-  local f="$DIR_CLAVES/.ips"
-  [ -n "$1" ] || return
-  touch "$f"
-  if [ "$2" = "ok" ]; then
-    grep -qx "$1" "$f" || printf '%s\n' "$1" >> "$f"
-  else
-    grep -xv "$1" "$f" > "$f.tmp" || true
-    mv -f "$f.tmp" "$f"
-  fi
-}
-
 # la línea corta con el código y el mensaje originales de la casa, tal cual
 fallo_linea() {
   local cod msg
   cod=$(printf '%s' "$1" | sed -n 's/.*"code": \?\(-\?[0-9]\{1,\}\).*/\1/p')
-  msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
+  msg=$(mensaje_api "$1")
   [ -n "$cod$msg" ] && printf '%s\n' "${cod:+cod $cod}${msg:+: $msg}"
 }
 
@@ -965,7 +929,7 @@ fallo_linea() {
 # $1 = respuesta de la casa
 motivo_saldo() {
   local msg
-  msg=$(printf '%s' "$1" | sed -n 's/.*"msg": *"\([^"]*\)".*/\1/p')
+  msg=$(mensaje_api "$1")
   if [ -n "$msg" ]; then printf '%s' "$msg"
   elif [ -z "$1" ]; then printf 'sin respuesta'
   elif printf '%s' "$1" | grep -q '"asset"'; then printf 'sin precios'
@@ -983,47 +947,26 @@ registrar_falla() {
   anotar "Lectura" "fallo ${2:-?}${fl:+ | $fl}$d"
 }
 
-# lee los activos, clasifica la lectura y aprende o limpia la IP.
-# Deja RESP_ACT con la respuesta y ESTADO_LECTURA con ok|clave|caida;
-# si la lectura falla deja IP_NUEVA con la IP actual (vacía si no se pudo
-# leer), para que el bloque la muestre con cualquier motivo.
-# Toda lectura que no pasa queda anotada con su código y mensaje exactos.
-# Un rechazo de clave se confirma con un segundo intento antes de avisar:
-# si se recupera, fue transitorio y no hay aviso (queda anotado igual).
-ip_automatico() {
-  local red=""
-  if command -v ip >/dev/null 2>&1; then
-    red=$( {
-      { ip -4 route show default; ip -6 route show default; } | awk '{ for (i=1; i<NF; i++) if ($i ~ /^(via|dev|src)$/) printf "%s %s ", $i, $(i+1); print "" }'
-      ip -o addr show scope global | awk '{print $2, $3, $4}'
-    } 2>/dev/null | sort )
-  fi
-  if [ "$IP_REVISADA" = "0" ] || [ "$red" != "$IP_RED" ] || { [ "$ESTADO_LECTURA" != "ok" ] && [ "$IP_ULTIMA_LECTURA" = "ok" ]; }; then
-    IP_RED="$red"; IP_REVISADA=1
-    IP_CACHEADA=$(ip_publica)
-  fi
-  IP_ULTIMA_LECTURA="$ESTADO_LECTURA"
-}
-
+# Deja RESP_ACT con la respuesta; ESTADO_LECTURA con ok|clave|caida.
+# Si rechaza la clave, se confirma la lectura antes de mostrar el fallo.
 leer_saldos() {
+  local primer_motivo=""
+  MOTIVO_SALDO=""
   RESP_ACT=$(activos)
   ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
   [ "$ESTADO_LECTURA" = "ok" ] || registrar_falla "$RESP_ACT" "$ESTADO_LECTURA"
   if [ "$ESTADO_LECTURA" = "clave" ]; then
+    primer_motivo=$(mensaje_api "$RESP_ACT")
     sleep 3
     RESP_ACT=$(activos)
     ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
-    [ "$ESTADO_LECTURA" = "clave" ] || anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó; no fue cambio de IP"
+    [ "$ESTADO_LECTURA" != "ok" ] || anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó"
   fi
-  ip_automatico
-  case "$ESTADO_LECTURA" in
-    ok) aprender_ip "$IP_CACHEADA" ok ;;
-    clave) IP_NUEVA="$IP_CACHEADA"
-           MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
-           aprender_ip "$IP_NUEVA" mala ;;
-    *) IP_NUEVA="$IP_CACHEADA"
-       MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT") ;;
-  esac
+  if [ "$ESTADO_LECTURA" != "ok" ]; then
+    MOTIVO_SALDO=$(mensaje_api "$RESP_ACT")
+    [ -n "$MOTIVO_SALDO" ] || MOTIVO_SALDO="$primer_motivo"
+    [ -n "$MOTIVO_SALDO" ] || MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
+  fi
 }
 
 # marcas de cambios: $1 = ventana en segundos (54000 = 15 h para el tope,
@@ -1226,7 +1169,7 @@ aviso_fallo() {
 ejecutar_cambio() {
   local destino="$1"
   local mon_o mon_d nom_o nom_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
-  local coml ds vals2 vv rv uu fv2 fr2 fu2 est pverde projo otro alin lec ir
+  local coml ds vals2 vv rv uu fv2 fr2 fu2 est pverde projo otro alin lec ir api_msg
   HECHO_CAMBIO=0
   case "$destino" in
     verde) mon_d=SOXLB; mon_o=SOXSB; nom_d=verde; nom_o=rojo ;;
@@ -1237,7 +1180,8 @@ ejecutar_cambio() {
   par="${mon_o}USDT"
   resp=$(activos)
   if [ "$(estado_lectura "$resp")" != "ok" ]; then
-    decir "La lectura de saldos está caída: no opero hasta que vuelva."
+    api_msg=$(mensaje_api "$resp")
+    decir "${api_msg:-La lectura de saldos está caída: no opero hasta que vuelva.}"
     return 2
   fi
   free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
@@ -1274,8 +1218,10 @@ ejecutar_cambio() {
           break
         fi
         # saldo insuficiente o bajo el mínimo: no es falla, se salta la venta
+        api_msg=$(mensaje_api "$r")
+        [ -z "$api_msg" ] || decir "$api_msg"
         if [ -n "$r" ] && error_salvable "$r"; then
-          decir "Vendiendo todo el $nom_o: bajo el mínimo, no se vende."
+          [ -n "$api_msg" ] || decir "Vendiendo todo el $nom_o: bajo el mínimo, no se vende."
           break
         fi
         fallas=$((fallas + 1))
@@ -1317,7 +1263,8 @@ ejecutar_cambio() {
     [ "$ir" -lt 3 ] && sleep 5
   done
   if [ "$lec" != "ok" ]; then
-    decir "Comprando todo el $nom_d: la lectura de saldos está caída, no compro hasta que vuelva."
+    api_msg=$(mensaje_api "$resp")
+    decir "${api_msg:-Comprando todo el $nom_d: la lectura de saldos está caída, no compro hasta que vuelva.}"
   elif ! awk -v u="${usdt:-0}" -v m="${mnot:-5}" 'BEGIN { exit !(m != "" && u >= m) }'; then
     decir "Comprando todo el $nom_d: no hay con qué comprar."
   else
@@ -1337,8 +1284,10 @@ ejecutar_cambio() {
         break
       fi
       # saldo insuficiente o bajo el mínimo: no es falla, se salta la compra
+      api_msg=$(mensaje_api "$r")
+      [ -z "$api_msg" ] || decir "$api_msg"
       if [ -n "$r" ] && error_salvable "$r"; then
-        decir "Comprando todo el $nom_d: no hay con qué comprar."
+        [ -n "$api_msg" ] || decir "Comprando todo el $nom_d: no hay con qué comprar."
         break
       fi
       fallas=$((fallas + 1))
@@ -1421,7 +1370,7 @@ automatico() {
   local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pmax_ts="" pmax_g="" pmax_v="" mxp_lm_ts="" mxp_inicio="" max_cruce_observado="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp=""
-  local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA="" IP_RED="" IP_CACHEADA="" IP_REVISADA=0 IP_ULTIMA_LECTURA="ok"
+  local ESTADO_LECTURA="" RESP_ACT=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
   if { command -v termux-tts-speak >/dev/null 2>&1 || command -v termux-vibrate >/dev/null 2>&1; } \
@@ -1460,7 +1409,7 @@ automatico() {
     rm -rf "$tmpd"
     # hora real de la lectura: es la que lleva el bloque
     hora_lectura=$(date '+%-I:%M:%S %P')
-    ESTADO_LECTURA=""; RESP_ACT=""; IP_NUEVA=""; vals=""; vv=""; rv=""; uu=""
+    ESTADO_LECTURA=""; RESP_ACT=""; vals=""; vv=""; rv=""; uu=""
     # si la fuente no respondió (pasa con datos móviles), un segundo intento
     # antes de declarar la zona no disponible
     if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual "$zona_prev" completa) || sz=""; fi
@@ -1756,8 +1705,6 @@ automatico() {
         suma "Saldo: no disponible"
         # el mensaje de la casa tal cual, sin aviso propio de que cambió la IP
         suma "$saldo_fallo"
-        # la IP actual, para agregarla a los permisos de la clave
-        if [ -n "$IP_NUEVA" ]; then suma "IP: $IP_NUEVA"; fi
       fi
       # El titulo va despues del saldo de antes del cruce (14-dic-2026, pedido del dueno):
       # el reporte cierra igual que uno normal y la divisoria separa lo que viene.

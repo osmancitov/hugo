@@ -2,12 +2,12 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.14**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.15**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
 1. **Actualizar**: instala la versión nueva del script y deja en el canal el resultado, con la versión en la que queda.
-2. **Saldo**: primero la IP pública actual, para los permisos de la clave, después las monedas con saldo, de todas las billeteras, y al final, tras un renglón en blanco, los dos precios vivos (`SOXL` y `SOXS`) de la misma fuente del saldo: la marca de precio que queda en el canal junto a la hora.
+2. **Saldo**: las monedas con saldo, de todas las billeteras, y al final, tras un renglón en blanco, los dos precios vivos (`SOXL` y `SOXS`) de la misma fuente del saldo: la marca de precio que queda en el canal junto a la hora.
 3. **Comprar**: con el saldo en dólares, a precio de mercado.
 4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
 5. **Automático**: el monitor que opera solo.
@@ -24,7 +24,7 @@ Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al to
 
 **La vuelta.** Una por minuto, pegada al :00. A los dos segundos se piden juntas las velas y los precios. El rango sigue siendo de 900 velas cerradas de 1 minuto. Se guardan en `keys/.velas-SOXLBUSDT` y `keys/.velas-SOXSBUSDT` los cierres que permiten reproducir la misma página de hasta 1.000 velas. Normalmente se pide solo el nuevo cierre por par y, si ya llegó, la vela abierta, que indica el largo de la página pero no entra en la cuenta. Si hay un hueco, el archivo no sirve, o la vela sigue atrasada, se vuelve a la página completa y a los mismos reintentos. Si aun así no llega la vela, esa vuelta no decide ni opera.
 
-**Lecturas.** Una vuelta con saldo disponible y sin cruce hace seis consultas: dos de velas, dos de precio (una por ficha y por separado), una del saldo y una de `cruces.json` para el número de ciclo. Para valorar el saldo se usan los mismos precios que muestra L/S. Si falla uno se vuelve a pedir solo ese precio; en un cruce se conservan las lecturas separadas justo antes de decidir si se opera. La IP pública se consulta al entrar, cuando el aparato detecta que cambió de red o cuando aparece un fallo de saldo. La lectura del saldo y las comprobaciones de la operación siguen siendo las mismas.
+**Lecturas.** Una vuelta con saldo disponible y sin cruce hace seis consultas: dos de velas, dos de precio (una por ficha y por separado), una del saldo y una de `cruces.json` para el número de ciclo. Para valorar el saldo se usan los mismos precios que muestra L/S. Si falla uno se vuelve a pedir solo ese precio; en un cruce se conservan las lecturas separadas justo antes de decidir si se opera. El programa no consulta ni agrega la IP pública al parte. La lectura del saldo y las comprobaciones de la operación siguen siendo las mismas.
 
 **El número de ciclo y `t`.** El número se toma de `cruces.json` en cada vuelta; si el color local no coincide con el último publicado, el Executor le suma uno. Si falla la lectura usa lo que guardó. El historial largo que reconstruye `t` y el precio del cruce se sigue pidiendo al entrar, al cumplirse 30 minutos desde la última lectura larga válida o en la primera vuelta sin un cruce nuevo después de un cruce. No se cambia ese ritmo porque podría cambiar el número que muestra el parte.
 
@@ -34,7 +34,7 @@ Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al to
 
 **Los topes y las fallas.** Seis cambios en 15 horas, con venta y compra contando como uno; al llegar, para y avisa. Una orden fallida se reintenta y, a la tercera falla seguida, para y avisa con notificación, sonido y anotación. Antes de reintentar relee saldos, para no operar dos veces si la orden pasó y la respuesta se perdió. Los errores de saldo insuficiente o de mínimo no son falla: se narran como un paso normal.
 
-**Cuando la clave o la IP dejan de pasar**, la pantalla muestra el mensaje de la casa tal cual llega, sin aviso propio de que la IP cambió, y, si se pudo leer, la última IP pública comprobada, lista para pegar en la administración de la clave. El saldo se vuelve a pedir en cada vuelta: cuando una lectura sale bien, el aviso desaparece solo. Lo mismo en comprar, vender y el automático.
+**Cuando el exchange rechaza el saldo o una orden**, el parte copia el mensaje de la API sin traducirlo. Si no hay mensaje, indica la falta de respuesta. Una lectura de saldo válida quita el error del parte.
 
 ## El espejo en Slack
 
