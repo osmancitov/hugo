@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.10"
+VERSION="v2.11"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1224,7 +1224,7 @@ ejecutar_cambio() {
 automatico() {
   leer_claves || return
   local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
-  local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" pct="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
+  local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pzona_g="" pmax_g="" pmax_v="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0
   local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
@@ -1490,17 +1490,9 @@ automatico() {
       pv2=""; pr2=""
       [ -n "$pv" ] && pv2=$(fmt2 "$pv")
       [ -n "$pr" ] && pr2=$(fmt2 "$pr")
-      # Razón y R/E (11-dic-2026): el porcentaje que la razón lleva sobre el eje,
-      # con el mismo criterio de la banda (un borde a eje × 1,04 se lee 4): signo
-      # explícito en los dos sentidos, un decimal y el % detrás. Desde el
-      # 13-dic-2026 va como tercer número de la línea de L/S y ya no tiene
-      # renglón propio. El eje no se escribe.
-      pct=""
-      if [ -n "$razon" ] && [ -n "$eje" ]; then
-        pct=$(pct1 "$(awk -v r="$razon" -v e="$eje" 'BEGIN { if (e == 0) exit; print (r / e - 1) * 100 }')")
-      fi
-      retxt="—"
-      [ -n "$pct" ] && retxt="$pct %"
+      # El porcentaje de la razón sobre el eje y el renglón de la razón salieron del parte el
+      # 17-dic-2026 (pedido del dueño): la línea de L/S lleva solo los dos precios. La cuenta del
+      # porcentaje se va con ellos para no dejar código que ya no alimenta nada.
       suma "L/S: ${pv2:-—} / ${pr2:-—}"
       suma ""
       # Movimiento y Monto (13-dic-2026, pedido del dueño: el rótulo ya no dice
