@@ -15,16 +15,18 @@
 #   recuerda y el bloque la muestra en cada refresco, con su motivo y desde
 #   cuándo, hasta que una salga bien.
 #   Espejo: el Automático manda a Slack el mismo bloque que muestra en
-#   pantalla, por la ruta /aviso del Worker del Vigía. Mientras corre
-#   refresca un solo mensaje vivo; en un cruce manda el aviso de corte: ese
-#   bloque queda como mensaje propio y el mensaje vivo se suelta, así que el
-#   refresco siguiente abre uno nuevo.
+#   pantalla, directo con el token de su bot (chat.postMessage y
+#   chat.update). Mientras corre refresca un solo mensaje vivo; en un cruce
+#   manda el aviso de corte: ese bloque queda como mensaje propio y el
+#   mensaje vivo se suelta, así que el refresco siguiente abre uno nuevo.
+#   Sin token en el aparato, el mismo bloque sigue saliendo por /aviso del
+#   Worker del Vigía.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v2.11"
+VERSION="v2.12"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -35,6 +37,21 @@ mkdir -p "$DIR_REGISTROS"
 API="https://api.binance.com"
 # espejo: la ruta del Worker del Vigía, que publica o edita el mensaje en Slack
 AVISO_URL="https://vigia.osmanvielma.workers.dev/aviso"
+
+# Slack directo (17-dic-2026): el parte sale del propio aparato, con el token
+# del bot del Executor, sin pasar por la nube. El token vive en un archivo
+# local (ruta cambiable con EXECUTOR_SLACK_TOKEN_FILE) y nunca se imprime ni
+# entra al repo; el id del mensaje vivo se guarda al lado, en .slack-ts.
+SLACK_CANAL="${EXECUTOR_SLACK_CANAL:-C0CPUD7B8N9}"
+SLACK_TOKEN_FILE="${EXECUTOR_SLACK_TOKEN_FILE:-$DIR_CLAVES/.slack-token}"
+SLACK_TS_FILE="$(dirname "$SLACK_TOKEN_FILE")/.slack-ts"
+SLACK_API="https://slack.com/api"
+SLACK_TOKEN=""
+SLACK_TS=""
+SLACK_TS_MEM=""
+SLACK_TOKEN_VISTO=""
+SLACK_FALLO_MSG=""
+SLACK_FALLO_TS=0
 
 NL=$'\n'
 
@@ -988,18 +1005,138 @@ avisar() {
   anotar "Automático" "$1"
 }
 
-# espejo (9-dic-2026): manda a Slack el mismo bloque que la pantalla acaba de
-# mostrar, ya armado: el Worker del Vigía solo publica o edita, no formatea. La
-# marca dice si abre mensaje nuevo o refresca el vivo. La llave vive en
-# keys/.aviso-clave y nunca se imprime ni entra al repo. Si falta o no hay red,
-# no estorba: la pantalla y el registro ya están.
+# espejo (9-dic-2026; directo desde el 17-dic-2026): manda a Slack el mismo
+# bloque que la pantalla acaba de mostrar, ya armado. Con el token del bot en
+# el aparato publica y edita él mismo; sin token sigue por el tubo del Vigía,
+# como antes. La marca dice si abre mensaje nuevo (corte) o refresca el vivo.
 espejo() {
+  local marca="$1" texto="$2"
+  if ! slack_token; then
+    espejo_worker "$marca" "$texto"
+    slack_sin_token
+    return 0
+  fi
+  slack_parte "$marca" "$texto"
+}
+
+# el tubo del Vigía (respaldo mientras no haya token en el aparato): el Worker
+# publica o edita con su propia cuenta. La llave vive en keys/.aviso-clave y
+# nunca se imprime ni entra al repo.
+espejo_worker() {
   local marca="$1" texto="$2" clave json
   clave=$(cat "$DIR_CLAVES/.aviso-clave" 2>/dev/null) || clave=""
   [ -n "$clave" ] || return 0
   json=$(printf '%s' "$texto" | awk -v m="$marca" '{gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); s = s (NR > 1 ? "\\n" : "") $0} END { print "{\"marca\":\"" m "\",\"texto\":\"" s "\"}" }')
   mide aviso curl -sS --max-time 5 -X POST -H "x-aviso-clave: $clave" \
     -H "Content-Type: application/json" -d "$json" "$AVISO_URL"
+}
+
+# el texto en una sola línea, listo para un campo JSON
+json_texto() {
+  printf '%s' "$1" | awk '{gsub(/\\/,"\\\\"); gsub(/"/,"\\\""); gsub(/\t/,"\\t"); gsub(/\r/,""); s = s (NR > 1 ? "\\n" : "") $0} END { printf "%s", s }'
+}
+
+# el token del bot del Executor: se lee del archivo local y no se imprime
+slack_token() {
+  if [ -z "$SLACK_TOKEN" ]; then
+    [ -f "$SLACK_TOKEN_FILE" ] || return 1
+    SLACK_TOKEN=$(tr -d ' \t\r\n' < "$SLACK_TOKEN_FILE" 2>/dev/null) || SLACK_TOKEN=""
+    [ -n "$SLACK_TOKEN" ] || return 1
+  fi
+  return 0
+}
+
+# el id del mensaje vivo: en memoria y en el archivo de al lado del token
+slack_ts_leer() {
+  if [ -n "$SLACK_TS_MEM" ]; then SLACK_TS="$SLACK_TS_MEM"; return 0; fi
+  [ -f "$SLACK_TS_FILE" ] || return 1
+  SLACK_TS=$(tr -d ' \t\r\n' < "$SLACK_TS_FILE" 2>/dev/null) || SLACK_TS=""
+  SLACK_TS_MEM="$SLACK_TS"
+  [ -n "$SLACK_TS" ] || return 1
+  return 0
+}
+slack_ts_guardar() {
+  SLACK_TS="$1"; SLACK_TS_MEM="$1"
+  printf '%s\n' "$1" > "$SLACK_TS_FILE" 2>/dev/null && chmod 600 "$SLACK_TS_FILE" 2>/dev/null
+  return 0
+}
+slack_ts_borrar() {
+  SLACK_TS=""; SLACK_TS_MEM=""
+  rm -f "$SLACK_TS_FILE" 2>/dev/null
+  return 0
+}
+
+# una llamada a la API de Slack; la respuesta queda en RESP_T
+slack_api() {
+  mide aviso curl -sS --max-time 5 -X POST \
+    -H "Authorization: Bearer $SLACK_TOKEN" \
+    -H "Content-Type: application/json; charset=utf-8" \
+    -d "$2" "$SLACK_API/$1"
+}
+slack_ok() { printf '%s' "$1" | grep -q '"ok": *true'; }
+slack_ts_de() { printf '%s' "$1" | sed -n 's/.*"ts": *"\([0-9.]*\)".*/\1/p' | head -1; }
+slack_error() {
+  local e
+  e=$(printf '%s' "$1" | sed -n 's/.*"error": *"\([^"]*\)".*/\1/p' | head -1)
+  printf '%s' "${e:-sin respuesta}"
+}
+
+# un fallo de Slack se anota sin inundar el registro: uno cada media hora,
+# y siempre que el motivo cambie
+slack_fallo() {
+  local ahora
+  ahora=$(date +%s)
+  if [ "$1" = "${SLACK_FALLO_MSG:-}" ] && [ $((ahora - ${SLACK_FALLO_TS:-0})) -lt 1800 ]; then return 0; fi
+  SLACK_FALLO_MSG="$1"; SLACK_FALLO_TS="$ahora"
+  anotar "Slack" "$1"
+}
+
+# publica o edita el parte con el bot del Executor. Corte: mensaje propio y el
+# vivo se suelta, así el refresco siguiente abre uno nuevo (estado, evento,
+# estado). Refresco: edita el vivo; si no hay o ya no existe, publica uno.
+slack_parte() {
+  local marca="$1" texto="$2" cuerpo r ts
+  cuerpo=$(printf '{"channel":"%s","text":"%s"}' "$SLACK_CANAL" "$(json_texto "$texto")")
+  if [ "$marca" = "corte" ]; then
+    slack_api chat.postMessage "$cuerpo"; r="$RESP_T"
+    if slack_ok "$r"; then
+      slack_ts_borrar
+    else
+      slack_fallo "No se pudo publicar el aviso de corte: $(slack_error "$r")"
+    fi
+    return 0
+  fi
+  if slack_ts_leer; then
+    slack_api chat.update "$(printf '{"channel":"%s","ts":"%s","text":"%s"}' "$SLACK_CANAL" "$SLACK_TS" "$(json_texto "$texto")")"
+    r="$RESP_T"
+    if slack_ok "$r"; then return 0; fi
+    case "$(slack_error "$r")" in
+      message_not_found|channel_not_found) slack_ts_borrar ;;
+      *) slack_fallo "No se pudo editar el parte: $(slack_error "$r")"; return 0 ;;
+    esac
+  fi
+  slack_api chat.postMessage "$cuerpo"; r="$RESP_T"
+  if slack_ok "$r"; then
+    ts=$(slack_ts_de "$r")
+    [ -n "$ts" ] && slack_ts_guardar "$ts"
+  else
+    slack_fallo "No se pudo publicar el parte: $(slack_error "$r")"
+  fi
+  return 0
+}
+
+# sin token todavía: se avisa una vez y el parte sigue saliendo por el Vigía
+slack_sin_token() {
+  local m
+  [ -z "$SLACK_TOKEN_VISTO" ] || return 0
+  SLACK_TOKEN_VISTO=1
+  m="No encuentro el token del bot en $SLACK_TOKEN_FILE. El parte sigue saliendo por el Vigía; para publicar directo, guarda el token ahí (chmod 600)."
+  printf '%s\n' "$m"
+  anotar "Slack" "$m"
+  if command -v termux-notification >/dev/null 2>&1; then
+    termux-notification --id executor-slack --title "Executor" --content "$m" >/dev/null 2>&1
+  fi
+  return 0
 }
 
 # un aviso de operación manual (saldo, compra o venta): va a Slack como
