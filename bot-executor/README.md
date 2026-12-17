@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.12**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.13**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -22,17 +22,19 @@ Siempre a mercado y siempre manuales. Montos: todo o una cantidad en dólares. A
 
 Se enciende desde la opción 5 y corre hasta que él lo para, hasta llegar al tope de cambios o hasta que una orden falla tres veces seguidas.
 
-**La vuelta.** Una por minuto, pegada al :00. A los dos segundos se piden juntas las velas y los precios, y con eso se decide la zona. La vela del minuto en curso no entra: el rango de 15 h son las últimas 900 velas cerradas. Si la última vela que llega es la anterior, espera y vuelve a pedir hasta cinco veces; si se agotan, avisa al canal una vez cada 30 minutos y esa vuelta no decide ni opera. El saldo se lee en cada vuelta, con hasta 15 segundos de camino; las órdenes siguen con 5.
+**La vuelta.** Una por minuto, pegada al :00. A los dos segundos se piden juntas las velas y los precios. El rango sigue siendo de 900 velas cerradas de 1 minuto. Se guardan en `keys/.velas-SOXLBUSDT` y `keys/.velas-SOXSBUSDT` los cierres que permiten reproducir la misma página de hasta 1.000 velas. Normalmente se pide solo el nuevo cierre por par y, si ya llegó, la vela abierta, que indica el largo de la página pero no entra en la cuenta. Si hay un hueco, el archivo no sirve, o la vela sigue atrasada, se vuelve a la página completa y a los mismos reintentos. Si aun así no llega la vela, esa vuelta no decide ni opera.
 
-**El número del ciclo** sale de la tabla horneada más los cruces que llegaron después de su último punto: la misma cuenta que el monitor y la página, sin ramas. No se copia el contador del Vigía, que va un paso por detrás de los cruces que él mismo ya lista (15-dic-2026: el Executor decía 160 cuando el cruce que abría el 161 ya existía). Si la tabla no está o el Vigía no responde, usa el contador del Vigía tal cual; y si tampoco, el último número bueno que guardó, para no dejar nunca el renglón vacío.
+**Lecturas.** Una vuelta con saldo disponible y sin cruce hace cinco consultas: una de velas por par, una conjunta para los dos precios de L/S y para valorar el saldo, una del saldo y una de `cruces.json` para el número de ciclo. Si falta uno de los precios del ticker conjunto, se vuelve a pedir ese precio para valorar el saldo. En un cruce se conservan las lecturas separadas antes de decidir si se opera. La IP pública se consulta al entrar, cuando el aparato detecta que cambió de red o cuando aparece un fallo de saldo. La lectura del saldo y las comprobaciones de la operación siguen siendo las mismas.
 
-**La pantalla** es el bloque del método, el mismo del Vigía: emoji de la zona, hora de la vela que decidió, la PR con sus dos puestos, el tiempo en la zona con su puesto, los dos precios en la línea L / S, la razón, el R/E, lo negociado en la hora, los dos movimientos, el próximo cambio y el saldo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md). Debajo queda el tope de seguridad, que corre por dentro sin mostrarse. Cuando el cruce queda más atrás que las 16 h de velas de la vuelta, la PR sale igual: el historial largo trae el precio de la ficha en la vela del cruce.
+**El número de ciclo y `t`.** El número se toma de `cruces.json` en cada vuelta; si el color local no coincide con el último publicado, el Executor le suma uno. Si falla la lectura usa lo que guardó. El historial largo que reconstruye `t` y el precio del cruce se sigue pidiendo al entrar, al cumplirse 30 minutos desde la última lectura larga válida o en la primera vuelta sin un cruce nuevo después de un cruce. No se cambia ese ritmo porque podría cambiar el número que muestra el parte.
+
+**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR y PRmax, Ranking, t, L/S, Mov, Q, Piso y saldo. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
 
 **En un cruce** vende lo que haya del color saliente y compra el nuevo con todo el saldo. El reporte va con títulos secos y el detalle sangrado debajo, uno por bloque: `Vendiendo rojo:` con lo vendido y la comisión, `Saldos:` con verde, rojo, USDT y BNB, un renglón en blanco, `Comprando verde:` igual que la venta, y al final `Estado actual:` con el verde, el rojo y la línea de alineación, cada uno en su renglón, más el `Holding`. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja, espera cinco segundos y relee, hasta tres veces, antes de decir que no hay con qué comprar. El ciclo se mantiene hasta un cruce al color contrario; si solo tiene dólares, solo compra; si no hay nada que convertir, no hace nada.
 
 **Los topes y las fallas.** Seis cambios en 15 horas, con venta y compra contando como uno; al llegar, para y avisa. Una orden fallida se reintenta y, a la tercera falla seguida, para y avisa con notificación, sonido y anotación. Antes de reintentar relee saldos, para no operar dos veces si la orden pasó y la respuesta se perdió. Los errores de saldo insuficiente o de mínimo no son falla: se narran como un paso normal.
 
-**Cuando la clave o la IP dejan de pasar**, la pantalla muestra el mensaje de la casa tal cual llega, sin aviso propio de que la IP cambió, y debajo la IP actual, lista para pegar en la administración de la clave. El saldo se vuelve a pedir en cada vuelta: cuando una lectura sale bien, el aviso desaparece solo. Lo mismo en comprar, vender y el automático.
+**Cuando la clave o la IP dejan de pasar**, la pantalla muestra el mensaje de la casa tal cual llega, sin aviso propio de que la IP cambió, y, si se pudo leer, la última IP pública comprobada, lista para pegar en la administración de la clave. El saldo se vuelve a pedir en cada vuelta: cuando una lectura sale bien, el aviso desaparece solo. Lo mismo en comprar, vender y el automático.
 
 ## El espejo en Slack
 

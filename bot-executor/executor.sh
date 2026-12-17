@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.00
+# Executor v2.13
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -26,7 +26,7 @@
 
 set -u
 
-VERSION="v2.12"
+VERSION="v2.13"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -578,32 +578,72 @@ comprar() {
 # relativo al eje ((máximo − mínimo) × 100 en logaritmo, igual que el rango de
 # 15 h); el monto es lo negociado en esa hora, en dólares (el volumen en
 # dólares de cada vela, el octavo campo de la vela de Binance).
+# Campos de la serie que requiere el parte: segundo de apertura, cierre y volumen cotizado.
+velas_z() { tr '[' '\n' | awk -F',' 'NF >= 8 && $1 ~ /^[0-9]+$/ { c = $5; v = $8; gsub(/"/, "", c); gsub(/"/, "", v); print int($1 / 1000), c, v }'; }
+
+# Reproduce la última página de v2.12 con cierres en disco y el hueco desde el
+# último cierre. La vela abierta solo indica si la página trae 999 o 1.000 cierres.
+# Si falta un minuto, el archivo no cuadra o cambia el minuto en la consulta,
+# se pide la página normal. No se usa el caché como sustituto de una consulta fallida.
+velas_cortas() {
+  local sim="$1" tmp="$2" minuto="$3" f eje_ultimo limite cache_tmp completa="${4:-}"
+  local url="https://data-api.binance.vision/api/v3/klines?symbol=$sim&interval=1m"
+  f="$DIR_CLAVES/.velas-$sim"
+  if [ -z "$completa" ] && [ -r "$f" ]; then
+    eje_ultimo=$(awk -v m="$minuto" '
+      NF != 3 || $1 !~ /^[0-9]+$/ || $1 % 60 || $2 !~ /^[0-9]+([.][0-9]+)?$/ || $2 <= 0 || $3 !~ /^[0-9]+([.][0-9]+)?$/ { fallo = 1 }
+      NR > 1 && $1 != t + 60 { fallo = 1 } { t = $1 }
+      END { if (!fallo && NR >= 999 && NR <= 1000 && t < m) print t }
+    ' "$f")
+    if [ -n "$eje_ultimo" ]; then
+      limite=$(( (minuto - eje_ultimo) / 60 ))
+      if [ "$limite" -lt 1000 ] && curl -sS --max-time 20 "$url&limit=$limite&startTime=$(( (eje_ultimo + 60) * 1000 ))&endTime=$(( (minuto + 60) * 1000 - 1 ))" -o "$tmp.json" 2>/dev/null && grep -q '^\[\[' "$tmp.json"; then
+        velas_z < "$tmp.json" > "$tmp.delta"
+        if [ "$(( $(date +%s) / 60 * 60 ))" = "$minuto" ] && awk -v t="$eje_ultimo" -v m="$minuto" '
+          NF != 3 || $1 != t + 60 || $1 > m || $2 !~ /^[0-9]+([.][0-9]+)?$/ || $2 <= 0 || $3 !~ /^[0-9]+([.][0-9]+)?$/ { fallo = 1 }
+          { t = $1 } END { exit !(NR && !fallo && t >= m - 60) }
+        ' "$tmp.delta"; then
+          cat "$f" "$tmp.delta" | tail -n 1000 > "$tmp"
+          if [ "$(wc -l < "$tmp")" -ge 1000 ]; then
+            cache_tmp=$(mktemp "$f.XXXXXX") || cache_tmp=""
+            if [ -n "$cache_tmp" ]; then
+              awk -v m="$minuto" '$1 < m' "$tmp" > "$cache_tmp" && mv -f "$cache_tmp" "$f"
+              rm -f "$cache_tmp"
+            fi
+            return 0
+          fi
+        fi
+      fi
+    fi
+  fi
+  : > "$tmp"
+  curl -sS --max-time 20 "$url&limit=1000" -o "$tmp.json" 2>/dev/null || return 1
+  grep -q '^\[\[' "$tmp.json" || return 1
+  velas_z < "$tmp.json" > "$tmp"
+  cache_tmp=$(mktemp "$f.XXXXXX") || cache_tmp=""
+  if [ -n "$cache_tmp" ]; then
+    awk -v m="$minuto" '$1 < m' "$tmp" > "$cache_tmp" && mv -f "$cache_tmp" "$f"
+    rm -f "$cache_tmp"
+  fi
+}
+
 zona_actual() {
-  local tmpd p1 p2 soxl soxs t0 dt st suf color_previo="${1:-}"
-  tmpd=$(mktemp -d)
+  local tmpd p1 p2 t0 dt st suf minuto color_previo="${1:-}" completa="${2:-}"
+  tmpd=$(mktemp -d) || return 1
   t0=$(date +%s%3N)
-  curl -sS --max-time 20 "https://data-api.binance.vision/api/v3/klines?symbol=SOXLBUSDT&interval=1m&limit=1000" -o "$tmpd/soxl" 2>/dev/null & p1=$!
-  curl -sS --max-time 20 "https://data-api.binance.vision/api/v3/klines?symbol=SOXSBUSDT&interval=1m&limit=1000" -o "$tmpd/soxs" 2>/dev/null & p2=$!
-  wait "$p1" "$p2"
-  dt=$(( $(date +%s%3N) - t0 ))
-  soxl=$(cat "$tmpd/soxl" 2>/dev/null)
-  soxs=$(cat "$tmpd/soxs" 2>/dev/null)
-  rm -rf "$tmpd"
+  minuto=$(( t0 / 60000 * 60 ))
+  velas_cortas SOXLBUSDT "$tmpd/soxl" "$minuto" "$completa" & p1=$!
+  velas_cortas SOXSBUSDT "$tmpd/soxs" "$minuto" "$completa" & p2=$!
   st=1
-  # Binance responde una lista de velas; un error viene como objeto con "code"
-  printf '%s' "$soxl" | grep -q '^\[\[' || st=""
-  printf '%s' "$soxs" | grep -q '^\[\[' || st=""
+  wait "$p1" || st=""
+  wait "$p2" || st=""
+  dt=$(( $(date +%s%3N) - t0 ))
   if [ "$dt" -gt 2000 ] || [ -z "$st" ]; then
     suf=""
     [ -n "$st" ] || suf=" | fallo"
     anotar_tiempo "velas | $dt ms$suf"
   fi
-  [ -n "$st" ] || return 1
-  # cada vela de Binance es [minuto en milisegundos, apertura, máximo, mínimo,
-  # cierre, volumen en la moneda, …, volumen en dólares (el octavo)]: se queda
-  # con el minuto en segundos, el cierre y el volumen en dólares, que es lo que
-  # el resto de la cuenta ya esperaba de la fuente anterior
-  velas_z() { printf '%s' "$1" | tr '[' '\n' | awk -F',' 'NF >= 8 && $1 ~ /^[0-9]+$/ { c = $5; v = $8; gsub(/"/, "", c); gsub(/"/, "", v); print int($1 / 1000), c, v }'; }
+  if [ -z "$st" ]; then rm -rf "$tmpd"; return 1; fi
   # solo velas cerradas: la última de la lista es la del minuto en curso y no
   # entra en la cuenta (el rango 15 h se arma con velas cerradas).
   # Constantes del metodo, en un solo sitio (banda fija desde el 10-dic-2026, pedido del dueño):
@@ -611,7 +651,7 @@ zona_actual() {
   #   fijada directa el 11-dic-2026.
   #   Verde arriba (SOXL) y roja abajo (SOXS).
   awk -v now="$(date +%s)" 'NR==FNR { r[$1] = $2; v[$1] = $3; next } ($1 in r) && ($1 + 60 <= now) { print $1, log($2 / r[$1]), $3 + v[$1], $2, r[$1] }' \
-    <(velas_z "$soxs") <(velas_z "$soxl") | sort -n | awk -v previo="$color_previo" '
+    "$tmpd/soxs" "$tmpd/soxl" | sort -n | awk -v previo="$color_previo" '
     { vid[NR] = $1; lr[NR] = $2; mo[NR] = $3; px[NR] = $4; ps[NR] = $5; M = NR }
     END {
       N = 900; FIJO = 0.04
@@ -657,9 +697,13 @@ zona_actual() {
       # campo 15 (17-dic-2026, pedido del dueño): el precio más alto de la ficha que se tiene desde la
       # vela del cruce, o desde el principio de la ventana si el cruce quedó más atrás. Con esto el
       # máximo del ciclo se ve en cada pasada, sin esperar la lectura larga.
-      mxp = 0; for (i = (ic > 0 ? ic : N); i <= M; i++) { v = (pos == 1 ? px[i] : ps[i]); if (v > mxp) mxp = v }
-      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f %.6f %.6f %s %.2f %.6f\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc, pc, pa, tc, piso, mxp
+      mi = (ic > 0 ? ic : N); mxp = 0
+      for (i = mi; i <= M; i++) { v = (pos == 1 ? px[i] : ps[i]); if (v > mxp) mxp = v }
+      printf "%s %.4f %.6f %.6f %.6f %.4f %.2f %.0f %s %.6f %.6f %.6f %s %.2f %.6f %s\n", estado, g * 100, razon, eje, borde, dcc, efi, s1, vid[M], rc, pc, pa, tc, piso, mxp, vid[mi]
     }'
+  local rc=$?
+  rm -rf "$tmpd"
+  return "$rc"
 }
 
 # minutos que la señal lleva en el color actual ($1 = verde|roja), contados
@@ -826,8 +870,9 @@ valores() {
   fv=$(libre_de "$1" SOXLB); fv=${fv:-0}
   fr=$(libre_de "$1" SOXSB); fr=${fr:-0}
   u=$(libre_de "$1" USDT); u=${u:-0}
-  pv=$(precio_de SOXLBUSDT)
-  pr=$(precio_de SOXSBUSDT)
+  pv="${2:-}"; pr="${3:-}"
+  [ -n "$pv" ] || pv=$(precio_de SOXLBUSDT)
+  [ -n "$pr" ] || pr=$(precio_de SOXSBUSDT)
   if [ -z "$pv" ] || [ -z "$pr" ]; then return 1; fi
   awk -v fv="$fv" -v fr="$fr" -v u="$u" -v pv="$pv" -v pr="$pr" 'BEGIN { printf "%.2f %.2f %.2f\n", fv * pv, fr * pr, u }'
 }
@@ -949,6 +994,21 @@ registrar_falla() {
 # Toda lectura que no pasa queda anotada con su código y mensaje exactos.
 # Un rechazo de clave se confirma con un segundo intento antes de avisar:
 # si se recupera, fue transitorio y no hay aviso (queda anotado igual).
+ip_automatico() {
+  local red=""
+  if command -v ip >/dev/null 2>&1; then
+    red=$( {
+      { ip -4 route show default; ip -6 route show default; } | awk '{ for (i=1; i<NF; i++) if ($i ~ /^(via|dev|src)$/) printf "%s %s ", $i, $(i+1); print "" }'
+      ip -o addr show scope global | awk '{print $2, $3, $4}'
+    } 2>/dev/null | sort )
+  fi
+  if [ "$IP_REVISADA" = "0" ] || [ "$red" != "$IP_RED" ] || { [ "$ESTADO_LECTURA" != "ok" ] && [ "$IP_ULTIMA_LECTURA" = "ok" ]; }; then
+    IP_RED="$red"; IP_REVISADA=1
+    IP_CACHEADA=$(ip_publica)
+  fi
+  IP_ULTIMA_LECTURA="$ESTADO_LECTURA"
+}
+
 leer_saldos() {
   RESP_ACT=$(activos)
   ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
@@ -959,12 +1019,13 @@ leer_saldos() {
     ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
     [ "$ESTADO_LECTURA" = "clave" ] || anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó; no fue cambio de IP"
   fi
+  ip_automatico
   case "$ESTADO_LECTURA" in
-    ok) aprender_ip "$(ip_publica)" ok ;;
-    clave) IP_NUEVA=$(ip_publica)
+    ok) aprender_ip "$IP_CACHEADA" ok ;;
+    clave) IP_NUEVA="$IP_CACHEADA"
            MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
            aprender_ip "$IP_NUEVA" mala ;;
-    *) IP_NUEVA=$(ip_publica)
+    *) IP_NUEVA="$IP_CACHEADA"
        MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT") ;;
   esac
 }
@@ -1362,9 +1423,9 @@ automatico() {
   leer_claves || return
   local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
-  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pzona_g="" pmax_g="" pmax_v="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
-  local bloque="" ESPEJO_TS=0 marca="" ahora=0
-  local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA=""
+  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pmax_ts="" pmax_g="" pmax_v="" mxp_lm_ts="" mxp_inicio="" max_cruce_observado="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
+  local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp=""
+  local ESTADO_LECTURA="" RESP_ACT="" IP_NUEVA="" IP_RED="" IP_CACHEADA="" IP_REVISADA=0 IP_ULTIMA_LECTURA="ok"
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
   if { command -v termux-tts-speak >/dev/null 2>&1 || command -v termux-vibrate >/dev/null 2>&1; } \
@@ -1406,7 +1467,7 @@ automatico() {
     ESTADO_LECTURA=""; RESP_ACT=""; IP_NUEVA=""; vals=""; vv=""; rv=""; uu=""
     # si la fuente no respondió (pasa con datos móviles), un segundo intento
     # antes de declarar la zona no disponible
-    if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual "$zona_prev") || sz=""; fi
+    if [ -z "$sz" ]; then sleep 3; sz=$(zona_actual "$zona_prev" completa) || sz=""; fi
     # la vuelta no decide con una vela vieja: la última vela que llega tiene
     # que ser la del minuto que acaba de empezar, o sea la anterior ya cerró.
     # Si la fuente todavía entrega la anterior, se espera y se vuelve a pedir,
@@ -1426,7 +1487,7 @@ automatico() {
         intentos=$((intentos + 1))
         if [ "$intentos" -ge 5 ]; then vela_vieja=1; break; fi
         sleep 1.5
-        sz=$(zona_actual "$zona_prev") || sz=""
+        sz=$(zona_actual "$zona_prev" completa) || sz=""
         if [ -z "$sz" ]; then vela_vieja=1; break; fi
       done
     fi
@@ -1485,6 +1546,8 @@ automatico() {
         # en la vuelta siguiente se lee el historial largo una vez, para tener el
         # minuto y el precio del cruce sin esperar el turno de los 30 minutos
         forzar_deep=1
+        mxp_lm=""; mxp_lm_ts=""; max_cruce_observado=""
+        rm -f "$DIR_CLAVES/.prmax" 2>/dev/null
         lleva_base=0; lleva_tope=0; lleva_ts=$(date +%s); lleva_zona=$zona
       elif [ "$zona" = "verde" ] || [ "$zona" = "roja" ]; then
         if [ "$zona" != "$lleva_zona" ] || [ "$forzar_deep" = "1" ] || [ $(( $(date +%s) - lleva_ts )) -ge 1800 ]; then
@@ -1499,7 +1562,12 @@ automatico() {
             # (12-dic-2026, visto por el dueño en el Automático)
             awk -v x="$pclm" 'BEGIN { exit !(x > 0) }' && precio_cruce="$pclm"
             # el historial largo trae los minutos en milisegundos
-            [ -n "$tclm" ] && [ "$tclm" != "0" ] && tcross=$(( tclm / 1000 ))
+            mxp_lm_ts=""
+            if [ -n "$tclm" ] && [ "$tclm" != "0" ]; then
+              tcross=$(( tclm / 1000 ))
+              mxp_lm_ts="$tcross"
+              max_cruce_observado="$tcross"
+            fi
             lleva_ts=$(date +%s); lleva_zona=$zona
           fi
           forzar_deep=""
@@ -1540,7 +1608,10 @@ automatico() {
           cz=$zona; cr=$razon_cruce; cp=$precio_cruce; ct=$tcross
           printf '%s %s %s %s\n' "$cz" "$cr" "$cp" "$ct" > "$DIR_CLAVES/.cruce" 2>/dev/null
         fi
-        [ -n "$minuto_cruce" ] && [ "$minuto_cruce" != "0" ] && ct="$minuto_cruce"
+        if [ -n "$minuto_cruce" ] && [ "$minuto_cruce" != "0" ]; then
+          ct="$minuto_cruce"
+          max_cruce_observado="$ct"
+        fi
         [ -z "$ct" ] && [ -n "$tcross" ] && ct="$tcross"
         if [ "$cz" != "$zona" ] || [ -z "$cr" ]; then
           if [ -n "$razon_cruce" ] && awk -v x="$razon_cruce" 'BEGIN { exit !(x > 0) }'; then
@@ -1569,21 +1640,34 @@ automatico() {
         if [ "$cz" = "$zona" ] && [ -n "$cp" ] && [ -n "$precio_actual" ] \
            && awk -v x="$cp" 'BEGIN { exit !(x > 0) }'; then
           pneto=$(pct1 "$(awk -v p="$precio_actual" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
-          # El máximo del ciclo se guarda en keys/.prmax y se actualiza en cada pasada con el precio de
-          # ahora (17-dic-2026, pedido del dueño): la lectura larga solo lo rearma cada 30 minutos y el
-          # pico que ya pasó se perdía. Al cambiar de zona el archivo se rearma con el precio del cruce.
-          pzona_g=""; pmax_g=""
-          [ -f "$DIR_CLAVES/.prmax" ] && read -r pzona_g pmax_g < "$DIR_CLAVES/.prmax" 2>/dev/null
-          [ "$pzona_g" = "$zona" ] || pmax_g=""
-          # el máximo de esta pasada: el precio más alto de la ficha que se tiene desde el cruce,
-          # dentro de las velas que ya se bajaron (campo 15 de la lectura de la banda)
-          mxp_paso=$(printf '%s' "$sz" | awk '{print $15}')
+          # El máximo que se conserva en disco pertenece a un minuto de cruce, no al color.
+          # Si no se pudo identificar el cruce, no se importa un pico de otro ciclo.
+          pmax_ts=""; pmax_g=""; mxp_paso=""
+          mxp_inicio=$(printf '%s' "$sz" | awk '{print $16}')
+          if [ -n "$ct" ] && [ "$ct" = "$max_cruce_observado" ]; then
+            if [ -f "$DIR_CLAVES/.prmax" ]; then
+              read -r pmax_ts pmax_g < "$DIR_CLAVES/.prmax" 2>/dev/null
+              [ "$pmax_ts" = "$ct" ] || pmax_g=""
+            fi
+            if [ -n "$mxp_inicio" ] && [ "$mxp_inicio" -ge "$ct" ]; then
+              mxp_paso=$(printf '%s' "$sz" | awk '{print $15}')
+            fi
+          fi
           pmax_v=$precio_actual
-          for cand in "$mxp_paso" "$mxp_lm" "$pmax_g"; do
+          for cand in "$mxp_paso" "$pmax_g"; do
             case "$cand" in ''|*[!0-9.]*) continue;; esac
             awk -v a="$cand" -v b="$pmax_v" 'BEGIN { exit !(a + 0 > b + 0) }' && pmax_v=$cand
           done
-          printf '%s %s\n' "$zona" "$pmax_v" > "$DIR_CLAVES/.prmax" 2>/dev/null
+          if [ -n "$ct" ] && [ "$ct" = "$max_cruce_observado" ]; then
+            if [ "$mxp_lm_ts" = "$ct" ] && [ -n "$mxp_lm" ]; then
+              awk -v a="$mxp_lm" -v b="$pmax_v" 'BEGIN { exit !(a + 0 > b + 0) }' && pmax_v=$mxp_lm
+            fi
+            pmax_tmp=$(mktemp "$DIR_CLAVES/.prmax.XXXXXX") || pmax_tmp=""
+            if [ -n "$pmax_tmp" ]; then
+              printf '%s %s\n' "$ct" "$pmax_v" > "$pmax_tmp" && mv -f "$pmax_tmp" "$DIR_CLAVES/.prmax"
+              rm -f "$pmax_tmp"
+            fi
+          fi
           prmax=$(pct1 "$(awk -v p="$pmax_v" -v b="$cp" 'BEGIN { if (b == 0) exit; print (p / b - 1) * 100 - 0.4 }')")
         fi
         # dos probabilidades pegadas a la PR (11-dic-2026, pedido del dueño):
@@ -1648,7 +1732,11 @@ automatico() {
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
       # lectura por vuelta: el cruce usa la misma, no pide otra.
       leer_saldos
-      [ "$ESTADO_LECTURA" = "ok" ] && vals=$(valores "$RESP_ACT")
+      if [ "$ESTADO_LECTURA" = "ok" ]; then
+        # En un cruce se conserva la muestra justo antes de decidir si se opera.
+        if [ -n "$disparo" ]; then vals=$(valores "$RESP_ACT")
+        else vals=$(valores "$RESP_ACT" "$pv" "$pr"); fi
+      fi
       if [ -n "$vals" ]; then
         suma ""
         vv=$(printf '%s' "$vals" | awk '{print $1}')
