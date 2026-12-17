@@ -1466,9 +1466,9 @@ automatico() {
           # total se memoriza y estorba en la pantalla del teléfono)
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
-        # W (17-dic-2026, pedido del dueño): cuántos de los últimos 30 ciclos cerraron
+        # G (17-dic-2026, pedido del dueño): cuántos de los últimos 30 ciclos cerraron
         # en ganancia, con el total de la ventana. La misma cuenta y la misma línea que el Vigía.
-        if [ -n "$ppos" ] && [ -n "$pn" ] 2>/dev/null; then suma "W: $ppos/$pn"; fi
+        if [ -n "$ppos" ] && [ -n "$pn" ] 2>/dev/null; then suma "G: $ppos/$pn"; fi
         suma ""
         if [ -n "$pneto" ]; then suma "PR: ${pneto#+} / ${prmax#+}"; else suma "PR: —"; fi
         if [ -n "$pcierre" ] && [ -n "$pmax" ]; then suma "Ranking: ${pcierre}º / ${pmax}º"; fi
@@ -1479,8 +1479,8 @@ automatico() {
         hh=$(awk -v m="$lleva_min" 'BEGIN { s = sprintf("%.1f", m / 60); sub(/\.0$/, "", s); gsub(/\./, ",", s); print s }')
         # el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el
         # color: el color ya lo dice el emoji de arriba
-        linea_zona="Vida: $hh h"
-        [ "$lleva_tope" = "1" ] && linea_zona="Vida: más de $hh h"
+        linea_zona="t: $hh h"
+        [ "$lleva_tope" = "1" ] && linea_zona="t: más de $hh h"
         suma "$linea_zona"
       fi
       # los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
@@ -1508,7 +1508,7 @@ automatico() {
       # rango de la última hora relativo al eje y después lo negociado en esa hora.
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
-      suma "Movimiento: $efi_h %"
+      suma "Mov: $efi_h %"
       suma "Monto: $mon_h"
       # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
       # todas las vueltas, como en el Vigía.
