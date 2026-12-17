@@ -24,7 +24,7 @@
 
 set -u
 
-VERSION="v2.03"
+VERSION="v2.04"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1485,8 +1485,8 @@ automatico() {
       suma "Monto: $mon_h"
       # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
       # todas las vueltas, como en el Vigía.
-      # El piso en PR, con su signo y sin ninguna palabra más (16-dic-2026, pedido del dueño)
-      suma "piso $(fmt1 "$piso" | sed 's/-/\xe2\x88\x92/') %"
+      # El piso en PR, siempre en negativo, con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
+      suma "Piso: $(fmt1 "$piso" | sed 's/-/\xe2\x88\x92/') %"
       [ -z "$primera" ] && avisos_piso "$piso_prev" "$piso"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
