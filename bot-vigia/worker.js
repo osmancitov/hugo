@@ -287,7 +287,7 @@ function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const lineas = [t.emoji, '', horaVela(d.vela)];
   // el número de ciclo, el mismo que llevan el Executor y la página (15-dic-2026, pedido del dueño)
-  if (Number.isFinite(d.ciclo)) lineas.push(`Ciclo ${d.ciclo}`);
+  if (Number.isFinite(d.ciclo)) { lineas.push(`Ciclo ${d.ciclo}`, ''); } // el blanco separa la hora y el ciclo del bloque del PR (17-dic-2026)
   if (cambio) lineas.push(`Cambia a ${d.estado}`);
   else if (d.enZona) {
     // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
@@ -352,7 +352,7 @@ export function textoCercania(d) {
   // la zona va en el aviso (15-dic-2026, pedido del dueño): sin ella había que buscar el último
   // parte completo para saber dónde está. Zona, lo que falta para cambiar y la hora, nada más.
   const zona = d.estado === 'verde' ? 'Verde' : 'Roja';
-  return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `piso ${coma1(d.piso).replace('-', '\u2212')} %`].join('\n');
+  return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `Piso: ${coma1(d.piso).replace('-', '\u2212')} %`].join('\n');
 }
 
 async function slack(env, metodo, cuerpo, token) {
