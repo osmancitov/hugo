@@ -8,9 +8,9 @@ El capital va en una sola curva: Cimiento del 23 de octubre al 7 de diciembre y 
 
 ## Historial de movimientos
 
-## 16 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/alcistas/SOXL/)
+## 17 de diciembre: [SOXL](https://osmancitov.github.io/hugo/mercado/alcistas/SOXL/)
 
-+11,75 USD. +6,97 %. Compra: 5,3193 * 31,68. Venta: 5,3193 * 33,89. Saldo inicial: 168,51 USD. Saldo final: 180,26 USD.
++23,99 USD. +14,24 %. Compra: 5,3193 * 31,679. Venta: 5,3193 * 36,189. Precio de venta efectivo calculado al consolidar la salida y la reentrada. Saldo inicial: 168,51 USD. Saldo final: 192,50 USD.
 
 ## 15 de diciembre: [SOXS](https://osmancitov.github.io/hugo/mercado/inversos/SOXS/)
 

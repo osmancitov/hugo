@@ -55,14 +55,16 @@ export function trazoCapital(serie, corte, minimoUSD = 2) {
 
 // La curva reconstruida es una instantánea. Los cierres posteriores siguen viniendo del
 // registro real. Si se corrige la base histórica, deja de usarse la instantánea hasta revisarla.
-export function serieConReconstruccion(real, registros) {
-  const primero = registros[0];
-  const ultimo = registros.at(-1);
-  const i = real.findIndex(p => !p.vivo && p.t === ultimo?.fecha && p.v === Number(ultimo.saldo));
+export function serieConReconstruccion(real, registros, hastaVisual = null) {
+  const tramo = hastaVisual ? registros.filter(p => p.fecha <= hastaVisual) : registros;
+  const primero = tramo[0];
+  const ultimo = tramo.at(-1);
+  const fechaAsiento = hastaVisual ? ultimo?.referencia_asiento_real ?? ultimo?.fecha : ultimo?.fecha;
+  const i = real.findIndex(p => !p.vivo && p.t === fechaAsiento && p.v === Number(ultimo?.saldo));
   if (!primero || !ultimo || i < 0 || real[0]?.t !== primero.fecha || real[0]?.v !== Number(primero.saldo)) {
     return {serie: real, reconstruida: false};
   }
-  const reconstruida = registros.map(r => ({
+  const reconstruida = tramo.map(r => ({
     t: r.fecha,
     v: Number(r.saldo),
     p: r.cambio == null ? null : Number(r.cambio),

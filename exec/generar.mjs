@@ -38,7 +38,7 @@ if(vivoCapital&&Number.isFinite(vivoCapital.total)&&vivoCapital.leido){
 const ultimoCierre=[...serieCapital].reverse().find(p=>!p.vivo);
 const corteCapital='2026-12-07';
 const reconstruccion=JSON.parse(fs.readFileSync(new URL('./capital-reconstruido.json',import.meta.url)));
-const {serie:serieDibujo,reconstruida}=serieConReconstruccion(serieCapital,reconstruccion.registros);
+const {serie:serieDibujo,reconstruida}=serieConReconstruccion(serieCapital,reconstruccion.registros,reconstruccion.hasta_visual);
 const trazo=trazoCapital(serieDibujo,corteCapital);
 const notaCapital=reconstruida?'Curva reconstruida con precios de referencia. Operaciones reales en el historial.':'Movimientos agrupados para la gráfica. Fechas reales en el historial.';
 const datosCapital=`<script type="application/json" id="capital-datos">${JSON.stringify({serie:serieDibujo,fronteras,trazo,corte:corteCapital})}</script>`;
@@ -146,5 +146,5 @@ md+='Cifras del registro personal de Osmancito.\n\n© 2026 Osmancito\n';
 fs.writeFileSync(new URL('./exec.md',import.meta.url),md);
 
 // Serie de saldos para la gráfica de participación: un punto por movimiento, con su hora.
-const puntos=[...data.records].reverse().map(r=>({ts:`${r.sell_date??r.date}T${r.sell_time??'00:00'}:00-04:00`,fecha:r.date,hora:r.sell_time??null,saldo:r.balance,cambio:r.change,tipo:r.tipo??(r.asset==='Inicio'?'inicio':r.buy&&r.cantidad?'operacion':'movimiento'),activo:r.codigo??null}));
+const puntos=[...data.records].reverse().map(r=>({ts:r.sell_time===null?(r.sell_date??r.date):`${r.sell_date??r.date}T${r.sell_time??'00:00'}:00-04:00`,fecha:r.date,hora:r.sell_time??null,saldo:r.balance,cambio:r.change,tipo:r.tipo??(r.asset==='Inicio'?'inicio':r.buy&&r.cantidad?'operacion':'movimiento'),activo:r.codigo??null}));
 fs.writeFileSync(new URL('./participacion.json',import.meta.url),JSON.stringify({moneda:data.currency,desde:puntos[0].fecha,hasta:puntos.at(-1).fecha,puntos},null,1)+'\n');

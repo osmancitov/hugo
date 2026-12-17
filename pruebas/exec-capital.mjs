@@ -67,3 +67,20 @@ test('conserva los puntos reales nuevos y no mezcla la reconstrucción si cambi�
   s[2].v=121;
   assert.deepEqual(serieConReconstruccion(s,reconstruccion),{serie:s,reconstruida:false});
 });
+
+test('la consolidación del 17 conserva el cierre intermedio real y el asiento anterior', () => {
+  const read = rel => fs.readFileSync(new URL(rel, import.meta.url), 'utf8');
+  const d = JSON.parse(read('../exec/movimientos.json'));
+  const html = read('../exec/index.html');
+  const a = JSON.parse(html.match(/id="capital-datos">(.*?)<\/script>/s)[1]);
+  const i = d.records.findIndex(r=>r.date===fecha(17)&&r.referencia_asiento_anterior?.date===fecha(16));
+  assert.ok(i>=0);
+  const r = d.records[i];
+  const saldoInicial = d.records[i+1].balance;
+  assert.deepEqual([r.date, r.sell_time, saldoInicial, r.balance, r.change, r.percent], ['2026-12-17',null,168.51,192.50,23.99,14.24]);
+  assert.equal(r.referencia_asiento_anterior.balance, 180.26);
+  assert.equal(r.referencia_asiento_anterior.date, '2026-12-16');
+  assert.equal(Math.round(r.sell*r.cantidad*100), 19250);
+  assert.equal(Math.round(r.change/saldoInicial*10000)/100, 14.24);
+  if(i===0 && !a.serie.at(-1).vivo) assert.deepEqual(a.trazo.slice(-3).map(([i,ms])=>[new Date(ms).toISOString().slice(0,10),a.serie[i].v]), [[fecha(14),174.05],[fecha(15),168.51],[fecha(17),192.50]]);
+});
