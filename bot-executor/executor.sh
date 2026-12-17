@@ -1509,7 +1509,7 @@ automatico() {
       mon_h=$(awk -v m="$mon" 'BEGIN { if (m >= 1000000) s = sprintf("$%.1f M", m / 1000000); else s = sprintf("$%.0f mil", m / 1000); sub(/\./, ",", s); print s }')
       efi_h=$(fmt1 "$efi")
       suma "Mov: $efi_h %"
-      suma "Caudal: $mon_h"
+      suma "Q: $mon_h"
       # Prox. cambio, siempre (15-dic-2026, pedido del dueño): el renglón sale en
       # todas las vueltas, como en el Vigía.
       # El piso en PR, siempre en negativo, con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
