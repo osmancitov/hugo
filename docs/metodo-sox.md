@@ -10,7 +10,7 @@ Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: des
    - **Congelamiento de perillas**: 11-dic-2026, 06:20, hora de Venezuela; commit 63e2f9ce9. Banda ±3,333 % → ±4 %. Desde ahí ningún parámetro que cambie el resultado se ha movido.
    - **Bautizo (inicio del registro)**: el primer cruce posterior al congelamiento. Todavía no ha ocurrido al 13-dic-2026 18:35, hora de Venezuela.
 
-3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. El ciclo queda abierto hasta que la razón cruza al otro lado, con una salida temprana que solo tiene el Executor: la Salida vende a mercado cuando el PR de una vela cerrada toca o baja del máximo del ciclo menos 4 puntos, y no se vuelve a entrar hasta el cruce siguiente. El Monitor y el Vigía no tienen esa salida: miden el ciclo hasta el cruce.
+3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. El ciclo queda abierto hasta que la razón cruza al otro lado, con una salida temprana que solo tiene el Executor: la Salida vende a mercado cuando el PR de una vela cerrada toca o baja del máximo del ciclo menos el 4 % de (100 + PR máximo), y no se vuelve a entrar hasta el cruce siguiente. El Monitor y el Vigía no tienen esa salida: miden el ciclo hasta el cruce.
 
 4. **Sin excepciones en las perillas**: la banda, el eje, la ventana y la fricción son las mismas en los cuatro programas. El Vigía solo avisa; no decide ni opera. La única regla de salida que existe es la Salida del Executor, y no mueve ninguna de esas perillas.
 
@@ -34,10 +34,10 @@ La tabla horneada no compite con el registro: la identidad de un cruce es su vel
 - **Mov. 15 h**: el ancho del rango de 15 h sobre el eje, en porcentaje.
 - **Mov. 1 h**: lo mismo con el rango de la última hora.
 - **PR (precio real)**: el cambio del precio de la ficha que se tiene desde el cierre de la vela del cruce, menos 0,4 % de fricción: (precio de ahora / precio del cruce − 1) × 100 − 0,4, con signo y un decimal. No se voltea el signo: la ficha que se tiene sube cuando va bien, sea verde o roja. Arranca en −0,4 en el cruce y es el número de la curva violeta del Monitor sin el eje.
-- **S (Salida)**: el PR máximo del ciclo menos 4 puntos. Es un nivel en puntos de PR, no un 4 % del precio: los 4 puntos se le restan al máximo que alcanzó el PR dentro del ciclo. Si el PR de una vela cerrada lo toca o baja, el Executor vende a mercado la ficha que tiene y no compra otra; la comparación es con el PR del parte, que ya lleva el 0,4 de la entrada, así que el nivel no lo descuenta otra vez. Una sola venta por ciclo; la reentrada es el cruce siguiente. En el código es `suelo_num`, `bot-executor/executor.sh` línea 1799, y la venta se dispara en la línea 1868.
+- **S (Salida)**: el PR máximo del ciclo menos el 4 % de (100 + PR máximo), o sea `S = prmax − 0,04 × (100 + prmax)`. Es el 4 % del precio máximo pasado a puntos de PR: a 0 de PR vale −4 y a 45 vale 39,2, no 41. Si el PR de una vela cerrada lo toca o baja, el Executor vende a mercado la ficha que tiene y no compra otra; la comparación es con el PR del parte, que ya lleva el 0,4 de la entrada, así que el nivel no lo descuenta otra vez. Una sola venta por ciclo; la reentrada es el cruce siguiente. En el código es `suelo_num`, `bot-executor/executor.sh` línea 1799, y la venta se dispara en la línea 1868.
 - **C (Cruce)**: la distancia que le queda a la razón para tocar su borde, puesta en puntos de PR y medida desde el PR de ahora: `PR + (100 + PR + 0,4) × d`, con `d` el desplazamiento de la ficha si la razón toca su borde. No es un umbral que se compare con el PR: el cruce se detecta sobre la razón, y la C es ese mismo cruce expresado en puntos de PR, así que se mueve cada minuto con el PR y con la banda. En el código es `subsuelo`, línea 1802, y se imprime en el renglón S/C.
 - **Dos salidas, la que llegue primero**: el Executor vende si el PR de una vela cerrada toca la S, y vende también si la razón toca el borde de la banda. No se comparan las dos distancias, porque el cruce se mira en la razón y no en el PR. Si llega primero la S, vende la ficha y espera el cruce para volver a entrar; si llega primero el cruce, hace el cambio normal.
-- **Los dos llevan un 4 y no son lo mismo**: la banda es 4 % del eje, la Salida son 4 puntos de PR bajo el máximo del ciclo, y la C es esa banda pasada a puntos de PR desde el PR de ahora. Por eso el 4 % de la banda no se le aplica al PR de la Salida.
+- **Los tres llevan un 4 y no son lo mismo**: la banda es 4 % de la razón sobre el eje, la Salida es 4 % del precio máximo (100 + PR) llevado a puntos de PR, y la C es esa banda pasada a puntos de PR desde el PR de ahora. Son tres cuentas distintas con el mismo número delante.
 - **Fricción**: 0,4 % por cambio, 0,2 % de comisión y 0,2 % de resbalón.
 - **R/E**: el porcentaje que la razón lleva sobre el eje, (razón / eje − 1) × 100, con signo y un decimal. El eje no se escribe.
 - **Ranking de la PR**: dos puestos entre los últimos 30 cruces cerrados. El primero es el de cierre: cuántos terminaron en ese nivel o más. El segundo es el de máximo: cuántos llegaron en su mejor momento. El puesto es ese número más uno; el total no se escribe. Se recalculan en cada vuelta.
@@ -50,7 +50,7 @@ La tabla horneada no compite con el registro: la identidad de un cruce es su vel
 ventana       900 velas de 1 minuto = 15 h
 FIJO          0,04   ±4 % del eje: la banda y el disparo
 fricción      0,4 %  por cambio (0,2 comisión + 0,2 resbalón)
-salida        4 puntos de PR bajo el máximo del ciclo (solo el Executor; va literal en el código)
+salida        0,04 × (100 + PR) bajo el máximo del ciclo (el 4 % del precio máximo en puntos de PR; solo el Executor)
 ```
 
 Los cuatro programas que calculan el método repiten estas constantes en su propio bloque: `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`.
@@ -63,7 +63,7 @@ Los cuatro programas que calculan el método repiten estas constantes en su prop
 4. Banda fija: eje × (1 ± 0,04).
 5. Punto de disparo: el borde de la banda. No hay un disparo aparte.
 7. La razón cruza el borde de arriba: cambia a SOXL. Cruza el de abajo: cambia a SOXS. Entre los dos, se mantiene.
-8. Salida, solo en el Executor: si el PR de una vela cerrada toca o baja del máximo del ciclo menos 4 puntos, vende la ficha a mercado y no compra otra hasta el cruce siguiente.
+8. Salida, solo en el Executor: si el PR de una vela cerrada toca o baja del máximo del ciclo menos el 4 % de (100 + máximo), vende la ficha a mercado y no compra otra hasta el cruce siguiente.
 
 ## Qué se dibuja
 
@@ -142,7 +142,7 @@ aguantar            +292,3 puntos   44 % de victorias
 mejor corte (8,0)   +216,3 puntos   46 % de victorias
 ```
 
-En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 % contra −33,1 % sin cortar. Es un pico de esa muestra, no una meseta: 8,5 da +14,9 % y 8,7 da +9,4 %. La tijera no se adopta. Ese barrido corta en un nivel de PR fijo desde la entrada y no prueba la Salida del Executor, que persigue el máximo del ciclo y vende 4 puntos abajo: son dos reglas distintas y el estudio no dice nada de la segunda.
+En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 % contra −33,1 % sin cortar. Es un pico de esa muestra, no una meseta: 8,5 da +14,9 % y 8,7 da +9,4 %. La tijera no se adopta. Ese barrido corta en un nivel de PR fijo desde la entrada y no prueba la Salida del Executor, que persigue el máximo del ciclo y vende el 4 % de (100 + PR) abajo: son dos reglas distintas y el estudio no dice nada de la segunda.
 
 **El detector de sequía no existe.** Se probaron 1.080 combinaciones de ventana, umbral y corte para encender y apagar el método. La mejor bate a aguantar por +21,6, un 7 %. Al barajar el orden de los 155 cruces y repetir el barrido 300 veces, la mejora mediana de una barajada es +26,9 y 299 de las 300 mejoran más que la secuencia real. La mejora es el premio de elegir el máximo entre mil combinaciones, no una señal. No se construye.
 

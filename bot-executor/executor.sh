@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.18
+# Executor v2.19
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -27,7 +27,7 @@
 
 set -u
 
-VERSION="v2.18"
+VERSION="v2.19"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1794,9 +1794,11 @@ automatico() {
       # todas las vueltas, como en el Vigía.
       # Niveles en puntos de PR. El movimiento de banda se mide desde el precio
       # actual; (100 + PR + 0,4) lo convierte a la base de entrada sin cobrar otra fricción.
+      # La Salida es el 4 % del precio máximo llevado a puntos de PR (18-dic-2026,
+      # pedido del dueño: 4 puntos fijos se desviaban a medida que crecía la PR).
       suelo_num=""; suelo=""; subsuelo=""
       if [ -n "$prmax" ]; then
-        suelo_num=$(awk -v p="${prmax/,/.}" 'BEGIN { printf "%.1f", p - 4 }')
+        suelo_num=$(awk -v p="${prmax/,/.}" 'BEGIN { printf "%.1f", p - 0.04 * (100 + p) }')
       fi
       if [ -n "$pneto" ] && [ -n "$piso" ]; then
         subsuelo=$(awk -v p="${pneto/,/.}" -v d="$piso" 'BEGIN { printf "%.1f", p + (100 + p + 0.4) * d / 100 }')
