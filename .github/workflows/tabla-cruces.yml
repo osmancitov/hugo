@@ -8,6 +8,9 @@ name: Tabla de cruces
 on:
   schedule:
     - cron: '17 9 * * *'      # 09:17 UTC, 05:17 de Caracas
+    # segunda vuelta del día (18-dic-2026): el reloj de Actions a veces llega horas tarde o se salta la
+    # vuelta, y la tabla se quedaba un día entero sin reescribirse. Dos pasadas dejan la horneada al día.
+    - cron: '17 21 * * *'     # 21:17 UTC, 17:17 de Caracas
   workflow_dispatch:
 
 permissions:
