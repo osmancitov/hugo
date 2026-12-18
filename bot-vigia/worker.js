@@ -151,6 +151,9 @@ const TITULO = {
   verde: { emoji: ':large_green_circle:' },
   roja: { emoji: ':red_circle:' },
 };
+// la palabra que se lee en los mensajes: el ciclo es verde o rojo (18-dic-2026, pedido del dueño);
+// el valor interno sigue siendo verde/roja, que es lo que comparan las reglas.
+const PALABRA = { verde: 'verde', roja: 'rojo' };
 
 // los dos puestos en el ranking de la tabla para una PR dada: [cierre, máximo,
 // de cuántos]; null si no hay tabla o no hay PR. El puesto es cuántos cruces
@@ -288,7 +291,7 @@ function textoAviso(d, cambio) {
   // el parte, de una pasada: hora de la vela, ciclo (o el inicio del ciclo si acaba de cambiar),
   // PR con sus dos puestos sin el total, L/S con el porcentaje de la razon, y Mov/Q. El piso va
   // siempre en negativo y con su rotulo (16-dic-2026, pedido del dueño).
-  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (cambio) L.push(`Inicio ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${d.estado}`); else { if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
+  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (cambio) L.push(`Inicio ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${PALABRA[d.estado]}`); else { if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
 }
 
 // Aviso de cercania al cambio de color: mensaje NUEVO cuando el piso baja de 2
@@ -318,7 +321,7 @@ export function nivelAviso(piso, nivelPrev) {
 // el estado guarda el nivel mas alto ya avisado y solo sube, asi que oscilar alrededor del nivel no
 // lo repite; al cambiar de color se rearma. Si el PR salta de golpe a un nivel alto, se anuncia el
 // mas alto alcanzado y no los tres de golpe.
-export const NIVELES_PR = [{ nivel: 15, emoji: '\u{1F497}' }, { nivel: 10, emoji: '\u{1F7E3}' }, { nivel: 5, emoji: '\u{1F7E1}' }];
+export const NIVELES_PR = [{ nivel: 15, emoji: '\u{1F7E3}' }, { nivel: 10, emoji: '\u{1F535}' }, { nivel: 5, emoji: '\u{1F7E1}' }];
 export function avisoNivelPR(pr, previo) {
   const ya = Number.isFinite(+previo) ? +previo : 0;
   if (pr === null || pr === undefined || !Number.isFinite(+pr)) return { nivel: ya, avisar: 0 };
@@ -328,7 +331,7 @@ export function avisoNivelPR(pr, previo) {
 }
 
 export function textoNivelPR(d, nivel, emoji) {
-  const zona = d.estado === 'verde' ? 'Verde' : 'Roja';
+  const zona = d.estado === 'verde' ? 'Verde' : 'Rojo';
   const ciclo = Number.isFinite(d.ciclo) ? ` \u00b7 Ciclo ${d.ciclo}` : '';
   return [emoji, '', `${horaVela(d.vela)} \u00b7 ${zona}${ciclo}`, `PR: ${pct(d.pr)}`].join('\n');
 }
@@ -336,7 +339,7 @@ export function textoNivelPR(d, nivel, emoji) {
 export function textoCercania(d) {
   // la zona va en el aviso (15-dic-2026, pedido del dueño): sin ella había que buscar el último
   // parte completo para saber dónde está. Zona, lo que falta para cambiar y la hora, nada más.
-  const zona = d.estado === 'verde' ? 'Verde' : 'Roja';
+  const zona = d.estado === 'verde' ? 'Verde' : 'Rojo';
   return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `Piso: ${coma1(d.piso).replace('-', '\u2212')} %`].join('\n');
 }
 

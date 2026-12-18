@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.22
+# Executor v2.23
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -27,7 +27,7 @@
 
 set -u
 
-VERSION="v2.22"
+VERSION="v2.23"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -214,6 +214,10 @@ dos() {
 libre_de() {
   printf '%s' "$1" | grep -o '{[^{}]*}' | sed -n "s/.*\"asset\":\"$2\".*\"free\":\"\([^\"]*\)\".*/\1/p"
 }
+
+# la palabra que se lee en los mensajes: el ciclo es verde o rojo (18-dic-2026, pedido del dueño);
+# el valor interno sigue siendo verde/roja, que es lo que comparan las reglas.
+palabra_ciclo() { case "$1" in roja) printf 'rojo' ;; *) printf '%s' "$1" ;; esac; }
 
 # anota una entrada en registros/saldos.txt: lo más reciente queda arriba
 anotar() {
@@ -1339,7 +1343,7 @@ ejecutar_cambio() {
     if [ "$destino" = "verde" ]; then otro="$rv"; propio="$vv"; else otro="$vv"; propio="$rv"; fi
     alin=""
     if awk -v x="$otro" 'BEGIN { exit !(x < 5) }' && awk -v x="$propio" 'BEGIN { exit !(x >= 5) }'; then
-      alin="Alineado con la zona $destino."
+      alin="Alineado con el ciclo $(palabra_ciclo "$destino")."
     elif awk -v x="$otro" 'BEGIN { exit !(x < 5) }'; then
       alin="Sin posición: solo polvo."
     fi
@@ -1386,7 +1390,7 @@ resultado_suelo() {
     suelo_hist_estado="vendido"
     cq=$(campo_suelo "$r" cummulativeQuoteQty)
     p=$(awk -v q="$eq" -v c="$cq" 'BEGIN { if (c > 0) print c / q }')
-    decir "Vendida la ficha: $(fmt "$eq")${p:+ a $(fmt "$p")} por $(fmt "${cq:-0}") USDT."
+    decir "Vendido: $(fmt "$eq")${p:+ a $(fmt "$p")} por $(fmt "${cq:-0}") USDT."
     coml_suelo=$(mostrar_comision "$r")
     [ -z "$coml_suelo" ] || decir "$coml_suelo"
     decir "Ciclo terminado. Sin reentrada hasta el próximo cruce."
@@ -1435,7 +1439,7 @@ vender_suelo() {
   [ "$rc" != 1 ] || return 3
   if [ "$rc" != 0 ]; then
     motivo=$(mensaje_api "$info")
-    decir "${motivo:-No pude comprobar las reglas o el precio de la ficha para vender por suelo.}"
+    decir "${motivo:-No pude comprobar las reglas o el precio del activo para vender por suelo.}"
     return 1
   fi
   suelo_hist_ts="$max_cruce_observado"; suelo_hist_par="$par"; suelo_hist_id="ex-suelo-$par-$suelo_hist_ts"
@@ -1864,7 +1868,7 @@ automatico() {
           suma "---"
           suma ""
           # el ciclo que empieza, con su número (18-dic-2026, pedido del dueño)
-          suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$zona"
+          suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$(palabra_ciclo "$zona")"
         fi
       fi
       # Solo el Suelo puede vender aquí. Una orden a mercado no garantiza ese precio;
@@ -1907,7 +1911,7 @@ automatico() {
         elif [ "$ESTADO_LECTURA" != "ok" ]; then
           # cruce con la lectura caída: se DESCARTA (decidido por Osman).
           # Queda en pantalla y anotado, y se espera el siguiente cruce.
-          suma "Cruce a $zona perdido: sin lectura de saldos."
+          suma "Cruce a $(palabra_ciclo "$zona") perdido: sin lectura de saldos."
           zona_prev="$zona"
         else
           # el título del cruce ya va arriba, con su divisoria: aquí no se repite
@@ -1916,12 +1920,12 @@ automatico() {
           CRUCE_LOG=""
           ejecutar_cambio "$zona"; rc=$?
           if [ "$rc" = 0 ]; then
-            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona" "$CRUCE_LOG"
+            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $(palabra_ciclo "$zona")" "$CRUCE_LOG"
             if [ "$HECHO_CAMBIO" = "1" ]; then
               date +%s >> "$DIR_CLAVES/.monitor-cambios"
               ncambios=$(contar_cambios 54000)
               echo
-              avisar "Cambio hecho a $zona ($ncambios de 6 en 15 h)."
+              avisar "Cambio hecho a $(palabra_ciclo "$zona") ($ncambios de 6 en 15 h)."
               if [ "$ncambios" -ge 6 ]; then
                 avisar "Tope de 6 cambios en 15 h. Automático parado."
                 alto=1
@@ -1929,10 +1933,10 @@ automatico() {
             fi
           elif [ "$rc" = 2 ]; then
             echo
-            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (sin lectura)" "$CRUCE_LOG"
+            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $(palabra_ciclo "$zona") (sin lectura)" "$CRUCE_LOG"
           else
             echo
-            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $zona (falló)" "$CRUCE_LOG"
+            [ -n "$CRUCE_LOG" ] && anotar "Cruce a $(palabra_ciclo "$zona") (falló)" "$CRUCE_LOG"
             avisar "Una orden falló 3 veces seguidas. Automático parado."
             alto=1
           fi

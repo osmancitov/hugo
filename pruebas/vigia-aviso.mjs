@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { nivelAviso, avisoNivelPR, textoNivelPR, NIVELES_PR } from '../bot-vigia/worker.js';
+import { nivelAviso, avisoNivelPR, textoNivelPR, textoCercania, NIVELES_PR } from '../bot-vigia/worker.js';
 
 const leer = (r) => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 
@@ -40,7 +40,8 @@ test('el cambio de color anuncia el ciclo, con su número, en el Vigía y en el 
   assert.ok(vigia.includes('`Inicio ciclo${'), 'el Vigía anuncia el ciclo con la plantilla exacta');
   assert.ok(!vigia.includes('Cambia a ${d.estado}'), 'el Vigía ya no dice «cambia a»');
   const exec = leer('bot-executor/executor.sh');
-  assert.ok(exec.includes('suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$zona"'), 'el Executor anuncia el ciclo con su número');
+  assert.ok(exec.includes('suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$(palabra_ciclo "$zona")'), 'el Executor anuncia el ciclo con su número y en masculino');
+  assert.ok(exec.includes('palabra_ciclo() {'), 'la palabra del ciclo, en un solo sitio');
 });
 
 test('los avisos de nivel: 5, 10 y 15, en orden y una sola vez cada uno', () => {
@@ -95,4 +96,20 @@ test('el Executor avisa los mismos tres niveles, con el mismo criterio', () => {
   assert.equal(corre(10.2, 5), '10');
   assert.equal(corre(16.4, 0), '15');
   assert.equal(corre(16.4, 15), '0');
+});
+
+test('el ciclo se dice en masculino: verde y rojo', () => {
+  const rojo = { estado: 'roja', vela: Date.now(), pr: 3.2, piso: -1.4, ciclo: 170 };
+  const verde = { ...rojo, estado: 'verde' };
+  assert.ok(textoCercania(rojo).includes('Rojo'), 'cercania en rojo');
+  assert.ok(!textoCercania(rojo).includes('Roja'), 'sin femenino');
+  assert.ok(textoCercania(verde).includes('Verde'), 'cercania en verde');
+  assert.ok(textoNivelPR(rojo, 5, 'X').includes('Rojo'), 'nivel en rojo');
+});
+
+test('los tres emoji de nivel: amarillo el 5, azul el 10, violeta el 15', () => {
+  const porNivel = Object.fromEntries(NIVELES_PR.map((x) => [x.nivel, x.emoji]));
+  assert.equal(porNivel[5], '\u{1F7E1}');
+  assert.equal(porNivel[10], '\u{1F535}');
+  assert.equal(porNivel[15], '\u{1F7E3}');
 });
