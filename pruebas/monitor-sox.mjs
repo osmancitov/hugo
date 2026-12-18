@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TRAMOS, tramoEn, alinearVelas, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, mechasDeCurvas, numeroCicloDeApertura, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
+import { TRAMOS, tramoEn, alinearVelas, alinearVolumen, volumen1h, serieSuma, serieCociente, normaliza100, alinearDiarias, cayeronJuntos, movimiento1h, calcularPR, extenderRecorrido, ventanaRecorrido, mechasDeVelas, mechasDeCurvas, numeroCicloDeApertura, crucesDelRegistro, cortesDeCiclos, curvasDeCiclos } from '../mercado/fondos/monitor-sox/monitor-sox.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00', () => {
   assert.equal(TRAMOS.length, 8);
@@ -277,4 +277,25 @@ test('un ciclo que abre entre dos horneados se dibuja con el precio de entrada d
   assert.equal(serie.cruces.length, 1);
   assert.equal(serie.cruces[0].pos, -1);
   assert.equal(serie.cruces[0].p0, 10.5, 'el cruce lleva el precio de entrada de la ficha nueva');
+});
+
+test('monto negociado: la hora que cierra en cada punto, en la misma ventana que el movimiento', () => {
+  const m = 60000, t = (k) => 1000 * m + k * m;
+  const ahora = t(300);
+  const puntos = [];
+  for (let k = 0; k <= 300; k++) puntos.push({ t: t(k), q: 10 });
+  const v = volumen1h(puntos, ahora);
+  assert.ok(v.length > 0, 'hay serie con tres horas de velas');
+  assert.equal(v[0].v, 600, 'cada punto suma sus 60 velas de un dólar cada una');
+  assert.equal(v.at(-1).t, ahora, 'el último punto es la hora que cierra ahora');
+  assert.equal(v.at(-1).v, 600);
+  // un hueco en las velas corta la serie: no se suma una hora que no está completa
+  const conHueco = puntos.filter((p) => p.t !== t(150));
+  const w = volumen1h(conHueco, ahora);
+  assert.ok(!w.some((p) => p.t > t(150) && p.t <= t(211)), 'nada entre el hueco y la hora completa');
+  assert.ok(w.some((p) => p.t === t(212)), 'y vuelve en cuanto la hora entera está');
+  // el monto de cada vela es el de las dos fichas
+  const velasL = [[t(0), 0, 0, 0, 1, 0, 0, 30], [t(1), 0, 0, 0, 1, 0, 0, 70]];
+  const velasS = [[t(0), 0, 0, 0, 1, 0, 0, 5], [t(1), 0, 0, 0, 1, 0, 0, 25], [t(2), 0, 0, 0, 1, 0, 0, 9]];
+  assert.deepEqual(alinearVolumen(velasL, velasS), [{ t: t(0), q: 35 }, { t: t(1), q: 95 }], 'las dos fichas sumadas y solo donde hay par');
 });
