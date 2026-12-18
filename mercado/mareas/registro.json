@@ -1,6 +1,15 @@
 [
   {
     "fecha": "17 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 45,6 a las 5:00 pm, piso de 40,5 a la 1:58 am y cierre en 41,4.",
+    "titulo": "La noche devolvió parte de la subida de la tarde y cerró en 41,4",
+    "visto": "SOXL abrió en 45,5 a las 5:00 pm, marcó el techo de 45,6 en ese primer minuto y bajó a 42,2 a las 5:43 pm. A las 7:40 pm tocó 40,8 y a las 9:00 pm rebotó a 42,9. Volvió a bajar hasta el piso de 40,5 a la 1:58 am y repitió ese nivel a las 2:00 am. A las 3:25 am llegó a 41,8 y cerró en 41,4 a las 4:00 am (−9,0 % en el tramo).",
+    "modelo": "El rebote final no alcanzó el 42,9 de las 9:00 pm. Para el corte de las 10:00 am, mirar si el precio recupera ese nivel o vuelve a probar el 40,5 de la madrugada."
+  },
+  {
+    "fecha": "17 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
     "desenlace": "Piso de 39,2 a las 10:04 am, techo de 45,7 a las 4:58 pm y cierre en 45,5.",
