@@ -1,6 +1,6 @@
 # Puesta al día diaria de Hugo desde la nube (decisión del usuario, 22-nov-2026): Google Apps
 # Script disparará el flujo entre las 00:05 y las 00:29 UTC, con la vela diaria ya cerrada y
-# El flujo conserva workflow_dispatch y el reloj de Google como disparo principal; añade cron de respaldo a las 00:37 UTC.
+# El flujo conserva workflow_dispatch y el reloj de Google como disparo principal; añade cron de respaldo a las 00:42 UTC.
 # Es idempotente por contenido: si el día ya está cubierto y publicado, la corrida
 # no cambia nada; si hubo noches sin correr, la corrida alcanza los días pendientes. El aviso de
 # inicio y resultado llega a Slack por la app oficial de GitHub. No toca la lectura horaria.
