@@ -258,3 +258,23 @@ test('el ciclo en curso de las barras usa la misma numeración de la serie compl
   assert.equal(numeroCicloDeApertura(base,400,[{t0:200},{t0:300},{t0:400}]),5);
   assert.equal(numeroCicloDeApertura(base,450,[{t0:200},{t0:300}]),null);
 });
+
+test('un ciclo que abre entre dos horneados se dibuja con el precio de entrada del cruce', () => {
+  const m = 60000, t = (k) => 1000 * m + k * m;
+  // la tabla horneada se quedó en el ciclo que corría: el cruce de la vela 10 llegó después y no está en ella
+  const tabla = { paso: 1, friccion: 0.4, tramos: [{ t: t(0), zona: 'verde', p0: 10, pr: [0], dur: 1 }] };
+  const velas = [];
+  for (let k = 0; k <= 30; k++) velas.push({ t: t(k), l: 10, s: 20 });
+  // sin precio de entrada en el cruce, el ciclo nuevo se caía y la gráfica seguía enseñando el anterior (18-dic-2026)
+  const ciclos = curvasDeCiclos(tabla, velas, { cruces: [{ t: t(10), pos: -1 }] }, t(30));
+  assert.equal(ciclos.length, 2, 'el ciclo nuevo se dibuja aunque el cruce llegue sin precio');
+  assert.equal(ciclos.at(-1).t0, t(10));
+  assert.equal(ciclos.at(-1).abierto, true, 'el que corre es el nuevo, no el anterior');
+  assert.equal(ciclos[0].t1, t(10), 'y el anterior cierra en la vela del cruce');
+  // calcularPR anota el precio de entrada de la ficha que se toma en cada cruce
+  const fila = (tt, l, s) => ({ t: tt, l, s, r: l / s, c: 1, vu: 1, vl: 1 });
+  const serie = calcularPR([fila(t(0), 10, 10), fila(t(1), 10, 10.5)], { pos: 1, p0: 10, t: t(0) });
+  assert.equal(serie.cruces.length, 1);
+  assert.equal(serie.cruces[0].pos, -1);
+  assert.equal(serie.cruces[0].p0, 10.5, 'el cruce lleva el precio de entrada de la ficha nueva');
+});
