@@ -3,10 +3,11 @@ import test from 'node:test';import assert from 'node:assert/strict';import fs f
 const data=JSON.parse(fs.readFileSync(new URL('../exec/movimientos.json',import.meta.url)));
 const serie=JSON.parse(fs.readFileSync(new URL('../exec/participacion.json',import.meta.url)));
 
-test('el registro cierra en 198,08 y la reconciliación dice lo mismo',()=>{
-  assert.equal(data.records[0].balance,198.08);
-  assert.equal(data.reconciliation.current_balance,198.08);
+// El saldo del cierre cambia con cada asiento: se comprueba que cuadre consigo mismo, no un número fijo.
+test('el registro cierra en el saldo del último asiento y la reconciliación dice lo mismo',()=>{
+  assert.equal(data.reconciliation.current_balance,data.records[0].balance);
   assert.equal(data.reconciliation.date,data.records[0].date);
+  assert.equal(data.records[0].balance,Math.round((data.records[1].balance+data.records[0].change)*100)/100);
 });
 
 test('la cadena del saldo cuadra al centavo en los 14 asientos',()=>{
@@ -43,8 +44,8 @@ test('la serie de saldos queda lista para la gráfica de participación',()=>{
   assert.equal(serie.puntos.length,data.records.length);
   assert.equal(serie.desde,data.records.at(-1).date);
   assert.equal(serie.hasta,data.records[0].date);
-  assert.equal(serie.puntos.at(-1).saldo,198.08);
-  assert.equal(serie.puntos[0].saldo,160);
+  assert.equal(serie.puntos.at(-1).saldo,data.records[0].balance);
+  assert.equal(serie.puntos[0].saldo,data.records.at(-1).balance);
   for(let i=1;i<serie.puntos.length;i++)assert.ok(serie.puntos[i].ts>serie.puntos[i-1].ts,'la serie va en orden de tiempo');
   for(const p of serie.puntos)assert.ok(p.ts&&p.saldo>0&&p.tipo);
 });

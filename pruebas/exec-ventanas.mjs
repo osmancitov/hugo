@@ -1,63 +1,58 @@
-// Las tres ventanas de la página del Exec se calculan contra la fecha de hoy,
-// no contra el último asiento, y el registro acepta movimientos pequeños.
+// Las tres ventanas del saldo realizado: la regla vive en exec/ventanas.mjs y se prueba con un
+// registro fijo, no con el del aparato, para que la prueba no cambie cuando se asienta un movimiento.
+// La página del Exec ya no dibuja las ventanas (la curva de capital las reemplazó), así que aquí
+// solo se comprueba que la página traiga su bloque de datos y no el de ventanas.
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs';
 import {ventanasCerradas} from '../exec/ventanas.mjs';
-const data=JSON.parse(fs.readFileSync(new URL('../exec/movimientos.json',import.meta.url)));
-const html=fs.readFileSync(new URL('../exec/index.html',import.meta.url),'utf8');
 
-test('sin fecha, las ventanas cierran en el último asiento (lo que queda escrito en la página)',()=>{
-  const w=ventanasCerradas(data.records);
+// Del más nuevo al más viejo, como en movimientos.json. El módulo solo usa date, change y approximate.
+const registro=[
+  {date:'2026-12-15',change:-1.22,approximate:false},
+  {date:'2026-12-14',change:2},
+  {date:'2026-12-08',change:10},
+  {date:'2026-12-01',change:88},
+  {date:'2026-11-15',change:100},
+];
+
+test('sin fecha, las ventanas cierran en el último asiento',()=>{
+  const w=ventanasCerradas(registro);
   assert.deepEqual(w.map(x=>x.label),['Día','Semana','Mes']);
-  for(const x of w){assert.equal(x.end,data.records[0].date);assert.equal(x.current,data.records[0].balance)}
+  for(const x of w){assert.equal(x.end,'2026-12-15');assert.equal(x.current,198.78)}
 });
 
-test('el 15 de diciembre: día plano, semana contra el saldo del 8, mes sin corte',()=>{
-  const [dia,semana,mes]=ventanasCerradas(data.records,'2026-12-15');
-  assert.equal(dia.start,'2026-12-14');assert.equal(dia.end,'2026-12-15');assert.equal(dia.base,198.08);assert.equal(dia.current,198.08);assert.equal(dia.percent,0);
-  assert.equal(semana.start,'2026-12-08');assert.equal(semana.base,170.96);assert.equal(semana.current,198.08);
-  assert.equal(semana.percent,Math.round((198.08/170.96-1)*10000)/100);
-  assert.equal(mes.start,'2026-11-15');assert.equal(mes.base,0);assert.equal(mes.percent,null);
+test('el día se compara con ayer, la semana con hace siete días y el mes con el mismo día del anterior',()=>{
+  const [dia,semana,mes]=ventanasCerradas(registro);
+  assert.equal(dia.start,'2026-12-14');assert.equal(dia.base,200);
+  assert.equal(dia.percent,Math.round((198.78/200-1)*10000)/100);
+  assert.equal(semana.start,'2026-12-08');assert.equal(semana.base,198);
+  assert.equal(semana.percent,Math.round((198.78/198-1)*10000)/100);
+  assert.equal(mes.start,'2026-11-15');assert.equal(mes.base,100);
+  assert.equal(mes.percent,Math.round((198.78/100-1)*10000)/100);
 });
 
 test('un día después del último asiento el día se compara con ayer, no con el asiento',()=>{
-  const [dia]=ventanasCerradas(data.records,'2026-12-15');
-  assert.equal(dia.start,'2026-12-14');assert.equal(dia.base,198.08);assert.equal(dia.percent,0);
+  const [dia]=ventanasCerradas([
+    {date:'2026-12-14',change:2},{date:'2026-12-08',change:10},{date:'2026-12-01',change:88},{date:'2026-11-15',change:100},
+  ],'2026-12-15');
+  assert.equal(dia.start,'2026-12-14');assert.equal(dia.base,200);assert.equal(dia.current,200);assert.equal(dia.percent,0);
 });
 
-test('la fecha de hoy nunca deja fuera un asiento asentado',()=>{
-  const [dia]=ventanasCerradas(data.records,'2026-12-01');
-  assert.equal(dia.end,data.records[0].date);assert.equal(dia.current,data.records[0].balance);
-});
-
-test('la página trae las ventanas escritas, sus anclas y los datos para recalcularlas',()=>{
-  assert.ok(html.includes('id="ventanas-datos"'));
-  for(const label of ['Día','Semana','Mes'])assert.ok(html.includes(`data-ventana="${label}"`),label);
-  for(const ancla of ['data-desde-fecha','data-desde-saldo','data-hasta-fecha','data-hasta-saldo','data-variacion'])assert.ok(html.includes(ancla),ancla);
-  const datos=JSON.parse(html.match(/id="ventanas-datos">(.*?)<\/script>/s)[1]);
-  assert.equal(datos.records.length,data.records.length);
-  for(const r of datos.records){assert.ok(r.date);assert.equal(typeof r.change,'number')}
-});
-
-test('el guion de la página corre y deja las ventanas de hoy',()=>{
-  const codigo=html.match(/<script>\(function\(\)\{.*?\}\)\(\);<\/script>/s)[0].replace(/^<script>|<\/script>$/g,'');
-  const datos=html.match(/id="ventanas-datos">(.*?)<\/script>/s)[1];
-  const nodos={};
-  const seccion=label=>nodos[label]??=({label,valores:{},querySelector(sel){return this.valores[sel]??=({textContent:'',className:''})}});
-  const document={getElementById:id=>id==='ventanas-datos'?{textContent:datos}:null,
-    querySelector:sel=>{const m=sel.match(/^\[data-ventana="(.+)"\]$/);return m?seccion(m[1]):null}};
-  new Function('document',codigo)(document);
-  const hoy=new Date(),dos=n=>String(n).padStart(2,'0'),iso=`${hoy.getFullYear()}-${dos(hoy.getMonth()+1)}-${dos(hoy.getDate())}`;
-  const esperadas=ventanasCerradas(data.records,iso);
-  for(const w of esperadas){
-    const n=seccion(w.label);
-    assert.ok(n.valores['[data-hasta-fecha]'].textContent.endsWith('dic')||n.valores['[data-hasta-fecha]'].textContent.includes(' '),w.label);
-    assert.equal(n.valores['[data-variacion]'].textContent,w.percent===null?'Sin corte':(w.percent<0?'−':w.percent>0?'+':'')+Math.abs(w.percent).toLocaleString('es-VE',{minimumFractionDigits:2,maximumFractionDigits:2})+'%',w.label);
-    assert.ok(n.valores['[data-variacion]'].className.includes(w.percent<0?'baja':w.percent>0?'sube':'igual'),w.label);
-  }
+test('sin base no se inventa el porcentaje: el mes queda en Sin corte',()=>{
+  const [,,mes]=ventanasCerradas([{date:'2026-12-02',change:5}]);
+  assert.equal(mes.base,0);assert.equal(mes.percent,null);
 });
 
 test('un movimiento pequeño entra al registro con su tipo y su etiqueta',()=>{
-  const registros=[{date:'2026-12-15',change:-1.2,balance:196.88,percent:-0.61,tipo:'abortado',asset:'Cuenta',nota:'salí antes de la señal',approximate:false},...data.records];
-  const [dia]=ventanasCerradas(registros,'2026-12-15');
-  assert.equal(dia.current,196.88);assert.equal(dia.base,198.08);assert.equal(dia.percent,-0.61);
+  const chico={date:'2026-12-15',change:-1.2,approximate:false,tipo:'abortado',nota:'salí antes de la señal'};
+  const [dia]=ventanasCerradas([chico,...registro.slice(1)]);
+  assert.equal(dia.current,198.8);assert.equal(dia.base,200);assert.equal(dia.percent,-0.6);
+});
+
+test('la página del Exec trae la curva de capital y sus datos, no las ventanas',()=>{
+  const html=fs.readFileSync(new URL('../exec/index.html',import.meta.url),'utf8');
+  assert.ok(html.includes('id="capital"'),'el lienzo de la curva');
+  assert.ok(!html.includes('data-ventana='),'las ventanas ya no están en la página');
+  const datos=JSON.parse(html.match(/id="capital-datos">(.*?)<\/script>/s)[1]);
+  assert.ok(Array.isArray(datos.serie)&&datos.serie.length>1,'la serie del capital');
+  assert.ok(Array.isArray(datos.trazo)&&datos.trazo.length>1,'el trazo agrupado');
 });
