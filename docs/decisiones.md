@@ -19,7 +19,8 @@ Reglas fijadas por Osmancito, con la fecha en que las fijó. Lo que diga «decis
 
 - **La Salida vende el ciclo antes del cruce** (v2.16, 17-dic-2026, commit 58836c4d1): el nivel es el PR máximo del ciclo menos 4 puntos. Si el PR de una vela cerrada lo toca o baja, el Executor vende a mercado la ficha que tiene y no compra otra; la reentrada es el cruce siguiente. Una sola venta por ciclo.
 - **El cruce manda sobre la Salida**: si la misma vela cruza de color, se ejecuta el cruce normal y no se manda una venta de salida aparte.
-- **La C no opera**: el nivel de Cruce es la proyección del borde de la banda en puntos de PR y solo se muestra en el parte.
+- **Dos salidas, la que llegue primero**: vende la Salida si el PR toca el máximo del ciclo menos 4 puntos, y vende en el cruce si la razón toca el borde de la banda.
+- **La C mide el cruce, no lo dispara**: el cruce se detecta sobre la razón tocando el borde de la banda, no comparando el PR contra la C. La C es esa distancia al cruce puesta en puntos de PR, y se mueve cada minuto con el PR y con la banda.
 - **El 4 de la Salida no es el 4 de la banda**: la banda es ±4 % del eje y no se mueve; la Salida son 4 puntos de PR bajo el máximo del ciclo.
 
 ## El registro vivo (25-nov-2026)
