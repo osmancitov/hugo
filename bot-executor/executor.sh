@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.17
+# Executor v2.18
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -7,6 +7,7 @@
 #   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
 #   reintenta y a la tercera falla seguida para y avisa).
 #   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender  5) Automático
+#   6) exit: cierra el programa y, si la terminal es suya, la ventana
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
 #   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
@@ -26,7 +27,7 @@
 
 set -u
 
-VERSION="v2.17"
+VERSION="v2.18"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -2076,6 +2077,50 @@ avisos_piso() {
   if [ "$n" = "1" ]; then hablar_aviso "1 punto"; else hablar_aviso "$n puntos"; fi
 }
 
+# la terminal donde corre el programa, cuando es suya y está al frente
+# (18-dic-2026, pedido del dueño: la opción 6 cierra también la ventana). Si lo
+# lanzó un script, nohup o quedó en segundo plano, no hay terminal propia y no
+# se toca nada ajeno.
+terminal_propia() {
+  local padre="$PPID" nombre cmd ops tpg pg
+  [ -t 0 ] && [ -t 1 ] || return 1
+  case "${padre:-}" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$padre" -gt 1 ] || return 1
+  # el padre tiene que ser un intérprete de órdenes
+  nombre=$(tr -d ' \n' < "/proc/$padre/comm" 2>/dev/null)
+  [ -n "$nombre" ] || nombre=$(ps -o comm= -p "$padre" 2>/dev/null | tr -d ' \n' | sed 's/^-//')
+  case "$nombre" in
+    bash|sh|dash|zsh|ksh|ksh93|mksh|ash|fish) ;;
+    *) return 1 ;;
+  esac
+  # un intérprete interactivo no lleva archivo ni orden: si el padre trae
+  # argumentos que no son opciones, al programa lo lanzó algo, no la mano
+  if [ -r "/proc/$padre/cmdline" ]; then
+    cmd=$(tr '\0' '\n' < "/proc/$padre/cmdline" 2>/dev/null)
+    ops=$(printf '%s\n' "$cmd" | awk 'NR > 1 && $0 !~ /^-/ { n++ } END { print n + 0 }')
+    [ "${ops:-0}" -eq 0 ] || return 1
+  fi
+  # y tiene que estar al frente: de fondo, la terminal no es suya
+  tpg=$(ps -o tpgid= -p $$ 2>/dev/null | tr -d ' \n')
+  pg=$(ps -o pgid= -p $$ 2>/dev/null | tr -d ' \n')
+  if [ -n "$tpg" ] && [ -n "$pg" ] && [ "$tpg" != "$pg" ]; then return 1; fi
+  return 0
+}
+
+# la opción 6: se cierra el programa y, si la terminal es suya, la ventana. Al
+# intérprete se le manda el mismo SIGHUP que manda la terminal al cerrarse, para
+# que salga como si se hubiera escrito exit. Se manda desde un proceso aparte y
+# con una pausa corta, para que el programa alcance a recoger lo suyo.
+salir_del_todo() {
+  local padre="$PPID"
+  parar_latido
+  soltar_wakelock
+  if terminal_propia; then
+    ( sleep 0.15; kill -HUP "$padre" 2>/dev/null ) &
+  fi
+  exit 0
+}
+
 tomar_wakelock
 arrancar_latido
 trap 'parar_latido; soltar_wakelock' EXIT
@@ -2091,6 +2136,7 @@ while true; do
   echo "  3) Comprar"
   echo "  4) Vender"
   echo "  5) Automático"
+  echo "  6) exit"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -2103,6 +2149,7 @@ while true; do
     3) echo; comprar ;;
     4) echo; vender ;;
     5) echo; automatico ;;
+    6) echo; salir_del_todo ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac
