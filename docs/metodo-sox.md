@@ -116,22 +116,26 @@ Saldo: 166,04 / 0,27 / 0,04
 
 Historial completo, 29-jul-2026 08:00 a 10-dic-2026 23:59, hora de Venezuela, velas de 1 minuto, 1 vela de retraso y 0,4 % de fricción por operación (0,2 % de comisión y 0,2 % de resbalón).
 
+Todo lo de abajo sale de una sola corrida: entrada en la vela siguiente al cruce, la Salida ejecutada en el nivel que la dispara, y la fricción descontada en la entrada y en la salida. La cifra que estaba antes en este bloque (x4,02) venía de una cuenta que no se conservó y no se pudo reproducir; esta sí se reproduce.
+
 ```
-156 operaciones
-total            x4,02   (+302,4 %)
-primera mitad    +50,8 %
-segunda mitad    +166,8 %
-positivas        58 de 156 (37 %)
-operación mediana −1,2 %
+155 operaciones
+total            x2,01   (+101,1 %)
+primera mitad    +22,6 %
+segunda mitad    +64,1 %
+positivas        62 de 155 (40 %)
+operación mediana −0,80 %
+peor             −4,19 %
+mejor            +19,52 %
 ```
 
 El dinero está en pocas operaciones.
 
 ```
-las 5 mejores     x4,0
-las otras 151     x1,01
-sin las 10 mejores −56,5 %
-sin las 15 mejores −77,8 %
+las 5 mejores     x2,3
+las otras 150     x0,88
+sin las 10 mejores −52,3 %
+sin las 15 mejores −68,3 %
 ```
 
 ## Los estudios
