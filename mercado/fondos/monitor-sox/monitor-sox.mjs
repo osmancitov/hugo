@@ -53,9 +53,20 @@ function metodoDoble(fina) {
   const pts = fina && fina.length && fina[fina.length - 1].t + 60000 > Date.now() ? fina.slice(0, -1) : (fina || []);
   if (pts.length < N + 8) return;
   const lr = pts.map((p) => Math.log(p.l / p.s)), d = [];
+  // El máximo y el mínimo de la ventana de 900 velas salen de dos colas monótonas (18-dic-2026): el número es el
+  // mismo y la vuelta del minuto deja de recorrer la ventana entera en cada uno de los 3.500 puntos.
+  const maxV = new Array(pts.length), minV = new Array(pts.length), colaMax = [], colaMin = [];
+  for (let i = 0; i < pts.length; i++) {
+    while (colaMax.length && lr[colaMax[colaMax.length - 1]] <= lr[i]) colaMax.pop();
+    colaMax.push(i);
+    if (colaMax[0] <= i - N) colaMax.shift();
+    while (colaMin.length && lr[colaMin[colaMin.length - 1]] >= lr[i]) colaMin.pop();
+    colaMin.push(i);
+    if (colaMin[0] <= i - N) colaMin.shift();
+    maxV[i] = lr[colaMax[0]]; minV[i] = lr[colaMin[0]];
+  }
   for (let i = N - 1; i < pts.length; i++) {
-    let mn = Infinity, mx = -Infinity;
-    for (let j = i - N + 1; j <= i; j++) { if (lr[j] < mn) mn = lr[j]; if (lr[j] > mx) mx = lr[j]; }
+    const mn = minV[i], mx = maxV[i];
     const c = (mx + mn) / 2, h = (mx - mn) / 2, eje = Math.exp(c), r = Math.exp(lr[i]);
     d.push({ t: pts[i].t, r, c: eje, vu: Math.exp(c + h), vl: Math.exp(c - h), fv: eje * (1 + FIJO), fr: eje * (1 - FIJO), l: pts[i].l, s: pts[i].s });
   }
@@ -119,6 +130,15 @@ export function alinearVelas(velasL, velasS) {
   const porT = new Map(velasL.map((v) => [v[0], +v[4]]));
   const salida = [];
   for (const v of velasS) if (porT.has(v[0])) salida.push({ t: v[0], l: porT.get(v[0]), s: +v[4] });
+  return salida.sort((a, b) => a.t - b.t);
+}
+
+// El monto negociado de cada minuto, en dólares: el volumen de la moneda de cotización (USDT) de las dos fichas
+// sumado. Sale de las mismas velas de 1 minuto que ya se piden, así que no cuesta una lectura de más (18-dic-2026).
+export function alinearVolumen(velasL, velasS) {
+  const porT = new Map(velasL.map((v) => [v[0], +v[7] || 0]));
+  const salida = [];
+  for (const v of velasS) if (porT.has(v[0])) salida.push({ t: v[0], q: (porT.get(v[0]) || 0) + (+v[7] || 0) });
   return salida.sort((a, b) => a.t - b.t);
 }
 
@@ -202,6 +222,8 @@ async function velas1mDeLaRazon() {
   if (!l || !s || !l.length || !s.length) return buf1m;
   const porT = new Map(buf1m.map((p) => [p.t, p]));
   for (const p of alinearVelas(l, s)) porT.set(p.t, p);
+  // el monto negociado viaja con las mismas velas: ninguna lectura de más (18-dic-2026)
+  for (const v of alinearVolumen(l, s)) { const p = porT.get(v.t); if (p) p.q = v.q; }
   buf1m = [...porT.values()].sort((a, b) => a.t - b.t).slice(-HISTORIA_1M);
   return buf1m;
 }
@@ -367,6 +389,74 @@ function dibujaMovimiento(cont, datos, ahora) {
   svg.append(el('text', { ...rotulo, x: W - MR - 12, y: Math.max(MT + 12, Math.min(Y(anterior.v) - 13, Y(2) - 15)),
     'text-anchor': 'end', 'font-size': 16, fill: '#e8e3d3', 'data-cierre': anterior.t },
     `${anterior.t === t1 ? 'Ahora' : 'Último dato'} ${numero(anterior.v, 2)} %`));
+  cont.replaceChildren(svg);
+}
+
+// El monto negociado (18-dic-2026, pedido del dueño): los dólares que se movieron en la hora que cierra en cada
+// punto, minuto a minuto y en la misma ventana de tres días que el movimiento. Cada punto suma las 60 velas de 1
+// minuto que terminan en él, con sumas acumuladas: un recorrido de la ventana, no uno por punto.
+export function volumen1h(puntos, ahora) {
+  const minuto = 60000, fin = Math.floor(ahora / minuto) * minuto;
+  const inicio = fin - 72 * 60 * minuto;
+  const datos = puntos.filter((p) => p.t >= inicio - 60 * minuto && p.t + minuto <= fin);
+  if (datos.length < 61) return [];
+  const acum = [0];
+  for (const p of datos) acum.push(acum[acum.length - 1] + (Number.isFinite(p.q) ? p.q : 0));
+  const salida = [];
+  for (let i = 60; i < datos.length; i++) {
+    const t = datos[i].t + minuto;
+    if (t < inicio || datos[i].t - datos[i - 60].t !== 60 * minuto) continue;
+    salida.push({ t, v: +(acum[i + 1] - acum[i - 59]).toFixed(2) });
+  }
+  return salida;
+}
+
+// Los dólares en corto: miles y millones, para que el eje quepa en la misma franja que el del movimiento.
+const dinero = (v) => (v >= 1e6 ? numero(v / 1e6, 1) + ' M' : v >= 1e3 ? numero(v / 1e3, 0) + ' k' : numero(v, 0));
+
+// La misma figura del movimiento, con el monto negociado en el eje: área, línea y el punto de ahora. Sin la raya
+// del umbral del 2 %, que es del movimiento y no del monto.
+function dibujaMonto(cont, datos, ahora) {
+  if (!cont || !datos.length) return;
+  const W = 1200, H = 300, ML = 70, MR = 30, MT = 23, MB = 42, minuto = 60000;
+  const t1 = Math.floor(ahora / minuto) * minuto, t0 = t1 - 72 * 60 * minuto;
+  const Wp = W - ML - MR, base = H - MB;
+  const alto = Math.max(...datos.map((p) => p.v));
+  const pasos = [1e3, 2e3, 5e3, 1e4, 2.5e4, 5e4, 1e5, 2.5e5, 5e5, 1e6, 2.5e6, 5e6, 1e7];
+  const pasoY = pasos.find((p) => alto / p <= 5) || 2e7;
+  const tope = Math.max(pasoY, Math.ceil(alto / pasoY) * pasoY);
+  const X = (t) => ML + (t - t0) / (t1 - t0) * Wp;
+  const Y = (v) => base - v / tope * (base - MT);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Monto negociado en 1 hora, últimos 3 días' });
+  const oro = '#c2a15a';
+  for (let v = 0; v <= tope + 1e-9; v += pasoY) {
+    svg.append(el('line', { x1: ML, x2: W - MR, y1: Y(v), y2: Y(v), stroke: '#323b52' }));
+    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#b4bac6' }, dinero(v)));
+  }
+  const paso = 12 * 60 * minuto, desfase = 4 * 60 * minuto;
+  for (let t = Math.ceil((t0 - desfase) / paso) * paso + desfase; t <= t1; t += paso) {
+    const x = X(t), f = new Date(t - desfase);
+    svg.append(el('line', { x1: x, x2: x, y1: MT, y2: base, stroke: '#232a3a' }));
+    svg.append(el('text', { x, y: base + 22, 'text-anchor': 'middle', 'font-size': 13, fill: '#b4bac6' },
+      `${dos(f.getUTCDate())}/${dos(f.getUTCMonth() + 1)} · ${horaCorta(t)}`));
+  }
+  let linea = '', area = '', anterior = null;
+  for (const p of datos) {
+    const x = X(p.t).toFixed(1), y = Y(p.v).toFixed(1);
+    if (!anterior || p.t - anterior.t !== minuto) {
+      if (anterior) area += ` L ${X(anterior.t).toFixed(1)} ${base} Z`;
+      linea += ` M ${x} ${y}`; area += ` M ${x} ${base} L ${x} ${y}`;
+    } else { linea += ` L ${x} ${y}`; area += ` L ${x} ${y}`; }
+    anterior = p;
+  }
+  area += ` L ${X(anterior.t).toFixed(1)} ${base} Z`;
+  svg.append(el('path', { d: area, fill: oro, opacity: 0.14 }));
+  svg.append(el('path', { d: linea, fill: 'none', stroke: oro, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'data-serie': 'monto-1h' }));
+  svg.append(el('circle', { cx: X(anterior.t), cy: Y(anterior.v), r: 4, fill: oro, stroke: '#131722', 'stroke-width': 1.5 }));
+  const rotulo = { 'paint-order': 'stroke', stroke: '#131722', 'stroke-width': 4, 'stroke-linejoin': 'round' };
+  svg.append(el('text', { ...rotulo, x: W - MR - 12, y: Math.max(MT + 12, Y(anterior.v) - 13),
+    'text-anchor': 'end', 'font-size': 16, fill: '#e8e3d3', 'data-cierre': anterior.t },
+    `${anterior.t === t1 ? 'Ahora' : 'Último dato'} ${dinero(anterior.v)} en 1 h`));
   cont.replaceChildren(svg);
 }
 
@@ -1117,15 +1207,17 @@ async function pintar() {
   // Las velas de 1 minuto llevan su propio tope: si el histórico tarda, la página pinta con lo que tenga y las
   // gráficas que dependen de él esperan a la vuelta siguiente, en vez de dejar la página en blanco.
   const conTope = (promesa, ms) => Promise.race([promesa, new Promise((r) => setTimeout(() => r(null), ms))]);
+  // Una sola tanda de velas de 15 minutos para las dos cosas: la ventana de 24 horas toma las últimas 96 y la
+  // erosión las últimas 384. Antes se pedían dos veces, 288 y 768 por ficha, en cada vuelta (18-dic-2026).
   const [kL, kS, dL, dS, finas1m] = await Promise.all([
-    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=288'),
-    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=288'),
+    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'),
+    trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=1d&limit=60'),
     trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=1d&limit=60'),
     conTope(velas1mDeLaRazon(), 20000), // la razón al minuto: 20 s porque son cinco tandas seguidas; si no llega, esas gráficas esperan a la vuelta siguiente
   ]);
   const finas = finas1m || [];
-  const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 3 días, velas de 15 minutos
+  const puntos2 = kL && kS ? alinearVelas(kL, kS) : []; // 8 días, velas de 15 minutos
   const puntos = puntos2.slice(-96); // ventana de 24 horas
   const diarias = dL && dS ? alinearDiarias(dL, dS) : [];
   // La base del recorrido: la que deja el proceso diario si está y sirve; si no, la horneada en el archivo.
@@ -1281,9 +1373,11 @@ async function pintar() {
     paso('curvas', () => pintaCiclos([], null));
   }
   paso('movimiento', () => dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora));
-  const [kL3, kS3] = await Promise.all([trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXL + '&interval=15m&limit=768'), trae('/api/v3/klines?symbol=' + SIMBOLOS.SOXS + '&interval=15m&limit=768')]);
-const p7 = kL3 && kS3 ? alinearVelas(kL3, kS3) : [], p3 = p7.slice(-384);
-if (p3.length > 192) { paso('acumulada', () => acumulada(document.getElementById('g-acum'), p3)); }
+  const p3 = puntos2.slice(-384);
+  if (p3.length > 192) { paso('acumulada', () => acumulada(document.getElementById('g-acum'), p3)); }
+  // El monto negociado, al final de la página: entre el movimiento y la erosión no se mete nada, que van juntos.
+  const monto = volumen1h(finas, ahora);
+  if (monto.length) paso('monto', () => dibujaMonto(document.getElementById('g-mov-monto'), monto, ahora));
 
 }
 
