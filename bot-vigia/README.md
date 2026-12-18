@@ -35,7 +35,7 @@ Los dos usan el mismo bloque que el Executor, salvo una línea: no muestran la l
 
 El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leídos hacia atrás en las velas; esas velas alcanzan para unos cien minutos y, si el cruce quedó más atrás, se usa la hora del último cambio, que se guarda al cambiar de zona.
 
-**Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 % suelta un mensaje nuevo con una sola línea, y otro al bajar de 1 %. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 % o cuando cambia el color. Lleva la zona: la hora y el color en su línea, y debajo el porcentaje que falta.
+**Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 puntos de PR suelta un mensaje nuevo con una sola línea, y otro al bajar de 1. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 puntos o cuando cambia el color. Lleva la zona: la hora y el color en su línea, y debajo el porcentaje que falta.
 
 El estado vivo (estado, mensaje a editar y hora del último cambio) vive en un almacén de la nube (Workers KV). No hay claves en el código ni en el repositorio: el token del bot de Slack y el del Executor viven como secretos de la nube.
 

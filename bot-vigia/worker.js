@@ -287,9 +287,10 @@ function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
   const lineas = [t.emoji, '', horaVela(d.vela)];
   // el número de ciclo, el mismo que llevan el Executor y la página (15-dic-2026, pedido del dueño)
-  if (Number.isFinite(d.ciclo)) { lineas.push(`Ciclo ${d.ciclo}`, ''); } // el blanco separa la hora y el ciclo del bloque del PR (17-dic-2026)
-  if (cambio) lineas.push(`Cambia a ${d.estado}`);
-  else if (d.enZona) {
+  // al cambiar de color el mensaje anuncia el ciclo que empieza, con su número (18-dic-2026, pedido del dueño)
+  if (cambio) lineas.push(`Inicio del ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${d.estado}`);
+  else if (Number.isFinite(d.ciclo)) lineas.push(`Ciclo ${d.ciclo}`, ''); // el blanco separa la hora y el ciclo del bloque del PR (17-dic-2026)
+  if (!cambio && d.enZona) {
     // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
     // debajo de la hora y encima del tiempo en la zona. Detrás van los dos
     // puestos de la tabla de cruces: el de cierre y el de máximo. Sin
@@ -325,25 +326,27 @@ function textoAviso(d, cambio) {
   );
   // El piso en PR, siempre en negativo y con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
   if (Number.isFinite(d.piso)) lineas.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`);
-  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (cambio) L.push(`Cambia a ${d.estado}`); else { if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
+  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (cambio) L.push(`Inicio del ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${d.estado}`); else { if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
 }
 
-// Aviso de cercania al cambio de color (aprobado 6-dic-2026): mensaje NUEVO al
-// bajar de 2 % y otro al bajar de 1 %. Se rearma cuando la distancia vuelve a
-// pasar de 3 %. nivel guardado en
-// KV: 0 = armado, 2 = ya aviso 2 %, 1 = ya aviso 1 %.
+// Aviso de cercania al cambio de color: mensaje NUEVO cuando el piso baja de 2
+// puntos de PR y otro cuando baja de 1 (18-dic-2026: se fue el nivel de 3, que
+// avisaba en cada oscilacion). Se rearma cuando la distancia vuelve a pasar de 3
+// puntos. nivel guardado en KV: 0 = armado, 2 = ya aviso 2, 1 = ya aviso 1.
 // Texto (10-dic-2026, pedido del dueño): el emoji solo en su línea, una línea en
 // blanco, la hora de la última vela leída (la misma de los reportes) y debajo una
 // sola línea con la distancia, abreviada como en el bloque vivo.
 export function nivelAviso(piso, nivelPrev) {
-  // Avisos de cercania (16-dic-2026, pedido del dueño): en puntos de PR, los mismos del piso, y tres
-  // niveles: 3, 2 y 1. Se mira la magnitud, porque el piso siempre va en negativo. Cada nivel se avisa
-  // una vez, al pasar de lejos a cerca; si se aleja del todo se rearma.
+  // Avisos de cercania (16-dic-2026; dos niveles desde el 18-dic-2026): en puntos de PR, los mismos
+  // del piso, y dos niveles: 2 y 1. Se mira la magnitud, porque el piso siempre va en negativo. Cada
+  // nivel se avisa una vez, al pasar de lejos a cerca; el 3 se queda solo como rearme, que es el
+  // margen que evita el aviso repetido cuando el piso oscila.
   if (piso === null || piso === undefined || !Number.isFinite(+piso)) return { nivel: 0, avisar: 0 };
   const d = Math.abs(+piso);
   const previo = Number.isFinite(+nivelPrev) ? +nivelPrev : 0;
   if (d > 3) return { nivel: 0, avisar: 0 };
-  const toca = d < 1 ? 1 : d < 2 ? 2 : 3;
+  const toca = d < 1 ? 1 : d < 2 ? 2 : 0;
+  if (!toca) return { nivel: previo, avisar: 0 };
   if (previo === 0 || toca < previo) return { nivel: toca, avisar: toca };
   return { nivel: previo, avisar: 0 };
 }

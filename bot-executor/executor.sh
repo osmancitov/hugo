@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.19
+# Executor v2.20
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -27,7 +27,7 @@
 
 set -u
 
-VERSION="v2.19"
+VERSION="v2.20"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1656,7 +1656,7 @@ automatico() {
       # el número de ciclo, el mismo que el Vigía y la página (15-dic-2026, pedido del dueño)
       ciclo_n=$(ciclo_actual)
       # la línea en blanco separa la hora y el ciclo del bloque del PR (17-dic-2026, pedido del dueño)
-      [ -n "$ciclo_n" ] && suma "Ciclo: $ciclo_n"
+      [ -n "$ciclo_n" ] && [ -z "$disparo" ] && suma "Ciclo: $ciclo_n"
       # precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
       # debajo de la hora y encima del tiempo en la zona, porque siempre cabe.
       # Es el cambio del precio de la ficha que se tiene desde el cierre de la
@@ -1862,7 +1862,8 @@ automatico() {
           # zona cambiada (14-dic-2026, pedido del dueño)
           suma "---"
           suma ""
-          suma "Cruce a $zona"
+          # el ciclo que empieza, con su número (18-dic-2026, pedido del dueño)
+          suma "Inicio del ciclo ${ciclo_n:+$ciclo_n }$zona"
         fi
       fi
       # Solo el Suelo puede vender aquí. Una orden a mercado no garantiza ese precio;
@@ -2061,18 +2062,18 @@ hablar_aviso() {
 # avisos por la distancia al cambio de color: al entrar al 2 % y al
 # 1 % vibra y dice el porcentaje; al llegar (cruce) vibra y dice "Cambio de
 # tendencia" (eso vive en el disparador)
-# Avisos de cercania al cruce (16-dic-2026, pedido del dueño): en puntos de PR, los mismos del piso, y
-# tres niveles: 3, 2 y 1. Se comparan las magnitudes, porque el piso siempre va en negativo, y se dice
-# el número que toca.
+# Avisos de cercania al cruce (16-dic-2026; dos niveles desde el 18-dic-2026): en puntos de PR, los
+# mismos del piso, y dos niveles: 2 y 1. Se comparan las magnitudes, porque el piso siempre va en
+# negativo, y se dice el número que toca. El 3 se queda como rearme, sin aviso.
 avisos_piso() {
   local a="$1" b="$2" n
   [ -n "$a" ] && [ -n "$b" ] || return 0
   n=$(awk -v a="$a" -v b="$b" 'BEGIN {
     a = (a < 0 ? -a : a); b = (b < 0 ? -b : b);
     if (b > 3) { print 0; exit }
-    toca = (b < 1 ? 1 : (b < 2 ? 2 : 3));
-    previo = (a > 3 ? 0 : (a < 1 ? 1 : (a < 2 ? 2 : 3)));
-    print ((previo == 0 || toca < previo) ? toca : 0)
+    toca = (b < 1 ? 1 : (b < 2 ? 2 : 0));
+    previo = (a > 3 ? 0 : (a < 1 ? 1 : (a < 2 ? 2 : 0)));
+    print ((toca && (previo == 0 || toca < previo)) ? toca : 0)
   }')
   case "$n" in 0|"") return 0;; esac
   vibrar_aviso
