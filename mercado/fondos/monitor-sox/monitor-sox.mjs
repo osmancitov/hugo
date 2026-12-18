@@ -488,9 +488,12 @@ export function calcularPR(puntos, anclaInicial) {
         // Lo que dejó el tramo que se cierra, valorado en la vela del cruce: es la convención del recorrido
         // horneado y la del Executor, para que la acumulada no se mueva al cambiar de ficha.
         const precioAnterior = pos === 1 ? p.l : p.s;
-        cruces.push({ t: p.t, pr: (precioAnterior / p0 - 1) * 100 - 0.4, pos: nuevo });
+        const prCierre = (precioAnterior / p0 - 1) * 100 - 0.4;
         pos = nuevo;
         p0 = pos === 1 ? p.l : p.s;
+        // el cruce viaja con el precio de entrada de la ficha nueva (18-dic-2026): sin él, el ciclo que abre
+        // entre dos horneados se quedaba sin dibujar y la página seguía enseñando el ciclo anterior
+        cruces.push({ t: p.t, pr: prCierre, pos, p0 });
         ancla = { pos, p0, t: p.t };
       }
     }
@@ -816,7 +819,13 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
         pts.push([minuto, h.pr[i]]);
       }
     }
-    if (velas.length && c.p0 > 0) {
+    // el precio de entrada del ciclo: el del corte o, si el corte llegó sin él, el de la vela del cruce (18-dic-2026)
+    let p0c = c.p0;
+    if (!(p0c > 0) && velas.length) {
+      const v0 = velas.find((p) => p.t === c.t0);
+      if (v0) p0c = precio(v0, c.zona);
+    }
+    if (velas.length && p0c > 0) {
       for (const p of velas) {
         // el cierre de un ciclo se valora en la vela del cruce, como la tabla horneada, el proceso diario y
         // el Executor: así el punto final de la curva y la vela de esa corrida dan el mismo número
@@ -824,7 +833,7 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
         if (p.t < c.t0 || p.t > c.t1) continue;
         const minuto = Math.round((p.t - c.t0) / 60000);
         if (pts.length && minuto <= pts[pts.length - 1][0]) continue;
-        pts.push([minuto, +((precio(p, c.zona) / c.p0 - 1) * 100 - FRIC).toFixed(2)]);
+        pts.push([minuto, +((precio(p, c.zona) / p0c - 1) * 100 - FRIC).toFixed(2)]);
       }
     }
     if (pts.length > 1) salida.push({ t0: c.t0, t1: c.t1, zona: c.zona, abierto: c.t1 >= ahora, pts });
@@ -1239,6 +1248,12 @@ async function pintar() {
     const registro = await registroDeCruces();
     const delRegistro = crucesDelRegistro(registro, finas);
     if (delRegistro.length) {
+      // el mismo cruce puede llegar del cauce sin precio de entrada: el del registro lo completa (18-dic-2026)
+      const porVela = new Map(delRegistro.map((c) => [c.t, c]));
+      for (const c of cauce.cruces || []) {
+        const r = porVela.get(c.t);
+        if (r && !(c.p0 > 0) && r.p0 > 0) c.p0 = r.p0;
+      }
       const propios = new Set((cauce.cruces || []).map((x) => x.t));
       const extra = delRegistro.filter((c) => !propios.has(c.t));
       if (extra.length) cauce.cruces = [...(cauce.cruces || []), ...extra].sort((a, b) => a.t - b.t);
