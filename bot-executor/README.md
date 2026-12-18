@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.17**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.18**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -11,8 +11,9 @@ La versión va al lado del título: **v2.17**. Es numérica, nació en 0.01 y su
 3. **Comprar**: con el saldo en dólares, a precio de mercado.
 4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
 5. **Automático**: el monitor que opera solo.
+6. **exit**: cierra el programa y, si la terminal es suya, también la ventana.
 
-El prompt de todos los menús es `ejecutar:`. Esc sale del menú principal y, en los submenús de comprar y vender, vuelve al anterior sin ejecutar nada. Ctrl+C sale desde cualquier parte. La lectura es tecla a tecla: un Esc solo se reconoce como salida y las flechas se ignoran.
+El prompt de todos los menús es `ejecutar:`. Esc sale del menú principal y, en los submenús de comprar y vender, vuelve al anterior sin ejecutar nada. Ctrl+C sale desde cualquier parte. **exit** cierra el programa y la ventana de la terminal, pero solo cuando esa terminal es suya: si el programa lo lanzó un script, con nohup o quedó en segundo plano, cierra solo el programa y no toca la terminal. La lectura es tecla a tecla: un Esc solo se reconoce como salida y las flechas se ignoran.
 
 ## Comprar y vender
 
