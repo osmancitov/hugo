@@ -3,7 +3,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { nivelAviso } from '../bot-vigia/worker.js';
+import { execFileSync } from 'node:child_process';
+import { nivelAviso, avisoNivelPR, textoNivelPR, NIVELES_PR } from '../bot-vigia/worker.js';
 
 const leer = (r) => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 
@@ -36,8 +37,62 @@ test('sin piso no hay aviso', () => {
 
 test('el cambio de color anuncia el ciclo, con su número, en el Vigía y en el Executor', () => {
   const vigia = leer('bot-vigia/worker.js');
-  assert.ok(vigia.includes('Inicio del ciclo'), 'el Vigía anuncia el ciclo');
+  assert.ok(vigia.includes('`Inicio ciclo${'), 'el Vigía anuncia el ciclo con la plantilla exacta');
   assert.ok(!vigia.includes('Cambia a ${d.estado}'), 'el Vigía ya no dice «cambia a»');
   const exec = leer('bot-executor/executor.sh');
-  assert.ok(exec.includes('suma "Inicio del ciclo ${ciclo_n:+$ciclo_n }$zona"'), 'el Executor anuncia el ciclo con su número');
+  assert.ok(exec.includes('suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$zona"'), 'el Executor anuncia el ciclo con su número');
+});
+
+test('los avisos de nivel: 5, 10 y 15, en orden y una sola vez cada uno', () => {
+  const serie = [4.9, 5.1, 5.4, 4.8, 6.2, 9.9, 10.2, 11.5, 14.9, 15.3, 16.1];
+  let previo = 0;
+  const salieron = [];
+  for (const pr of serie) {
+    const a = avisoNivelPR(pr, previo);
+    if (a.avisar) salieron.push(a.avisar);
+    previo = a.nivel;
+  }
+  assert.deepEqual(salieron, [5, 10, 15]);
+});
+
+test('el nivel no se repite cuando el PR oscila alrededor', () => {
+  assert.deepEqual(avisoNivelPR(5.1, 0), { nivel: 5, avisar: 5 });
+  assert.deepEqual(avisoNivelPR(4.6, 5), { nivel: 5, avisar: 0 });
+  assert.deepEqual(avisoNivelPR(5.2, 5), { nivel: 5, avisar: 0 });
+  assert.deepEqual(avisoNivelPR(9.9, 5), { nivel: 5, avisar: 0 });
+  assert.deepEqual(avisoNivelPR(10.1, 10), { nivel: 10, avisar: 0 });
+});
+
+test('un salto anuncia el nivel más alto alcanzado, no los tres', () => {
+  assert.deepEqual(avisoNivelPR(16.4, 0), { nivel: 15, avisar: 15 });
+  assert.deepEqual(avisoNivelPR(16.4, 15), { nivel: 15, avisar: 0 });
+});
+
+test('al empezar el ciclo se rearma', () => {
+  assert.deepEqual(avisoNivelPR(-0.4, 0), { nivel: 0, avisar: 0 });
+  assert.deepEqual(avisoNivelPR(5.0, 0), { nivel: 5, avisar: 5 });
+});
+
+test('los tres niveles llevan emoji propio y el mensaje lo lleva delante', () => {
+  assert.deepEqual(NIVELES_PR.map((x) => x.nivel), [15, 10, 5]);
+  const emojis = NIVELES_PR.map((x) => x.emoji);
+  assert.equal(new Set(emojis).size, 3, 'tres emoji distintos');
+  const d = { estado: 'verde', vela: Date.now(), pr: 10.4, ciclo: 169 };
+  const txt = textoNivelPR(d, 10, emojis[1]);
+  assert.ok(txt.startsWith(emojis[1]), 'el emoji abre el mensaje');
+  assert.ok(txt.includes('PR:'), 'y debajo va el PR');
+  assert.ok(txt.includes('Ciclo 169'), 'con el ciclo');
+});
+
+test('el Executor avisa los mismos tres niveles, con el mismo criterio', () => {
+  const exec = leer('bot-executor/executor.sh');
+  const m = exec.match(/avisos_nivel_pr\(\) \{[\s\S]*?awk -v p="\$pr" -v n="\$\{n:-0\}" 'BEGIN \{([\s\S]*?)\}'/);
+  assert.ok(m, 'la cuenta de los niveles en el Executor');
+  const corre = (p, n) => execFileSync('awk', ['-v', `p=${p}`, '-v', `n=${n}`, `BEGIN {${m[1]}}`], { encoding: 'utf8' }).trim();
+  assert.equal(corre(4.9, 0), '0');
+  assert.equal(corre(5.1, 0), '5');
+  assert.equal(corre(5.2, 5), '0');
+  assert.equal(corre(10.2, 5), '10');
+  assert.equal(corre(16.4, 0), '15');
+  assert.equal(corre(16.4, 15), '0');
 });

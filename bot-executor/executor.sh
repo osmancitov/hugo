@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.20
+# Executor v2.22
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
 #   cruce nuevo de la banda vende lo que haya del color saliente (si la
@@ -27,7 +27,7 @@
 
 set -u
 
-VERSION="v2.20"
+VERSION="v2.22"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1812,6 +1812,7 @@ automatico() {
       suma ""
       suma "L/S: ${pv2:-—} / ${pr2:-—}"
       [ -z "$primera" ] && avisos_piso "$piso_prev" "$piso"
+      [ -z "$primera" ] && [ -n "$pneto" ] && [ -n "$max_cruce_observado" ] && avisos_nivel_pr "$pneto" "$max_cruce_observado"
       # el saldo se lee en cada vuelta, siempre, para que el bloque diga
       # cómo está la cuenta aunque no haya nada que decidir. Una sola
       # lectura por vuelta: el cruce usa la misma, no pide otra.
@@ -1863,7 +1864,7 @@ automatico() {
           suma "---"
           suma ""
           # el ciclo que empieza, con su número (18-dic-2026, pedido del dueño)
-          suma "Inicio del ciclo ${ciclo_n:+$ciclo_n }$zona"
+          suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$zona"
         fi
       fi
       # Solo el Suelo puede vender aquí. Una orden a mercado no garantiza ese precio;
@@ -2078,6 +2079,28 @@ avisos_piso() {
   case "$n" in 0|"") return 0;; esac
   vibrar_aviso
   if [ "$n" = "1" ]; then hablar_aviso "1 punto"; else hablar_aviso "$n puntos"; fi
+}
+
+# Avisos de nivel de PR (18-dic-2026, pedido del dueño): cuando el ciclo alcanza 5, 10 y 15 puntos de
+# PR. Uno por nivel y por ciclo: el archivo guarda el minuto del cruce y el nivel mas alto ya avisado,
+# y el nivel solo sube, asi que oscilar alrededor no lo repite. Al cambiar de ciclo se rearma solo,
+# porque cambia el minuto del cruce.
+avisos_nivel_pr() {
+  local pr="$1" ts="$2" f="$DIR_CLAVES/.aviso-pr" t="" n=0 nivel=""
+  [ -n "$pr" ] && [ -n "$ts" ] || return 0
+  pr="${pr/,/.}"
+  if [ -f "$f" ]; then read -r t n < "$f" 2>/dev/null; fi
+  [ "$t" = "$ts" ] || n=0
+  nivel=$(awk -v p="$pr" -v n="${n:-0}" 'BEGIN {
+    if (p >= 15 && n < 15) { print 15; exit }
+    if (p >= 10 && n < 10) { print 10; exit }
+    if (p >= 5 && n < 5) { print 5; exit }
+    print 0
+  }')
+  if [ "$nivel" = "0" ]; then printf '%s %s\n' "$ts" "${n:-0}" > "$f" 2>/dev/null; return 0; fi
+  printf '%s %s\n' "$ts" "$nivel" > "$f" 2>/dev/null
+  vibrar_aviso
+  hablar_aviso "PR $nivel"
 }
 
 # la terminal donde corre el programa, cuando es suya y está al frente

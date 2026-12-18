@@ -37,6 +37,8 @@ El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leí
 
 **Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 puntos de PR suelta un mensaje nuevo con una sola línea, y otro al bajar de 1. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 puntos o cuando cambia el color. Lleva la zona: la hora y el color en su línea, y debajo el porcentaje que falta.
 
+**Aviso de nivel de PR**: cuando el ciclo alcanza 5, 10 y 15 puntos de PR sale un mensaje nuevo por nivel, con su emoji: amarillo el 5, violeta el 10 y rosa el 15. Uno por nivel y por ciclo, y no se repite si el PR oscila alrededor del nivel; al cambiar de color se rearma. Si el PR salta de golpe a un nivel alto, se anuncia el más alto alcanzado. Lleva la hora, la zona y el ciclo en su línea, y debajo el PR.
+
 El estado vivo (estado, mensaje a editar y hora del último cambio) vive en un almacén de la nube (Workers KV). No hay claves en el código ni en el repositorio: el token del bot de Slack y el del Executor viven como secretos de la nube.
 
 Las velas del método son de Binance (`SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto), la misma fuente del Monitor y del Executor, y el bot local las lee de ahí. Binance bloquea las direcciones de la nube (403), así que `worker.js` lee la misma pareja y la misma ventana en HTX, con precios equivalentes (hueco mediano 0,06 %, p90 0,15 %). La página del worker devuelve el estado actual en JSON sin avisar a nadie.

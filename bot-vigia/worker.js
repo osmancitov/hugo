@@ -285,48 +285,10 @@ const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov'
 // del cruce.
 function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
-  const lineas = [t.emoji, '', horaVela(d.vela)];
-  // el número de ciclo, el mismo que llevan el Executor y la página (15-dic-2026, pedido del dueño)
-  // al cambiar de color el mensaje anuncia el ciclo que empieza, con su número (18-dic-2026, pedido del dueño)
-  if (cambio) lineas.push(`Inicio del ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${d.estado}`);
-  else if (Number.isFinite(d.ciclo)) lineas.push(`Ciclo ${d.ciclo}`, ''); // el blanco separa la hora y el ciclo del bloque del PR (17-dic-2026)
-  if (!cambio && d.enZona) {
-    // precio real (11-dic-2026, pedido del dueño): va solo en su renglón, justo
-    // debajo de la hora y encima del tiempo en la zona. Detrás van los dos
-    // puestos de la tabla de cruces: el de cierre y el de máximo. Sin
-    // precio de cruce guardado, un guion; sin tabla, solo la PR.
-    const prTxt = d.pr === null || d.pr === undefined ? '—' : pct(d.pr);
-    // los dos puestos sin el "de 30" (11-dic-2026, pedido del dueño: el total se
-    // memoriza y estorba en la pantalla del teléfono). El puesto no puede pasarse
-    // de la ventana: con la PR por debajo de todos, la cuenta daba 31º sobre 30
-    // ciclos y el parte parecía hablar de dos conjuntos distintos (15-dic-2026).
-    const pb = d.probs && d.probs.length >= 3
-      ? ` · ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}` : '';
-    lineas.push(`PR: ${prTxt}${pb}`); if (d.prMax !== null && d.prMax !== undefined) lineas.push(`PRmax: ${pct(d.prMax)}`);
-    // de los ciclos de la ventana, cuántos cerraron en positivo (15-dic-2026, pedido
-    // del dueño): la línea dice "Positivos: top 9" y nada más.
-    if (d.probs && d.probs.length >= 4 && d.probs[3] > 0) lineas.push(`Positivos: top ${d.probs[3]}`);
-    lineas.push(d.enZona);
-  }
-  lineas.push(
-    '',
-    // los dos precios en una sola línea con el rótulo "L/S" (11-dic-2026,
-    // pedido del dueño: largo y corto), solo los precios: el corte aproximado al
-    // próximo cruce se fue esa misma tarde. El porcentaje de la razón sobre el
-    // eje va como tercer número desde el 13-dic-2026
-    `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)} / ${pct(d.porcentaje)} %`,
-    // la razón sola, debajo de los precios (11-dic-2026, pedido del dueño: el eje
-    // no se escribe); el porcentaje ya no tiene renglón propio
-    `Razón: ${coma2(d.razon)}`,
-    '',
-    // Movimiento y Monto (13-dic-2026, pedido del dueño): el rótulo ya no dice
-    // que son de una hora
-    `Mov: ${coma1(d.movHora)} %`,
-    `Q: ${montoTxt(d.montoHora)}`,
-  );
-  // El piso en PR, siempre en negativo y con el rótulo "Piso:" como los demás (16-dic-2026, pedido del dueño)
-  if (Number.isFinite(d.piso)) lineas.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`);
-  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (cambio) L.push(`Inicio del ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${d.estado}`); else { if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
+  // el parte, de una pasada: hora de la vela, ciclo (o el inicio del ciclo si acaba de cambiar),
+  // PR con sus dos puestos sin el total, L/S con el porcentaje de la razon, y Mov/Q. El piso va
+  // siempre en negativo y con su rotulo (16-dic-2026, pedido del dueño).
+  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (cambio) L.push(`Inicio ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${d.estado}`); else { if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
 }
 
 // Aviso de cercania al cambio de color: mensaje NUEVO cuando el piso baja de 2
@@ -349,6 +311,26 @@ export function nivelAviso(piso, nivelPrev) {
   if (!toca) return { nivel: previo, avisar: 0 };
   if (previo === 0 || toca < previo) return { nivel: toca, avisar: toca };
   return { nivel: previo, avisar: 0 };
+}
+
+// Avisos de nivel de PR (18-dic-2026, pedido del dueño): cuando el ciclo alcanza 5, 10 y 15 puntos
+// de PR, con un emoji propio y creciente para leer la escala de un golpe. Uno por nivel y por ciclo:
+// el estado guarda el nivel mas alto ya avisado y solo sube, asi que oscilar alrededor del nivel no
+// lo repite; al cambiar de color se rearma. Si el PR salta de golpe a un nivel alto, se anuncia el
+// mas alto alcanzado y no los tres de golpe.
+export const NIVELES_PR = [{ nivel: 15, emoji: '\u{1F497}' }, { nivel: 10, emoji: '\u{1F7E3}' }, { nivel: 5, emoji: '\u{1F7E1}' }];
+export function avisoNivelPR(pr, previo) {
+  const ya = Number.isFinite(+previo) ? +previo : 0;
+  if (pr === null || pr === undefined || !Number.isFinite(+pr)) return { nivel: ya, avisar: 0 };
+  const p = +pr;
+  for (const { nivel } of NIVELES_PR) if (p >= nivel && nivel > ya) return { nivel, avisar: nivel };
+  return { nivel: ya, avisar: 0 };
+}
+
+export function textoNivelPR(d, nivel, emoji) {
+  const zona = d.estado === 'verde' ? 'Verde' : 'Roja';
+  const ciclo = Number.isFinite(d.ciclo) ? ` \u00b7 Ciclo ${d.ciclo}` : '';
+  return [emoji, '', `${horaVela(d.vela)} \u00b7 ${zona}${ciclo}`, `PR: ${pct(d.pr)}`].join('\n');
 }
 
 export function textoCercania(d) {
@@ -532,6 +514,16 @@ async function revisar(env) {
   if (aviso.avisar) {
     const ra = await slack(env, 'chat.postMessage', { channel: CANAL, text: textoCercania(d) });
     if (!ra.ok) return { ...d, slack: 'aviso de cercania fallo: ' + ra.error };
+  }
+  // Aviso de nivel de PR: 5, 10 y 15, uno por nivel y por ciclo (al cambiar de color se rearma).
+  const prNivelTxt = await env.ESTADO.get('aviso_pr');
+  const prNivelPrev = cambio ? 0 : (prNivelTxt === null ? 0 : +prNivelTxt);
+  const avisoPR = avisoNivelPR(cambio ? null : d.pr, prNivelPrev);
+  if (avisoPR.nivel !== (prNivelTxt === null ? 0 : +prNivelTxt)) await env.ESTADO.put('aviso_pr', String(avisoPR.nivel));
+  if (avisoPR.avisar) {
+    const nivelPR = NIVELES_PR.find((x) => x.nivel === avisoPR.avisar);
+    const rp = await slack(env, 'chat.postMessage', { channel: CANAL, text: textoNivelPR(d, avisoPR.avisar, nivelPR.emoji) });
+    if (!rp.ok) return { ...d, slack: 'aviso de nivel fallo: ' + rp.error };
   }
   const cuando = cambio && d.ultimoCruce ? Date.parse(d.ultimoCruce.a)
     : inicioAnterior ? +inicioAnterior : (d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : Date.now());
