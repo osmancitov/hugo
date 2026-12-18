@@ -845,9 +845,11 @@ export function curvasDeCiclos(tabla, finas, cauce, ahora, n = 0) {
 // 45 minutos no puede llevar una marca cada 48 horas). La X que llega toma minutos y devuelve el píxel.
 function ejeTiempo(svg, X, total, ALTO, MB, ML, ANCHO, MR, rotulo) {
   const enMinutos = total <= 180;
+  // el paso de las horas lleva 1, 2 y 3 desde el 18-dic-2026: un ciclo de seis horas se quedaba con una sola
+  // marca en el eje y no dejaba leer por dónde iba
   const paso = enMinutos
     ? [1, 2, 5, 10, 15, 30, 60].find((p) => total / p <= 9) || 60
-    : [6, 12, 24, 48, 96, 192].find((p) => total / 60 / p <= 9) || 240;
+    : [1, 2, 3, 6, 12, 24, 48, 96, 192].find((p) => total / 60 / p <= 9) || 240;
   const fin = enMinutos ? total : total / 60;
   for (let k = 0; k <= fin + 1e-9; k += paso) {
     const x = X(enMinutos ? k : k * 60);
