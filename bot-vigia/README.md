@@ -28,7 +28,7 @@ El Monitor usa las mismas velas cerradas de la misma ventana, así que los extre
 
 `worker.js` corre en Cloudflare Workers, despertado cada minuto por un cron. En el canal que fija la constante `CANAL` de `worker.js` mantiene dos mensajes por estado:
 
-- Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento.
+- Al cambiar de estado nace un mensaje fijo con el aviso del cruce, que nunca se edita: queda como registro del momento. Lleva el bloque entero y, al final, la divisoria y el ciclo que empieza, igual que el del Executor.
 - Justo después nace el acompañante, el único que se edita cada minuto con los datos vivos.
 
 Los dos usan el mismo bloque que el Executor, salvo una línea: no muestran la línea del saldo: el Vigía no consulta saldos. La hora es la de la última vela leída, la que decide, y lleva `atrasada` cuando esa vela no es la del minuto en curso. Si la tabla de los 30 cruces está disponible, la PR lleva sus dos puestos. La duración se muestra sin puesto.
