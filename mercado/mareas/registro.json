@@ -1,6 +1,15 @@
 [
   {
     "fecha": "18 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 46,12 a las 8:35 pm, piso de 44,71 a las 12:44 am y cierre en 44,99.",
+    "titulo": "El repunte a 46,12 no duró y la madrugada cerró cerca de 45",
+    "visto": "SOXL abrió en 45,27 a las 5:00 pm y se movió entre 44,80 y 45,41 hasta las 8:00 pm. A las 8:35 pm marcó el techo de 46,12. La subida se devolvió: a las 10:52 pm tocó 44,83 y a las 12:44 am llegó al piso de 44,71. Entre la 1:00 am y las 4:00 am apenas se movió, entre 44,84 y 45,04. Cerró en 44,99 a las 4:00 am (−0,6 % en el tramo).",
+    "modelo": "Después de perder el 45, el precio se quedó cerca de ese nivel, lejos del techo de la noche. Para el corte de las 10:00 am, mirar si sale del rango de la madrugada o vuelve a probar el 44,71."
+  },
+  {
+    "fecha": "18 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja alcista",
     "desenlace": "Piso de 40,4 a las 11:11 am, techo de 45,5 a las 4:55 pm y cierre en 45,3.",
