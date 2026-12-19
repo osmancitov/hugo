@@ -363,7 +363,7 @@ export function volatilidad1m(puntos, ahora) {
     const a = datos[i - 1], b = datos[i];
     if (!(a.l > 0 && a.s > 0 && b.l > 0 && b.s > 0)) continue;
     const v = Math.abs((b.l / b.s) / (a.l / a.s) - 1) * 10000; // centésimas de % por minuto
-    if (Number.isFinite(v)) salida.push({ t: b.t, v });
+    if (Number.isFinite(v)) salida.push({ t: b.t + minuto, v }); // el punto va en el cierre de la vela, como el monto y el movimiento
   }
   return salida.slice(-900);
 }
