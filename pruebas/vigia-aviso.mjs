@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { nivelAviso, avisoNivelPR, textoNivelPR, textoCercania, NIVELES_PR } from '../bot-vigia/worker.js';
+import { nivelAviso, avisoNivelPR, textoNivelPR, textoCercania, textoAviso, NIVELES_PR } from '../bot-vigia/worker.js';
 
 const leer = (r) => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 
@@ -148,4 +148,75 @@ test('el registro y la tabla se retienen en memoria: ni un put a KV por vuelta',
   assert.ok(!w.includes("'tabla_intento'"), 'sin la clave de intento de la tabla');
   assert.ok(!w.includes("env.ESTADO.put('registro'"), 'el registro no se guarda en KV');
   assert.ok(w.includes('if (t !== guardada) await env.ESTADO.put(\'tabla\', t);'), 'la tabla solo cuando cambia');
+});
+
+// El parte (19-dic-2026): el mismo bloque del Executor, con sus rótulos y su orden.
+const parte = (extra = {}) => ({
+  estado: 'verde', vela: '2026-12-19T16:54:00Z', pr: 3.8, prMax: 6.2, piso: -2.5,
+  probs: [8, 14, 30, 7], ciclo: 168, movHora: 0.19, montoHora: 26142,
+  pVerde: 44.9397, pRoja: 32.76, enZona: 'T: 24,7 h', ...extra,
+});
+
+test('el parte lleva el bloque del Executor: mismos rótulos y mismo orden', () => {
+  const L = textoAviso(parte(), false).split('\n');
+  assert.equal(L[0], ':large_green_circle:', 'el emoji abre');
+  assert.equal(L[1], '', 'y una línea en blanco');
+  assert.match(L[2], /^Dic 19 · 12:54 pm/, 'la hora de la vela');
+  assert.deepEqual(L.slice(3), [
+    'Ciclo: 168',
+    'G: 7/30',
+    '',
+    'PR/max: 3,8 / 6,2',
+    'S/C: 2,0 / 1,2',
+    'M/Q: 0,2 % / $26 mil',
+    'Rank: 8º / 14º',
+    'T: 24,7 h',
+    '',
+    'L/S: 44,94 / 32,76',
+  ]);
+});
+
+test('S/C se calcula con la misma cuenta que el Executor', () => {
+  const exec = leer('bot-executor/executor.sh');
+  const mS = exec.match(/printf "%\.1f", (p - 0\.04 \* \(100 \+ p\))/);
+  const mC = exec.match(/printf "%\.1f", (p \+ \(100 \+ p \+ 0\.4\) \* d \/ 100)/);
+  assert.ok(mS && mC, 'las dos cuentas del S/C están en el Executor');
+  const corre = (expr, vars) => execFileSync('awk',
+    [...Object.entries(vars).flatMap(([k, v]) => ['-v', `${k}=${v}`]), `BEGIN { printf "%.1f", ${expr} }`],
+    { encoding: 'utf8' });
+  const casos = [[3.8, 6.2, -2.5], [-4.4, 0.2, -0.2], [12.5, 21.4, -3.1], [-0.4, -0.4, -6.2]];
+  for (const [pr, prMax, piso] of casos) {
+    const linea = textoAviso(parte({ pr, prMax, piso }), false).split('\n').find((l) => l.startsWith('S/C: '));
+    const [s, c] = linea.replace('S/C: ', '').split(' / ').map((x) => x.replace('\u2212', '-').replace(',', '.'));
+    assert.equal(s, corre(mS[1], { p: prMax }), `S con PR/max ${prMax}`);
+    assert.equal(c, corre(mC[1], { p: pr, d: piso }), `C con PR ${pr} y piso ${piso}`);
+  }
+});
+
+test('el mensaje del cruce lleva el bloque entero y después el ciclo que empieza', () => {
+  const L = textoAviso(parte({ estado: 'roja', pr: -0.4, prMax: -0.4, piso: -6.2, probs: [27, 30, 30, 7], ciclo: 169, enZona: 'T: 0 h' }), true).split('\n');
+  assert.equal(L[0], ':red_circle:');
+  assert.ok(!L.some((l) => l.startsWith('Ciclo: ')), 'el ciclo no se repite arriba');
+  assert.equal(L[3], 'G: 7/30');
+  assert.equal(L[4], '');
+  assert.ok(L[5].startsWith('PR/max: '), 'PR/max en el cruce');
+  assert.ok(L[6].startsWith('S/C: '), 'S/C en el cruce');
+  assert.ok(L[7].startsWith('M/Q: '), 'M/Q en el cruce');
+  assert.ok(L[8].startsWith('Rank: '), 'Rank en el cruce');
+  assert.equal(L[9], 'T: 0 h');
+  assert.equal(L[10], '');
+  assert.ok(L[11].startsWith('L/S: '));
+  assert.deepEqual(L.slice(-4), ['', '---', '', 'Inicio ciclo 169 rojo']);
+});
+
+test('el parte ya no tiene el renglón del piso ni los rótulos viejos', () => {
+  const w = leer('bot-vigia/worker.js');
+  assert.ok(!w.includes('`Piso: '), 'sin renglón del piso: su número va dentro de C');
+  assert.ok(!w.includes('Ranking: '), 'sin «Ranking»');
+  assert.ok(!w.includes('`Mov: '), 'sin «Mov» como renglón suelto');
+  assert.ok(!w.includes('`Q: '), 'sin «Q» como renglón suelto');
+  assert.ok(w.includes('`PR/max: '), 'con PR/max');
+  assert.ok(w.includes('`S/C: '), 'con S/C');
+  assert.ok(w.includes('`M/Q: '), 'con M/Q');
+  assert.ok(w.includes('`Rank: '), 'con Rank');
 });
