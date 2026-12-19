@@ -89,6 +89,17 @@ if (minutos.length < N + 60) {
 }
 const lr = minutos.map((t) => Math.log(verde.get(t) / roja.get(t)));
 
+// Volatilidad de la razón (19-dic-2026, pedido del dueño): media del valor absoluto del cambio por minuto de la
+// razón SOXL/SOXS, en centésimas de por ciento por minuto (0,05 % se escribe 5), sobre las últimas N velas de 1
+// minuto, la misma ventana de 15 h del cauce.
+// Es el vaivén por minuto, sin importar para dónde. La última vela está abierta cuando corre el programa: no entra.
+// La página del monitor hace esta misma cuenta al minuto con las velas que ya tiene.
+const cerradasVol = minutos.slice(0, -1);
+const razonVol = cerradasVol.slice(-N).map((t) => verde.get(t) / roja.get(t));
+let sumaVol = 0;
+for (let i = 1; i < razonVol.length; i++) sumaVol += Math.abs(razonVol[i] / razonVol[i - 1] - 1) * 10000;
+const volatilidad = razonVol.length > 1 ? Math.round(sumaVol / (razonVol.length - 1)) : null;
+
 // misma cuenta que decidir() del Worker y que zona_actual del Executor
 let pos = 1;
 const eps = [];
@@ -177,6 +188,8 @@ const tabla = {
   generado: new Date().toISOString(),
   fuente: 'binance.vision velas de 1 minuto',
   metodo: { ventana: N, fijo: FIJO, friccion: 0.4 },
+ // volatilidad por minuto de la razón en la ventana del cauce, en centésimas de % por minuto (19-dic-2026)
+ volatilidad: { ventana: N, unidad: 'centésimas de % por minuto', porMinuto: volatilidad },
   n: ultimos.length,
   desde: iso(ultimos[0].t),
   hasta: iso(ultimos[ultimos.length - 1].t),
