@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "19 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 45,13 a las 6:10 am, piso de 44,89 a las 9:36 am y cierre en 44,93.",
+    "titulo": "Una mañana casi plana: SOXL apenas se apartó del 45",
+    "visto": "SOXL abrió en 44,99 a las 4:00 am y se mantuvo cerca de 45 durante las dos primeras horas. Marcó el techo de 45,13 a las 6:10 am y volvió a tocar 45,12 a las 7:21 am. Desde las 8:00 am no volvió a llegar a 45. Tocó el piso de 44,89 a las 9:36 am y cerró en 44,93 a las 10:00 am (−0,13 % en el tramo).",
+    "modelo": "Entre el piso y el techo hubo apenas 24 centavos. Para el corte de las 5:00 pm, mirar si sale de esa franja: por encima de 45,13 o por debajo de 44,89."
+  },
+  {
     "fecha": "18 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
