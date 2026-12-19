@@ -349,6 +349,25 @@ export function movimiento1h(puntos, ahora) {
   return salida;
 }
 
+// Volatilidad por minuto de la razón (19-dic-2026, pedido del dueño): el valor absoluto del cambio de la razón
+// SOXL/SOXS de un minuto al siguiente, en centésimas de por ciento por minuto (0,05 % se muestra 5), sobre las
+// últimas 900 velas de 1 minuto cerradas: la misma ventana de 15 h del cauce. Es el vaivén y no el movimiento: sube igual si la razón va y viene que si va en una
+// sola dirección. La misma cuenta queda horneada en .github/tabla-cruces.mjs, que la publica en tabla-cruces.json.
+export function volatilidad1m(puntos, ahora) {
+  const minuto = 60000, fin = Math.floor(ahora / minuto) * minuto;
+  const inicio = fin - 900 * minuto;
+  const datos = (puntos || []).filter((p) => p.t >= inicio - minuto && p.t + minuto <= fin);
+  const salida = [];
+  for (let i = 1; i < datos.length; i++) {
+    if (datos[i].t - datos[i - 1].t !== minuto) continue; // un hueco corta la serie
+    const a = datos[i - 1], b = datos[i];
+    if (!(a.l > 0 && a.s > 0 && b.l > 0 && b.s > 0)) continue;
+    const v = Math.abs((b.l / b.s) / (a.l / a.s) - 1) * 10000; // centésimas de % por minuto
+    if (Number.isFinite(v)) salida.push({ t: b.t, v });
+  }
+  return salida.slice(-900);
+}
+
 function dibujaMovimiento(cont, datos, ahora) {
   if (!cont || !datos.length) return;
   const W = 1200, H = 300, ML = 70, MR = 30, MT = 23, MB = 42, minuto = 60000;
@@ -389,6 +408,51 @@ function dibujaMovimiento(cont, datos, ahora) {
   svg.append(el('text', { ...rotulo, x: W - MR - 12, y: Math.max(MT + 12, Math.min(Y(anterior.v) - 13, Y(2) - 15)),
     'text-anchor': 'end', 'font-size': 16, fill: '#e8e3d3', 'data-cierre': anterior.t },
     `${anterior.t === t1 ? 'Ahora' : 'Último dato'} ${numero(anterior.v, 2)} %`));
+  cont.replaceChildren(svg);
+}
+
+// La franja de la volatilidad: la misma figura del movimiento y del monto, con el vaivén por minuto en el eje
+// (centésimas de por ciento, sin decimales) y sin rayas de umbral. Va en la sección del cauce, debajo de la banda
+// de 15 horas, con las mismas 900 velas en el eje de abajo.
+function dibujaVolatilidad(cont, datos, ahora) {
+  if (!cont || !datos || datos.length < 2) return;
+  const W = 1200, H = 240, ML = 70, MR = 30, MT = 23, MB = 42, minuto = 60000;
+  const t1 = Math.floor(ahora / minuto) * minuto, t0 = t1 - 900 * minuto;
+  const Wp = W - ML - MR, base = H - MB;
+  const alto = Math.max(...datos.map((p) => p.v));
+  const pasoY = [1, 2, 5, 10, 20, 25, 50, 100, 200].find((p) => alto / p <= 5) || 500;
+  const tope = Math.max(pasoY, Math.ceil(alto / pasoY) * pasoY);
+  const X = (t) => ML + (t - t0) / (t1 - t0) * Wp;
+  const Y = (v) => base - Math.min(v, tope) / tope * (base - MT);
+  const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Volatilidad por minuto de la razón en centésimas de por ciento, últimas 15 horas' });
+  const azul = '#7fb2e5';
+  for (let v = 0; v <= tope + 1e-9; v += pasoY) {
+    svg.append(el('line', { x1: ML, x2: W - MR, y1: Y(v), y2: Y(v), stroke: '#323b52' }));
+    svg.append(el('text', { x: ML - 8, y: Y(v) + 4, 'text-anchor': 'end', 'font-size': 13, fill: '#b4bac6' }, numero(v, 0)));
+  }
+  const paso = 3 * 60 * minuto, desfase = 4 * 60 * minuto;
+  for (let t = Math.ceil((t0 - desfase) / paso) * paso + desfase; t <= t1; t += paso) {
+    const x = X(t), f = new Date(t - desfase);
+    svg.append(el('line', { x1: x, x2: x, y1: MT, y2: base, stroke: '#232a3a' }));
+    svg.append(el('text', { x, y: base + 22, 'text-anchor': 'middle', 'font-size': 13, fill: '#b4bac6' }, horaCorta(t)));
+  }
+  let linea = '', area = '', anterior = null;
+  for (const p of datos) {
+    const x = X(p.t).toFixed(1), y = Y(p.v).toFixed(1);
+    if (!anterior || p.t - anterior.t !== minuto) {
+      if (anterior) area += ` L ${X(anterior.t).toFixed(1)} ${base} Z`;
+      linea += ` M ${x} ${y}`; area += ` M ${x} ${base} L ${x} ${y}`;
+    } else { linea += ` L ${x} ${y}`; area += ` L ${x} ${y}`; }
+    anterior = p;
+  }
+  area += ` L ${X(anterior.t).toFixed(1)} ${base} Z`;
+  svg.append(el('path', { d: area, fill: azul, opacity: 0.14 }));
+  svg.append(el('path', { d: linea, fill: 'none', stroke: azul, 'stroke-width': 2.2, 'stroke-linejoin': 'round', 'data-serie': 'volatilidad-15h' }));
+  svg.append(el('circle', { cx: X(anterior.t), cy: Y(anterior.v), r: 4, fill: azul, stroke: '#131722', 'stroke-width': 1.5 }));
+  const rotulo = { 'paint-order': 'stroke', stroke: '#131722', 'stroke-width': 4, 'stroke-linejoin': 'round' };
+  svg.append(el('text', { ...rotulo, x: W - MR - 12, y: Math.max(MT + 12, Y(anterior.v) - 13),
+    'text-anchor': 'end', 'font-size': 16, fill: '#e8e3d3', 'data-cierre': anterior.t },
+    `${anterior.t === t1 ? 'Ahora' : 'Último dato'} ${numero(anterior.v, 0)}`));
   cont.replaceChildren(svg);
 }
 
@@ -1373,6 +1437,8 @@ async function pintar() {
     paso('curvas', () => pintaCiclos([], null));
   }
   paso('movimiento', () => dibujaMovimiento(document.getElementById('g-mov-1h'), movimiento1h(cerradas1m, ahora), ahora));
+  // La volatilidad va debajo de la gráfica del cauce, con las mismas 15 horas (19-dic-2026, pedido del dueño).
+  paso('volatilidad', () => dibujaVolatilidad(document.getElementById('g-vol-15h'), volatilidad1m(cerradas1m, ahora), ahora));
   const p3 = puntos2.slice(-384);
   if (p3.length > 192) { paso('acumulada', () => acumulada(document.getElementById('g-acum'), p3)); }
   // El monto negociado, al final de la página: entre el movimiento y la erosión no se mete nada, que van juntos.
