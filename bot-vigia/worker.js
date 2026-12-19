@@ -295,18 +295,37 @@ const MESES = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov'
   return horaLocal(ms, false) + (atras ? ' atrasada' : '');
 }
 
-// El bloque del mensaje vivo del Executor (9-dic-2026), todo menos el saldo:
-// bloques separados por una línea en blanco, la hora de la última vela leída,
-// el tiempo en la zona, precio y corte de cada color en la misma línea, lo
-// negociado y el recorrido de la razón en la hora, y "Prox. cambio" en vez de
-// "Cambio color". Con `cambio` el renglón del tiempo en la zona lleva el aviso
-// del cruce.
-function textoAviso(d, cambio) {
+// El bloque del parte (19-dic-2026): el mismo del Executor, renglón por renglón y en el mismo orden.
+// Arriba el emoji, la hora de la última vela leída, el ciclo y G; debajo, separado por una línea en
+// blanco, PR/max, S/C, M/Q, Rank y T; después L/S. Lo único que no va es el saldo, que el Vigía no
+// consulta. S es la salida (4 % del precio máximo llevado a puntos de PR) y C es el PR si la razón
+// toca su borde, la misma cuenta del aviso de cercanía. Con `cambio` el bloque sale igual de entero
+// y al final, tras la divisoria, el ciclo que empieza: el mensaje del cruce queda como el del Executor.
+export function textoAviso(d, cambio) {
   const t = TITULO[d.estado];
-  // el parte, de una pasada: hora de la vela, ciclo (o el inicio del ciclo si acaba de cambiar),
-  // PR con sus dos puestos sin el total, L/S con el porcentaje de la razon, y Mov/Q. El piso va
-  // siempre en negativo y con su rotulo (16-dic-2026, pedido del dueño).
-  return (() => { const L = [t.emoji, '', fechaVela(d.vela)]; if (cambio) L.push(`Inicio ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${PALABRA[d.estado]}`); else { if (Number.isFinite(d.ciclo)) L.push(`Ciclo: ${d.ciclo}`); if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`); L.push(''); L.push(`PR: ${d.pr === null || d.pr === undefined ? '\u2014' : pct(d.pr).replace('+', '')} / ${d.prMax === null || d.prMax === undefined ? '\u2014' : pct(d.prMax).replace('+', '')}`); if (d.probs && d.probs.length >= 3) L.push(`Ranking: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`); if (d.enZona) L.push(d.enZona); } L.push('', `L/S: ${coma2(d.pVerde)} / ${coma2(d.pRoja)}`, '', `Mov: ${coma1(d.movHora)} %`, `Q: ${montoTxt(d.montoHora)}`); if (Number.isFinite(d.piso)) L.push(`Piso: ${coma1(d.piso).replace('-', '\u2212')} %`); return L.join('\n'); })();
+  const raya = '\u2014';
+  const menos = (v) => coma1(v).replace('-', '\u2212');
+  const hay = (v) => v !== null && v !== undefined && Number.isFinite(+v);
+  const pr = hay(d.pr) ? +d.pr : null;
+  const prMax = hay(d.prMax) ? +d.prMax : null;
+  const piso = hay(d.piso) ? +d.piso : null;
+  const L = [t.emoji, '', fechaVela(d.vela)];
+  // el ciclo no se repite en el mensaje del cruce: ahí va al final, con el ciclo que empieza
+  if (Number.isFinite(d.ciclo) && !cambio) L.push(`Ciclo: ${d.ciclo}`);
+  if (d.probs && d.probs.length >= 4) L.push(`G: ${d.probs[3]}/${d.probs[2]}`);
+  L.push('');
+  L.push(`PR/max: ${pr === null ? raya : pct(pr).replace('+', '')} / ${prMax === null ? raya : pct(prMax).replace('+', '')}`);
+  // S: la salida, 4 % del precio máximo llevado a puntos de PR (18-dic-2026, la cuenta del Executor).
+  const suelo = prMax === null ? null : +(prMax - 0.04 * (100 + prMax)).toFixed(1);
+  // C: el PR en el piso, la misma cuenta del aviso de cercanía.
+  const enPiso = pr === null || piso === null ? null : +(pr + (100 + pr + 0.4) * piso / 100).toFixed(1);
+  L.push(`S/C: ${suelo === null ? raya : menos(suelo)} / ${enPiso === null ? raya : menos(enPiso)}`);
+  L.push(`M/Q: ${hay(d.movHora) ? `${coma1(d.movHora)} %` : raya} / ${hay(d.montoHora) ? montoTxt(d.montoHora) : raya}`);
+  if (d.probs && d.probs.length >= 3) L.push(`Rank: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`);
+  if (d.enZona) L.push(d.enZona);
+  L.push('', `L/S: ${hay(d.pVerde) ? coma2(d.pVerde) : raya} / ${hay(d.pRoja) ? coma2(d.pRoja) : raya}`);
+  if (cambio) L.push('', '---', '', `Inicio ciclo${Number.isFinite(d.ciclo) ? ' ' + d.ciclo : ''} ${PALABRA[d.estado]}`);
+  return L.join('\n');
 }
 
 // Aviso de cercania al cambio de color: mensaje NUEVO cuando el piso baja de 2
@@ -488,9 +507,9 @@ async function revisar(env) {
     let desde = anterior === color && inicioAnterior ? +inicioAnterior
       : (d.ultimoCruce && d.ultimoCruce.hacia === d.estado ? Date.parse(d.ultimoCruce.a) : null);
     const min = desde ? Math.max(0, Math.round((Date.now() - desde) / 60000)) : null;
-    // el rótulo es "Tiempo" (11-dic-2026, pedido del dueño), sin decir el color:
+    // el rótulo es "T" (19-dic-2026, el mismo del Executor), sin decir el color:
     // el color ya lo dice el emoji de arriba
-    d.enZona = min === null ? `t: más de ${horas(d.minutosVentana)}` : `t: ${horas(min)}`;
+    d.enZona = min === null ? `T: más de ${horas(d.minutosVentana)}` : `T: ${horas(min)}`;
   }
   // Distancia recorrida desde el cruce (11-dic-2026, pedido del dueño): el cambio
   // de la razón desde el valor que tenía al cruzar, (razón de ahora / razón en el
@@ -629,4 +648,3 @@ export default {
     ctx.waitUntil(revisar(env));
   },
 };
-
