@@ -35,7 +35,7 @@ Los dos usan el mismo bloque que el Executor, salvo una línea: no muestran la l
 
 El tiempo en la zona se cuenta con los minutos seguidos en el mismo estado, leídos hacia atrás en las velas; esas velas alcanzan para unos cien minutos y, si el cruce quedó más atrás, se usa la hora del último cambio, que se guarda al cambiar de zona.
 
-**Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 puntos de PR suelta un mensaje nuevo con una sola línea, y otro al bajar de 1. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 puntos o cuando cambia el color. Lleva la zona: la hora y el color en su línea, y debajo el porcentaje que falta.
+**Aviso de cercanía**: cuando la distancia al próximo cambio baja de 2 puntos de PR suelta un mensaje nuevo, y otro al bajar de 1. Cada aviso sale una vez por acercamiento y se rearma cuando la distancia vuelve a pasar de 3 puntos o cuando cambia el color. Son cuatro líneas: el emoji naranja solo, la fecha y la hora de la vela, el cambio que se aproxima con la flecha (`Verde → Rojo`), y debajo el PR de ahora, el PR en el piso y la distancia en por ciento, los tres números separados por barras.
 
 **Aviso de nivel de PR**: cuando el ciclo alcanza 5, 10 y 15 puntos de PR sale un mensaje nuevo por nivel, con su emoji: amarillo el 5, azul el 10 y violeta el 15. Uno por nivel y por ciclo, y no se repite si el PR oscila alrededor del nivel; al cambiar de color se rearma. Si el PR salta de golpe a un nivel alto, se anuncia el más alto alcanzado. Lleva la hora, la zona y el ciclo en su línea, y debajo el PR.
 

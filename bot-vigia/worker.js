@@ -21,6 +21,11 @@
 // separadas por comas, una por aparato), así que la llave misma no se guarda en
 // ningún lado. Todo su mundo es esta carpeta: no lee
 // ni toca nada del Observatorio.
+// (19-dic-2026) Una sola versión: este archivo es lo que corre. Hasta aquí había dos Vigías, el del
+// panel de Cloudflare y este, y cada uno tenía cosas que al otro le faltaban. Se juntaron. De lo que
+// corría quedan la alternancia de la ficha y el turno de la tabla y del registro en memoria, sin
+// escribir KV en cada vuelta; del repositorio queda el parte del 18-dic con sus avisos de nivel. El
+// despliegue sale de este archivo: lo que se edite en el panel no cuenta hasta que esté aquí.
 
 const FUENTE = 'https://api.htx.com/market/history/kline';
 const SIMBOLOS = { verde: 'soxlusdt', roja: 'soxsusdt' };
@@ -75,6 +80,11 @@ async function maxHastaCruce(simbolo, desdeMs) { let to = Math.floor(Date.now() 
   // arrastra desde verde: si la ventana empieza en mitad de un ciclo rojo, el cruce de vuelta a
   // verde no cambiaba nada y el Vigía se quedaba con el color guardado para siempre (15-dic-2026).
   const ARRIBA = Math.log(1 + FIJO), ABAJO = Math.log(1 - FIJO);
+  // (17-dic-2026, regla del dueño) Estando en verde el borde que cuenta es el rojo, y estando en rojo
+  // el borde que cuenta es el verde. La ficha en curso arranca por nivel y solo cambia al cruzar el
+  // borde contrario, así que rozar el borde del propio lado ya no cuenta como ciclo nuevo. Es la misma
+  // alternancia que aplica el generador del registro, y evita el falso cruce de las 19:08 de hoy.
+  let ficha = null;
   let cAntes = null;
   for (let i = N - 1; i < minutos.length; i++) {
     let mn = Infinity, mx = -Infinity;
@@ -83,10 +93,12 @@ async function maxHastaCruce(simbolo, desdeMs) { let to = Math.floor(Date.now() 
     const franja15 = 2 * h;
     if (cAntes !== null) {
       const deAntes = lr[i - 1] - cAntes, deAhora = lr[i] - c;
-      // solo cuenta cuando cambia la ficha: volver a cruzar el mismo borde no es un ciclo nuevo
-      const lado = deAntes < ARRIBA && deAhora >= ARRIBA ? 1
-        : deAntes > ABAJO && deAhora <= ABAJO ? -1 : null;
-      if (lado !== null && lado !== pos) {
+      if (ficha === null) ficha = deAntes >= ARRIBA ? 1 : deAntes <= ABAJO ? -1 : deAntes >= 0 ? 1 : -1;
+      const lado = ficha === 1
+        ? (deAntes > ABAJO && deAhora <= ABAJO ? -1 : null)
+        : (deAntes < ARRIBA && deAhora >= ARRIBA ? 1 : null);
+      if (lado !== null) {
+        ficha = lado;
         pos = lado; desde = minutos[i]; ultimo = lado; razonCruce = Math.exp(lr[i]);
         precioCruce = lado === 1 ? verde.get(minutos[i]).c : roja.get(minutos[i]).c;
       }
@@ -176,21 +188,23 @@ function probs(tablaTxt, pr) {
 // la tabla guardada en KV; si está vieja se baja (una vez al día como mucho y
 // sin reintentar antes de una hora). Nunca rompe la vuelta: si falla, sigue la
 // que había.
+let tablaMemo = { at: 0 };
 async function tablaVigente(env) {
   const guardada = await env.ESTADO.get('tabla');
   const generado = (() => { try { return Date.parse(JSON.parse(guardada).generado); } catch { return 0; } })();
   // la tabla se hornea una vez al día, pero el número de ciclo y los puestos tienen que ir al día:
   // se refresca cada media hora (15-dic-2026)
   if (guardada && Date.now() - generado < 30 * 60000) return guardada;
-  const intento = +(await env.ESTADO.get('tabla_intento')) || 0;
-  if (Date.now() - intento < 3600000) return guardada;
-  await env.ESTADO.put('tabla_intento', String(Date.now()));
+  // (17-dic-2026) Sin la clave de intento: el turno se lleva en memoria y a KV
+  // solo se escribe cuando la tabla nueva es distinta de la guardada.
+  if (Date.now() - tablaMemo.at < 3600000) return guardada;
+  tablaMemo.at = Date.now();
   try {
     const r = await fetch(TABLA_URL);
     if (!r.ok) return guardada;
     const t = await r.text();
     JSON.parse(t);
-    await env.ESTADO.put('tabla', t);
+    if (t !== guardada) await env.ESTADO.put('tabla', t);
     return t;
   } catch {
     return guardada;
@@ -200,24 +214,25 @@ async function tablaVigente(env) {
 // El registro único de cruces (16-dic-2026, pedido del dueño): lo escribe cada pocos minutos un
 // trabajo del repositorio con velas de Binance, la misma casa donde opera el Executor. De él leen
 // la página, este aviso y el Executor, así que aquí ya no se anotan cruces propios: se leen los
-// suyos. Se guarda en KV para no bajarlo en cada vuelta; si la descarga falla sigue el guardado.
+// suyos. Se retiene en memoria para no bajarlo en cada vuelta; si la descarga falla sigue el guardado.
 const REGISTRO_URL = 'https://osmancitov.github.io/hugo/mercado/fondos/monitor-sox/cruces.json';
-async function registroVigente(env) {
-  const guardado = await env.ESTADO.get('registro');
-  const generado = (() => { try { return Date.parse(JSON.parse(guardado).generado); } catch { return 0; } })();
-  if (guardado && Date.now() - generado < 2 * 60000) return guardado;
-  const intento = +(await env.ESTADO.get('registro_intento')) || 0;
-  if (Date.now() - intento < 60000) return guardado;
-  await env.ESTADO.put('registro_intento', String(Date.now()));
+// (17-dic-2026) El registro ya no se guarda en KV: se lee del repositorio y se
+// retiene dos minutos en memoria. Antes se reescribía en KV casi en cada vuelta
+// (dos put cada dos minutos) y eso solo ya pasaba de las 1.000 escrituras al día
+// del plan gratis. En memoria no cuesta nada, y como el repositorio lo rehace
+// cada pocos minutos, dos minutos de caché no atrasan nada.
+let registroMemo = { txt: '', at: 0 };
+async function registroVigente() {
+  if (registroMemo.txt && Date.now() - registroMemo.at < 2 * 60000) return registroMemo.txt;
   try {
     const r = await fetch(REGISTRO_URL);
-    if (!r.ok) return guardado;
+    if (!r.ok) return registroMemo.txt;
     const t = await r.text();
     JSON.parse(t);
-    await env.ESTADO.put('registro', t);
+    registroMemo = { txt: t, at: Date.now() };
     return t;
   } catch {
-    return guardado;
+    return registroMemo.txt;
   }
 }
 
@@ -337,10 +352,22 @@ export function textoNivelPR(d, nivel, emoji) {
 }
 
 export function textoCercania(d) {
-  // la zona va en el aviso (15-dic-2026, pedido del dueño): sin ella había que buscar el último
-  // parte completo para saber dónde está. Zona, lo que falta para cambiar y la hora, nada más.
+  // (17-dic-2026, formato aprobado por el dueño) Cuatro líneas, sin nada más: el emoji naranja solo, la
+  // fecha y la hora como en los reportes, el cambio que se aproxima con la flecha y, debajo, el PR de
+  // ahora, el PR en el piso (la misma cuenta del S/C) y la distancia en por ciento.
   const zona = d.estado === 'verde' ? 'Verde' : 'Rojo';
-  return [':warning:', '', `${horaVela(d.vela)} · ${zona}`, `Piso: ${coma1(d.piso).replace('-', '\u2212')} %`].join('\n');
+  const hacia = d.estado === 'verde' ? 'Rojo' : 'Verde';
+  const pr = d.pr === null || d.pr === undefined || !Number.isFinite(d.pr) ? null : d.pr;
+  const piso = Number.isFinite(d.piso) ? d.piso : null;
+  const enPiso = pr === null || piso === null ? null : pr + (100 + pr + 0.4) * piso / 100;
+  const raya = '\u2014';
+  const menos = (v) => coma1(v).replace('-', '\u2212');
+  return [
+    ':large_orange_circle:',
+    fechaVela(d.vela),
+    `${zona} \u2192 ${hacia}`,
+    `PR: ${pr === null ? raya : menos(pr)} / ${enPiso === null ? raya : menos(enPiso)} / ${piso === null ? raya : coma1(Math.abs(piso))} %`,
+  ].join(String.fromCharCode(10));
 }
 
 async function slack(env, metodo, cuerpo, token) {
@@ -506,7 +533,7 @@ async function revisar(env) {
     const tablaTxt = await tablaVigente(env);
     d.probs = probs(tablaTxt, d.pr);
     // Número de ciclo: el del registro único, el mismo que leen el Executor y la página.
-    d.ciclo = cicloDe(await registroVigente(env), d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : null);
+    d.ciclo = cicloDe(await registroVigente(), d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : null);
   }
   // Aviso de cercania: se evalua en cada pasada (al cambiar de color se rearma).
   const nivelPrev = cambio ? 0 : (nivelTxt === null ? 0 : +nivelTxt);
@@ -572,7 +599,7 @@ export default {
       const ruta = new URL(request.url).pathname;
       if (ruta === '/cruces') {
         // El registro único: los mismos cruces que leen la página y el Executor.
-        const registroTxt = await registroVigente(env);
+        const registroTxt = await registroVigente();
         let reg = null;
         try { reg = JSON.parse(registroTxt); } catch {}
         const cruces = reg && Array.isArray(reg.cruces) ? reg.cruces : [];

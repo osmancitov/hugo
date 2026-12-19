@@ -1,4 +1,5 @@
-// Los avisos de cercanía del Vigía: dos niveles, 2 y 1 puntos de PR, y el 3 solo como rearme.
+// Los avisos de cercanía del Vigía: dos niveles, 2 y 1 puntos de PR, y el 3 solo como rearme, con el
+// formato de cuatro líneas aprobado el 17-dic-2026.
 // El mensaje de inicio de ciclo, en el Vigía y en el Executor, dice el ciclo y su color.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -112,4 +113,39 @@ test('los tres emoji de nivel: amarillo el 5, azul el 10, violeta el 15', () => 
   assert.equal(porNivel[5], '\u{1F7E1}');
   assert.equal(porNivel[10], '\u{1F535}');
   assert.equal(porNivel[15], '\u{1F7E3}');
+});
+
+test('el aviso de cercanía son cuatro líneas: emoji, fecha, el cambio y los tres números', () => {
+  const d = { estado: 'verde', vela: '2026-12-17T23:08:00Z', pr: 3.5, piso: -3.0, ciclo: 169 };
+  const lineas = textoCercania(d).split('\n');
+  assert.equal(lineas.length, 4, 'cuatro líneas, sin nada más');
+  assert.equal(lineas[0], ':large_orange_circle:', 'el emoji naranja, solo');
+  assert.match(lineas[1], /^[A-Z][a-z]{2} \d{1,2} · \d{1,2}:\d{2}/, 'la fecha y la hora como en los reportes');
+  assert.equal(lineas[2], 'Verde → Rojo', 'el cambio que se aproxima, con la flecha');
+  const nums = lineas[3].split(' / ');
+  assert.equal(nums.length, 3, 'PR de ahora, PR en el piso y la distancia');
+  assert.ok(nums[0].startsWith('PR: '), 'el renglón abre con PR');
+  assert.ok(nums[2].endsWith(' %'), 'la distancia en por ciento');
+  // sin piso no se inventa nada: dos rayas
+  const sin = textoCercania({ estado: 'roja', vela: '2026-12-17T23:08:00Z', pr: null, piso: null }).split('\n');
+  assert.equal(sin.length, 4);
+  assert.equal(sin[2], 'Rojo → Verde');
+  assert.ok(sin[3].includes('—'), 'sin datos, raya');
+});
+
+test('el Vigía cuenta un cruce solo cuando cambia la ficha, no al rozar el borde propio', () => {
+  const w = leer('bot-vigia/worker.js');
+  assert.ok(w.includes('let ficha = null;'), 'la ficha en curso arranca por nivel');
+  assert.ok(w.includes('ficha = lado;'), 'y solo cambia al cruzar el borde contrario');
+  assert.ok(!w.includes('lado !== pos'), 'ya no se compara contra el color guardado');
+});
+
+test('el registro y la tabla se retienen en memoria: ni un put a KV por vuelta', () => {
+  const w = leer('bot-vigia/worker.js');
+  assert.ok(w.includes('let registroMemo'), 'el registro, en memoria');
+  assert.ok(w.includes('let tablaMemo'), 'la tabla, en memoria');
+  assert.ok(!w.includes("'registro_intento'"), 'sin la clave de intento del registro');
+  assert.ok(!w.includes("'tabla_intento'"), 'sin la clave de intento de la tabla');
+  assert.ok(!w.includes("env.ESTADO.put('registro'"), 'el registro no se guarda en KV');
+  assert.ok(w.includes('if (t !== guardada) await env.ESTADO.put(\'tabla\', t);'), 'la tabla solo cuando cambia');
 });
