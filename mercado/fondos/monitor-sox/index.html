@@ -48,8 +48,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <header class="cabecera">
 <a class="tit-link" href="../../../"><img class="avatar" src="../../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
-<nav class="mercados" aria-label="Mercados"><a href="../../../mercado/">Mercado</a><a class="actual" href="./">Monitor</a><a href="../../../registros/">Registros</a><a href="../../../exec/">Exec</a></nav>
-<nav class="mercados categorias" aria-label="Ubicación"><a class="actual" href="../../" id="miga-token">Monitor SOX</a></nav>
+<nav class="mercados" aria-label="Mercados"><a class="actual" href="../../../" title="Cambiar selección">Monitor</a></nav>
 <nav class="mercados tokens" aria-label="Token"><a href="?token=SOX" data-token="SOX">SOX</a><a href="?token=EDEN" data-token="EDEN">EDEN</a></nav>
 <main>
 <p id="estado" class="estado"></p>
@@ -121,8 +120,6 @@ for (const a of document.querySelectorAll('nav.tokens a')) {
   a.classList.toggle('actual', suyo);
   if (suyo) a.setAttribute('aria-current', 'page');
 }
-const miga = document.getElementById('miga-token');
-if (miga) miga.textContent = token.titulo;
 await import(token.modulo + '?v=' + encodeURIComponent(clave));
 </script>
 </body>

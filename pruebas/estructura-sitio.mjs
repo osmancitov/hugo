@@ -28,9 +28,12 @@ test('el módulo extraído de la portada no tiene errores de sintaxis', () => { 
 test('menú principal: las secciones en su orden (Mercado, Monitor, Registros y Exec), sin duplicados', () => {
   // El Monitor subió al menú de arriba el 19-dic-2026 (pedido del dueño): una sola página con selector de token,
   // al mismo nivel que Registros y Exec, y en ese orden.
-  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Monitor', 'Registros', 'Exec'], 'index.html: el menú principal lleva las secciones en su orden');
-  for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html']) {
-    assert.deepEqual(etiquetasNav(leer(f)), ['Mercado', 'Monitor', 'Registros', 'Exec'], `${f}: el menú principal es el mismo en todas las páginas`);
+  // El 20-dic-2026 el dueño fijó el comportamiento: al elegir una sección las demás desaparecen y queda sola la
+  // elegida; debajo van las opciones de esa sección y nada más. La portada, sin elegir, enseña las cuatro.
+  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Monitor', 'Registros', 'Exec'], 'index.html: la portada enseña las cuatro secciones en su orden');
+  const una = { 'mercado/mareas/index.html': 'Mercado', 'mercado/fondos/monitor-sox/index.html': 'Monitor', 'registros/index.html': 'Registros', 'exec/index.html': 'Exec' };
+  for (const [f, seccion] of Object.entries(una)) {
+    assert.deepEqual(etiquetasNav(leer(f)), [seccion], `${f}: elegida la sección, queda sola la elegida`);
   }
   for (const k of Object.keys(CONJUNTOS)) {
     assert.ok(!etiquetasNav(leer('index.html')).includes(CONJUNTOS[k].nombre),
@@ -75,8 +78,8 @@ test('la carpeta del repo coincide con la URL', () => {
     assert.ok(!existe(r), `queda una copia de ${r}/ en la raíz`);
   }
   const monitor = leer('mercado/fondos/monitor-sox/index.html');
-  assert.ok(monitor.includes('id="miga-token"') && !monitor.includes('Fondos</a>') && !monitor.includes('Cimiento</a>'),
-    'el Monitor conserva su ubicación (Mercado → Monitor) en la segunda barra, ahora que la primera lleva el menú principal');
+  assert.ok(!monitor.includes('Monitor SOX</a>') && !monitor.includes('Fondos</a>') && !monitor.includes('Cimiento</a>'),
+    'el Monitor no repite su nombre en una segunda barra: arriba queda «Monitor» y debajo, los tokens (20-dic-2026)');
   assert.match(monitor, /from '\.\/tokens\.mjs'/, 'el Monitor lee la lista de tokens de su carpeta');
   const tokens = leer('mercado/fondos/monitor-sox/tokens.mjs');
   assert.ok(tokens.includes("modulo: './monitor-sox.mjs'") && tokens.includes("modulo: './monitor-token.mjs'"),
