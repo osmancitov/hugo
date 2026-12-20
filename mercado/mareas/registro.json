@@ -1,6 +1,15 @@
 [
   {
     "fecha": "19 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja alcista",
+    "desenlace": "Techo de 44,75 a las 5:16 pm, piso de 44,30 a las 10:32 pm y cierre en 44,57.",
+    "titulo": "SOXL cedió hasta 44,30 y cerró apenas tres centavos por encima de la apertura",
+    "visto": "SOXL abrió en 44,54 a las 5:00 pm y marcó el techo de 44,75 a las 5:16 pm. Bajó a 44,42 a las 6:14 pm y entre las 8:00 pm y las 10:00 pm se movió entre 44,55 y 44,66. A las 10:32 pm tocó el piso de 44,30. De madrugada volvió a 44,61 a las 2:32 am y cerró en 44,57 a las 4:00 am (+0,07 % en el tramo).",
+    "modelo": "El tramo terminó casi donde empezó y el rebote no alcanzó el techo de la tarde. Para el corte de las 10:00 am, mirar si supera el 44,75 o vuelve a probar el 44,30."
+  },
+  {
+    "fecha": "19 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja bajista",
     "desenlace": "Techo de 45,01 a las 11:36 am, piso de 44,33 a las 2:52 pm y cierre en 44,54.",
