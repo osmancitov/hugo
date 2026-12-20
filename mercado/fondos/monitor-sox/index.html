@@ -49,7 +49,7 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <a class="tit-link" href="../../../"><img class="avatar" src="../../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
 <nav class="mercados" aria-label="Mercados"><a class="actual" href="../../../" title="Cambiar selección">Monitor</a></nav>
-<nav class="mercados tokens" aria-label="Token"><a href="?token=SOX" data-token="SOX">SOX</a><a href="?token=EDEN" data-token="EDEN">EDEN</a></nav>
+<nav class="mercados tokens" aria-label="Token"></nav>
 <main>
 <p id="estado" class="estado"></p>
 <p id="tramo-actual" class="estado"></p>
@@ -115,6 +115,11 @@ const token = TOKENS[clave];
 document.title = token.titulo + ' · Observatorio Bursátil';
 const desc = document.querySelector('meta[name="description"]');
 if (desc) desc.setAttribute('content', token.descripcion);
+// El menú de tokens sale de la lista, no del html (20-dic-2026): agregar un token es una línea de tokens.mjs
+// y nada más. El orden es el de ORDEN, que es el de la lista.
+const navTokens = document.querySelector('nav.tokens');
+navTokens.innerHTML = ORDEN.map((k) => '<a href="?token=' + k + '" data-token="' + k + '">' + TOKENS[k].nombre + '</a>').join('');
+for (const a of navTokens.querySelectorAll('a')) a.addEventListener('click', () => sessionStorage.removeItem('menu'));
 for (const a of document.querySelectorAll('nav.tokens a')) {
   const suyo = a.dataset.token === clave;
   a.classList.toggle('actual', suyo);
