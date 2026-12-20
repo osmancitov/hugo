@@ -1,11 +1,11 @@
 // El registro de un token suelto (19-dic-2026): la misma página de Ciclos SOX, con los ciclos que salen de sus
-// velas de 1 minuto y la banda de su lista de parámetros. Se calcula aquí, en el navegador, porque este token no
-// tiene todavía tabla horneada; la curva, las cajas y el zoom son las mismas del registro del SOX.
+// velas de 1 minuto y la banda de su lista de parámetros. La serie llega horneada del repositorio, como la del
+// SOX (20-dic-2026): antes se bajaban 90.000 velas en el navegador y en el teléfono el registro tardaba. La
+// curva, las cajas y el zoom son los mismos del registro del SOX.
 import { TOKENS, tokenElegido } from '../mercado/fondos/monitor-sox/tokens.mjs';
-import { velas1m, cerradas, ciclosDePuntos } from '../mercado/fondos/monitor-sox/motor-token.mjs';
 
-const T = TOKENS[tokenElegido()];
-const HISTORIA = 90000; // 62 días de velas de un minuto, lo mismo que el Monitor
+const clave = tokenElegido();
+const T = TOKENS[clave];
 const lienzo = document.getElementById('curva-token');
 const nota = document.getElementById('curva-token-nota');
 const ctx = lienzo.getContext('2d');
@@ -14,21 +14,41 @@ const fecha = (ms) => new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Cara
 const num = (v) => ((v > 0 ? '+' : '') + v.toLocaleString('es-VE', { maximumFractionDigits: 0 })).replace('-', '\u2212');
 const entero = (v) => v.toLocaleString('es-VE');
 
-nota.textContent = 'Bajando las velas de ' + T.nombre + '…';
-const velas = await velas1m(T.simbolos[0], HISTORIA, {
-  alProgresar: (mapa) => { nota.textContent = 'Bajando las velas de ' + T.nombre + ': ' + mapa.size.toLocaleString('es-VE') + '…'; },
-});
-const puntos = cerradas(velas);
-const { ciclos } = ciclosDePuntos(puntos, { ventana: T.ventana, k: T.banda.valor });
-const conCurva = ciclos.filter((c) => Array.isArray(c.pts) && c.pts.length > 1);
-if (!conCurva.length) {
+// La serie se pide con un reintento: si el archivo está a medio escribir (justo cuando se publica) la primera
+// lectura falla y la segunda entra. Si las dos fallan, las cajitas dicen «sin dato» y la nota lo explica una
+// vez, nunca un hueco vacío (la misma regla del registro del SOX, 15-dic-2026).
+async function traeSerie() {
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch('../mercado/fondos/monitor-sox/registro-' + clave + '.json', { cache: 'no-store' });
+      if (!r.ok) throw new Error('respuesta ' + r.status);
+      const j = await r.json();
+      if (!j || !Array.isArray(j.ciclos) || !j.ciclos.length) throw new Error('serie vacía');
+      return j;
+    } catch (e) {
+      if (i === 1) return null;
+      await new Promise((r) => setTimeout(r, 900));
+    }
+  }
+}
+const DATOS = await traeSerie();
+
+if (!DATOS) {
+  for (const id of ['e-primero', 'e-actual', 'e-positivos', 'e-negativos', 'e-suma-positivos', 'e-suma-negativos',
+    'e-compuesta-positivos', 'e-compuesta-negativos', 'e-suma-todos', 'e-producto-todos']) {
+    const e = document.getElementById(id);
+    if (e) e.textContent = 'sin dato';
+  }
+  const f = document.getElementById('e-factor-todos');
+  if (f) f.textContent = 'sin dato';
   nota.textContent = 'No se pudo leer la serie de los ciclos de ' + T.nombre + '. Recarga en un momento y vuelve a intentarlo.';
 } else {
+  const conCurva = DATOS.ciclos.filter((c) => Array.isArray(c.pr) && c.pr.length > 1);
   // el eje X es el tiempo acumulado de la serie: cada ciclo ocupa sus minutos, uno detrás de otro
   let acum = 0;
-  for (const c of conCurva) { c.ini = acum; c.dur = c.pts.length; c.pr = c.pts.map((p) => p[1]); acum += c.dur; }
+  for (const c of conCurva) { c.ini = acum; c.dur = c.pr.length; acum += c.dur; }
   const total = acum;
-  nota.textContent = conCurva.length + ' ciclos dibujados · ' + entero(puntos.length) + ' velas de 1 minuto · ventana de ' +
+  nota.textContent = conCurva.length + ' ciclos dibujados · ' + entero(DATOS.velas) + ' velas de 1 minuto · ventana de ' +
     Math.round(T.ventana / 60) + ' h, banda k ' + String(T.banda.valor).replace('.', ',') + ' × rango';
 
   const cierres = conCurva.filter((c) => !c.abierto).map((c) => c.pr[c.pr.length - 1]);

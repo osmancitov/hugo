@@ -2,7 +2,9 @@
 # Corre una vez al día y deja mercado/fondos/monitor-sox/tabla-cruces.json y, al lado, curvas-pr.json
 # (la PR de cada ciclo minuto a minuto, para la gráfica de curvas encadenadas).
 # El Executor y el Worker del Vigía la leen de la página y la guardan; así los
-# dos enseñan el mismo número sin bajar historia en cada vuelta.
+# dos enseñan el mismo número sin bajar historia en cada vuelta. En la misma pasada
+# hornea la serie de los tokens sueltos (20-dic-2026) para que su registro salga al
+# instante, como el del SOX, sin bajar 90.000 velas en el navegador.
 name: Tabla de cruces
 
 on:
@@ -34,17 +36,19 @@ jobs:
           node-version: 22
       - name: Calcular la tabla
         run: node .github/tabla-cruces.mjs
+      - name: Hornear la serie de los tokens sueltos
+        run: node .github/registro-tokens.mjs
       - name: Guardar si cambió
         id: guardar
         run: |
-          if git diff --quiet -- mercado/fondos/monitor-sox/tabla-cruces.json mercado/fondos/monitor-sox/curvas-pr.json mercado/fondos/monitor-sox/curvas-todas.json; then
+          if git diff --quiet -- mercado/fondos/monitor-sox/tabla-cruces.json mercado/fondos/monitor-sox/curvas-pr.json mercado/fondos/monitor-sox/curvas-todas.json 'mercado/fondos/monitor-sox/registro-*.json'; then
             echo "La tabla no cambió."
             echo "cambio=no" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git config user.name "Osmancito"
           git config user.email "osmanvielma@gmail.com"
-          git add mercado/fondos/monitor-sox/tabla-cruces.json mercado/fondos/monitor-sox/curvas-pr.json mercado/fondos/monitor-sox/curvas-todas.json
+          git add mercado/fondos/monitor-sox/tabla-cruces.json mercado/fondos/monitor-sox/curvas-pr.json mercado/fondos/monitor-sox/curvas-todas.json mercado/fondos/monitor-sox/registro-*.json
           git commit -m "Tabla de los 30 cruces para las probabilidades del bloque"
           # la lectura horaria empuja cada 15 minutos y tumbó el push del 14-dic-2026:
           # se rebasa y se reintenta antes de darlo por perdido
