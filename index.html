@@ -233,6 +233,9 @@ a.tit-link:hover { text-decoration: none; }
 .mercados a, .vistas a, .categorias a { border:1px solid #2a3140; border-radius:999px; font-family:'Lora',Georgia,serif; font-size:.9rem; padding:.35rem .8rem; color:var(--oro); }
 .mercados a.actual, .vistas a.actual, .categorias a.actual { border-color:var(--oro); color:#f0e2bd; }
 .mercados a:hover, .vistas a:hover, .categorias a:hover { border-color:var(--oro); color:#f0e2bd; text-decoration:none; }
+/* En el teléfono los cuatro botones del menú (Mercado, Monitor, Registros y Exec) van en una sola línea:
+   con el tamaño de escritorio el último se caía solo a la línea de abajo (20-dic-2026, pedido del dueño). */
+@media (max-width:480px){.mercados,.vistas,.categorias{gap:.3rem}.mercados a,.vistas a,.categorias a{font-size:.82rem;padding:.3rem .6rem;white-space:nowrap}}
 #rotulo-mercado { font-family:'Cinzel','Lora',serif; font-weight:600; font-size:1.15rem; letter-spacing:.06em; color:var(--oro); margin:.1rem 0 .6rem; }
 .rachas-nota { color:var(--tenue); font-size:.85rem; line-height:1.6; margin:.65rem 0; }
 .rachas-controles { display:flex; gap:.65rem; flex-wrap:wrap; align-items:center; margin:1rem 0; }

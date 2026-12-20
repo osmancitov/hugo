@@ -21,6 +21,7 @@ header h1{font-size:1.35rem;letter-spacing:.04em;margin:0}
 .mercados a, .vistas a, .categorias a{border:1px solid #2a3140;border-radius:999px;font-family:'Lora',Georgia,serif;font-size:.9rem;padding:.35rem .8rem;color:#c2a15a}
 .mercados a.actual, .vistas a.actual, .categorias a.actual{border-color:#c2a15a;color:#f0e2bd}
 .mercados a:hover, .vistas a:hover, .categorias a:hover{border-color:#c2a15a;color:#f0e2bd;text-decoration:none}
+@media (max-width:480px){.mercados,.vistas,.categorias{gap:.3rem}.mercados a,.vistas a,.categorias a{font-size:.82rem;padding:.3rem .6rem;white-space:nowrap}}
 @media(max-width:560px){header h1{font-size:1rem}#portada-observatorio{margin-bottom:1rem}}
 .desglose{font-size:.78rem;color:#9aa0ac;margin:10px 0 0}.desglose.total{color:#e8eaed;border-top:1px solid #2a3140;padding-top:8px}
 
