@@ -33,7 +33,7 @@ test('Variación sin párrafo introductorio eliminado',()=>{
 test('menú de entrada: Mercado y Exec; sin botones de Stocks, Cripto ni Buscar',()=>{
  const m=html.match(/<nav class="mercados" aria-label="Mercados">(.*?)<\/nav>/)?.[1];
  assert.ok(m, 'menú principal presente');
- assert.deepEqual([...m.matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map(x=>x[1]), ['Mercado','Exec','Registros']); // Mareas vive dentro de Mercado desde el 3-dic-2026; Registros entró el 16-dic-2026
+ assert.deepEqual([...m.matchAll(/<a\b[^>]*>([^<]+)<\/a>/g)].map(x=>x[1]), ['Mercado','Monitor','Registros','Exec']); // Mareas vive dentro de Mercado desde el 3-dic-2026; Registros entró el 16-dic-2026 y el Monitor subió al menú el 19-dic-2026
  for(const id of ['mercado-stock','mercado-cripto','mercado-buscar','mercado-campana'])assert.doesNotMatch(m,new RegExp(id));
 });
 assert.match(html,/getElementById\('mercado-enlace'\)\.classList\.toggle\('actual',Boolean\(mu\)\)/);

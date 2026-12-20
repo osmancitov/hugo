@@ -25,10 +25,12 @@ test('el módulo extraído de la portada no tiene errores de sintaxis', () => { 
   assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(raiz, 'app/observatorio.mjs')], { stdio: 'pipe' }), 'app/observatorio.mjs debe parsear completo');
 });
 
-test('menú principal: solo las secciones (Mercado, Exec y Registros), sin duplicados', () => {
-  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Exec', 'Registros'], 'index.html: el menú principal lleva solo las secciones');
+test('menú principal: las secciones en su orden (Mercado, Monitor, Registros y Exec), sin duplicados', () => {
+  // El Monitor subió al menú de arriba el 19-dic-2026 (pedido del dueño): una sola página con selector de token,
+  // al mismo nivel que Registros y Exec, y en ese orden.
+  assert.deepEqual(etiquetasNav(leer('index.html')), ['Mercado', 'Monitor', 'Registros', 'Exec'], 'index.html: el menú principal lleva las secciones en su orden');
   for (const f of ['mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html']) {
-    assert.deepEqual(etiquetasNav(leer(f)), ['Mercado'], `${f}: dentro de Mercado el menú se pliega a la rama elegida`);
+    assert.deepEqual(etiquetasNav(leer(f)), ['Mercado', 'Monitor', 'Registros', 'Exec'], `${f}: el menú principal es el mismo en todas las páginas`);
   }
   for (const k of Object.keys(CONJUNTOS)) {
     assert.ok(!etiquetasNav(leer('index.html')).includes(CONJUNTOS[k].nombre),
@@ -73,9 +75,12 @@ test('la carpeta del repo coincide con la URL', () => {
     assert.ok(!existe(r), `queda una copia de ${r}/ en la raíz`);
   }
   const monitor = leer('mercado/fondos/monitor-sox/index.html');
-  assert.ok(monitor.includes('href="../../">Monitor SOX</a>') && !monitor.includes('Fondos</a>') && !monitor.includes('Cimiento</a>'),
-    'el Monitor no muestra su ubicación (Mercado → Monitor SOX), con el menú plegado como el resto del sitio');
-  assert.match(monitor, /src="\.\/monitor-sox\.mjs/, 'el Monitor carga su módulo de la misma carpeta');
+  assert.ok(monitor.includes('id="miga-token"') && !monitor.includes('Fondos</a>') && !monitor.includes('Cimiento</a>'),
+    'el Monitor conserva su ubicación (Mercado → Monitor) en la segunda barra, ahora que la primera lleva el menú principal');
+  assert.match(monitor, /from '\.\/tokens\.mjs'/, 'el Monitor lee la lista de tokens de su carpeta');
+  const tokens = leer('mercado/fondos/monitor-sox/tokens.mjs');
+  assert.ok(tokens.includes("modulo: './monitor-sox.mjs'") && tokens.includes("modulo: './monitor-token.mjs'"),
+    'cada token de la lista trae su motor, y el del SOX sigue siendo el de la misma carpeta');
   const mareas = leer('mercado/mareas/index.html');
   assert.match(mareas, /src="mareas\.mjs/, 'Mareas carga su módulo de la misma carpeta');
 });

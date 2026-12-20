@@ -1,0 +1,36 @@
+// Los parámetros de cada token del Monitor, en un solo sitio (19-dic-2026, pedido del dueño): agregar un token es
+// una línea de esta lista y nada más. La página y el registro leen de aquí la ventana, la banda y el símbolo.
+//
+//   ventana  velas de 1 minuto cerradas de la ventana del eje (900 = 15 h, 1200 = 20 h).
+//   banda    'fijo'  → el tanto por ciento del eje (el método 900/4 del SOX, congelado el 11-dic-2026 y compartido
+//                      con el Executor y el Vigía: no se toca desde la página).
+//            'rango' → k × el rango de la ventana, la banda del estudio de ciclos del 19-dic-2026.
+//   fichas   las dos del par (SOX) o una sola (un token suelto).
+//   modulo   el motor que dibuja la página de ese token.
+export const TOKENS = {
+  SOX: {
+    nombre: 'SOX', titulo: 'Monitor SOX', modulo: './monitor-sox.mjs',
+    fichas: ['SOXL', 'SOXS'], simbolos: ['SOXLBUSDT', 'SOXSBUSDT'],
+    ventana: 900, banda: { modo: 'fijo', valor: 0.04 }, k: 0.22,
+    descripcion: 'SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 15 horas y 1 día.',
+  },
+  EDEN: {
+    nombre: 'EDEN', titulo: 'Monitor EDEN', modulo: './monitor-token.mjs',
+    fichas: ['EDEN'], simbolos: ['EDENUSDT'],
+    ventana: 1200, banda: { modo: 'rango', valor: 0.4 }, k: 0.4,
+    descripcion: 'EDEN contra su banda de 20 horas: el ciclo, su precio real y la fricción.',
+  },
+};
+
+export const ORDEN = ['SOX', 'EDEN'];
+
+// El token de la dirección (?token=EDEN); sin parámetro manda el primero de la lista.
+export function tokenElegido() {
+  let codigo = null;
+  try { codigo = new URLSearchParams(location.search).get('token'); } catch { codigo = null; }
+  const clave = String(codigo || '').toUpperCase();
+  return TOKENS[clave] ? clave : ORDEN[0];
+}
+
+// Las horas de la ventana, para los rótulos («15 horas», «20 horas»).
+export function horasDe(token) { return Math.round(token.ventana / 60); }

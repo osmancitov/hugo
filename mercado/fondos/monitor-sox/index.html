@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#080604">
-<title>Monitor SOX · Observatorio Bursátil</title>
-<meta name="description" content="SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 15 horas y 1 día.">
+<title>Monitor · Observatorio Bursátil</title>
+<meta name="description" content="El Monitor del Observatorio: el token que se elija, con su ventana y su banda. SOX y EDEN.">
 <link rel="icon" type="image/png" href="../../../identidad/icono.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -48,45 +48,46 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 <header class="cabecera">
 <a class="tit-link" href="../../../"><img class="avatar" src="../../../identidad/avatar.png" alt="Observatorio Bursátil" width="44" height="44"><h1>Observatorio Bursátil</h1></a>
 </header>
-<nav class="mercados" aria-label="Secciones"><a class="actual" data-fija="1" href="../../../">Mercado</a></nav>
-<nav class="mercados categorias" aria-label="Ubicación"><a class="actual" href="../../">Monitor SOX</a></nav>
+<nav class="mercados" aria-label="Mercados"><a href="../../../mercado/">Mercado</a><a class="actual" href="./">Monitor</a><a href="../../../registros/">Registros</a><a href="../../../exec/">Exec</a></nav>
+<nav class="mercados categorias" aria-label="Ubicación"><a class="actual" href="../../" id="miga-token">Monitor SOX</a></nav>
+<nav class="mercados tokens" aria-label="Token"><a href="?token=SOX" data-token="SOX">SOX</a><a href="?token=EDEN" data-token="EDEN">EDEN</a></nav>
 <main>
 <p id="estado" class="estado"></p>
 <p id="tramo-actual" class="estado"></p>
 <div id="stats"></div>
 <div id="hoy-doble" class="aviso-doble" hidden></div>
 <h2>Cruces</h2>
-<h3>PR ciclo actual</h3>
+<h3 id="t-ciclo-0">PR ciclo actual</h3>
 <div id="g-pr-ciclo" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h3>PR 10 ciclos</h3>
 <div id="g-pr-ciclos-10" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h3>PR 30 ciclos</h3>
 <div id="g-pr-ciclos-30" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h2>Barras</h2>
-<h3>Ciclo actual</h3>
+<h3 id="t-ciclo-1">Ciclo actual</h3>
 <div id="g-barras-ciclo" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h3>30 ciclos</h3>
 <div id="g-corridas-30" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h3>100 ciclos</h3>
 <div id="g-corridas-100" class="lienzo"><svg viewBox="0 0 1200 320" aria-hidden="true"></svg></div>
 <h2>Espejo</h2>
-<h3>Ciclo actual</h3>
+<h3 id="t-ciclo-2">Ciclo actual</h3>
 <div id="g-le-ciclo" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
-<h3>15 horas</h3>
+<h3 id="t-ventana-1">15 horas</h3>
 <div id="g-le-15h" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
 
 <h3>1 día</h3>
 <div id="g-le-dia" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
 
 <h2>Cauce</h2>
-<h3>Ciclo actual</h3>
+<h3 id="t-ciclo-3">Ciclo actual</h3>
 <div id="g-dbl-ciclo" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
-<h3>15 horas</h3>
+<h3 id="t-ventana-2">15 horas</h3>
 <div id="g-dbl-v15h" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
 <h3>1 día</h3>
 <div id="g-dbl-v1d" class="lienzo"><svg viewBox="0 0 1200 300" aria-hidden="true"></svg></div>
 
-<h3>Volatilidad 15 h</h3>
+<h3 id="t-vol">Volatilidad 15 h</h3>
 <div id="g-vol-15h" class="lienzo"><svg viewBox="0 0 1200 240" aria-hidden="true"></svg></div>
 
 <h2>Monto negociado 1 h / 3 d</h2>
@@ -106,6 +107,23 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
   if (new URL(a.href, location.href).pathname === raiz) sessionStorage.setItem('menu', '1');
   else sessionStorage.removeItem('menu');
 });</script>
-<script type="module" src="./monitor-sox.mjs?v=0b7e4c2d18"></script>
+<script type="module">
+// El Monitor es uno solo con selector de token (19-dic-2026, pedido del dueño): la lista de parámetros vive en
+// tokens.mjs y cada token trae su motor. Agregar un token es una línea de esa lista, no una página nueva.
+import { TOKENS, ORDEN, tokenElegido } from './tokens.mjs';
+const clave = tokenElegido();
+const token = TOKENS[clave];
+document.title = token.titulo + ' · Observatorio Bursátil';
+const desc = document.querySelector('meta[name="description"]');
+if (desc) desc.setAttribute('content', token.descripcion);
+for (const a of document.querySelectorAll('nav.tokens a')) {
+  const suyo = a.dataset.token === clave;
+  a.classList.toggle('actual', suyo);
+  if (suyo) a.setAttribute('aria-current', 'page');
+}
+const miga = document.getElementById('miga-token');
+if (miga) miga.textContent = token.titulo;
+await import(token.modulo + '?v=' + encodeURIComponent(clave));
+</script>
 </body>
 </html>

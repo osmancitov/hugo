@@ -4,7 +4,9 @@ import fs from 'node:fs';
 const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const mod = fs.readFileSync(new URL('../app/monitor.mjs', import.meta.url), 'utf8');
 test('el monitor se monta dentro de la página de cada lista, con módulo por import dinámico y sin botón propio', () => {
-  assert.ok(!html.includes('id="monitor-enlace"')); // el Monitor ya no es un botón: cada lista trae el suyo
+  // El Monitor volvió a ser un botón del menú de arriba el 19-dic-2026 (pedido del dueño), pero sigue sin ruta
+  // propia en la aplicación: es una página suya, con su selector de token, y las listas traen el suyo dentro.
+  assert.ok(html.includes('id="monitor-enlace"') && html.includes('href="mercado/fondos/monitor-sox/" id="monitor-enlace"'));
   assert.ok(html.includes("id=\"exec-enlace\"") && !html.includes('rutaExec')); // Exec es una página propia, fuera de esta aplicación
   assert.ok(html.includes("import(RAIZ+'app/monitor.mjs"));
   assert.ok(html.includes("monSalir();monSalir=()=>{};")); // al dejar el Monitor se cierra el WebSocket

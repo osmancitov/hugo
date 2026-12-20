@@ -1,0 +1,170 @@
+// El registro de un token suelto (19-dic-2026): la misma página de Ciclos SOX, con los ciclos que salen de sus
+// velas de 1 minuto y la banda de su lista de parámetros. Se calcula aquí, en el navegador, porque este token no
+// tiene todavía tabla horneada; la curva, las cajas y el zoom son las mismas del registro del SOX.
+import { TOKENS, tokenElegido } from '../mercado/fondos/monitor-sox/tokens.mjs';
+import { velas1m, cerradas, ciclosDePuntos } from '../mercado/fondos/monitor-sox/motor-token.mjs';
+
+const T = TOKENS[tokenElegido()];
+const HISTORIA = 90000; // 62 días de velas de un minuto, lo mismo que el Monitor
+const lienzo = document.getElementById('curva-token');
+const nota = document.getElementById('curva-token-nota');
+const ctx = lienzo.getContext('2d');
+const pone = (id, valor) => { const e = document.getElementById(id); if (e) e.textContent = valor; };
+const fecha = (ms) => new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit', hour12: true }).format(new Date(ms));
+const num = (v) => ((v > 0 ? '+' : '') + v.toLocaleString('es-VE', { maximumFractionDigits: 0 })).replace('-', '\u2212');
+const entero = (v) => v.toLocaleString('es-VE');
+
+nota.textContent = 'Bajando las velas de ' + T.nombre + '…';
+const velas = await velas1m(T.simbolos[0], HISTORIA, {
+  alProgresar: (mapa) => { nota.textContent = 'Bajando las velas de ' + T.nombre + ': ' + mapa.size.toLocaleString('es-VE') + '…'; },
+});
+const puntos = cerradas(velas);
+const { ciclos } = ciclosDePuntos(puntos, { ventana: T.ventana, k: T.banda.valor });
+const conCurva = ciclos.filter((c) => Array.isArray(c.pts) && c.pts.length > 1);
+if (!conCurva.length) {
+  nota.textContent = 'No se pudo leer la serie de los ciclos de ' + T.nombre + '. Recarga en un momento y vuelve a intentarlo.';
+} else {
+  // el eje X es el tiempo acumulado de la serie: cada ciclo ocupa sus minutos, uno detrás de otro
+  let acum = 0;
+  for (const c of conCurva) { c.ini = acum; c.dur = c.pts.length; c.pr = c.pts.map((p) => p[1]); acum += c.dur; }
+  const total = acum;
+  nota.textContent = conCurva.length + ' ciclos dibujados · ' + entero(puntos.length) + ' velas de 1 minuto · ventana de ' +
+    Math.round(T.ventana / 60) + ' h, banda k ' + String(T.banda.valor).replace('.', ',') + ' × rango';
+
+  const cierres = conCurva.filter((c) => !c.abierto).map((c) => c.pr[c.pr.length - 1]);
+  const pos = cierres.filter((v) => v > 0), neg = cierres.filter((v) => v <= 0);
+  const suma = (a) => a.reduce((s, v) => s + v, 0);
+  const compuesta = (a) => (a.reduce((p, v) => p * (1 + v / 100), 1) - 1) * 100;
+  pone('e-primero', '1');
+  pone('e-primero-fecha', 'abrió el ' + fecha(conCurva[0].t0));
+  const abierto = conCurva.find((c) => c.abierto);
+  pone('e-actual', entero(conCurva.length));
+  pone('e-actual-fecha', abierto ? 'abrió el ' + fecha(abierto.t0) : 'fuera de la banda: el último cerró el ' + fecha(conCurva[conCurva.length - 1].t1));
+  pone('e-positivos', entero(pos.length));
+  pone('e-negativos', entero(neg.length));
+  pone('e-suma-positivos', num(suma(pos)) + ' %');
+  pone('e-suma-negativos', num(suma(neg)) + ' %');
+  pone('e-compuesta-positivos', num(compuesta(pos)) + ' %');
+  pone('e-compuesta-negativos', num(compuesta(neg)) + ' %');
+  pone('e-suma-todos', num(suma(cierres)) + ' %');
+  pone('e-cuenta-todos', 'los ' + entero(conCurva.length) + ' ciclos dibujados, sumados');
+  const factor = cierres.reduce((p, v) => p * (1 + v / 100), 1);
+  pone('e-producto-todos', num(compuesta(cierres)) + ' %');
+  pone('e-factor-todos', 'factor ' + factor.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · multiplicando los factores, en orden');
+
+  let vista = { x0: 0, x1: total };
+  let arrastre = null;
+  const ancho = () => lienzo.clientWidth || 1200;
+  const alto = () => lienzo.clientHeight || 440;
+  function escala() {
+    let mn = Infinity, mx = -Infinity;
+    for (const c of conCurva) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      for (const v of c.pr) { if (v < mn) mn = v; if (v > mx) mx = v; }
+    }
+    if (!Number.isFinite(mn)) { mn = -5; mx = 5; }
+    const m = Math.max(0.6, (mx - mn) * 0.08);
+    return { mn: mn - m, mx: mx + m };
+  }
+  function dibuja() {
+    const W = ancho(), H = alto();
+    const dpr = window.devicePixelRatio || 1;
+    if (lienzo.width !== Math.round(W * dpr) || lienzo.height !== Math.round(H * dpr)) { lienzo.width = Math.round(W * dpr); lienzo.height = Math.round(H * dpr); }
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    const ML = 44, MR = 12, MT = 12, MB = 26;
+    const { mn, mx } = escala();
+    const X = (m) => ML + ((m - vista.x0) / (vista.x1 - vista.x0)) * (W - ML - MR);
+    const Y = (v) => MT + (1 - (v - mn) / (mx - mn)) * (H - MT - MB);
+    const paso = [0.5, 1, 2, 5, 10, 20, 50, 100].find((p) => (mx - mn) / p <= 8) || 200;
+    ctx.font = '11px Lora, Georgia, serif';
+    ctx.textBaseline = 'middle';
+    for (let v = Math.ceil(mn / paso) * paso; v <= mx; v += paso) {
+      const y = Y(v);
+      ctx.strokeStyle = v === 0 ? '#9aa0ac' : '#323b52';
+      ctx.lineWidth = v === 0 ? 1.3 : 1;
+      ctx.beginPath(); ctx.moveTo(ML, y); ctx.lineTo(W - MR, y); ctx.stroke();
+      ctx.fillStyle = '#b4bac6'; ctx.textAlign = 'right';
+      ctx.fillText((v > 0 ? '+' : '') + v.toFixed(paso < 1 ? 1 : 0), ML - 6, y);
+    }
+    for (const c of conCurva) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      const a = X(c.ini), b = X(c.ini + c.dur);
+      ctx.fillStyle = c.abierto ? 'rgba(194,161,90,0.20)' : 'rgba(59,74,99,0.28)';
+      ctx.fillRect(a, MT, Math.max(0.6, b - a), H - MT - MB);
+      if (c.abierto) { ctx.strokeStyle = 'rgba(194,161,90,0.9)'; ctx.lineWidth = 1.4; ctx.strokeRect(a, MT, Math.max(0.6, b - a), H - MT - MB); }
+    }
+    const porPixel = (vista.x1 - vista.x0) / Math.max(1, W - ML - MR);
+    ctx.save();
+    ctx.beginPath(); ctx.rect(ML, MT, W - ML - MR, H - MT - MB); ctx.clip();
+    for (const c of conCurva) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      const xs = X(c.ini);
+      ctx.strokeStyle = '#2a3140'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.moveTo(xs, MT); ctx.lineTo(xs, H - MB); ctx.stroke();
+      const salto = Math.max(1, Math.floor(porPixel));
+      ctx.beginPath();
+      let primero = true;
+      for (let i = 0; i < c.pr.length; i += salto) {
+        const x = X(c.ini + i), y = Y(c.pr[i]);
+        if (primero) { ctx.moveTo(x, y); primero = false; } else ctx.lineTo(x, y);
+      }
+      const xf = X(c.ini + c.pr.length - 1), yf = Y(c.pr[c.pr.length - 1]);
+      ctx.lineTo(xf, yf);
+      ctx.strokeStyle = c.abierto ? '#e0c07a' : '#7fb2e5';
+      ctx.lineWidth = porPixel > 3 ? 1.6 : 1.1;
+      ctx.stroke();
+      const ultimo = c.pr[c.pr.length - 1];
+      ctx.beginPath(); ctx.arc(xf, yf, 3, 0, Math.PI * 2);
+      ctx.fillStyle = ultimo >= 0 ? '#00ff00' : '#ff0000';
+      ctx.fill();
+      ctx.strokeStyle = '#131722'; ctx.lineWidth = 1; ctx.stroke();
+    }
+    ctx.restore();
+    const anchoCiclo = (c) => (c.dur / (vista.x1 - vista.x0)) * (W - ML - MR);
+    ctx.fillStyle = '#9aa0ac'; ctx.textAlign = 'center';
+    for (const [i, c] of conCurva.entries()) {
+      if (c.ini + c.dur < vista.x0 || c.ini > vista.x1) continue;
+      if (anchoCiclo(c) < 20) continue;
+      ctx.fillText(String(i + 1), X(c.ini + c.dur / 2), H - MB + 13);
+    }
+  }
+  function acerca(factor, xPixel) {
+    const W = ancho(), ML = 44, MR = 12;
+    const anchoVista = vista.x1 - vista.x0;
+    const nuevo = Math.min(total, Math.max(20, anchoVista * factor));
+    if (nuevo === anchoVista) return;
+    const f = Math.min(1, Math.max(0, (xPixel - ML) / (W - ML - MR)));
+    const centro = vista.x0 + anchoVista * f;
+    let x0 = centro - nuevo * f;
+    x0 = Math.max(0, Math.min(total - nuevo, x0));
+    vista = { x0, x1: x0 + nuevo };
+    dibuja();
+  }
+  lienzo.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const r = lienzo.getBoundingClientRect();
+    acerca(e.deltaY > 0 ? 1.25 : 0.8, e.clientX - r.left);
+  }, { passive: false });
+  lienzo.addEventListener('pointerdown', (e) => {
+    arrastre = { x: e.clientX, vista: { ...vista } };
+    try { lienzo.setPointerCapture(e.pointerId); } catch { /* un puntero sintético no se puede capturar */ }
+    lienzo.classList.add('arrastrando');
+  });
+  lienzo.addEventListener('pointermove', (e) => {
+    if (!arrastre) return;
+    const W = ancho(), ML = 44, MR = 12, util = Math.max(1, W - ML - MR);
+    const porPixel = (arrastre.vista.x1 - arrastre.vista.x0) / util;
+    const d = (e.clientX - arrastre.x) * porPixel;
+    const anchoVista = arrastre.vista.x1 - arrastre.vista.x0;
+    const x0 = Math.max(0, Math.min(total - anchoVista, arrastre.vista.x0 - d));
+    vista = { x0, x1: x0 + anchoVista };
+    dibuja();
+  });
+  const suelta = () => { arrastre = null; lienzo.classList.remove('arrastrando'); };
+  lienzo.addEventListener('pointerup', suelta);
+  lienzo.addEventListener('pointercancel', suelta);
+  lienzo.addEventListener('dblclick', () => { vista = { x0: 0, x1: total }; dibuja(); });
+  window.addEventListener('resize', dibuja);
+  dibuja();
+}
