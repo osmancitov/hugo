@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "20 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 44,58 en la apertura, piso de 43,59 a las 6:04 am y cierre en 44,36.",
+    "titulo": "SOXL bajó a 43,59 y recuperó buena parte de la caída antes del cierre",
+    "visto": "SOXL abrió en 44,58 a las 4:00 am, el techo del tramo. Bajó a 44,18 a las 4:46 am y a las 6:04 am tocó el piso de 43,59. Rebotó a 44,13 a las 7:24 am, pero en la hora siguiente se movió entre 43,74 y 43,91. A las 9:10 am llegó a 44,55, tres centavos por debajo de la apertura, y cerró en 44,36 a las 10:00 am (−0,49 % en el tramo).",
+    "modelo": "El rebote de la última hora casi alcanzó la apertura, pero no se sostuvo hasta el cierre. Para el corte de las 5:00 pm, mirar si vuelve al 44,55 o pierde el 43,74 de la mañana."
+  },
+  {
     "fecha": "19 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja alcista",
