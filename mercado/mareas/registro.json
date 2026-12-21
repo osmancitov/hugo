@@ -1,6 +1,15 @@
 [
   {
     "fecha": "20 dic",
+    "tramo": "ayer 5 pm a hoy 4 am",
+    "franja": "Franja alcista",
+    "desenlace": "Piso de 42,29 a las 9:05 pm, techo de 45,70 a las 12:58 am y cierre en 45,40.",
+    "titulo": "SOXL remontó la caída de la noche y cerró en 45,40",
+    "visto": "SOXL abrió en 44,18 a las 5:00 pm. Bajó de 43 a las 7:00 pm, rebotó a 44,67 a las 7:55 pm y volvió a caer hasta el piso de 42,29 a las 9:05 pm. Después recuperó terreno: tocó 44,31 a las 10:23 pm, pasó de 45 a las 11:21 pm y marcó el techo de 45,70 a las 12:58 am. Bajó a 44,87 a la 1:19 am y cerró en 45,40 a las 4:00 am (+2,76 % en el tramo).",
+    "modelo": "El cierre sostuvo el 45 tras el retroceso de la madrugada. Para el corte de las 10:00 am, mirar si vuelve a probar el 45,70 o si cede el 44,87."
+  },
+  {
+    "fecha": "20 dic",
     "tramo": "hoy 10 am a 5 pm",
     "franja": "Franja bajista",
     "desenlace": "Piso de 43,59 a las 10:00 am, techo de 44,52 a las 4:20 pm y cierre en 44,19.",
