@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-20T15:17:44.349Z",
+ "generado": "2026-12-21T00:25:56.863Z",
  "fuente": "binance.vision velas de 1 minuto",
  "metodo": {
   "ventana": 900,
@@ -9,7 +9,7 @@
  "volatilidad": {
   "ventana": 900,
   "unidad": "centésimas de % por minuto",
-  "porMinuto": 7
+  "porMinuto": 13
  },
  "n": 30,
  "desde": "2026-12-02T14:49:00.000Z",
