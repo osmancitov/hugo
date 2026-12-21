@@ -3,10 +3,11 @@
 // acumulada—, una sola escala y la raya de la referencia; el método está escrito en el Taller («El déficit de la
 // banda», 19-dic-2026).
 //
-// La escala de las victorias es la de la casa —de 20 a 60 por ciento— salvo que los datos de un token no quepan, y
-// entonces se ajusta a ellos para que ninguna punta se recorte (20-dic-2026, criterio del dueño: todo token del
-// Registro lleva esa gráfica, con la misma lectura). La del tamaño se ajusta siempre a los datos: los cierres van
-// de negativos a positivos y cada token tiene los suyos, así que una escala fija no serviría a dos.
+// Las dos escalas se ajustan siempre a los datos del token (21-dic-2026, criterio del dueño: la de la casa, de 20
+// a 60 por ciento de victorias, aplastaba contra el suelo a un token que se mueve entre 20 y 33, con media gráfica
+// vacía). No hay escala fija. Cada gráfica lleva un solo eje, sin recortar ninguna punta: la referencia y las dos
+// curvas caben con un poco de aire arriba y abajo, y un recorrido mínimo impide que una serie casi plana se amplíe
+// hasta parecer un sismograma.
 //
 // Lo piden las dos vistas del Registro: la del SOX (curva.mjs deja los cierres en window.__curva y aquí se pintan)
 // y la de un token suelto (token.mjs llama a pintaDeficit y a pintaTamano con sus propios cierres). Los dos dibujos
@@ -15,8 +16,11 @@
 import { TOKENS } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
 const VENTANA = 30;
-const PISO = 20;   // la escala de la casa, en por ciento de victorias
-const TECHO = 60;  // si los datos de un token no caben, se ajusta a ellos
+const AIRE = 0.1;  // el aire de cada lado: un décimo del recorrido de los datos
+
+// El recorrido mínimo de cada gráfica y el aire que nunca baja de ahí, para que una serie casi plana no se estire.
+const ESCALA_VICTORIAS = { minimo: 6, aireMinimo: 1, pasos: [1, 2, 5, 10, 20], tope: [0, 100] };
+const ESCALA_CIERRES = { minimo: 0.5, aireMinimo: 0.2, pasos: [0.2, 0.5, 1, 2, 5, 10, 20, 50], tope: null };
 
 // Un ciclo es una victoria cuando cierra por encima de cero, ya restada la fricción: la misma cuenta de las cajitas
 // de cada registro, para que la gráfica y las cifras no digan cosas distintas.
@@ -63,27 +67,25 @@ function cuentaCierres(cierres) {
   return { n, referencia, ventana, acumulada };
 }
 
-// La escala de las victorias: la de la casa si los datos caben en ella; si no, la que los contiene con un poco de
-// aire, en múltiplos de cinco. Así el pico y el valle se ven enteros en cualquier token.
-function escalaDeVictorias(valores, referencia) {
-  const bajo = Math.min(referencia, ...valores);
-  const alto = Math.max(referencia, ...valores);
-  if (bajo >= PISO && alto <= TECHO) return { piso: PISO, techo: TECHO, paso: TECHO - PISO > 30 ? 10 : 5 };
-  const aire = Math.max(2, (alto - bajo) * 0.15);
-  const piso = Math.floor((bajo - aire) / 5) * 5;
-  const techo = Math.ceil((alto + aire) / 5) * 5;
-  return { piso, techo, paso: techo - piso > 30 ? 10 : 5 };
+// El paso de las rayas: el menor de la lista que deje la rejilla en ocho intervalos o menos.
+function pasoDe(ancho, pasos) {
+  return pasos.find((p) => ancho / p <= 8 + 1e-9) || pasos[pasos.length - 1];
 }
 
-// La escala del tamaño: siempre la de los datos, con aire arriba y abajo y las rayas en un paso redondo, para que
-// ni el pico ni el valle toquen el borde.
-function escalaDeCierres(valores, referencia) {
-  const bajo = Math.min(referencia, ...valores);
-  const alto = Math.max(referencia, ...valores);
-  const aire = Math.max(0.5, (alto - bajo) * 0.12);
-  const ancho = alto - bajo + 2 * aire;
-  const paso = [0.5, 1, 2, 5, 10, 20, 25, 50].find((p) => ancho / p <= 7) || 100;
-  return { piso: Math.floor((bajo - aire) / paso) * paso, techo: Math.ceil((alto + aire) / paso) * paso, paso };
+// La escala de una gráfica, siempre la de los datos: el recorrido de la referencia y de las dos curvas, abierto al
+// recorrido mínimo si viene más apretado y con su aire a los dos lados. Los bordes no se redondean a un múltiplo
+// del paso (eso abría la escala de más): las rayas caen en los múltiplos que quedan dentro, y así el pico y el
+// valle se ven enteros sin que la gráfica pierda el cuerpo.
+function escalaDeDatos(valores, referencia, { minimo, aireMinimo, pasos, tope }) {
+  let bajo = Math.min(referencia, ...valores);
+  let alto = Math.max(referencia, ...valores);
+  const centro = (bajo + alto) / 2;
+  if (alto - bajo < minimo) { bajo = centro - minimo / 2; alto = centro + minimo / 2; }
+  const aire = Math.max(aireMinimo, (alto - bajo) * AIRE);
+  bajo -= aire;
+  alto += aire;
+  if (tope) { bajo = Math.max(tope[0], bajo); alto = Math.min(tope[1], alto); }
+  return { piso: bajo, techo: alto, paso: pasoDe(alto - bajo, pasos) };
 }
 
 const porCiento = (v, dec = 1) => v.toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '\u2212') + ' %';
@@ -120,8 +122,8 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
   const serie = esTamano ? cuentaCierres(cierres) : cuentaVictorias(cierres);
   const { n, referencia, ventana: serieVentana, acumulada, victorias } = serie;
   const valores = [...serieVentana.map((p) => p.pct), ...acumulada.map((p) => p.pct)];
-  const { piso, techo, paso } = esTamano ? escalaDeCierres(valores, referencia) : escalaDeVictorias(valores, referencia);
-  const decimales = paso < 1 ? 1 : 0;
+  const { piso, techo, paso } = escalaDeDatos(valores, referencia, esTamano ? ESCALA_CIERRES : ESCALA_VICTORIAS);
+  const decimales = paso < 0.5 ? 2 : paso < 1 ? 1 : 0;
   const rotulo = (v) => {
     const s = Math.abs(v).toLocaleString('es-VE', { minimumFractionDigits: decimales, maximumFractionDigits: decimales });
     return (v < 0 ? '\u2212' : '') + s + ' %';
@@ -226,9 +228,10 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
 
     // la rejilla y sus números: una sola escala, en por ciento de victorias o en por ciento del cierre
     ctx.font = '11px Lora, Georgia, serif';
-    const rayas = Math.round((techo - piso) / paso);
+    const primera = Math.ceil(piso / paso - 1e-9) * paso;
+    const rayas = Math.floor((techo - primera) / paso + 1e-9);
     for (let i = 0; i <= rayas; i++) {
-      const v = piso + i * paso;
+      const v = primera + i * paso;
       const yy = Y(v);
       const esCero = Math.abs(v) < 1e-9;
       ctx.strokeStyle = esCero ? '#5b6478' : '#323b52';

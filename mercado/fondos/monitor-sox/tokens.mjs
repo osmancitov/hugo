@@ -11,9 +11,10 @@
 // Las dos gráficas del Registro son de todos los tokens, no de uno (20-dic-2026, norma del dueño), y viven en
 // registros/deficit-banda.mjs: «El déficit de la banda», con las dos curvas en por ciento de victorias, y «El tamaño
 // de los cierres», con las mismas curvas en el promedio de los cierres y la raya en su referencia. Cada una lleva una
-// sola escala ajustada a los datos del token, sin recortar las puntas: la del déficit es la de la casa, de 20 a 60, y
-// solo se abre si el token no cabe en ella; la del tamaño se ajusta siempre. Las piden las dos vistas del registro,
-// así que un token nuevo nace con las dos en cuanto llega a treinta ciclos: no hay que pedirlas ni configurarlas.
+// sola escala, y las dos se ajustan siempre a los datos del token (21-dic-2026): sin escala fija, sin recortar las
+// puntas, con un poco de aire arriba y abajo y un recorrido mínimo para que una serie casi plana no se amplíe. Las
+// piden las dos vistas del registro, así que un token nuevo nace con las dos en cuanto llega a treinta ciclos: no hay
+// que pedirlas ni configurarlas.
 export const TOKENS = {
   SOX: {
     nombre: 'SOX', titulo: 'Monitor SOX', modulo: './monitor-sox.mjs',
