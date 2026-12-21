@@ -31,7 +31,7 @@
 
 set -u
 
-VERSION="v2.23"
+VERSION="v2.25"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
