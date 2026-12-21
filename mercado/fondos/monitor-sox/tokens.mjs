@@ -7,6 +7,11 @@
 //            'rango' → k × el rango de la ventana, la banda del estudio de ciclos del 19-dic-2026.
 //   fichas   las dos del par (SOX) o una sola (un token suelto).
 //   modulo   el motor que dibuja la página de ese token.
+//
+// La gráfica de déficit de la banda es de todos los tokens del Registro, no de uno (20-dic-2026, norma del dueño):
+// dos curvas en por ciento de victorias, una sola escala y la raya de la referencia, en registros/deficit-banda.mjs.
+// La piden las dos vistas del registro, así que un token nuevo nace con ella en cuanto llega a treinta ciclos; no
+// hay que pedirla ni configurarla, y si sus datos no caben en la escala de 20 a 60, la escala se ajusta a ellos.
 export const TOKENS = {
   SOX: {
     nombre: 'SOX', titulo: 'Monitor SOX', modulo: './monitor-sox.mjs',
