@@ -1,11 +1,16 @@
 // El déficit de la banda (20-dic-2026): la distancia entre el porcentaje de victorias de la ventana de 30 ciclos y
-// la referencia de la serie, en puntos, con la acumulada al lado en su propio eje. El método está escrito entero en
-// el Taller («El déficit de la banda», 19-dic-2026). Los ciclos y sus cierres son los mismos que dibuja la curva de
-// arriba: curva.mjs los deja en window.__curva, así que aquí solo se cuentan las victorias, sin volver a bajar la
-// serie ni recalcular los ciclos. Cuando la cola viva mueve el ciclo en curso, la gráfica se rehace con él.
+// la referencia de la serie, con la acumulada al lado. El método está escrito entero en el Taller («El déficit de la
+// banda», 19-dic-2026). Las dos curvas van en una sola escala, en por ciento de victorias, de 25 a 50, y la raya
+// marca la referencia, de 20 a 60 % para que el pico de la ventana no toque el techo (20-dic-2026, criterio del
+// dueño: la distancia se lee como porcentaje, no como puntos, y en una sola escala). Los
+// ciclos y sus cierres son los mismos que dibuja la curva de arriba: curva.mjs los deja en window.__curva, así que
+// aquí solo se cuentan las victorias, sin volver a bajar la serie ni recalcular los ciclos. Cuando la cola viva mueve
+// el ciclo en curso, la gráfica se rehace con él.
 import { TOKENS, horasDe } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
 const VENTANA = 30;
+const PISO = 20;   // el suelo de la escala, en por ciento de victorias
+const TECHO = 60;  // y su techo: lo que se salga de ahí se recorta y la nota lo dice
 const lienzo = document.getElementById('deficit');
 const nota = document.getElementById('deficit-nota');
 const ctx = lienzo ? lienzo.getContext('2d') : null;
@@ -28,7 +33,7 @@ function cuenta(cierres) {
     if (i >= VENTANA) enVentana -= gana[i - VENTANA];
     suma += gana[i];
     if (i + 1 >= VENTANA) {
-      ventana.push({ ciclo: i + 1, puntos: (100 * enVentana) / VENTANA - referencia });
+      ventana.push({ ciclo: i + 1, pct: (100 * enVentana) / VENTANA });
       acumulada.push({ ciclo: i + 1, pct: (100 * suma) / (i + 1) });
     }
   }
@@ -70,16 +75,6 @@ function dibuja() {
   }
   const { n, victorias, referencia, ventana, acumulada } = cuenta(cierres);
 
-  // El eje de la izquierda es la ventana, en puntos; el de la derecha, la acumulada, en por ciento de victorias. Los
-  // dos se recortan a lo que ocupan sus curvas y se centran en la referencia: así la raya de la referencia es una
-  // sola y las dos curvas se leen contra ella.
-  const topePuntos = Math.max(1, ...ventana.map((p) => Math.abs(p.puntos)));
-  const topePct = Math.max(0.5, ...acumulada.map((p) => Math.abs(p.pct - referencia)));
-  const L = topePuntos * 1.12;
-  const Rp = topePct * 1.12;
-  const pasoPuntos = [0.5, 1, 2, 5, 10, 20, 25, 50, 100].find((p) => (2 * L) / p <= 5) || 500;
-  const pasoPct = [1, 2, 5, 10, 25, 50].find((p) => (2 * Rp) / p <= 8) || 500;
-
   const T = TOKENS.SOX;
   const friccion = Number.isFinite(fuente.friccion) ? fuente.friccion : null;
   const parametros = 'banda de ' + horasDe(T) + ' h (' + T.ventana + ' velas), bordes al ' + Math.round(T.k * 100)
@@ -96,12 +91,12 @@ function dibuja() {
   ctx.clearRect(0, 0, W, H);
 
   const angosto = W < 660;
-  const ML = angosto ? 38 : 52;
-  const MR = angosto ? 44 : 54;
+  const ML = angosto ? 42 : 54;
+  const MR = angosto ? 12 : 16;
   const disponible = W - ML - MR;
 
   // el encabezado: el token y los parámetros de su banda (el método los pide en el título), y la leyenda de las dos
-  // curvas con su eje. En el teléfono se reparte en las líneas que hagan falta.
+  // curvas. En el teléfono se reparte en las líneas que hagan falta.
   ctx.textBaseline = 'middle';
   ctx.textAlign = 'left';
   ctx.font = '600 14px Cinzel, Georgia, serif';
@@ -127,8 +122,8 @@ function dibuja() {
 
   // la leyenda, en las filas que quepan
   const leyenda = [
-    { color: '#7fb2e5', texto: 'ventana de 30 (puntos, eje izquierdo)', trazo: false },
-    { color: '#e0c07a', texto: 'acumulada (%, eje derecho)', trazo: false },
+    { color: '#7fb2e5', texto: 'ventana de 30', trazo: false },
+    { color: '#e0c07a', texto: 'acumulada', trazo: false },
     { color: '#8b8f9a', texto: 'referencia ' + porCiento(referencia), trazo: true },
   ];
   ctx.font = '11px Lora, Georgia, serif';
@@ -156,14 +151,13 @@ function dibuja() {
   const MB = 30;
 
   const X = (ciclo) => ML + ((ciclo - VENTANA) / Math.max(1, n - VENTANA)) * disponible;
-  const Yp = (puntos) => MT + (1 - (puntos + L) / (2 * L)) * (H - MT - MB);
-  const Yc = (pct) => MT + (1 - (pct - referencia + Rp) / (2 * Rp)) * (H - MT - MB);
+  const Y = (pct) => MT + (1 - (pct - PISO) / (TECHO - PISO)) * (H - MT - MB);
 
-  // la rejilla sale del eje de la izquierda, en puntos; el de la derecha pone sus marcas y sus números al borde
+  // la rejilla y sus números: una sola escala, en por ciento de victorias
   ctx.font = '11px Lora, Georgia, serif';
-  for (let v = Math.ceil(-L / pasoPuntos) * pasoPuntos; v <= L; v += pasoPuntos) {
-    if (Math.abs(v) < 1e-9) continue;
-    const yy = Yp(v);
+  const pasoPct = angosto ? 10 : 5;
+  for (let v = PISO; v <= TECHO; v += pasoPct) {
+    const yy = Y(v);
     ctx.strokeStyle = '#323b52';
     ctx.lineWidth = 1;
     ctx.beginPath();
@@ -172,11 +166,11 @@ function dibuja() {
     ctx.stroke();
     ctx.fillStyle = '#b4bac6';
     ctx.textAlign = 'right';
-    ctx.fillText(signo(v, pasoPuntos < 1 ? 1 : 0), ML - 7, yy);
+    ctx.fillText(v + ' %', ML - 7, yy);
   }
 
-  // la raya de la referencia: el cero del eje de la izquierda y el tanto por ciento de la serie en el de la derecha
-  const yRef = Yp(0);
+  // la raya de la referencia, con su tanto por ciento
+  const yRef = Y(referencia);
   ctx.strokeStyle = '#8b8f9a';
   ctx.lineWidth = 1.3;
   ctx.setLineDash([5, 4]);
@@ -185,23 +179,6 @@ function dibuja() {
   ctx.lineTo(W - MR, yRef);
   ctx.stroke();
   ctx.setLineDash([]);
-  ctx.fillStyle = '#b4bac6';
-  ctx.textAlign = 'right';
-  ctx.fillText('0', ML - 7, yRef);
-
-  // el eje de la derecha: el porcentaje de victorias de la acumulada, con sus marcas
-  for (let v = Math.ceil((referencia - Rp) / pasoPct) * pasoPct; v <= referencia + Rp; v += pasoPct) {
-    const yy = Yc(v);
-    ctx.strokeStyle = '#4a5470';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(W - MR, yy);
-    ctx.lineTo(W - MR + 4, yy);
-    ctx.stroke();
-    ctx.fillStyle = '#b4bac6';
-    ctx.textAlign = 'left';
-    ctx.fillText(v.toLocaleString('es-VE', { maximumFractionDigits: pasoPct < 1 ? 1 : 0 }) + ' %', W - MR + 8, yy);
-  }
 
   // el eje de abajo: los ciclos, desde el 30, que es donde arrancan las dos curvas
   ctx.textAlign = 'center';
@@ -229,16 +206,16 @@ function dibuja() {
   ctx.fillStyle = '#9aa0ac';
   ctx.fillText('ciclos', W - MR, H - MB + 27);
 
-  // las dos curvas
+  // las dos curvas, con la misma escala
   ctx.save();
   ctx.beginPath();
   ctx.rect(ML, MT, disponible, H - MT - MB);
   ctx.clip();
-  const traza = (serie, Y, color) => {
+  const traza = (serie, color) => {
     ctx.beginPath();
     for (let i = 0; i < serie.length; i++) {
       const x = X(serie[i].ciclo);
-      const yy = Y(serie[i].puntos !== undefined ? serie[i].puntos : serie[i].pct);
+      const yy = Y(serie[i].pct);
       if (i === 0) ctx.moveTo(x, yy);
       else ctx.lineTo(x, yy);
     }
@@ -248,28 +225,34 @@ function dibuja() {
     ctx.stroke();
     const fin = serie[serie.length - 1];
     ctx.beginPath();
-    ctx.arc(X(fin.ciclo), Y(fin.puntos !== undefined ? fin.puntos : fin.pct), 3, 0, Math.PI * 2);
+    ctx.arc(X(fin.ciclo), Y(fin.pct), 3, 0, Math.PI * 2);
     ctx.fillStyle = color;
     ctx.fill();
   };
-  traza(ventana, Yp, '#7fb2e5');
-  traza(acumulada, Yc, '#e0c07a');
+  traza(ventana, '#7fb2e5');
+  traza(acumulada, '#e0c07a');
   ctx.restore();
 
-  // la nota con las cifras del método: la ventana que más sube, la que más baja y el recorrido de la acumulada
-  const alta = ventana.reduce((a, b) => (b.puntos > a.puntos ? b : a));
-  const baja = ventana.reduce((a, b) => (b.puntos < a.puntos ? b : a));
-  const pcts = acumulada.map((p) => p.pct);
+  // la nota con las cifras del método: la ventana que más sube, la que más baja, el recorrido de la acumulada y lo
+  // que se salga de la escala, que se recorta pero se nombra
+  const alta = ventana.reduce((a, b) => (b.pct > a.pct ? b : a));
+  const baja = ventana.reduce((a, b) => (b.pct < a.pct ? b : a));
+  const pctsAcum = acumulada.map((p) => p.pct);
   const cierra = acumulada[acumulada.length - 1];
+  const fuera = [alta.pct, baja.pct, ...pctsAcum].filter((v) => v > TECHO || v < PISO);
   if (nota) {
     nota.textContent = n.toLocaleString('es-VE') + ' ciclos y ' + victorias.toLocaleString('es-VE')
-      + ' victorias: la referencia es ' + porCiento(referencia) + ', el cero de la izquierda y la raya. '
-      + 'La ventana de 30 más alta cierra en el ciclo ' + alta.ciclo + ' con ' + signo(alta.puntos) + ' puntos; la más baja, en el '
-      + baja.ciclo + ' con ' + signo(baja.puntos) + '. La acumulada, del ciclo 30 al ' + cierra.ciclo + ', va de '
-      + porCiento(Math.min(...pcts)) + ' a ' + porCiento(Math.max(...pcts)) + ' y cierra en ' + porCiento(cierra.pct) + '.';
+      + ' victorias: la referencia es ' + porCiento(referencia) + ' de victorias y la raya la marca. '
+      + 'La ventana de 30 más alta cierra en el ciclo ' + alta.ciclo + ' con ' + porCiento(alta.pct) + '; la más baja, en el '
+      + baja.ciclo + ' con ' + porCiento(baja.pct) + '. La acumulada, del ciclo 30 al ' + cierra.ciclo + ', va de '
+      + porCiento(Math.min(...pctsAcum)) + ' a ' + porCiento(Math.max(...pctsAcum)) + ' y cierra en ' + porCiento(cierra.pct) + '.'
+      + (fuera.length
+        ? ' La escala va de ' + PISO + ' a ' + TECHO + ' %: la ventana llega a ' + porCiento(Math.max(...fuera))
+          + ' y a ' + porCiento(Math.min(...fuera)) + ', y esa punta se recorta.'
+        : '');
   }
 
-  window.__deficit = { ciclos: n, victorias, referencia, ventana: ventana.length };
+  window.__deficit = { ciclos: n, victorias, referencia, ventana: ventana.length, fuera: fuera.length };
 }
 
 if (ctx) {
