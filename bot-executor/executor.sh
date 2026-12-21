@@ -1,13 +1,17 @@
 #!/usr/bin/env bash
-# Executor v2.23
+# Executor v2.24
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
-#   primero orden de prueba y confirmación), etapa 3 (Automático: en cada
-#   cruce nuevo de la banda vende lo que haya del color saliente (si la
-#   cantidad redondeada pasa el mínimo; si no, se salta sin error) y
-#   compra el nuevo con todo. Tope 6 cambios en 15 h; orden fallida se
-#   reintenta y a la tercera falla seguida para y avisa).
-#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender  5) Automático
-#   6) exit: cierra el programa y, si la terminal es suya, la ventana
+#   primero orden de prueba y confirmación), etapa 3 (Automático, en dos
+#   formas: con stop y sin stop. Las dos hacen lo mismo en cada cruce nuevo
+#   de la banda: venden lo que haya del color saliente (si la cantidad
+#   redondeada pasa el mínimo; si no, se salta sin error) y compran el nuevo
+#   con todo. La de con stop vende antes, sola, cuando el PR de una vela
+#   cerrada baja del nivel de Salida, que persigue el máximo del ciclo; la de
+#   sin stop no tiene esa salida y aguanta hasta el cruce. Tope 6 cambios en
+#   15 h; orden fallida se reintenta y a la tercera falla seguida para y avisa).
+#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender
+#   5) Automático con stop  6) Automático sin stop
+#   7) exit: cierra el programa y, si la terminal es suya, la ventana
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
 #   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
@@ -554,6 +558,9 @@ comprar() {
 
 
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la banda ---
+# Dos formas (21-dic-2026, pedido del dueño): con stop, la de siempre, con la
+# Salida que persigue el máximo del ciclo, y sin stop, la misma vuelta sin esa
+# salida: aguanta hasta el cruce.
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
@@ -1477,7 +1484,9 @@ vender_suelo() {
 # todo. Si hay saldos mixtos al encenderse, avisa y alinea en el primer
 # cruce. Tope de 6 cambios en 15 h: al llegar, para y avisa. Orden fallida:
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
+# $1 = con_stop (con la Salida) o sin_stop (sin ella); por defecto, con_stop.
 automatico() {
+  local con_stop="${1:-con_stop}"
   leer_claves || return
   local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
@@ -1651,6 +1660,12 @@ automatico() {
       else
         lleva_zona=""
       fi
+      # el modo abre el bloque (21-dic-2026): el mismo parte sale para las dos
+      # formas del Automático, y así el canal dice cuál está corriendo
+      case "$con_stop" in
+        con_stop) suma "Automático con stop" ;;
+        *)        suma "Automático sin stop" ;;
+      esac
       case "$zona" in
         verde) suma "$(printf '\360\237\237\242')" ;;
         roja)  suma "$(printf '\360\237\224\264')" ;;
@@ -1800,8 +1815,10 @@ automatico() {
       # actual; (100 + PR + 0,4) lo convierte a la base de entrada sin cobrar otra fricción.
       # La Salida es el 4 % del precio máximo llevado a puntos de PR (18-dic-2026,
       # pedido del dueño: 4 puntos fijos se desviaban a medida que crecía la PR).
+      # Solo la tiene el Automático con stop (21-dic-2026): sin stop no hay nivel
+      # S ni venta temprana, y el renglón S/C muestra la S con un guion.
       suelo_num=""; suelo=""; subsuelo=""
-      if [ -n "$prmax" ]; then
+      if [ "$con_stop" = "con_stop" ] && [ -n "$prmax" ]; then
         suelo_num=$(awk -v p="${prmax/,/.}" 'BEGIN { printf "%.1f", p - 0.04 * (100 + p) }')
       fi
       if [ -n "$pneto" ] && [ -n "$piso" ]; then
@@ -1873,7 +1890,7 @@ automatico() {
       fi
       # Solo el Suelo puede vender aquí. Una orden a mercado no garantiza ese precio;
       # la comparación es con el PR de la vela cerrada, en la misma escala del parte.
-      if [ -z "$disparo" ] && [ -z "$vela_vieja" ] && [ "$ESTADO_LECTURA" = "ok" ] \
+      if [ "$con_stop" = "con_stop" ] && [ -z "$disparo" ] && [ -z "$vela_vieja" ] && [ "$ESTADO_LECTURA" = "ok" ] \
          && [ -n "$suelo_num" ] && [ -n "$pneto" ] && [ -n "$max_cruce_observado" ] \
          && [ "$max_cruce_observado" != "$suelo_hist_ts" ] \
          && awk -v p="${pneto/,/.}" -v s="$suelo_num" 'BEGIN { exit !(p <= s) }'; then
@@ -2108,7 +2125,7 @@ avisos_nivel_pr() {
 }
 
 # la terminal donde corre el programa, cuando es suya y está al frente
-# (18-dic-2026, pedido del dueño: la opción 6 cierra también la ventana). Si lo
+# (18-dic-2026, pedido del dueño: la opción de salir cierra también la ventana). Si lo
 # lanzó un script, nohup o quedó en segundo plano, no hay terminal propia y no
 # se toca nada ajeno.
 terminal_propia() {
@@ -2137,7 +2154,7 @@ terminal_propia() {
   return 0
 }
 
-# la opción 6: se cierra el programa y, si la terminal es suya, la ventana. Al
+# la opción 7: se cierra el programa y, si la terminal es suya, la ventana. Al
 # intérprete se le manda el mismo SIGHUP que manda la terminal al cerrarse, para
 # que salga como si se hubiera escrito exit. Se manda desde un proceso aparte y
 # con una pausa corta, para que el programa alcance a recoger lo suyo.
@@ -2165,8 +2182,9 @@ while true; do
   echo "  2) Saldo"
   echo "  3) Comprar"
   echo "  4) Vender"
-  echo "  5) Automático"
-  echo "  6) exit"
+  echo "  5) Automático con stop"
+  echo "  6) Automático sin stop"
+  echo "  7) exit"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -2178,8 +2196,9 @@ while true; do
     2) echo; saldo ;;
     3) echo; comprar ;;
     4) echo; vender ;;
-    5) echo; automatico ;;
-    6) echo; salir_del_todo ;;
+    5) echo; automatico con_stop ;;
+    6) echo; automatico sin_stop ;;
+    7) echo; salir_del_todo ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac

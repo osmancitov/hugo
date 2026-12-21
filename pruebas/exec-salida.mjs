@@ -37,6 +37,28 @@ test('a PR alta el nivel queda por encima de la resta de 4 puntos', () => {
   assert.notEqual(nivel(45.8), '41.8');
 });
 
+test('la Salida solo existe en el Automático con stop', () => {
+  // 21-dic-2026: el automático se partió en dos. La forma sin stop no calcula el
+  // nivel ni vende antes del cruce; la de con stop es la de siempre.
+  assert.ok(
+    FUENTE.includes('if [ "$con_stop" = "con_stop" ] && [ -n "$prmax" ]; then'),
+    'el nivel de Salida se calcula solo en el Automático con stop',
+  );
+  assert.ok(
+    FUENTE.includes('if [ "$con_stop" = "con_stop" ] && [ -z "$disparo" ]'),
+    'la venta por Salida también exige el modo con stop',
+  );
+});
+
+test('el menú ofrece las dos formas y el parte dice cuál corre', () => {
+  assert.ok(FUENTE.includes('echo "  5) Automático con stop"'), 'opción 5: Automático con stop');
+  assert.ok(FUENTE.includes('echo "  6) Automático sin stop"'), 'opción 6: Automático sin stop');
+  assert.ok(FUENTE.includes('5) echo; automatico con_stop ;;'), 'la 5 arranca el automático con stop');
+  assert.ok(FUENTE.includes('6) echo; automatico sin_stop ;;'), 'la 6 arranca el automático sin stop');
+  assert.ok(FUENTE.includes('suma "Automático con stop"'), 'el parte nombra el modo con stop');
+  assert.ok(FUENTE.includes('suma "Automático sin stop"'), 'el parte nombra el modo sin stop');
+});
+
 test('no queda la resta de 4 puntos fijos', () => {
   assert.ok(!/printf "%\.1f", p - 4 \}/.test(FUENTE), 'volvió la resta de 4 puntos fijos en el nivel de Salida');
 });

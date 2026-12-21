@@ -17,11 +17,19 @@ Reglas fijadas por Osmancito, con la fecha en que las fijó. Lo que diga «decis
 
 ## El Executor (17-dic-2026)
 
-- **La Salida vende el ciclo antes del cruce** (v2.16, 17-dic-2026, commit 58836c4d1): el nivel es el PR máximo del ciclo menos el 4 % de (100 + PR máximo), o sea `prmax − 0,04 × (100 + prmax)`. Si el PR de una vela cerrada lo toca o baja, el Executor vende a mercado la ficha que tiene y no compra otra; la reentrada es el cruce siguiente. Una sola venta por ciclo.
+- **La Salida vende el ciclo antes del cruce** (v2.16, 17-dic-2026, commit 58836c4d1): el nivel es el PR máximo del ciclo menos el 4 % de (100 + PR máximo), o sea `prmax − 0,04 × (100 + prmax)`. Si el PR de una vela cerrada lo toca o baja, el Automático con stop vende a mercado la ficha que tiene y no compra otra; la reentrada es el cruce siguiente. Una sola venta por ciclo.
 - **El cruce manda sobre la Salida**: si la misma vela cruza de color, se ejecuta el cruce normal y no se manda una venta de salida aparte.
-- **Dos salidas, la que llegue primero**: vende la Salida si el PR toca su nivel (el máximo del ciclo menos el 4 % de 100 + máximo), y vende en el cruce si la razón toca el borde de la banda.
+- **Dos salidas, la que llegue primero**: en el Automático con stop, vende la Salida si el PR toca su nivel (el máximo del ciclo menos el 4 % de 100 + máximo), y vende en el cruce si la razón toca el borde de la banda.
 - **La C mide el cruce, no lo dispara**: el cruce se detecta sobre la razón tocando el borde de la banda, no comparando el PR contra la C. La C es esa distancia al cruce puesta en puntos de PR, y se mueve cada minuto con el PR y con la banda.
 - **El 4 de la Salida no es el 4 de la banda**: la banda es ±4 % de la razón sobre el eje y no se mueve; la Salida es el 4 % del precio máximo llevado a puntos de PR, y por eso crece con la PR.
+
+## El Executor en dos formas (21-dic-2026)
+
+- **Dos automáticos en el menú**: el que había pasa a llamarse «Automático con stop» (opción 5) y se agrega «Automático sin stop» (opción 6); exit pasa a la 7. Es el mismo programa: una sola función, con el modo como dato.
+- **Las dos formas hacen lo mismo en el ciclo**: al cruce venden el color saliente y compran el nuevo con todo, con el mismo tope de 6 cambios en 15 h y los mismos reintentos. Nada más cambia entre una y otra.
+- **Con stop lleva la Salida**: el nivel S = prmax − 0,04 × (100 + prmax) persigue el máximo del ciclo y vende el 4 % del precio máximo abajo, antes del cruce.
+- **Sin stop no tiene esa salida**: no calcula el nivel S ni vende antes de tiempo; la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. El renglón S/C del parte muestra la S con un guion.
+- **El parte dice el modo**: la primera línea del bloque, en pantalla y en Slack, lleva el nombre del automático que corre.
 
 ## El registro vivo (25-nov-2026)
 
