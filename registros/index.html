@@ -25,8 +25,8 @@ document.getElementById('vista-eden').hidden = clave === 'SOX';
 if (clave === 'SOX') {
   await import('./registros-sox.mjs');
   await import('./curva.mjs?v=2');
-  await import('./deficit-banda.mjs?v=2');
+  await import('./deficit-banda.mjs?v=3');
 } else {
-  await import('./token.mjs?v=' + encodeURIComponent(clave) + '-2');
+  await import('./token.mjs?v=' + encodeURIComponent(clave) + '-3');
 }
 </script></body></html>
