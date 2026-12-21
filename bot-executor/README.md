@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.24**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.25**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -10,8 +10,8 @@ La versión va al lado del título: **v2.24**. Es numérica, nació en 0.01 y su
 2. **Saldo**: las monedas con saldo, de todas las billeteras, y al final, tras un renglón en blanco, los dos precios vivos (`SOXL` y `SOXS`) de la misma fuente del saldo: la marca de precio que queda en el canal junto a la hora.
 3. **Comprar**: con el saldo en dólares, a precio de mercado.
 4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
-5. **Automático con stop**: el monitor que opera solo, con la Salida que persigue el máximo del ciclo.
-6. **Automático sin stop**: el mismo monitor, sin esa salida: aguanta hasta el cruce.
+5. **Automático**: el monitor que opera solo; aguanta hasta el cruce, sin Salida.
+6. **Auto Stop**: el mismo monitor, con la Salida que persigue el máximo del ciclo.
 7. **exit**: cierra el programa y, si la terminal es suya, también la ventana.
 
 El prompt de todos los menús es `ejecutar:`. Esc sale del menú principal y, en los submenús de comprar y vender, vuelve al anterior sin ejecutar nada. Ctrl+C sale desde cualquier parte. **exit** cierra el programa y la ventana de la terminal, pero solo cuando esa terminal es suya: si el programa lo lanzó un script, con nohup o quedó en segundo plano, cierra solo el programa y no toca la terminal. La lectura es tecla a tecla: un Esc solo se reconoce como salida y las flechas se ignoran.
@@ -24,7 +24,7 @@ Siempre a mercado y siempre manuales. Montos: todo o una cantidad en dólares. A
 
 Se enciende desde la opción 5 o la 6 y corre hasta que él lo para, hasta llegar al tope de cambios o hasta que una orden falla tres veces seguidas.
 
-**Las dos formas.** Hacen la misma vuelta y lo mismo en cada cruce: venden lo que haya del color saliente y compran el nuevo con todo, con los mismos topes y los mismos reintentos. La diferencia es la Salida. **Con stop** es la de siempre: el nivel de Salida persigue el máximo del ciclo y vende antes del cruce. **Sin stop** no tiene ese nivel ni esa venta: la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. El parte abre con el nombre del modo que corre, y en el de sin stop el renglón S/C muestra la S con un guion.
+**Las dos formas.** Hacen la misma vuelta y lo mismo en cada cruce: venden lo que haya del color saliente y compran el nuevo con todo, con los mismos topes y los mismos reintentos. La diferencia es la Salida. **Automático** (opción 5) no la tiene: la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. **Auto Stop** (opción 6) es el de la Salida: el nivel persigue el máximo del ciclo y vende antes del cruce. El parte abre con el nombre del modo que corre, y en el Automático el renglón S/C muestra la S con un guion.
 
 **La vuelta.** Una por minuto, pegada al :00. A los dos segundos se piden juntas las velas y los precios. El rango sigue siendo de 900 velas cerradas de 1 minuto. Se guardan en `keys/.velas-SOXLBUSDT` y `keys/.velas-SOXSBUSDT` los cierres que permiten reproducir la misma página de hasta 1.000 velas. Normalmente se pide solo el nuevo cierre por par y, si ya llegó, la vela abierta, que indica el largo de la página pero no entra en la cuenta. Si hay un hueco, el archivo no sirve, o la vela sigue atrasada, se vuelve a la página completa y a los mismos reintentos. Si aun así no llega la vela, esa vuelta no decide ni opera.
 
@@ -36,7 +36,7 @@ Se enciende desde la opción 5 o la 6 y corre hasta que él lo para, hasta llega
 
 **En un cruce** vende lo que haya del color saliente y compra el nuevo con todo el saldo. El reporte va con títulos secos y el detalle sangrado debajo, uno por bloque: `Vendiendo rojo:` con lo vendido y la comisión, `Saldos:` con verde, rojo, USDT y BNB, un renglón en blanco, `Comprando verde:` igual que la venta, y al final `Estado actual:` con el verde, el rojo y la línea de alineación, cada uno en su renglón, más el `Holding`. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja, espera cinco segundos y relee, hasta tres veces, antes de decir que no hay con qué comprar. El ciclo se mantiene hasta un cruce al color contrario; si solo tiene dólares, solo compra; si no hay nada que convertir, no hace nada.
 
-**Salida (solo en el Automático con stop).** El nivel de Salida es el PR máximo del ciclo menos el 4 % de (100 + PR máximo): el 4 % del precio máximo, en puntos de PR. Si el PR de una vela cerrada toca o baja de ese nivel y el Executor confirma la ficha y su saldo disponible, vende esa ficha a mercado sin comprar otra. Compara los valores del parte, que ya llevan el descuento de entrada de 0,4 puntos; no lo descuenta de nuevo. Si la misma vela cruza de color, manda el cruce normal y no se envía una venta aparte. Cruce es la distancia al cruce en la escala del PR y se mueve cada minuto: no se compara con el PR, porque el cruce se detecta en la razón tocando el borde de la banda. Aplica el desplazamiento estimado de la ficha desde el precio actual y lo expresa respecto del precio de entrada: `PR + (100 + PR + 0,4) × d`, con `d` en fracción (por ejemplo, `−0,099` para `−9,9 %`). Supone que ambas fichas se mueven el mismo porcentaje en sentidos opuestos.
+**Salida (solo en el Auto Stop).** El nivel de Salida es el PR máximo del ciclo menos el 4 % de (100 + PR máximo): el 4 % del precio máximo, en puntos de PR. Si el PR de una vela cerrada toca o baja de ese nivel y el Executor confirma la ficha y su saldo disponible, vende esa ficha a mercado sin comprar otra. Compara los valores del parte, que ya llevan el descuento de entrada de 0,4 puntos; no lo descuenta de nuevo. Si la misma vela cruza de color, manda el cruce normal y no se envía una venta aparte. Cruce es la distancia al cruce en la escala del PR y se mueve cada minuto: no se compara con el PR, porque el cruce se detecta en la razón tocando el borde de la banda. Aplica el desplazamiento estimado de la ficha desde el precio actual y lo expresa respecto del precio de entrada: `PR + (100 + PR + 0,4) × d`, con `d` en fracción (por ejemplo, `−0,099` para `−9,9 %`). Supone que ambas fichas se mueven el mismo porcentaje en sentidos opuestos.
 
 La salida queda en `registros/saldos.txt` y su estado se guarda en `keys/.salida-suelo`. Si se confirma, no hay otra venta por Salida para ese mismo ciclo; la siguiente entrada se decide en el cruce normal. Si Binance no confirma la orden, el Automático para y no la vuelve a enviar; al volver a entrar consulta su estado antes de operar. El precio final lo decide el mercado, no el nivel de PR. Si instalas el Executor en más de un aparato, ejecuta el Automático en uno solo por cuenta.
 
@@ -70,7 +70,7 @@ Viven solo en `keys/`, junto al script: `.binance-api-key`, `.binance-secret-key
 
 1. Solo lectura: saldo y actualizar.
 2. Vender y comprar manuales.
-3. Ejecución automática al cruce de la banda, en dos formas: con stop y sin stop.
+3. Ejecución automática al cruce de la banda, en dos formas: Automático y Auto Stop.
 
 ## Estilo
 

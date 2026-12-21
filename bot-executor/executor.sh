@@ -1,16 +1,16 @@
 #!/usr/bin/env bash
-# Executor v2.24
+# Executor v2.25
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático, en dos
-#   formas: con stop y sin stop. Las dos hacen lo mismo en cada cruce nuevo
-#   de la banda: venden lo que haya del color saliente (si la cantidad
+#   formas: Automático y Auto Stop. Las dos hacen lo mismo en cada cruce
+#   nuevo de la banda: venden lo que haya del color saliente (si la cantidad
 #   redondeada pasa el mínimo; si no, se salta sin error) y compran el nuevo
-#   con todo. La de con stop vende antes, sola, cuando el PR de una vela
-#   cerrada baja del nivel de Salida, que persigue el máximo del ciclo; la de
-#   sin stop no tiene esa salida y aguanta hasta el cruce. Tope 6 cambios en
-#   15 h; orden fallida se reintenta y a la tercera falla seguida para y avisa).
+#   con todo. El Auto Stop vende antes, sola, cuando el PR de una vela
+#   cerrada baja del nivel de Salida, que persigue el máximo del ciclo; el
+#   Automático no tiene esa salida y aguanta hasta el cruce. Tope 6 cambios
+#   en 15 h; orden fallida se reintenta y a la tercera falla seguida para y avisa).
 #   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender
-#   5) Automático con stop  6) Automático sin stop
+#   5) Automático  6) Auto Stop
 #   7) exit: cierra el programa y, si la terminal es suya, la ventana
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
@@ -558,9 +558,9 @@ comprar() {
 
 
 # --- Automático (etapa 3): cambio completo de moneda al cruce de la banda ---
-# Dos formas (21-dic-2026, pedido del dueño): con stop, la de siempre, con la
-# Salida que persigue el máximo del ciclo, y sin stop, la misma vuelta sin esa
-# salida: aguanta hasta el cruce.
+# Dos formas (21-dic-2026, pedido del dueño): el Automático aguanta hasta el
+# cruce y el Auto Stop es el de siempre, con la Salida que persigue el máximo
+# del ciclo.
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
@@ -1484,7 +1484,7 @@ vender_suelo() {
 # todo. Si hay saldos mixtos al encenderse, avisa y alinea en el primer
 # cruce. Tope de 6 cambios en 15 h: al llegar, para y avisa. Orden fallida:
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
-# $1 = con_stop (con la Salida) o sin_stop (sin ella); por defecto, con_stop.
+# $1 = con_stop (el Auto Stop, con la Salida) o sin_stop (el Automático); por defecto, con_stop.
 automatico() {
   local con_stop="${1:-con_stop}"
   leer_claves || return
@@ -1661,10 +1661,10 @@ automatico() {
         lleva_zona=""
       fi
       # el modo abre el bloque (21-dic-2026): el mismo parte sale para las dos
-      # formas del Automático, y así el canal dice cuál está corriendo
+      # formas del automático, y así el canal dice cuál está corriendo
       case "$con_stop" in
-        con_stop) suma "Automático con stop" ;;
-        *)        suma "Automático sin stop" ;;
+        con_stop) suma "Auto Stop" ;;
+        *)        suma "Automático" ;;
       esac
       case "$zona" in
         verde) suma "$(printf '\360\237\237\242')" ;;
@@ -1815,8 +1815,8 @@ automatico() {
       # actual; (100 + PR + 0,4) lo convierte a la base de entrada sin cobrar otra fricción.
       # La Salida es el 4 % del precio máximo llevado a puntos de PR (18-dic-2026,
       # pedido del dueño: 4 puntos fijos se desviaban a medida que crecía la PR).
-      # Solo la tiene el Automático con stop (21-dic-2026): sin stop no hay nivel
-      # S ni venta temprana, y el renglón S/C muestra la S con un guion.
+      # Solo la tiene el Auto Stop (21-dic-2026): el Automático no tiene nivel S
+      # ni venta temprana, y el renglón S/C muestra la S con un guion.
       suelo_num=""; suelo=""; subsuelo=""
       if [ "$con_stop" = "con_stop" ] && [ -n "$prmax" ]; then
         suelo_num=$(awk -v p="${prmax/,/.}" 'BEGIN { printf "%.1f", p - 0.04 * (100 + p) }')
@@ -2182,8 +2182,8 @@ while true; do
   echo "  2) Saldo"
   echo "  3) Comprar"
   echo "  4) Vender"
-  echo "  5) Automático con stop"
-  echo "  6) Automático sin stop"
+  echo "  5) Automático"
+  echo "  6) Auto Stop"
   echo "  7) exit"
   echo
   printf "ejecutar: "
@@ -2196,8 +2196,8 @@ while true; do
     2) echo; saldo ;;
     3) echo; comprar ;;
     4) echo; vender ;;
-    5) echo; automatico con_stop ;;
-    6) echo; automatico sin_stop ;;
+    5) echo; automatico sin_stop ;;
+    6) echo; automatico con_stop ;;
     7) echo; salir_del_todo ;;
     0) break ;;
     *) echo "Opción no válida." ;;
