@@ -1,6 +1,15 @@
 [
   {
     "fecha": "21 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja alcista",
+    "desenlace": "Techo de 45,15 a las 10:32 am, piso de 41,19 a las 11:08 am y cierre en 44,27.",
+    "titulo": "El rebote de la última hora borró la caída del tramo",
+    "visto": "SOXL abrió en 44,11 a las 10:00 am y subió al techo de 45,15 a las 10:32 am. Treinta y seis minutos después tocó el piso de 41,19. Entre las 12:00 pm y las 4:00 pm se movió entre 41,68 y 42,84. A las 4:06 pm todavía tocó 42,21, pero subió a 44,49 a las 4:58 pm y cerró en 44,27 a las 5:00 pm (+0,36 % en el tramo).",
+    "modelo": "El rebote recuperó la apertura, pero no el techo de la mañana. Para el corte de las 4:00 am, mirar si sostiene el 44,11 o vuelve a la zona de 42."
+  },
+  {
+    "fecha": "21 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja bajista",
     "desenlace": "Techo de 46,31 a las 5:38 am, piso de 43,65 a las 9:48 am y cierre en 44,10.",
