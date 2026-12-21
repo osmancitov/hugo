@@ -256,7 +256,10 @@ if (!DATOS) {
   lienzo.addEventListener('dblclick', () => { vista = { x0: 0, x1: total }; dibuja(); });
   window.addEventListener('resize', dibuja);
   dibuja();
-  window.__curva = { get ciclos() { return ciclos.length; }, get minutos() { return total; }, get vista() { return { ...vista }; } };
+  // Los cierres quedan a la vista del déficit de la banda, que cuenta victorias sobre esta misma lista y no vuelve
+  // a bajar la serie (20-dic-2026). La cola viva avisa cuando añade un ciclo o mueve el que corre.
+  window.__curva = { get ciclos() { return ciclos.length; }, get minutos() { return total; }, get vista() { return { ...vista }; },
+    cierres: () => ciclos.map((c) => c.pr[c.pr.length - 1]), friccion: DATOS.friccion };
 
   // La cola viva (16-dic-2026, pedido del dueño): la serie se hornea una vez al día y el ciclo que corre se
   // quedaba congelado en el minuto del horneado. Aquí se estira con las velas de un minuto de Binance desde el
@@ -327,6 +330,7 @@ if (!DATOS) {
     if (Math.abs(vista.x1 - antes) < 1) vista = { x0: Math.max(0, total - (antes - vista.x0)), x1: total };
     pintaCajitas();
     dibuja();
+    window.dispatchEvent(new Event('ciclos-cambiados'));
   }
   try { await colaViva(); } catch { /* sin cola queda lo horneado, que ya está dibujado */ }
   const alMinuto = () => {
