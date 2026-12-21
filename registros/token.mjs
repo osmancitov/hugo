@@ -3,9 +3,9 @@
 // SOX (20-dic-2026): antes se bajaban 90.000 velas en el navegador y en el teléfono el registro tardaba. La
 // curva, las cajas y el zoom son los mismos del registro del SOX.
 import { TOKENS, tokenElegido } from '../mercado/fondos/monitor-sox/tokens.mjs';
-// La misma gráfica de déficit de la banda que el registro del SOX, con los ciclos de este token (20-dic-2026):
-// todo token del Registro la lleva, con la misma lectura.
-import { pintaDeficit } from './deficit-banda.mjs';
+// Las mismas dos gráficas del registro del SOX, con los ciclos de este token (20-dic-2026): el déficit de la banda
+// y el tamaño de los cierres. Todo token del Registro las lleva, con la misma lectura.
+import { pintaDeficit, pintaTamano } from './deficit-banda.mjs';
 
 const clave = tokenElegido();
 const T = TOKENS[clave];
@@ -74,15 +74,15 @@ if (!DATOS) {
   const factor = cierres.reduce((p, v) => p * (1 + v / 100), 1);
   pone('e-producto-todos', num(compuesta(cierres)) + ' %');
   pone('e-factor-todos', 'factor ' + factor.toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' · multiplicando los factores, en orden');
-  pintaDeficit({
-    lienzo: document.getElementById('deficit-token'),
-    nota: document.getElementById('deficit-token-nota'),
+  const datosGrafica = {
     cierres,
     token: clave,
     friccion: DATOS.friccion,
     ventana: DATOS.ventana,
     k: DATOS.k,
-  });
+  };
+  pintaDeficit({ ...datosGrafica, lienzo: document.getElementById('deficit-token'), nota: document.getElementById('deficit-token-nota') });
+  pintaTamano({ ...datosGrafica, lienzo: document.getElementById('tamano-token'), nota: document.getElementById('tamano-token-nota') });
 
   let vista = { x0: 0, x1: total };
   let arrastre = null;
