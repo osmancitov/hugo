@@ -8,10 +8,12 @@
 //   fichas   las dos del par (SOX) o una sola (un token suelto).
 //   modulo   el motor que dibuja la página de ese token.
 //
-// La gráfica de déficit de la banda es de todos los tokens del Registro, no de uno (20-dic-2026, norma del dueño):
-// dos curvas en por ciento de victorias, una sola escala y la raya de la referencia, en registros/deficit-banda.mjs.
-// La piden las dos vistas del registro, así que un token nuevo nace con ella en cuanto llega a treinta ciclos; no
-// hay que pedirla ni configurarla, y si sus datos no caben en la escala de 20 a 60, la escala se ajusta a ellos.
+// Las dos gráficas del Registro son de todos los tokens, no de uno (20-dic-2026, norma del dueño), y viven en
+// registros/deficit-banda.mjs: «El déficit de la banda», con las dos curvas en por ciento de victorias, y «El tamaño
+// de los cierres», con las mismas curvas en el promedio de los cierres y la raya en su referencia. Cada una lleva una
+// sola escala ajustada a los datos del token, sin recortar las puntas: la del déficit es la de la casa, de 20 a 60, y
+// solo se abre si el token no cabe en ella; la del tamaño se ajusta siempre. Las piden las dos vistas del registro,
+// así que un token nuevo nace con las dos en cuanto llega a treinta ciclos: no hay que pedirlas ni configurarlas.
 export const TOKENS = {
   SOX: {
     nombre: 'SOX', titulo: 'Monitor SOX', modulo: './monitor-sox.mjs',
