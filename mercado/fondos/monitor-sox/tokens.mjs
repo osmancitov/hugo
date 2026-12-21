@@ -21,6 +21,18 @@ export const TOKENS = {
     ventana: 900, banda: { modo: 'fijo', valor: 0.04 }, k: 0.22,
     descripcion: 'SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 15 horas y 1 día.',
   },
+  SOXL: {
+    nombre: 'SOXL', titulo: 'Monitor SOXL', modulo: './monitor-token.mjs',
+    fichas: ['SOXL'], simbolos: ['SOXLBUSDT'],
+    ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
+    descripcion: 'SOXL contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
+  },
+  SOXS: {
+    nombre: 'SOXS', titulo: 'Monitor SOXS', modulo: './monitor-token.mjs',
+    fichas: ['SOXS'], simbolos: ['SOXSBUSDT'],
+    ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
+    descripcion: 'SOXS contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
+  },
   EDEN: {
     nombre: 'EDEN', titulo: 'Monitor EDEN', modulo: './monitor-token.mjs',
     fichas: ['EDEN'], simbolos: ['EDENUSDT'],
@@ -29,7 +41,7 @@ export const TOKENS = {
   },
 };
 
-export const ORDEN = ['SOX', 'EDEN'];
+export const ORDEN = ['SOX', 'SOXL', 'SOXS', 'EDEN'];
 
 // El token de la dirección (?token=EDEN); sin parámetro manda el primero de la lista.
 export function tokenElegido() {
