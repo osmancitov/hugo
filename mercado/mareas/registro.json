@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "22 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 39,85 a las 5:10 am, piso de 36,92 a las 9:23 am y cierre en 37,23.",
+    "titulo": "SOXL perdió el 38 en la mañana y cerró en 37,23",
+    "visto": "SOXL abrió en 39,55 a las 4:00 am y marcó el techo de 39,85 a las 5:10 am. Bajó a 38,57 a las 5:49 am y volvió a rozar el 39 a las 7:02 am. Después cedió a 38,02 a las 7:39 am. El rebote a 38,49 a las 8:07 am duró poco: a las 8:58 am tocó 37,52 y a las 9:23 am marcó el piso de 36,92. Cerró en 37,23 a las 10:00 am (−5,87 % en el tramo).",
+    "modelo": "El cierre recuperó el 37, pero quedó lejos del 38. Para el corte de las 5:00 pm, mirar si vuelve a probar el 36,92 o recupera el 38."
+  },
+  {
     "fecha": "21 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
