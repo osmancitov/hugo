@@ -1,6 +1,15 @@
 [
   {
     "fecha": "23 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja alcista",
+    "desenlace": "Piso de 36,10 a las 10:31 am, techo de 40,49 a las 4:56 pm y cierre en 40,12.",
+    "titulo": "SOXL remontó desde 36,10 y cerró por encima de 40",
+    "visto": "SOXL abrió en 36,51 a las 10:00 am y tocó el piso de 36,10 a las 10:31 am. Rebotó a 38,57 a las 11:01 am, pero volvió a 36,84 a las 11:37 am. Desde ahí recuperó terreno: llegó a 38,00 a las 12:38 pm, a 38,70 a las 2:31 pm y a 39,00 a las 3:59 pm. En la última hora marcó el techo de 40,49 a las 4:56 pm y cerró en 40,12 a las 5:00 pm (+9,89 % en el tramo).",
+    "modelo": "Los rebotes de la tarde superaron el máximo de la mañana y el cierre quedó por encima de 40. Para el corte de las 4:00 am, mirar si sostiene el 40 o vuelve a la zona de 39."
+  },
+  {
+    "fecha": "23 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja bajista",
     "desenlace": "Techo de 38,08 al abrir, piso de 36,19 a las 9:46 am y cierre en 36,50.",
