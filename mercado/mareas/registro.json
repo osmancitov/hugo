@@ -1,5 +1,14 @@
 [
   {
+    "fecha": "23 dic",
+    "tramo": "hoy 4 am a 10 am",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 38,08 al abrir, piso de 36,19 a las 9:46 am y cierre en 36,50.",
+    "titulo": "SOXL abrió en el techo del tramo y cerró en 36,50",
+    "visto": "SOXL abrió en 38,08 a las 4:00 am y bajó a 36,85 a las 4:40 am. Rebotó a 37,87 a las 6:12 am, sin recuperar la apertura. A las 8:01 am tocó 36,81 y doce minutos después volvió a 37,31. El último rebote llegó a 37,34 a las 9:11 am, antes de la caída al piso de 36,19 a las 9:46 am. Cerró en 36,50 a las 10:00 am (−4,15 % en el tramo).",
+    "modelo": "Los rebotes se quedaron cada vez más lejos de la apertura y el cierre quedó cerca del piso. Para el corte de las 5:00 pm, mirar si recupera el 37,34 o vuelve a probar el 36,19."
+  },
+  {
     "fecha": "22 dic",
     "tramo": "ayer 5 pm a hoy 4 am",
     "franja": "Franja bajista",
