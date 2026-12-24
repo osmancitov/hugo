@@ -1,6 +1,6 @@
 {
  "mercado": "stock",
- "generado": "2026-12-17",
+ "generado": "2026-12-24",
  "activos": [
   {
    "codigo": "AAOI",
@@ -1052,6 +1052,13 @@
    ]
   },
   {
+   "codigo": "KUAISHOU",
+   "nombre": "Kuaishou Technology",
+   "meses": [
+    "2612"
+   ]
+  },
+  {
    "codigo": "LITE",
    "nombre": "Lumentum",
    "tipo": "empresa",
@@ -1098,6 +1105,13 @@
    "meses": [
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "MEITUAN",
+   "nombre": "Meituan",
+   "meses": [
     "2612"
    ]
   },
@@ -1345,6 +1359,13 @@
     "2609",
     "2610",
     "2611",
+    "2612"
+   ]
+  },
+  {
+   "codigo": "NVDL",
+   "nombre": "GraniteShares 2x Long NVDA ETF",
+   "meses": [
     "2612"
    ]
   },
