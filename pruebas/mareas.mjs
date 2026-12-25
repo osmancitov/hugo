@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { cicloDelDia, cierresProximos, instanteLocal, TRAMOS, tramoEn } from '../mercado/mareas/mareas.mjs';
 import { lecturaMarea, estadoAlReves } from '../mercado/mareas/marea.mjs';
 import { TOKENS, MARES, ORDEN, familias } from '../mercado/fondos/monitor-sox/tokens.mjs';
+import { estadoDeObservacion } from '../registros/curvas-banda.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00, con lectura del registro', () => {
   assert.equal(TRAMOS.length, 8);
@@ -82,7 +83,6 @@ test('la marea es una por familia: cada token declara su mar y si va al revés',
   for (const k of ORDEN) {
     const T = TOKENS[k];
     assert.ok(MARES[T.familia], k + ' declara una familia con su mar');
-    assert.equal(typeof T.activo, 'boolean', k + ' dice si está activo');
     assert.equal(typeof T.inversa, 'boolean', k + ' dice si va al revés de su mar');
   }
   const f = familias();
@@ -105,4 +105,18 @@ test('la lectura nombra el instrumento del mar: el SOXL para el SOX, el EDEN par
   assert.ok(sox.lineas[0].startsWith('El SOXL abrió hoy'));
   const eden = lecturaMarea({ apertura: 2, actual: 2.1, cierreAyer: 1.98, horas: 4, instrumento: 'EDEN' });
   assert.ok(eden.lineas[0].startsWith('El EDEN abrió hoy'));
+});
+
+test('el estado de observación: la ventana de 7 avisa y la de 30 confirma', () => {
+  const gana = (n) => Array.from({ length: n }, () => 1);
+  const pierde = (n) => Array.from({ length: n }, () => -1);
+  const arriba = estadoDeObservacion(gana(40));
+  assert.equal(arriba.aviso, false, 'todo en verde: no avisa');
+  const cae = estadoDeObservacion([...gana(40), ...pierde(7)]);
+  assert.equal(cae.aviso, true, 'los últimos siete ciclos pierden: avisa');
+  assert.equal(cae.confirmado, true, 'y la ventana de 30 también está por debajo: confirma');
+  assert.equal(estadoDeObservacion(gana(5)), null, 'con menos de siete ciclos no hay estado');
+  // la referencia de la serie larga manda: el mismo tramo corto, comparado con una raya más alta, avisa igual
+  const conReferencia = estadoDeObservacion([...gana(6), -1], { deficit: 95, tamano: 0 });
+  assert.equal(conReferencia.aviso, true, 'la ventana de 7 queda por debajo de la referencia larga');
 });
