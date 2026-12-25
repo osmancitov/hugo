@@ -19,7 +19,9 @@ import { velas1m, cerradas, ciclosDePuntos } from '../mercado/fondos/monitor-sox
 import { cuentaVictorias, cuentaCierres, cierresDe, estadoDeObservacion } from '../registros/curvas-banda.mjs';
 
 const HISTORIA = 90000; // 62 días de velas de un minuto, lo mismo que el Monitor
-const CORTA = 24000;    // la pasada corta: ocho ciclos del token más lento
+const CORTA = 24000;    // la pasada corta: unos siete ciclos del token más lento
+const CORTA_MAX = 96000; // si con la corta no llega a siete ciclos, se pide más antes de darlo por nuevo
+const MIN_CICLOS = 7;   // los que necesita la ventana de 7
 const ENTRADAS = 10;    // las entradas del Bull and bear que se publican por token
 const dosDecimales = (v) => +v.toFixed(2);
 const rutaSerie = (clave) => 'mercado/fondos/monitor-sox/registro-' + clave + '.json';
@@ -79,19 +81,24 @@ for (const clave of ORDEN) {
   const previo = await leeJSON(rutaSerie(clave));
   const referencia = previo ? referenciaDe(previo.ciclos) : null;
 
-  // 1) la pasada corta: ¿avisa la ventana de 7?
-  let corta;
+  // 1) la pasada corta: ¿avisa la ventana de 7? Si el token es lento y con 24.000 velas no llega a siete
+  // ciclos, se pide más antes de darlo por nuevo: un token nuevo entra en observación, que es lo prudente, y no
+  // tumba la pasada del día.
+  let corta = null;
   try {
-    corta = await ciclosDe(T.simbolos[0], T, CORTA);
+    for (let velas = CORTA; velas <= CORTA_MAX; velas *= 2) {
+      corta = await ciclosDe(T.simbolos[0], T, velas);
+      if (cierresDe(corta.serie).length >= MIN_CICLOS) break;
+    }
   } catch (e) {
-    console.error(clave + ': falló la pasada corta (' + e.message + ')');
+    console.error(clave + ': falló la pasada corta (' + e.message + '); se queda con su estado anterior');
     process.exitCode = 1;
     continue;
   }
-  let suyo = estadoDeObservacion(cierresDe(corta.serie), referencia);
+  let suyo = corta ? estadoDeObservacion(cierresDe(corta.serie), referencia) : null;
   if (!suyo) {
-    console.error(clave + ': la pasada corta no alcanzó para siete ciclos');
-    process.exitCode = 1;
+    console.error(clave + ': menos de siete ciclos en ' + CORTA_MAX + ' velas: entra en observación sin número');
+    estado.tokens[clave] = { aviso: true, confirmado: false, sinDato: true, deficit7: null, tamano7: null, deficit30: null, tamano30: null, referencia: referencia || null, ciclos: corta ? cierresDe(corta.serie).length : 0 };
     continue;
   }
 
