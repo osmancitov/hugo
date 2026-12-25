@@ -1,7 +1,9 @@
 // Las dos gráficas del Registro (20-dic-2026). «El déficit de la banda» cuenta victorias; «El tamaño de los
-// cierres» mide el resultado de cada ciclo. Las dos llevan las mismas dos curvas —la ventana de 30 y la
+// cierres» mide el resultado de cada ciclo. Las dos llevan las mismas tres curvas —la ventana de 7, la de 30 y la
 // acumulada—, una sola escala y la raya de la referencia; el método está escrito en el Taller («El déficit de la
-// banda», 19-dic-2026).
+// banda», 19-dic-2026). La de 7 se agregó el 25-dic-2026, pedido del dueño: avisa el cruce por debajo de la
+// referencia antes de que lo confirme la de 30, y se calcula con los cierres que la página ya tiene en memoria,
+// sin bajar un byte más.
 //
 // Las dos escalas se ajustan siempre a los datos del token (21-dic-2026, criterio del dueño: la de la casa, de 20
 // a 60 por ciento de victorias, aplastaba contra el suelo a un token que se mueve entre 20 y 33, con media gráfica
@@ -16,6 +18,7 @@
 import { TOKENS } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
 const VENTANA = 30;
+const VENTANA_CORTA = 7; // la ventana corta: avisa el cruce antes de que lo confirme la de 30 (25-dic-2026)
 const AIRE = 0.1;  // el aire de cada lado: un décimo del recorrido de los datos
 
 // El recorrido mínimo de cada gráfica y el aire que nunca baja de ahí, para que una serie casi plana no se estire.
@@ -31,18 +34,23 @@ function cuentaVictorias(cierres) {
   const referencia = (100 * victorias) / n;
   const ventana = [];
   const acumulada = [];
+  const ventana7 = [];
   let enVentana = 0;
+  let enCorta = 0;
   let suma = 0;
   for (let i = 0; i < n; i++) {
     enVentana += gana[i];
     if (i >= VENTANA) enVentana -= gana[i - VENTANA];
+    enCorta += gana[i];
+    if (i >= VENTANA_CORTA) enCorta -= gana[i - VENTANA_CORTA];
     suma += gana[i];
     if (i + 1 >= VENTANA) {
       ventana.push({ ciclo: i + 1, pct: (100 * enVentana) / VENTANA });
       acumulada.push({ ciclo: i + 1, pct: (100 * suma) / (i + 1) });
     }
+    if (i + 1 >= VENTANA_CORTA) ventana7.push({ ciclo: i + 1, pct: (100 * enCorta) / VENTANA_CORTA });
   }
-  return { n, victorias, referencia, ventana, acumulada };
+  return { n, victorias, referencia, ventana, acumulada, ventana7 };
 }
 
 // El tamaño: cada ciclo vale su cierre en por ciento, el mismo número que usan las cajitas. La referencia es el
@@ -53,18 +61,23 @@ function cuentaCierres(cierres) {
   const referencia = cierres.reduce((s, v) => s + v, 0) / n;
   const ventana = [];
   const acumulada = [];
+  const ventana7 = [];
   let enVentana = 0;
+  let enCorta = 0;
   let suma = 0;
   for (let i = 0; i < n; i++) {
     enVentana += cierres[i];
     if (i >= VENTANA) enVentana -= cierres[i - VENTANA];
+    enCorta += cierres[i];
+    if (i >= VENTANA_CORTA) enCorta -= cierres[i - VENTANA_CORTA];
     suma += cierres[i];
     if (i + 1 >= VENTANA) {
       ventana.push({ ciclo: i + 1, pct: enVentana / VENTANA });
       acumulada.push({ ciclo: i + 1, pct: suma / (i + 1) });
     }
+    if (i + 1 >= VENTANA_CORTA) ventana7.push({ ciclo: i + 1, pct: enCorta / VENTANA_CORTA });
   }
-  return { n, referencia, ventana, acumulada };
+  return { n, referencia, ventana, acumulada, ventana7 };
 }
 
 // El paso de las rayas: el menor de la lista que deje la rejilla en ocho intervalos o menos.
@@ -120,8 +133,8 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
   }
 
   const serie = esTamano ? cuentaCierres(cierres) : cuentaVictorias(cierres);
-  const { n, referencia, ventana: serieVentana, acumulada, victorias } = serie;
-  const valores = [...serieVentana.map((p) => p.pct), ...acumulada.map((p) => p.pct)];
+  const { n, referencia, ventana: serieVentana, acumulada, ventana7: serieCorta, victorias } = serie;
+  const valores = [...serieCorta.map((p) => p.pct), ...serieVentana.map((p) => p.pct), ...acumulada.map((p) => p.pct)];
   const { piso, techo, paso } = escalaDeDatos(valores, referencia, esTamano ? ESCALA_CIERRES : ESCALA_VICTORIAS);
   const decimales = paso < 0.5 ? 2 : paso < 1 ? 1 : 0;
   const rotulo = (v) => {
@@ -195,6 +208,7 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
     }
 
     const leyenda = [
+      { color: '#c46a5a', texto: 'ventana de 7', trazo: false },
       { color: '#7fb2e5', texto: 'ventana de 30', trazo: false },
       { color: '#e0c07a', texto: 'acumulada', trazo: false },
       { color: '#8b8f9a', texto: 'referencia ' + porCiento(referencia), trazo: true },
@@ -305,6 +319,7 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
       ctx.fillStyle = color;
       ctx.fill();
     };
+    traza(serieCorta, '#c46a5a');
     traza(serieVentana, '#7fb2e5');
     traza(acumulada, '#e0c07a');
     ctx.restore();
@@ -323,12 +338,14 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
           + ', y la raya la marca. La ventana de 30 más alta cierra en el ciclo ' + alta.ciclo + ' con '
           + conSigno(alta.pct) + '; la más baja, en el ' + baja.ciclo + ' con ' + conSigno(baja.pct)
           + '. La acumulada, del ciclo 30 al ' + cierra.ciclo + ', va de ' + conSigno(Math.min(...pctsAcum))
-          + ' a ' + conSigno(Math.max(...pctsAcum)) + ' y cierra en ' + conSigno(cierra.pct) + '.' + pocas
+          + ' a ' + conSigno(Math.max(...pctsAcum)) + ' y cierra en ' + conSigno(cierra.pct) + '. La ventana de 7 cierra en '
+          + conSigno(serieCorta[serieCorta.length - 1].pct) + '.' + pocas
         : entero(n) + ' ciclos y ' + entero(victorias) + ' victorias: la referencia es '
           + porCiento(referencia) + ' de victorias y la raya la marca. La ventana de 30 más alta cierra en el ciclo '
           + alta.ciclo + ' con ' + porCiento(alta.pct) + '; la más baja, en el ' + baja.ciclo + ' con ' + porCiento(baja.pct)
           + '. La acumulada, del ciclo 30 al ' + cierra.ciclo + ', va de ' + porCiento(Math.min(...pctsAcum)) + ' a '
-          + porCiento(Math.max(...pctsAcum)) + ' y cierra en ' + porCiento(cierra.pct) + '.' + pocas;
+          + porCiento(Math.max(...pctsAcum)) + ' y cierra en ' + porCiento(cierra.pct) + '. La ventana de 7 cierra en '
+          + porCiento(serieCorta[serieCorta.length - 1].pct) + '.' + pocas;
     }
 
     if (esTamano) {
