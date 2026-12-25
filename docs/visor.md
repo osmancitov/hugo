@@ -48,7 +48,7 @@ La selección es siempre el **núcleo** del último cierre: la lista de activos 
 
 Mercado tiene tres análisis y cada uno dos listas: **Líderes** y **Medianos**. Con los tres grupos salen seis listas.
 
-| Análisis | Valor de la ventana de 30 días | Líderes | Medianos |
+| Análisis | Valor de cada campaña de la regla (46 campañas, de 15 a 60 días) | Líderes | Medianos |
 |---|---|---|---|
 | Campaña | raíz((P² + C²) / 2) | el núcleo | `registros/listas/campana-medianos/` |
 | Potencia | P | `registros/listas/potencia-lideres/` | `registros/listas/potencia-medianos/` |
