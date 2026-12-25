@@ -109,22 +109,15 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
 <script type="module">
 // El Monitor es uno solo con selector de token (19-dic-2026, pedido del dueño): la lista de parámetros vive en
 // tokens.mjs y cada token trae su motor. Agregar un token es una línea de esa lista, no una página nueva.
-import { TOKENS, ORDEN, tokenElegido } from './tokens.mjs';
+import { TOKENS, menuTokens, tokenElegido } from './tokens.mjs';
 const clave = tokenElegido();
 const token = TOKENS[clave];
 document.title = token.titulo + ' · Observatorio Bursátil';
 const desc = document.querySelector('meta[name="description"]');
 if (desc) desc.setAttribute('content', token.descripcion);
-// El menú de tokens sale de la lista, no del html (20-dic-2026): agregar un token es una línea de tokens.mjs
-// y nada más. El orden es el de ORDEN, que es el de la lista.
-const navTokens = document.querySelector('nav.tokens');
-navTokens.innerHTML = ORDEN.map((k) => '<a href="?token=' + k + '" data-token="' + k + '">' + TOKENS[k].nombre + '</a>').join('');
-for (const a of navTokens.querySelectorAll('a')) a.addEventListener('click', () => sessionStorage.removeItem('menu'));
-for (const a of document.querySelectorAll('nav.tokens a')) {
-  const suyo = a.dataset.token === clave;
-  a.classList.toggle('actual', suyo);
-  if (suyo) a.setAttribute('aria-current', 'page');
-}
+// El menú de tokens sale de la lista, no del html (20-dic-2026), agrupado por familias y sin los dormidos
+// (25-dic-2026): agregar o despertar un token es una línea de tokens.mjs y nada más.
+menuTokens(document.querySelector('nav.tokens'), clave);
 await import(token.modulo + '?v=' + encodeURIComponent(clave));
 </script>
 </body>
