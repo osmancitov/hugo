@@ -147,11 +147,13 @@ Todos leen velas filtradas por el catálogo y no modifican velas. Dos reglas com
 - Un archivo por día en `registros/categorias/<inicio>-<fin>_carrera-30d`, con la carrera, los clasificados y los no clasificados. Un archivo existente no se reescribe.
 - La serie junta los últimos 90 días en `serie_carrera-30d` y el visor lee de ahí, no de los archivos diarios.
 
-**El núcleo** (`nucleo.mjs`, `.github/nucleo-diario.mjs`): en cada cierre se calculan 46 campañas de duración variable, de 15 a 60 días, que terminan en el último día cerrado, con la misma fórmula. Un activo entra si tiene Campaña de 1 o más en al menos el 75 % de las 46 (35, denominador fijo). Se guarda por mercado en `registros/nucleo/<mercado>/` con el archivo del día y `actual_nucleo`. De esa lista salen la lectura de cada 15 minutos, la vista Mercado, el balance del mes del Monitor, el historial y el registro canónico. Si el núcleo falta, no sirve o lleva dos días de atraso, el cálculo y la página fallan a la vista; nunca se vuelve a una lista vieja.
+**El núcleo** (`nucleo.mjs`, `.github/nucleo-diario.mjs`): en cada cierre se calculan 46 campañas de duración variable, de 15 a 60 días, que terminan en el último día cerrado, con la misma fórmula. Un activo entra si tiene Campaña de 1 o más en al menos el 75 % de las 46 (35, denominador fijo). Se guarda por mercado en `registros/nucleo/<mercado>/` con el archivo del día y `actual_nucleo`. De esa lista sale la lista Campaña · Líderes de la vista Mercado, con su balance del mes y su historial; la lectura de cada 15 minutos y el registro canónico leen el universo de las seis listas, que se describe más abajo. Si el núcleo falta, no sirve o lleva dos días de atraso, el cálculo y la página fallan a la vista; nunca se vuelve a una lista vieja.
 
 **Constancia** (`constancia.mjs`, `.github/constancia-diaria.mjs`): las mismas 46 campañas y el mismo 75 %, pero un activo aparece en una campaña si su constancia queda a menos de 0,15 de 1, por arriba o por abajo. Busca los constantes y callados, no los extremos. Se guarda en `registros/constancia/<mercado>/`.
 
 **Las demás listas** (`listas.mjs`, `.github/listas-diaria.mjs`): Campaña Medianos, Potencia Líderes, Potencia Medianos y Constancia Líderes, con el mismo criterio de cercanía o de valor de 1 o más. Se guardan en `registros/listas/<clave>/<mercado>/`.
+
+**El universo de la lectura y del canónico** (`universoListas` en `listas.mjs`): la unión de las seis listas del último cierre (el núcleo o Campaña Líderes, Campaña Medianos, Potencia Líderes, Potencia Medianos, Constancia Líderes y Constancia Medianos) y, en stock, todos los códigos de los conjuntos fijos (`conjuntos.mjs`: SOX, QQQ, Simples, Temáticos, Alcistas apalancados, Inversos y Fear), para que todo activo que se vea en una página de conjunto tenga su lectura. Una lista que falte o esté atrasada detiene el cálculo.
 
 **Los «Todos»** (`todos-series.mjs`, `todos-promedio.mjs`): el promedio simple de las variaciones diarias de los miembros de una lista, que equivale a una cartera de pesos iguales rebalanceada cada día. La serie de cada grupo se guarda en `registros/todos/<grupo>/todas.json`; el activo «Todos» de cada lista se arma en el visor con las mismas velas.
 
@@ -178,7 +180,7 @@ Un paso que falla se anota y no detiene a los demás. Repetir la diaria es inofe
 
 ## 8. La lectura viva
 
-Cada 15 minutos se toma una foto de los activos de la lista del núcleo, en stock y en cripto por trabajos separados.
+Cada 15 minutos se toma una foto de los activos de la unión de las seis listas (en stock, más los de los conjuntos), en stock y en cripto por trabajos separados.
 
 - Cada lectura es una **barra móvil de 24 h**: la variación entre el precio de hace 24 horas y el último precio, pedida a Binance por tandas de 100 símbolos.
 - Se guarda el **instante real** de la consulta, agrupado por cuarto de hora, y nunca se fuerza ni se arrastra otro intervalo. Si el repositorio ya trae una lectura de ese cuarto, la corrida no toma otra.
