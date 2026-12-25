@@ -30,8 +30,8 @@ Un visor estático publicado por GitHub Pages, con sus registros guardados como 
 | `.github/workflows/` | Los cuatro flujos. |
 | `.github/*.mjs` | Los programas que ejecutan los flujos. |
 | `registros/` | Todos los datos publicados. Ver [datos.md](datos.md). |
-| `mercado/` | Las páginas de Mercado: el Monitor SOX y Mareas. |
-| `registros/` | Las páginas de Registros: hoy solo Ciclos SOX, la curva de PR de todos los ciclos. |
+| `mercado/` | Las páginas de Mercado: el Monitor SOX y Mareas (el reloj, las franjas y lo que viene). La marea vive en `mercado/mareas/marea.mjs`: se calcula una vez por familia y la leen Mareas y el registro de cada token. |
+| `registros/` | Las páginas de Registros: el ciclo de cada token, con su marea y su Bull and bear. |
 | `mercado/fondos/monitor-sox/cruces.json` | El registro único de cruces: lo escribe Actions y de él leen la página, el Vigía y el Executor. |
 | `docs/` | Esta documentación. |
 | `pruebas/` | Pruebas sin red. |
