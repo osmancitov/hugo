@@ -17,68 +17,9 @@
 // ciclos.
 import { TOKENS } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
-const VENTANA = 30;
-const VENTANA_CORTA = 7; // la ventana corta: avisa el cruce antes de que lo confirme la de 30 (25-dic-2026)
-const AIRE = 0.1;  // el aire de cada lado: un décimo del recorrido de los datos
-
-// El recorrido mínimo de cada gráfica y el aire que nunca baja de ahí, para que una serie casi plana no se estire.
-const ESCALA_VICTORIAS = { minimo: 6, aireMinimo: 1, pasos: [1, 2, 5, 10, 20], tope: [0, 100] };
-const ESCALA_CIERRES = { minimo: 0.5, aireMinimo: 0.2, pasos: [0.2, 0.5, 1, 2, 5, 10, 20, 50], tope: null };
-
-// Un ciclo es una victoria cuando cierra por encima de cero, ya restada la fricción: la misma cuenta de las cajitas
-// de cada registro, para que la gráfica y las cifras no digan cosas distintas.
-function cuentaVictorias(cierres) {
-  const n = cierres.length;
-  const gana = cierres.map((v) => (v > 0 ? 1 : 0));
-  const victorias = gana.reduce((s, v) => s + v, 0);
-  const referencia = (100 * victorias) / n;
-  const ventana = [];
-  const acumulada = [];
-  const ventana7 = [];
-  let enVentana = 0;
-  let enCorta = 0;
-  let suma = 0;
-  for (let i = 0; i < n; i++) {
-    enVentana += gana[i];
-    if (i >= VENTANA) enVentana -= gana[i - VENTANA];
-    enCorta += gana[i];
-    if (i >= VENTANA_CORTA) enCorta -= gana[i - VENTANA_CORTA];
-    suma += gana[i];
-    if (i + 1 >= VENTANA) {
-      ventana.push({ ciclo: i + 1, pct: (100 * enVentana) / VENTANA });
-      acumulada.push({ ciclo: i + 1, pct: (100 * suma) / (i + 1) });
-    }
-    if (i + 1 >= VENTANA_CORTA) ventana7.push({ ciclo: i + 1, pct: (100 * enCorta) / VENTANA_CORTA });
-  }
-  return { n, victorias, referencia, ventana, acumulada, ventana7 };
-}
-
-// El tamaño: cada ciclo vale su cierre en por ciento, el mismo número que usan las cajitas. La referencia es el
-// promedio de los cierres de la serie; la ventana de 30, el promedio de los últimos treinta; la acumulada, el
-// promedio desde el primer ciclo.
-function cuentaCierres(cierres) {
-  const n = cierres.length;
-  const referencia = cierres.reduce((s, v) => s + v, 0) / n;
-  const ventana = [];
-  const acumulada = [];
-  const ventana7 = [];
-  let enVentana = 0;
-  let enCorta = 0;
-  let suma = 0;
-  for (let i = 0; i < n; i++) {
-    enVentana += cierres[i];
-    if (i >= VENTANA) enVentana -= cierres[i - VENTANA];
-    enCorta += cierres[i];
-    if (i >= VENTANA_CORTA) enCorta -= cierres[i - VENTANA_CORTA];
-    suma += cierres[i];
-    if (i + 1 >= VENTANA) {
-      ventana.push({ ciclo: i + 1, pct: enVentana / VENTANA });
-      acumulada.push({ ciclo: i + 1, pct: suma / (i + 1) });
-    }
-    if (i + 1 >= VENTANA_CORTA) ventana7.push({ ciclo: i + 1, pct: enCorta / VENTANA_CORTA });
-  }
-  return { n, referencia, ventana, acumulada, ventana7 };
-}
+// Las dos cuentas viven en curvas-banda.mjs, que también usa el generador de las series para decidir el estado de
+// observación: una sola cuenta para la gráfica y para el estado (25-dic-2026).
+import { VENTANA, cuentaVictorias, cuentaCierres } from './curvas-banda.mjs';
 
 // El paso de las rayas: el menor de la lista que deje la rejilla en ocho intervalos o menos.
 function pasoDe(ancho, pasos) {

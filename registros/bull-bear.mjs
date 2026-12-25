@@ -2,7 +2,7 @@
 // mano o con el trabajo programado; hasta hoy solo estaban en la página de Mareas, debajo de la marea del SOX.
 // Ahora cada token las enseña en su propio registro, y el barco inverso (SOXS) las lee al revés: la franja que en
 // el SOXL fue alcista es bajista para él, porque su subida es la bajada del índice.
-// Un token sin registro escrito —el EDEN todavía— no enseña la sección: no se inventa un relato.
+// Un token cuya familia no tiene relato escrito no enseña la sección: no se inventa un relato.
 import { TOKENS } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
 // La franja vista por el barco inverso.
@@ -14,8 +14,14 @@ export async function pintaBullBear(clave) {
   if (!seccion) return;
   const lista = document.getElementById('bull-bear-lista');
   const intro = document.getElementById('bull-bear-intro');
+  // Las entradas vienen horneadas por token (bull-bear-<CLAVE>.json): son las que el bloque muestra, y así la página
+  // no baja el archivo narrativo entero. Si el horneado no existe todavía, se lee el archivo completo de Mareas.
   let datos = null;
-  try { const r = await fetch('../mercado/mareas/registro.json', { cache: 'no-cache' }); if (r.ok) datos = await r.json(); } catch { /* sin registro */ }
+  try {
+    const r = await fetch('../mercado/fondos/monitor-sox/bull-bear-' + clave + '.json', { cache: 'no-cache' });
+    if (r.ok) { const j = await r.json(); if (Array.isArray(j.entradas) && j.entradas.length) datos = j.entradas; }
+  } catch { /* sin horneado */ }
+
   if (!Array.isArray(datos) || !datos.length) { seccion.hidden = true; return; }
   seccion.hidden = false;
   lista.textContent = '';
