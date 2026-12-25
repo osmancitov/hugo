@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { cicloDelDia, lecturaMarea, cierresProximos, instanteLocal, TRAMOS, tramoEn } from '../mercado/mareas/mareas.mjs';
+import { cicloDelDia, cierresProximos, instanteLocal, TRAMOS, tramoEn } from '../mercado/mareas/mareas.mjs';
+import { lecturaMarea, estadoAlReves } from '../mercado/mareas/marea.mjs';
+import { TOKENS, MARES, ORDEN, familias } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
 test('tramos: ocho, continuos de 20:00 a 20:00, con lectura del registro', () => {
   assert.equal(TRAMOS.length, 8);
@@ -74,4 +76,33 @@ test('instanteLocal resuelve el desfase de cada mercado', () => {
   assert.equal(new Date(instanteLocal('Asia/Tokyo', 2026, 12, 4, 9, 0)).toISOString(), '2026-12-04T00:00:00.000Z');
   assert.equal(new Date(instanteLocal('Europe/London', 2026, 12, 4, 8, 0)).toISOString(), '2026-12-04T08:00:00.000Z');
   assert.equal(new Date(instanteLocal('America/New_York', 2026, 7, 15, 9, 30)).toISOString(), '2026-07-15T13:30:00.000Z');
+});
+
+test('la marea es una por familia: cada token declara su mar y si va al revés', () => {
+  for (const k of ORDEN) {
+    const T = TOKENS[k];
+    assert.ok(MARES[T.familia], k + ' declara una familia con su mar');
+    assert.equal(typeof T.activo, 'boolean', k + ' dice si está activo');
+    assert.equal(typeof T.inversa, 'boolean', k + ' dice si va al revés de su mar');
+  }
+  const f = familias();
+  assert.deepEqual(f.map((x) => x.familia), ['SOX', 'EDEN'], 'SOX y EDEN, cada familia aparte');
+  assert.deepEqual(f[0].tokens, ['SOX', 'SOXL', 'SOXS'], 'SOXL y SOXS cuelgan del SOX');
+  assert.equal(MARES.SOX.simbolo, 'SOXLBUSDT', 'las tres páginas del SOX leen el mismo mar');
+  assert.equal(MARES.EDEN.simbolo, 'EDENUSDT', 'EDEN trae su propio mar');
+  assert.equal(TOKENS.SOXS.inversa, true, 'el SOXS se lee al revés del índice');
+  assert.equal(TOKENS.SOXL.inversa, false);
+});
+
+test('el estado leído por el barco inverso', () => {
+  assert.equal(estadoAlReves('expansión al alza'), 'expansión a la baja');
+  assert.equal(estadoAlReves('expansión a la baja'), 'expansión al alza');
+  assert.equal(estadoAlReves('calma'), 'calma');
+});
+
+test('la lectura nombra el instrumento del mar: el SOXL para el SOX, el EDEN para EDEN', () => {
+  const sox = lecturaMarea({ apertura: 40, actual: 40.8, cierreAyer: 39.9, horas: 3, instrumento: 'SOXL' });
+  assert.ok(sox.lineas[0].startsWith('El SOXL abrió hoy'));
+  const eden = lecturaMarea({ apertura: 2, actual: 2.1, cierreAyer: 1.98, horas: 4, instrumento: 'EDEN' });
+  assert.ok(eden.lineas[0].startsWith('El EDEN abrió hoy'));
 });
