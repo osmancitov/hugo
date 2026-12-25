@@ -3,7 +3,8 @@
 // que se abría la página: en el teléfono tardaba. El registro del SOX lee un archivo ya
 // horneado y sale al instante. Este programa deja el mismo tipo de archivo para cada
 // token de la lista que usa el motor de un token suelto, y el registro lo lee.
-// Lo corre el flujo de la tabla de cruces, dos veces al día.
+// Lo corre el flujo de la tabla de cruces, dos veces al día. Desde el 25-dic-2026 hornea solo los tokens
+// activos: despertar uno es ponerlo en activo en tokens.mjs y la pasada siguiente lo trae con su serie completa.
 import { writeFile } from 'node:fs/promises';
 import { TOKENS } from '../mercado/fondos/monitor-sox/tokens.mjs';
 import { velas1m, cerradas, ciclosDePuntos } from '../mercado/fondos/monitor-sox/motor-token.mjs';
@@ -12,6 +13,7 @@ const HISTORIA = 90000; // 62 días de velas de un minuto, lo mismo que el Monit
 const dosDecimales = (v) => +v.toFixed(2);
 
 for (const [clave, T] of Object.entries(TOKENS)) {
+  if (!T.activo) continue; // los dormidos conservan su historia publicada y no gastan tiempo ni peso (25-dic-2026)
   if (T.modulo !== './monitor-token.mjs') continue; // el SOX tiene su tabla horneada aparte
   const velas = await velas1m(T.simbolos[0], HISTORIA);
   const puntos = cerradas(velas);
