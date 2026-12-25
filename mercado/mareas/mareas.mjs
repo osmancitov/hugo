@@ -1,8 +1,11 @@
-// Mareas: el reloj diario de las bolsas y la lectura de la marea de SOXL, todo en UTC-4.
-// El modelo distingue dos clases de puntos de inflexión: los internos y programados (aperturas
-// y cierres de los mercados, dibujados en el reloj) y los externos (la narrativa, que llega sin
-// horario; su efecto se lee en «La marea de hoy»).
-import { estadoBolsa, textoCorto, FERIADOS, CIERRE_ANTICIPADO } from '../../app/modulos/bolsa-nyse.mjs';
+// Mareas: el reloj diario de las bolsas, las franjas del día y las fechas de la temporada, todo en UTC-4.
+// El modelo distingue dos clases de puntos de inflexión: los internos y programados (aperturas y cierres de los
+// mercados, dibujados en el reloj) y los externos (la narrativa, que llega sin horario). La lectura de la marea
+// se fue a marea.mjs el 25-dic-2026: la comparten esta página y el registro de cada token, y aquí queda solo lo
+// del mercado entero.
+import { estadoBolsa, FERIADOS, CIERRE_ANTICIPADO } from '../../app/modulos/bolsa-nyse.mjs';
+// Los ayudantes del dibujo son los mismos del reloj y de la marea: una sola copia, en marea.mjs.
+import { el, ejeHoras, X, MARGEN, ANCHO, COLORES } from './marea.mjs';
 
 const MERCADOS = [
   { nombre: 'Tokio', tz: 'Asia/Tokyo', abre: [9, 0], cierra: [15, 0], banda: 'asia' },
@@ -14,7 +17,6 @@ const MERCADOS = [
   { nombre: 'Fráncfort y Ámsterdam', tz: 'Europe/Berlin', abre: [9, 0], cierra: [17, 30], banda: 'europa' },
 ];
 const NY = { nombre: 'Nueva York', tz: 'America/New_York', abre: [9, 30], cierra: [16, 0], banda: 'ny' };
-const ANFITRIONES = ['https://data-api.binance.vision', 'https://api.binance.com'];
 
 // Los tramos del día, entre punto de inflexión y punto de inflexión (horas del ciclo, UTC-4; 24+ = madrugada).
 // Lectura del registro: 60 días de velas de 15 minutos de SOXL, del 4-oct al 2-dic-2026.
@@ -150,30 +152,6 @@ export function cicloDelDia(ahora) {
   if (nyC && ext) bandas.push({ id: 'ext', nombre: 'Extendido', desde: nyC.pos, hasta: ext.pos });
   return { inicio, esHoy, puntos, bandas };
 }
-
-// Lectura de la marea de hoy según el modelo: expansión de más de 5 % sin narrativa nueva se devuelve;
-// con narrativa nueva en la misma dirección, la expansión sigue. Los números vienen del registro de 63 días.
-export function lecturaMarea({ apertura, actual, cierreAyer, horas }) {
-  const mov = (actual / apertura - 1) * 100;
-  const h = Math.max(1, Math.round(horas));
-  const lineas = [];
-  const signo = mov >= 0 ? '+' : '−';
-  lineas.push('El SOXL abrió hoy en ' + numero(apertura) + ' y está en ' + numero(actual) + ': ' + signo + Math.abs(mov).toFixed(1).replace('.', ',') + ' % en ' + h + (h === 1 ? ' hora.' : ' horas.') + ' La zona de partida, el cierre de ayer, es ' + numero(cierreAyer) + '.');
-  let estado;
-  if (mov >= 5) {
-    estado = 'expansión al alza';
-    lineas.push('La regla del modelo: una expansión de más de 5 % sin narrativa nueva se devuelve; si la narrativa sigue alimentando, continúa. En el registro, 7 de 16 subidas así se devolvieron más de 5 % al día siguiente.');
-  } else if (mov <= -5) {
-    estado = 'expansión a la baja';
-    lineas.push('La regla del modelo: la contracción vuelve a la zona de antes de la narrativa. En el registro, tras 17 caídas de más de 5 % la mediana del día siguiente fue −1,8 %.');
-  } else {
-    estado = 'calma';
-    lineas.push('Movimiento dentro de la calma: el registro solo habla de expansiones de más de 5 %.');
-  }
-  return { estado, mov, lineas };
-}
-
-// Feriados y cierres anticipados de Nueva York en los próximos `dias` días, desde el calendario cargado (2026-2028).
 export function cierresProximos(ahora, dias = 40) {
   const f = new Date(ahora - 4 * 3600000), salida = [];
   for (let k = 1; k <= dias; k++) {
@@ -203,35 +181,7 @@ const EVENTOS_TEMPORADA = {
   ],
 };
 
-async function trae(ruta) {
-  for (const h of ANFITRIONES) {
-    try { const r = await fetch(h + ruta); if (r.ok) return await r.json(); } catch { /* sigue el siguiente */ }
-  }
-  return null;
-}
-
 /* ---------- dibujo ---------- */
-const COLORES = { asia: '#1a2233', europa: '#1f2a3f', pre: '#273350', ny: '#31405f', ext: '#1f2a3f' };
-const NS = 'http://www.w3.org/2000/svg';
-const MARGEN = 64, ANCHO = 1728, PASO = (ANCHO - 2 * MARGEN) / 24;
-const X = (pos) => MARGEN + pos * PASO;
-function el(nombre, atributos, texto) {
-  const e = document.createElementNS(NS, nombre);
-  for (const [k, v] of Object.entries(atributos)) e.setAttribute(k, v);
-  if (texto != null) e.textContent = texto;
-  return e;
-}
-function ejeHoras(svg, yLinea, yTexto) {
-  svg.append(el('line', { x1: MARGEN, y1: yLinea, x2: ANCHO - MARGEN, y2: yLinea, stroke: '#2a3140', 'stroke-width': 1 }));
-  for (let h = 0; h <= 24; h++) {
-    svg.append(el('line', { x1: X(h), y1: yLinea, x2: X(h), y2: yLinea + (h % 2 === 0 ? 7 : 4), stroke: '#2a3140', 'stroke-width': 1 }));
-    if (h % 2 === 0) {
-      const etiqueta = h === 0 || h === 24 ? '12 am' : (h < 12 ? h + ' am' : (h === 12 ? '12 pm' : (h - 12) + ' pm'));
-      svg.append(el('text', { x: X(h), y: yTexto, 'text-anchor': 'middle', fill: '#9aa0ac', 'font-size': 13 }, etiqueta));
-    }
-  }
-}
-
 function dibujaReloj(cont, ciclo, ahora) {
   cont.textContent = '';
   const ALTO = 360, Y_CARRIL = 150, Y_EJE = 286;
@@ -318,128 +268,6 @@ function dibujaTabla(cont, ahora) {
   nota.textContent = 'Los tramos en el registro de 60 días (4-oct al 2-dic-2026).';
   cont.append(nota);
 }
-
-function dibujaMarea(cont, ciclo, k15, inicioHoy) {
-  cont.textContent = '';
-  const ALTO = 420, Y_TOPE = 30, Y_FONDO = 330;
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'La marea del SOX, hora a hora' });
-  svg.style.width = '100%';
-  const velas = k15.map((k) => ({ t: k[0], c: +k[4] })).filter((v) => v.t >= inicioHoy - 86400000 && v.t < inicioHoy + 86400000);
-  const hoy = velas.filter((v) => v.t >= inicioHoy);
-  const ayer = velas.filter((v) => v.t < inicioHoy);
-  if (!hoy.length) return null;
-  const precios = velas.map((v) => v.c);
-  let min = Math.min(...precios), max = Math.max(...precios);
-  const margenP = Math.max((max - min) * 0.08, 0.05);
-  min -= margenP; max += margenP;
-  const Y = (p) => Y_FONDO - ((p - min) / (max - min)) * (Y_FONDO - Y_TOPE);
-  for (let i = 0; i <= 4; i++) {
-    const p = min + ((max - min) * i) / 4, y = Y(p);
-    svg.append(el('line', { x1: MARGEN, y1: y, x2: ANCHO - MARGEN, y2: y, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: MARGEN - 8, y: y + 4, 'text-anchor': 'end', fill: '#9aa0ac', 'font-size': 13 }, numero(p)));
-  }
-  for (const p of ciclo.puntos) {
-    if (p.texto !== 'abre Nueva York' && p.texto !== 'cierra Nueva York') continue;
-    svg.append(el('line', { x1: X(p.pos), y1: Y_TOPE, x2: X(p.pos), y2: Y_FONDO, stroke: '#c2a15a', 'stroke-width': 1, 'stroke-dasharray': '4 5', opacity: 0.55 }));
-  }
-  const trazo = (vs, atributos) => {
-    if (vs.length < 2) return;
-    const d = vs.map((v, i) => (i ? 'L ' : 'M ') + X((v.t - inicioHoy) / 3600000).toFixed(1) + ' ' + Y(v.c).toFixed(1)).join(' ');
-    svg.append(el('path', { d, fill: 'none', ...atributos }));
-  };
-  if (ayer.length) {
-    const ultima = ayer[ayer.length - 1];
-    svg.append(el('line', { x1: X(0), y1: Y(ultima.c), x2: ANCHO - MARGEN, y2: Y(ultima.c), stroke: '#e8eaed', 'stroke-width': 1, 'stroke-dasharray': '2 5', opacity: 0.5 }));
-    svg.append(el('text', { x: ANCHO - MARGEN + 0, y: Y(ultima.c) - 6, 'text-anchor': 'end', fill: '#9aa0ac', 'font-size': 12 }, 'cierre de ayer'));
-  }
-  trazo(ayer.map((v) => ({ t: v.t, c: v.c })), { stroke: '#9aa0ac', 'stroke-width': 1.5, opacity: 0.45 });
-  trazo(hoy, { stroke: '#c2a15a', 'stroke-width': 2.5, 'stroke-linejoin': 'round' });
-  const ultimaHoy = hoy[hoy.length - 1];
-  svg.append(el('circle', { cx: X((ultimaHoy.t - inicioHoy) / 3600000), cy: Y(ultimaHoy.c), r: 5, fill: '#c2a15a' }));
-  svg.append(el('text', { x: Math.min(X((ultimaHoy.t - inicioHoy) / 3600000) + 10, ANCHO - MARGEN - 60), y: Y(ultimaHoy.c) + 4, fill: '#e8eaed', 'font-size': 15, 'font-weight': 'bold' }, numero(ultimaHoy.c)));
-  ejeHoras(svg, 356, 376);
-  cont.append(svg);
-  return { hoy, ultima: ultimaHoy };
-}
-
-// La marea comparada: la curva de SOXL de hoy sobre las franjas de sesiones del reloj, con el cierre de ayer como referencia.
-function dibujaComparada(cont, ciclo, k15, inicioHoy, ahora, cierreAyer) {
-  cont.textContent = '';
-  const ALTO = 560, Y_TOPE = 44, Y_FONDO = 470;
-  const hoy = k15.map((k) => ({ t: k[0], c: +k[4] })).filter((v) => v.t >= inicioHoy && v.t < inicioHoy + 86400000);
-  if (!hoy.length) return null;
-  const precios = hoy.map((v) => v.c).concat([cierreAyer]);
-  let min = Math.min(...precios), max = Math.max(...precios);
-  const margenP = Math.max((max - min) * 0.08, 0.05);
-  min -= margenP; max += margenP;
-  const Y = (p) => Y_FONDO - ((p - min) / (max - min)) * (Y_FONDO - Y_TOPE);
-  const svg = el('svg', { viewBox: '0 0 ' + ANCHO + ' ' + ALTO, role: 'img', 'aria-label': 'La marea del SOX sobre las franjas del reloj' });
-  svg.style.width = '100%';
-  for (const b of ciclo.bandas) {
-    svg.append(el('rect', { x: X(b.desde), y: Y_TOPE, width: X(b.hasta) - X(b.desde), height: Y_FONDO - Y_TOPE, fill: COLORES[b.id], opacity: 0.55 }));
-    if (b.hasta - b.desde >= 1.4) svg.append(el('text', { x: (X(b.desde) + X(b.hasta)) / 2, y: Y_TOPE + 16, 'text-anchor': 'middle', fill: '#9aa0ac', 'font-size': 12 }, b.nombre));
-  }
-  for (let i = 0; i <= 4; i++) {
-    const p = min + ((max - min) * i) / 4, y = Y(p);
-    svg.append(el('line', { x1: MARGEN, y1: y, x2: ANCHO - MARGEN, y2: y, stroke: '#2a3140', 'stroke-width': 1 }));
-    svg.append(el('text', { x: MARGEN - 6, y: y + 4, 'text-anchor': 'end', fill: '#9aa0ac', 'font-size': 12 }, p.toFixed(2).replace('.', ',')));
-  }
-  svg.append(el('line', { x1: MARGEN, y1: Y(cierreAyer), x2: ANCHO - MARGEN, y2: Y(cierreAyer), stroke: '#e8eaed', 'stroke-width': 1, 'stroke-dasharray': '2 5', opacity: 0.5 }));
-  svg.append(el('text', { x: ANCHO - MARGEN, y: Y(cierreAyer) - 6, 'text-anchor': 'end', fill: '#9aa0ac', 'font-size': 12 }, 'cierre de ayer'));
-  const pts = hoy.map((v) => ({ x: X((v.t - inicioHoy) / 3600000), y: Y(v.c) }));
-  const trazo = pts.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(' ');
-  svg.append(el('path', { d: trazo, fill: 'none', stroke: '#c2a15a', 'stroke-width': 2.5, 'stroke-linejoin': 'round' }));
-  const u = pts[pts.length - 1], ult = hoy[hoy.length - 1];
-  svg.append(el('circle', { cx: u.x, cy: u.y, r: 4, fill: '#c2a15a' }));
-  svg.append(el('text', { x: u.x, y: u.y - 10, 'text-anchor': 'end', fill: '#c2a15a', 'font-size': 14, 'font-weight': 'bold' }, ult.c.toFixed(2).replace('.', ',')));
-  ejeHoras(svg, 500, 522);
-  if (ciclo.esHoy) {
-    const pos = (ahora - ciclo.inicio) / 3600000;
-    if (pos >= 0 && pos <= 24) svg.append(el('line', { x1: X(pos), y1: Y_TOPE, x2: X(pos), y2: Y_FONDO, stroke: '#c2a15a', 'stroke-width': 1.5 }));
-  }
-  cont.append(svg);
-  return { ultima: ult };
-}
-
-// Registro del SOX: la historia tramo a tramo, cargada de registro.json (se escribe a mano o con el trabajo programado).
-async function pintaRegistro() {
-  const caja = document.getElementById('registro');
-  let datos = null;
-  try { const r = await fetch('registro.json', { cache: 'no-cache' }); if (r.ok) datos = await r.json(); } catch { /* sin registro */ }
-  caja.innerHTML = '';
-  if (!datos || !datos.length) { caja.hidden = true; document.getElementById('titulo-registro').hidden = true; return; }
-  let resto = null;
-  for (const [i, e] of datos.entries()) {
-    const det = document.createElement('details');
-    det.className = 'entrada';
-    const res = document.createElement('summary');
-    const fecha = document.createElement('p');
-    fecha.className = 'fecha';
-    fecha.textContent = e.fecha + ' · ' + e.tramo; // fecha y rango cortos, sin año ni UTC (3-dic-2026, pedido del dueño)
-    const h3 = document.createElement('h3');
-    h3.textContent = e.franja;
-    const desenlace = document.createElement('p');
-    desenlace.textContent = e.desenlace;
-    res.append(fecha, h3, desenlace);
-    det.append(res);
-    if (e.titulo) { const p = document.createElement('p'); const em = document.createElement('em'); em.textContent = e.titulo; p.append(em); det.append(p); }
-    for (const [rotulo, valor] of [['Lo que se vio', e.visto], ['Lo que decía el modelo', e.modelo], ['Lo que pasó', e.paso]]) {
-      if (!valor) continue;
-      const p = document.createElement('p');
-      const b = document.createElement('strong');
-      b.textContent = rotulo + '. ';
-      p.append(b, valor);
-      det.append(p);
-    }
-    if (i < 3) caja.append(det);
-    else {
-      if (!resto) { resto = document.createElement('details'); resto.className = 'anteriores'; const s = document.createElement('summary'); s.textContent = 'Ver más'; resto.append(s); caja.append(resto); }
-      resto.append(det);
-    }
-  }
-}
-
-// Estado de la bolsa apilado, un dato por línea, horas completas (3-dic-2026, pedido del dueño).
 function fraseBolsa(e, esHoy) {
   if (e.sinCalendario) return 'Nueva York: sin calendario cargado.';
   const NOM = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
@@ -450,40 +278,17 @@ function fraseBolsa(e, esHoy) {
   return l.join('\n');
 }
 
+// La página del mercado: el reloj, las franjas, lo que viene y el estado general. La marea y el Bull and bear
+// de cada token viven en su página de registro desde el 25-dic-2026 (pedido del dueño): aquí no se repiten.
 async function pintar() {
   const ahora = Date.now();
   const ciclo = cicloDelDia(ahora);
   const f = new Date(ahora - 4 * 3600000);
-  const inicioHoy = Date.UTC(f.getUTCFullYear(), f.getUTCMonth(), f.getUTCDate(), 4, 0);
   const e = estadoBolsa(ahora);
   document.getElementById('estado').textContent =
     'Franja actual: ' + tramoEn(((ahora - 4 * 3600000) / 3600000) % 24).nombre + '.\n' + fraseBolsa(e, ciclo.esHoy);
   dibujaReloj(document.getElementById('reloj'), ciclo, ahora);
   dibujaTabla(document.getElementById('tabla-tramos'), ahora);
-  const cajaMarea = document.getElementById('marea');
-  const [k15, k1d] = await Promise.all([
-    trae('/api/v3/klines?symbol=SOXLBUSDT&interval=15m&limit=96'),
-    trae('/api/v3/klines?symbol=SOXLBUSDT&interval=1d&limit=2'),
-  ]);
-  if (!k15 || !k1d || k1d.length < 2) {
-    cajaMarea.innerHTML = '<p class="aviso">No se pudo cargar el precio ahora.</p>';
-    document.getElementById('comparada').textContent = '';
-    document.getElementById('lectura').textContent = '';
-  } else {
-    const dibujo = dibujaMarea(cajaMarea, ciclo, k15, inicioHoy);
-    const apertura = +k1d[1][1], antes = k15.filter((k) => k[0] < inicioHoy), cierreAyer = antes.length ? +antes[antes.length - 1][4] : +k1d[0][4]; // el mismo cierre de ayer que dibuja la marea del SOX
-    dibujaComparada(document.getElementById('comparada'), ciclo, k15, inicioHoy, ahora, cierreAyer);
-    const actual = dibujo ? dibujo.ultima.c : +k15[k15.length - 1][4];
-    const lectura = lecturaMarea({ apertura, actual, cierreAyer, horas: (ahora - inicioHoy) / 3600000 });
-    const cajaLectura = document.getElementById('lectura'); // la lectura va después de las dos gráficas, seguidas (3-dic-2026, pedido del dueño)
-    cajaLectura.innerHTML = '';
-    const tituloLectura = document.createElement('p');
-    tituloLectura.className = 'estado-marea';
-    tituloLectura.textContent = 'La marea ahora: ' + lectura.estado;
-    cajaLectura.append(tituloLectura);
-    for (const l of lectura.lineas) { const p = document.createElement('p'); p.textContent = l; cajaLectura.append(p); }
-  }
-  pintaRegistro();
   const cajaEventos = document.getElementById('eventos');
   cajaEventos.innerHTML = '';
   const h3a = document.createElement('h3');
@@ -511,7 +316,11 @@ async function pintar() {
   cajaEventos.append(ul2);
 }
 
-if (typeof document !== 'undefined') {
+// Solo corre en su propia página: el módulo lo importa el registro de los tokens para leer el ciclo del día, y
+// ahí no hay reloj que pintar (25-dic-2026).
+const enSuPagina = typeof document !== 'undefined' && !!document.getElementById('reloj');
+
+if (enSuPagina) {
   // Descarga del reloj como imagen PNG a 3 veces el tamaño (3-dic-2026, pedido del dueño).
   const bajar = document.getElementById('bajar-reloj');
   if (bajar) bajar.addEventListener('click', () => {
@@ -554,7 +363,7 @@ if (typeof document !== 'undefined') {
   });
 }
 
-if (typeof document !== 'undefined') {
+if (enSuPagina) {
   pintar();
   setInterval(() => {
     const ahora = Date.now(), ciclo = cicloDelDia(ahora);
