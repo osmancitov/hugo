@@ -8,9 +8,9 @@
 //   fichas   las dos del par (SOX) o una sola (un token suelto).
 //   modulo   el motor que dibuja la página de ese token.
 //   familia  el mar al que pertenece (MARES): de ahí sale la marea que el token hereda.
-//   activo   si el token se mantiene vivo. El generador de las series hornea solo los activos y el selector
-//            muestra solo los activos; un token dormido conserva su historia publicada y no gasta tiempo ni peso.
-//            Despertarlo es ponerlo en true: la pasada siguiente lo trae con su serie completa (25-dic-2026).
+//   El estado (en observación o dormido) no se declara aquí: lo calcula la pasada diaria con las dos curvas del
+//   registro y lo deja en observacion.json, que es lo que ordena y pliega el selector. Un token dormido conserva su
+//   historia publicada y no gasta tiempo ni peso; el que avisa se hornea entero (25-dic-2026).
 //   inversa  si el token va al revés de su mar: la subida del índice es su bajada. Manda en la lectura de la
 //            marea y en el Bull and bear, que se leen al revés.
 //
@@ -39,28 +39,28 @@ export const TOKENS = {
     nombre: 'SOX', titulo: 'Monitor SOX', modulo: './monitor-sox.mjs',
     fichas: ['SOXL', 'SOXS'], simbolos: ['SOXLBUSDT', 'SOXSBUSDT'],
     ventana: 900, banda: { modo: 'fijo', valor: 0.04 }, k: 0.22,
-    familia: 'SOX', activo: true, inversa: false,
+    familia: 'SOX', inversa: false,
     descripcion: 'SOXL, SOXS y los activos virtuales que los relacionan: la suma y el cociente, a 15 horas y 1 día.',
   },
   SOXL: {
     nombre: 'SOXL', titulo: 'Monitor SOXL', modulo: './monitor-token.mjs',
     fichas: ['SOXL'], simbolos: ['SOXLBUSDT'],
     ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
-    familia: 'SOX', activo: true, inversa: false,
+    familia: 'SOX', inversa: false,
     descripcion: 'SOXL contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
   },
   SOXS: {
     nombre: 'SOXS', titulo: 'Monitor SOXS', modulo: './monitor-token.mjs',
     fichas: ['SOXS'], simbolos: ['SOXSBUSDT'],
     ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
-    familia: 'SOX', activo: true, inversa: true,
+    familia: 'SOX', inversa: true,
     descripcion: 'SOXS contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
   },
   EDEN: {
     nombre: 'EDEN', titulo: 'Monitor EDEN', modulo: './monitor-token.mjs',
     fichas: ['EDEN'], simbolos: ['EDENUSDT'],
     ventana: 1200, banda: { modo: 'rango', valor: 0.4 }, k: 0.4,
-    familia: 'EDEN', activo: true, inversa: false,
+    familia: 'EDEN', inversa: false,
     descripcion: 'EDEN contra su banda de 20 horas: el ciclo, su precio real y la fricción.',
   },
 };
@@ -88,14 +88,11 @@ export function duenoDelSimbolo(simbolo) {
   return otro ? TOKENS[otro].nombre : simbolo;
 }
 
-// Los tokens vivos, en el orden de la lista: los únicos que el selector muestra y el generador hornea.
-export function activos() { return ORDEN.filter((k) => TOKENS[k].activo); }
-
-// Las familias en el orden de la lista, cada una con sus tokens activos. La cabeza es el token que lleva el
-// nombre de la familia (SOX); los demás van debajo (25-dic-2026, pedido del dueño).
+// Las familias en el orden de la lista. La cabeza es el token que lleva el nombre de la familia (SOX); los demás
+// van debajo (25-dic-2026, pedido del dueño).
 export function familias() {
   const salida = [];
-  for (const k of activos()) {
+  for (const k of ORDEN) {
     const T = TOKENS[k];
     let f = salida.find((x) => x.familia === T.familia);
     if (!f) { f = { familia: T.familia, mar: MARES[T.familia], tokens: [] }; salida.push(f); }
@@ -104,15 +101,34 @@ export function familias() {
   return salida;
 }
 
-// El menú de tokens, agrupado por familias: la cabeza de la familia y sus tokens debajo, una familia al lado de
-// la otra. Sale de la lista, no del html: agregar un token es una línea de tokens.mjs y nada más.
-export function menuTokens(nav, clave) {
-  const enlace = (k, clase) => '<a href="?token=' + k + '" data-token="' + k + '"' + (clase ? ' class="' + clase + '"' : '') + '>' + TOKENS[k].nombre + '</a>';
-  nav.innerHTML = familias().map((f) => {
-    const cabeza = f.tokens.find((k) => TOKENS[k].nombre === f.familia) || f.tokens[0];
-    const debajo = f.tokens.filter((k) => k !== cabeza);
+// El menú de tokens, agrupado por familias y ordenado por el estado (25-dic-2026): arriba los que están en
+// observación, cada uno con su número —el déficit de la ventana de 7—, y debajo, plegado, el resto. Un token sin
+// estado, como el SOX, que tiene su tabla aparte, no se pliega: es la cabeza de su familia y la puerta del registro.
+export function menuTokens(nav, clave, estado = null) {
+  const numero = (k) => {
+    const e = estado && estado[k];
+    if (!e || e.deficit7 === null || e.deficit7 === undefined) return '';
+    return ' <b>' + String(e.deficit7).replace('.', ',') + ' %</b>';
+  };
+  const enlace = (k, clase) => {
+    const e = estado && estado[k];
+    const titulo = e && e.confirmado ? ' title="la ventana de 30 también está por debajo"' : '';
+    return '<a href="?token=' + k + '" data-token="' + k + '"' + (clase ? ' class="' + clase + '"' : '') + titulo + '>' +
+      TOKENS[k].nombre + numero(k) + '</a>';
+  };
+  const arriba = estado ? ORDEN.filter((k) => !estado[k] || estado[k].aviso) : ORDEN;
+  const resto = estado ? ORDEN.filter((k) => estado[k] && !estado[k].aviso) : [];
+  const grupos = familias().map((f) => {
+    const suyos = f.tokens.filter((k) => arriba.includes(k));
+    if (!suyos.length) return '';
+    const cabeza = suyos.find((k) => TOKENS[k].nombre === f.familia) || suyos[0];
+    const debajo = suyos.filter((k) => k !== cabeza);
     return '<span class="grupo">' + enlace(cabeza, 'familia') + debajo.map((k) => enlace(k, 'hijo')).join('') + '</span>';
   }).join('');
+  const plegado = resto.length
+    ? '<details class="resto"><summary>Dormidos (' + resto.length + ')</summary><span class="grupo">' + resto.map((k) => enlace(k, 'hijo')).join('') + '</span></details>'
+    : '';
+  nav.innerHTML = grupos + plegado;
   for (const a of nav.querySelectorAll('a')) a.addEventListener('click', () => sessionStorage.removeItem('menu'));
   for (const a of nav.querySelectorAll('a')) {
     const suyo = a.dataset.token === clave;

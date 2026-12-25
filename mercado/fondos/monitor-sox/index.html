@@ -117,7 +117,9 @@ const desc = document.querySelector('meta[name="description"]');
 if (desc) desc.setAttribute('content', token.descripcion);
 // El menú de tokens sale de la lista, no del html (20-dic-2026), agrupado por familias y sin los dormidos
 // (25-dic-2026): agregar o despertar un token es una línea de tokens.mjs y nada más.
-menuTokens(document.querySelector('nav.tokens'), clave);
+let estado = null;
+try { const r = await fetch('./observacion.json', { cache: 'no-cache' }); if (r.ok) estado = await r.json(); } catch { /* sin estado */ }
+menuTokens(document.querySelector('nav.tokens'), clave, estado ? estado.tokens : null);
 await import(token.modulo + '?v=' + encodeURIComponent(clave));
 </script>
 </body>
