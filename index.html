@@ -1780,13 +1780,14 @@ function vigilarNucleo(){
   const releer=async()=>{
     if(releyendo||document.visibilityState==='hidden')return;
     releyendo=true;
+    const previo=NUCLEO,previoConst=NUCLEO_CONST; // si la relectura falla, se queda el núcleo que ya estaba en pantalla
     try{
-      const antes=NUCLEO?[...NUCLEO.ids].sort().join(','):'';
+      const antes=previo?[...previo.ids].sort().join(','):'';
       olvidarNucleo();
       await cargarNucleoTodo();
       const ahora=NUCLEO?[...NUCLEO.ids].sort().join(','):'';
       if(ahora!==antes)for(const f of [...oyentesNucleo]){try{await f();}catch(e){console.warn('Núcleo: no se pudo repintar la vista.',e.message);}}
-    }catch(e){console.warn('Núcleo: se conserva lo que ya estaba en pantalla.',e.message);}
+    }catch(e){NUCLEO=previo;NUCLEO_CONST=previoConst;console.warn('Núcleo: se conserva lo que ya estaba en pantalla.',e.message);}
     finally{releyendo=false;}
   };
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')releer();});
