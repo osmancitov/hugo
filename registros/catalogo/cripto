@@ -1,6 +1,6 @@
 {
  "mercado": "cripto",
- "generado": "2026-12-22",
+ "generado": "2026-12-26",
  "activos": [
   {
    "codigo": "0G",
@@ -1803,17 +1803,6 @@
    ]
   },
   {
-   "codigo": "GLMR",
-   "nombre": "Moonbeam",
-   "cap": 7700000,
-   "meses": [
-    "2608",
-    "2609",
-    "2610",
-    "2611"
-   ]
-  },
-  {
    "codigo": "GMT",
    "nombre": "Green Metaverse Token",
    "cap": 19000000,
@@ -1847,17 +1836,6 @@
     "2610",
     "2611",
     "2612"
-   ]
-  },
-  {
-   "codigo": "GNS",
-   "nombre": "Gains Network",
-   "cap": 9700000,
-   "meses": [
-    "2608",
-    "2609",
-    "2610",
-    "2611"
    ]
   },
   {
@@ -1942,17 +1920,6 @@
     "2610",
     "2611",
     "2612"
-   ]
-  },
-  {
-   "codigo": "HEI",
-   "nombre": "Heima",
-   "cap": 7200000,
-   "meses": [
-    "2608",
-    "2609",
-    "2610",
-    "2611"
    ]
   },
   {
@@ -2789,17 +2756,6 @@
    ]
   },
   {
-   "codigo": "MOVR",
-   "nombre": "Moonriver",
-   "cap": 13000000,
-   "meses": [
-    "2608",
-    "2609",
-    "2610",
-    "2611"
-   ]
-  },
-  {
    "codigo": "MTL",
    "nombre": "Metal DAO",
    "cap": 22000000,
@@ -3217,17 +3173,6 @@
     "2610",
     "2611",
     "2612"
-   ]
-  },
-  {
-   "codigo": "PNUT",
-   "nombre": "Peanut the Squirrel",
-   "cap": 33000000,
-   "meses": [
-    "2608",
-    "2609",
-    "2610",
-    "2611"
    ]
   },
   {
@@ -4845,6 +4790,33 @@
     "2611",
     "2612"
    ]
+  }
+ ],
+ "retirados": [
+  {
+   "codigo": "GLMR",
+   "nombre": "Moonbeam",
+   "retirado": "2026-12-22"
+  },
+  {
+   "codigo": "GNS",
+   "nombre": "Gains Network",
+   "retirado": "2026-12-22"
+  },
+  {
+   "codigo": "HEI",
+   "nombre": "Heima",
+   "retirado": "2026-12-22"
+  },
+  {
+   "codigo": "MOVR",
+   "nombre": "Moonriver",
+   "retirado": "2026-12-22"
+  },
+  {
+   "codigo": "PNUT",
+   "nombre": "Peanut the Squirrel",
+   "retirado": "2026-12-16"
   }
  ]
 }
