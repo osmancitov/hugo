@@ -38,7 +38,11 @@ jobs:
         # (el dibujante pedía tres constantes que se habían ido con las cuentas a curvas-banda.mjs). Esta prueba
         # importa los módulos y exige que las tres gráficas se dibujen en los cuatro tokens, así que un fallo así
         # para el despliegue en vez de publicarse en silencio.
-        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs pruebas/estado-vivo.mjs pruebas/misma-fuente.mjs pruebas/registro-graficas.mjs
+        # catalogo-tipos.mjs entró el mismo 26-dic-2026: ocho empresas reales (BYD, COST, GIGADEV, KUAISHOU,
+        # MEITUAN, POPMART, XIAOMI, ZHONGJI) se publicaron sin tipo y el visor las contó como fondos. Exige tipo
+        # a todo activo de bolsa del catálogo (NVDL, declarado), así que una alta sin tipo para el despliegue en
+        # vez de esconderse en Fondos.
+        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs pruebas/estado-vivo.mjs pruebas/misma-fuente.mjs pruebas/registro-graficas.mjs pruebas/catalogo-tipos.mjs
       - name: Sellar la versión de los archivos que carga cada página
         run: node app/sellar-versiones.mjs
       - name: Preparar Pages
