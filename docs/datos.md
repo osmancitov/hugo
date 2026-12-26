@@ -24,7 +24,6 @@ Todo lo que publica el Observatorio vive aquí, como archivos JSON sin extensió
 | `alternative-fear-greed/` | `<AAMM>` | Miedo y codicia de cripto: `[día, valor 0-100]`. | pasada | visor |
 | `feargreedchart-bolsa/` | `<AAMM>` | Miedo y codicia de bolsa, mismo formato. | pasada | visor |
 | `vix/` | `<AAMM>` | Cierre diario del VIX, mismo formato. | pasada | visor |
-| `posiciones/` | `binance-spot` | Archivo cerrado el 26-dic-2026; ningún programa lo lee. No hay procedimiento escrito que lo reemplace. | — | — |
 
 ## Detalles que importan
 
