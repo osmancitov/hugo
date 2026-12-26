@@ -21,6 +21,13 @@ import { TOKENS } from '../mercado/fondos/monitor-sox/tokens.mjs';
 // observación: una sola cuenta para la gráfica y para el estado (25-dic-2026).
 import { VENTANA, cuentaVictorias, cuentaCierres } from './curvas-banda.mjs';
 
+// El aire de cada lado y el recorrido mínimo de cada gráfica (25-dic-2026). Al mover las cuentas a curvas-banda.mjs
+// estas tres constantes se quedaron sin casa y el dibujante siguió pidiéndolas: sin ellas la gráfica no se pinta y
+// la página se queda en blanco sin avisar (26-dic-2026). Viven aquí, junto al dibujante que las usa.
+const AIRE = 0.1;  // el aire de cada lado: un décimo del recorrido de los datos
+const ESCALA_VICTORIAS = { minimo: 6, aireMinimo: 1, pasos: [1, 2, 5, 10, 20], tope: [0, 100] };
+const ESCALA_CIERRES = { minimo: 0.5, aireMinimo: 0.2, pasos: [0.2, 0.5, 1, 2, 5, 10, 20, 50], tope: null };
+
 // El paso de las rayas: el menor de la lista que deje la rejilla en ocho intervalos o menos.
 function pasoDe(ancho, pasos) {
   return pasos.find((p) => ancho / p <= 8 + 1e-9) || pasos[pasos.length - 1];
