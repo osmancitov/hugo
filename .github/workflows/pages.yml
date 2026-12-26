@@ -34,7 +34,11 @@ jobs:
           node app/generar-colores-iceberg.mjs
           node app/generar-rutas-mercado.mjs
       - name: Comprobar la estructura del sitio
-        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs pruebas/estado-vivo.mjs pruebas/misma-fuente.mjs
+        # registro-graficas.mjs entró el 26-dic-2026: el Registro se quedó un día en blanco sin que nada avisara
+        # (el dibujante pedía tres constantes que se habían ido con las cuentas a curvas-banda.mjs). Esta prueba
+        # importa los módulos y exige que las tres gráficas se dibujen en los cuatro tokens, así que un fallo así
+        # para el despliegue en vez de publicarse en silencio.
+        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs pruebas/estado-vivo.mjs pruebas/misma-fuente.mjs pruebas/registro-graficas.mjs
       - name: Sellar la versión de los archivos que carga cada página
         run: node app/sellar-versiones.mjs
       - name: Preparar Pages
