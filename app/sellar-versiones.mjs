@@ -6,6 +6,12 @@
 // guarda cada archivo 10 minutos y con una dirección igual seguiría sirviendo
 // lo anterior.
 //
+// Desde el 26-dic-2026 sella también las importaciones dentro de los .mjs: un módulo que carga otro tiene el
+// mismo problema que una página, y era el que quedaba abierto (si cambia tokens.mjs, la dirección no cambiaba y
+// quien tenía la página abierta veía el módulo viejo o la página en blanco hasta que expiraba la caché).
+// Los módulos se sellan en orden de dependencias —primero el que no importa a nadie—, así la huella de un módulo
+// incluye la de los suyos y un cambio en una hoja cambia también la dirección de lo que cuelga de ella.
+//
 // Corre en el despliegue (pages.yml), después de generar las páginas y antes de
 // empaquetar el sitio, así que nadie tiene que acordarse de subir el número.
 // Es idempotente: si la huella ya es la buena, no toca el archivo.
@@ -38,6 +44,59 @@ function htmls(dir, salida = []) {
   }
   return salida;
 }
+
+/* ---------- las importaciones dentro de los módulos ---------- */
+// Una importación relativa a otro módulo: `from './x.mjs'`, `import './x.mjs'`, `import('./x.mjs')`,
+// `export … from './x.mjs'`. Solo las que empiezan por ./ o ../, que son las del repositorio.
+const patronImport = /(\bfrom\s*|\bimport\s*\(\s*|\bimport\s+)(['"])(\.{1,2}\/[^'"]+?\.(?:mjs|js|css))(?:\?v=[^'"]*)?\2/g;
+
+const modulos = [];
+(function recorre(dir) {
+  for (const e of fs.readdirSync(dir, { withFileTypes: true })) {
+    if (saltar.has(e.name)) continue;
+    const p = path.join(dir, e.name);
+    if (e.isDirectory()) recorre(p);
+    else if (e.isFile() && /\.(?:mjs|js)$/.test(e.name)) modulos.push(p);
+  }
+})(raiz);
+
+const huellas = new Map();   // archivo -> huella de su contenido ya sellado
+const enCurso = new Set();   // los que están en la pila: si vuelve uno, hay círculo
+const sinModulo = new Set();
+let sellados = 0, tocadosModulos = 0;
+const circulos = new Set();
+
+function destinoDe(archivo, ref) {
+  for (const base of [path.dirname(archivo), raiz]) {
+    const d = path.resolve(base, ref);
+    if (fs.existsSync(d) && fs.statSync(d).isFile()) return d;
+  }
+  return null;
+}
+
+function sellaModulo(archivo) {
+  if (huellas.has(archivo)) return huellas.get(archivo);
+  const original = fs.readFileSync(archivo, 'utf8');
+  if (enCurso.has(archivo)) { circulos.add(path.relative(raiz, archivo)); return huella(Buffer.from(original)); }
+  enCurso.add(archivo);
+  const nuevo = original.replace(patronImport, (todo, antes, comilla, ref) => {
+    const destino = destinoDe(archivo, ref);
+    if (!destino) { sinModulo.add(ref); return todo; }
+    if (destino === archivo) return todo;
+    sellados++;
+    return `${antes}${comilla}${ref}?v=${sellaModulo(destino)}${comilla}`;
+  });
+  enCurso.delete(archivo);
+  if (nuevo !== original) { fs.writeFileSync(archivo, nuevo); tocadosModulos++; }
+  const h = huella(Buffer.from(nuevo, 'utf8'));
+  huellas.set(archivo, h);
+  return h;
+}
+
+for (const m of modulos) sellaModulo(m);
+console.log(`Módulos revisados: ${modulos.length}. Importaciones selladas: ${sellados}. Módulos con la versión corregida: ${tocadosModulos}.`);
+if (sinModulo.size) console.log(`Importaciones sin archivo (se dejan como están): ${[...sinModulo].join(', ')}`);
+if (circulos.size) console.log(`AVISO: círculo de importaciones, ese tramo queda sin sellar: ${[...circulos].join(', ')}`);
 
 let paginas = 0, tocadas = 0, etiquetas = 0, sinArchivo = new Set();
 for (const archivo of htmls(raiz)) {
