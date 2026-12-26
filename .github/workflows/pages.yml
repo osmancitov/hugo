@@ -34,15 +34,21 @@ jobs:
           node app/generar-colores-iceberg.mjs
           node app/generar-rutas-mercado.mjs
       - name: Comprobar la estructura del sitio
-        # registro-graficas.mjs entró el 26-dic-2026: el Registro se quedó un día en blanco sin que nada avisara
-        # (el dibujante pedía tres constantes que se habían ido con las cuentas a curvas-banda.mjs). Esta prueba
-        # importa los módulos y exige que las tres gráficas se dibujen en los cuatro tokens, así que un fallo así
-        # para el despliegue en vez de publicarse en silencio.
-        # catalogo-tipos.mjs entró el mismo 26-dic-2026: ocho empresas reales (BYD, COST, GIGADEV, KUAISHOU,
-        # MEITUAN, POPMART, XIAOMI, ZHONGJI) se publicaron sin tipo y el visor las contó como fondos. Exige tipo
-        # a todo activo de bolsa del catálogo (NVDL, declarado), así que una alta sin tipo para el despliegue en
-        # vez de esconderse en Fondos.
-        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs pruebas/estado-vivo.mjs pruebas/misma-fuente.mjs pruebas/registro-graficas.mjs pruebas/catalogo-tipos.mjs
+        # Estas cuatro pruebas revisan la forma del sitio y siguen parando el despliegue: si el sitio se rompe,
+        # no se publica. Las dos que solo avisan van en el paso siguiente.
+        run: node --test pruebas/estructura-sitio.mjs pruebas/flujos-binance.mjs pruebas/estado-vivo.mjs pruebas/misma-fuente.mjs
+      - name: Avisar de una gráfica sin dibujar o un activo sin tipo
+        # Decisión del dueño, 26-dic-2026: estas dos pruebas avisan y dejan publicar. Bloquear por una gráfica o
+        # por un tipo dejaba sin publicar también el cierre del día, que es lo que se necesita. El fallo queda
+        # en el resumen del flujo como paso en rojo, pero no para el despliegue.
+        # registro-graficas.mjs (26-dic-2026): el Registro se quedó un día en blanco sin que nada avisara (el
+        # dibujante pedía tres constantes que se habían ido con las cuentas a curvas-banda.mjs). Importa los
+        # módulos y exige que las tres gráficas se dibujen en los cuatro tokens.
+        # catalogo-tipos.mjs (26-dic-2026): ocho empresas reales (BYD, COST, GIGADEV, KUAISHOU, MEITUAN, POPMART,
+        # XIAOMI, ZHONGJI) se publicaron sin tipo y el visor las contó como fondos. Exige tipo a todo activo de
+        # bolsa del catálogo (NVDL, declarado).
+        continue-on-error: true
+        run: node --test pruebas/registro-graficas.mjs pruebas/catalogo-tipos.mjs
       - name: Sellar la versión de los archivos que carga cada página
         run: node app/sellar-versiones.mjs
       - name: Preparar Pages
