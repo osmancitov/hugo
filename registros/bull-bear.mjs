@@ -15,7 +15,8 @@ export async function pintaBullBear(clave) {
   const lista = document.getElementById('bull-bear-lista');
   const intro = document.getElementById('bull-bear-intro');
   // Las entradas vienen horneadas por token (bull-bear-<CLAVE>.json): son las que el bloque muestra, y así la página
-  // no baja el archivo narrativo entero. Si el horneado no existe todavía, se lee el archivo completo de Mareas.
+  // no baja el archivo narrativo entero. Sin horneado no hay sección: no hay respaldo que lea mercado/mareas/registro.json
+  // (26-dic-2026: ese respaldo se prometió aquí pero nunca se escribió, y por eso el EDEN no enseña la suya).
   let datos = null;
   try {
     const r = await fetch('../mercado/fondos/monitor-sox/bull-bear-' + clave + '.json', { cache: 'no-cache' });
