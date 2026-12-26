@@ -7,6 +7,9 @@
 // Apalancamiento/inverso: nombre oficial del fondo; TQQQ 3x, SQQQ -3x y UVXY 1.5x confirmados con
 // el emisor (proshares.com). Un activo nuevo que no esté aquí: nombre en vivo de Binance y tipo
 // SOLO si el propio nombre lo declara; si no, la gráfica sale sin tipo (nunca se inventa).
+// 26-dic-2026: las acciones tokenizadas de Binance BYD, COST, GIGADEV, KUAISHOU, MEITUAN, POPMART,
+// XIAOMI y ZHONGJI llegaron al registro sin fila aquí y caían en Fondos; son empresas (nombre el que
+// Binance les da, el mismo que ya mostraba el catálogo).
 export const ACTIVOS_INFO = {
   AAOI: ["Applied Optoelectronics", "empresa"],
   AAPL: ["Apple", "empresa"],
@@ -33,9 +36,11 @@ export const ACTIVOS_INFO = {
   BOT: ["RoboStrategy Inc", "empresa"],
   BRKB: ["Berkshire Hathaway", "empresa"],
   BSP: ["Bending Spoons", "empresa"],
+  BYD: ["BYD Company Limited", "empresa"],
   CBRS: ["Cerebras", "empresa"],
   COHR: ["Coherent", "empresa"],
   COIN: ["Coinbase", "empresa"],
+  COST: ["Costco", "empresa"],
   CRCL: ["Circle Internet Group", "empresa"],
   CRDO: ["Credo Technology", "empresa"],
   CRM: ["Salesforce", "empresa"],
@@ -54,6 +59,7 @@ export const ACTIVOS_INFO = {
   FRHC: ["Freedom Holding Corp", "empresa"],
   FWDI: ["Forward Industries", "empresa"],
   GEV: ["GE Vernova Inc", "empresa"],
+  GIGADEV: ["GigaDevice Semiconductor Inc", "empresa"],
   GLW: ["Corning", "empresa"],
   GME: ["GameStop", "empresa"],
   GOOGL: ["Alphabet", "empresa"],
@@ -72,9 +78,11 @@ export const ACTIVOS_INFO = {
   JPM: ["JPMorgan Chase", "empresa"],
   KORU: ["South Korea Bull 3X ETF", "fondo ETF apalancado 3×"],
   KSTR: ["KraneShares STAR Market 50 ETF", "fondo ETF"],
+  KUAISHOU: ["Kuaishou Technology", "empresa"],
   LITE: ["Lumentum", "empresa"],
   LLY: ["Eli Lilly", "empresa"],
   MDB: ["Mongodb", "empresa"],
+  MEITUAN: ["Meituan", "empresa"],
   MELI: ["MercadoLibre", "empresa"],
   META: ["Meta", "empresa"],
   MRNA: ["Moderna", "empresa"],
@@ -93,6 +101,7 @@ export const ACTIVOS_INFO = {
   PDD: ["PDD Holdings", "empresa"],
   PENG: ["Penguin Solutions", "empresa"],
   PLTR: ["Palantir", "empresa"],
+  POPMART: ["Pop Mart International Group Ltd", "empresa"],
   PYPL: ["Paypal", "empresa"],
   QCOM: ["Qualcomm", "empresa"],
   QNT: ["Quantinuum", "empresa"],
@@ -126,5 +135,7 @@ export const ACTIVOS_INFO = {
   VST: ["Vistra Corp", "empresa"],
   WDC: ["Western Digital", "empresa"],
   WEN: ["Wendy's", "empresa"],
+  XIAOMI: ["Xiaomi Corp", "empresa"],
+  ZHONGJI: ["Zhongji Innolight Co Ltd", "empresa"],
   ZM: ["Zoom", "empresa"],
 };
