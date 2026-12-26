@@ -1,6 +1,15 @@
 [
   {
     "fecha": "26 dic",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 38,04 a las 10:28 am, piso de 37,91 a la 1:50 pm y cierre en 37,96.",
+    "titulo": "SOXL apenas se apartó del 38 y cerró en 37,96",
+    "visto": "SOXL abrió en 37,99 a las 10:00 am y marcó el techo de 38,04 a las 10:28 am. Al mediodía ya se movía por debajo de 38 y a la 1:50 pm tocó el piso de 37,91. Rebotó a 38,02 a las 2:37 pm y en la última hora se movió entre 37,95 y 38,00. Cerró en 37,96 a las 5:00 pm (−0,08 % en el tramo).",
+    "modelo": "Entre el piso y el techo hubo 13 centavos. Para el corte de las 4:00 am, mirar si sale de esa franja: por encima de 38,04 o por debajo de 37,91."
+  },
+  {
+    "fecha": "26 dic",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja alcista",
     "desenlace": "Techo de 38,13 a las 5:31 am, piso de 37,93 a las 6:06 am y cierre en 38,00.",
