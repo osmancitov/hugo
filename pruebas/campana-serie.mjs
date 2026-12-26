@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { construirSerie } from '../app/modulos/campana-serie.mjs';
+import { leerRetirados } from '../app/modulos/catalogo.mjs';
 
 const dia = (fin, cl) => ({ carrera: { ventana: { fin } }, clasificados: cl, no_clasificados: [] });
 const a = (id, puesto, p, c) => ({ id, puesto, potencia: p, constancia: c });
@@ -47,6 +48,9 @@ test('la carrera ya escrita no se reescribe y las existentes coinciden con su re
   assert.equal(grupoDe(0.99996, 1.4), 'constantes'); // 0,99996 se guarda como 1 y no por eso es premium
   assert.equal(grupoDe(1, 1), 'premium'); assert.equal(grupoDe(1, 0.9999), 'rezagados');
   const dir = path.join(process.cwd(), 'registros', 'categorias');
+  // Activos retirados del catálogo (sector `retirados`, 24-nov-2026): el recálculo lee solo `.activos`, así que
+  // un retirado no vuelve a aparecer ni clasificado ni fuera. Su ausencia en un día congelado es correcta.
+  const retirados = new Set(['stock', 'cripto'].flatMap((m) => leerRetirados(path.join(process.cwd(), 'registros'), m).map((r) => `${m}:${r.codigo}`)));
   const ventanas = [30], nombres = (n) => fs.readdirSync(dir).filter((f) => new RegExp(`^\\d{6}-\\d{6}_carrera-${n}d$`).test(f));
   for (const n of ventanas) {
     const pub = nombres(n), fin = Math.max(...pub.map((f) => Date.UTC(2000 + +f.slice(7, 9), +f.slice(9, 11) - 1, +f.slice(11, 13))));
@@ -63,9 +67,11 @@ test('la carrera ya escrita no se reescribe y las existentes coinciden con su re
       // clasificado cambie de grupo, y que el que hoy clasifica y el archivo dejó fuera esté en su
       // no_clasificados con menos carreras de las que pide la ventana.
       // El clasificado de un día congelado o sigue clasificando con el mismo grupo, o perdió una vela
-      // y hoy queda en no_clasificados con menos de las N carreras. Nunca cambia de grupo.
+      // y hoy queda en no_clasificados con menos de las N carreras, o salió del catálogo (retirado). Nunca
+      // cambia de grupo. Un activo vivo que desaparece no tiene excusa: la prueba falla.
       for (const x of guardado.clasificados) {
         if (reg.has(x.id)) assert.equal(x.grupo, reg.get(x.id), `${f} ${x.id}`);
+        else if (retirados.has(x.id)) continue; // retirado del catálogo: el recálculo ya no lo mira y su ausencia es la correcta
         else assert.ok(hoyFuera.has(x.id) && hoyFuera.get(x.id) < n, `${f} ${x.id}: hoy no clasifica y no quedó fuera por velas incompletas`);
       }
       const fuera = new Map(guardado.no_clasificados.map((x) => [x.id, x.carreras]));
