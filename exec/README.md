@@ -14,7 +14,7 @@ Pruebas: `node --test pruebas/historial.mjs pruebas/exec-ventanas.mjs pruebas/ex
 
 ## Asentar un cambio
 
-La operación registrada es la de la moneda que se deja: el precio de compra es el de la entrada, guardado en `registros/posiciones/binance-spot`, y el precio de venta se calcula para que cuadre con el saldo avisado, con la comisión incluida.
+La operación registrada es la de la moneda que se deja: el precio de compra es el de la entrada y el precio de venta se calcula para que cuadre con el saldo avisado, con la comisión incluida.
 
 ```
 node exec/registrar.mjs --activo SOXL --mercado stock --compra 42.52 --saldo-final 161 \
@@ -23,7 +23,7 @@ node exec/registrar.mjs --activo SOXL --mercado stock --compra 42.52 --saldo-fin
 
 Con `--solo-mostrar` no escribe. El cálculo está en `operacion.mjs`.
 
-Cuando la salida no fue por cruce, el asiento lo dice: `--tipo manual` (o `parcial`, `abortado`) y `--nota "..."` quedan en el registro, y la vista los muestra con su etiqueta y la nota. Una operación por aviso, desde el último saldo del registro. Después se actualiza `registros/posiciones/binance-spot` con la moneda nueva: su precio de entrada y la cantidad.
+Cuando la salida no fue por cruce, el asiento lo dice: `--tipo manual` (o `parcial`, `abortado`) y `--nota "..."` quedan en el registro, y la vista los muestra con su etiqueta y la nota. Una operación por aviso, desde el último saldo del registro. La nota de posiciones (`registros/posiciones/binance-spot`) se cerró el 26-dic-2026 y ningún programa la lee; la moneda abierta ya no tiene archivo propio y no hay un procedimiento escrito que lo reemplace.
 
 ## El registro viene del Trade History
 
@@ -56,7 +56,7 @@ Osmancito escribe en Slack «Asentar Exec» y adjunta su `registros/saldos.txt`.
 
 1. Deduce la operación del `saldos.txt`: saldo final, cantidades y precios efectivos, verificados contra las velas del momento.
 2. La asienta con `registrar.mjs`, como arriba.
-3. Actualiza `registros/posiciones/binance-spot`. Si un dato no se puede deducir, la moneda queda abierta y se completa al asentar su cierre en el próximo cambio.
+3. Si un dato no se puede deducir, la moneda queda abierta y se completa al asentar su cierre en el próximo cambio.
 4. Publica, verifica la página en vivo y responde con captura.
 
 Reglas: solo se asientan operaciones completas, con entrada y salida; la moneda recién comprada queda abierta hasta su cierre. Solo se pregunta algo cuando no se puede deducir de sus saldos. La página muestra precios y saldos con dos decimales. Cada operación muestra el monto una sola vez: arriba la cuenta de la compra y la de la venta, y debajo una línea con el saldo inicial a la izquierda y el final a la derecha.
