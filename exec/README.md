@@ -23,7 +23,7 @@ node exec/registrar.mjs --activo SOXL --mercado stock --compra 42.52 --saldo-fin
 
 Con `--solo-mostrar` no escribe. El cálculo está en `operacion.mjs`.
 
-Cuando la salida no fue por cruce, el asiento lo dice: `--tipo manual` (o `parcial`, `abortado`) y `--nota "..."` quedan en el registro, y la vista los muestra con su etiqueta y la nota. Una operación por aviso, desde el último saldo del registro. La nota de posiciones (`registros/posiciones/binance-spot`) se cerró el 26-dic-2026 y ningún programa la lee; la moneda abierta ya no tiene archivo propio y no hay un procedimiento escrito que lo reemplace.
+Cuando la salida no fue por cruce, el asiento lo dice: `--tipo manual` (o `parcial`, `abortado`) y `--nota "..."` quedan en el registro, y la vista los muestra con su etiqueta y la nota. Una operación por aviso, desde el último saldo del registro.
 
 ## El registro viene del Trade History
 
