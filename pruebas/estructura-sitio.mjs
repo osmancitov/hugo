@@ -5,10 +5,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 import { CONJUNTOS } from '../app/modulos/conjuntos.mjs';
+import { partirIndice, reubicarImportaciones } from '../app/generar-rutas-mercado.mjs';
 
 const raiz = path.resolve(fileURLToPath(new URL('../', import.meta.url)));
 const leer = (r) => fs.readFileSync(path.join(raiz, r), 'utf8');
@@ -22,7 +24,17 @@ const cssDe = (html) => html.slice(html.indexOf('<style>'), html.indexOf('</styl
 const PAGINAS = ['index.html', 'mercado/mareas/index.html', 'mercado/fondos/monitor-sox/index.html'];
 
 test('el módulo extraído de la portada no tiene errores de sintaxis', () => { // un «//» que se traga una llave rompe el sitio entero y ninguna otra prueba lo ve (3-dic-2026)
-  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', path.join(raiz, 'app/observatorio.mjs')], { stdio: 'pipe' }), 'app/observatorio.mjs debe parsear completo');
+  // app/observatorio.mjs se deriva de index.html en cada publicación (app/generar-rutas-mercado.mjs) y no se
+  // versiona: en un checkout limpio no existe. Si está, se revisa el publicado; si falta, se deriva aquí mismo
+  // en un temporal con las funciones del generador. Así la prueba no depende del orden y sigue mordiendo: si el
+  // script de index.html no parsea, o si index.html pierde la forma esperada, falla igual.
+  let archivo = path.join(raiz, 'app/observatorio.mjs'), origen = 'app/observatorio.mjs';
+  if (!existe('app/observatorio.mjs')) {
+    archivo = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'observatorio-')), 'observatorio.mjs');
+    fs.writeFileSync(archivo, reubicarImportaciones(partirIndice(leer('index.html')).js));
+    origen = 'el módulo derivado de index.html';
+  }
+  assert.doesNotThrow(() => execFileSync(process.execPath, ['--check', archivo], { stdio: 'pipe' }), `${origen} debe parsear completo`);
 });
 
 test('menú principal: las secciones en su orden (Mercado, Monitor, Registros y Exec), sin duplicados', () => {
