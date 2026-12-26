@@ -69,7 +69,6 @@ Reglas fijadas por Osmancito, con la fecha en que las fijó. Lo que diga «decis
 
 ## Posiciones y Exec
 
-- **Botón Posiciones** (30-nov-2026): `registros/posiciones/binance-spot` se cerró el 26-dic-2026 y ningún programa lo lee. No hay procedimiento escrito que lo reemplace.
 - **Asentar Exec** (8-dic-2026): el dueño escribe «Asentar Exec» en Slack con su `registros/saldos.txt` y con eso se asienta la operación. Solo se le pregunta algo cuando no se puede deducir de sus saldos.
 
 ## Forma de trabajar
