@@ -991,6 +991,7 @@ async function vistaRelieve(en, puente) {
         const g2 = puente?.grupo2?.(); if (g2 && !sinFiltroGrupo()) for (const id of [...codigos]) if (grupoMercadoDe(id) !== g2) codigos.delete(id); // Triple play: solo el grupo elegido
         if (g2) codigos.add(idTodos(g2 === 'cripto' ? 'cripto' : 'stock')); // Todos: el activo promedio, también en el relieve
         filtro = { codigos, nota: null }; // sin el resumen bajo el relieve (es redundante)
+        if(puente)puente.refiltrarRelieve=aplicarFiltro; // el vigilante del núcleo repinta el relieve cuando cambia la cohorte
         if (este === turno && cuerpo.isConnected && registroActual) await mostrar(registroActual);
       } catch (e) { if (este === turno && cuerpo.isConnected) { grafica?.desmontar(); cuerpo.textContent = e.message; } }
     };
@@ -1766,6 +1767,33 @@ async function cargarNucleoTodo(){
   NUCLEO_CONST=listaActual();
   return NUCLEO={ids:new Set([...a.ids,...b.ids]),ap:new Map([...a.ap,...b.ap]),regStock:a.reg,regCripto:b.reg};
 }
+// El núcleo (qué activos entran a la lista del grupo) se calcula en el cierre diario, no cada minuto: se relee
+// cuando la pestaña vuelve al frente y cuando cambia el día con la página abierta (26-dic-2026, pedido del dueño).
+// El relieve sigue revisando el índice a su ritmo, que es otra cosa: las lecturas del día.
+const oyentesNucleo=new Set();
+function olvidarNucleo(){for(const k in nucleoCache)delete nucleoCache[k];NUCLEO=null;}
+let nucleoVigilado=false;
+function vigilarNucleo(){
+  if(nucleoVigilado||typeof document==='undefined')return;
+  nucleoVigilado=true;
+  let releyendo=false;
+  const releer=async()=>{
+    if(releyendo||document.visibilityState==='hidden')return;
+    releyendo=true;
+    try{
+      const antes=NUCLEO?[...NUCLEO.ids].sort().join(','):'';
+      olvidarNucleo();
+      await cargarNucleoTodo();
+      const ahora=NUCLEO?[...NUCLEO.ids].sort().join(','):'';
+      if(ahora!==antes)for(const f of [...oyentesNucleo]){try{await f();}catch(e){console.warn('Núcleo: no se pudo repintar la vista.',e.message);}}
+    }catch(e){console.warn('Núcleo: se conserva lo que ya estaba en pantalla.',e.message);}
+    finally{releyendo=false;}
+  };
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='hidden')releer();});
+  window.addEventListener('focus',()=>releer());
+  const alCambiarDia=()=>{const a=new Date(),m=new Date(a.getFullYear(),a.getMonth(),a.getDate()+1,0,0,10);setTimeout(async()=>{await releer();alCambiarDia();},Math.max(1000,m-a));};
+  alCambiarDia();
+}
 // Opciones de TODOS los relieves (Mercado, Monitor y Posiciones): un solo módulo y un solo comportamiento (30-nov-2026, decisión del dueño): zoom inicial con dos toques de zoom out, nombre de cada curva al inicio y la vista (zoom, giro) que no se reinicia al rearmar cada minuto.
 const opcionesRelieve=(vista)=>({tituloArriba:true,crestas:true,ids:true,nombreId:nombreIdMercado,zoomInicial:1.35,rotulosCurvas:true,vista});
 const SVGNS='http://www.w3.org/2000/svg';
@@ -2538,6 +2566,11 @@ function vistaMercado(inicial=null,dias=30,grupo2='empresas'){
   const puenteSup={...puente,alElegir:(c)=>elegido(c||null,'sup'),set cambiarMercado(f){cambiarMercadoF=f;},get elegirSup(){return puente.elegirSup;},set elegirSup(f){puente.elegirSup=f;}};
   const puenteCamp={cVar,listaEn:cLista,grupo:()=>grupo,grupo2:()=>grupo2,alElegir:(id)=>elegido(id,'camp'),set elegirCamp(f){puente.elegirCamp=f;}};
   puente.repintarFicha=pintarFicha;
+  // El núcleo se recalcula en el cierre diario: el vigilante lo relee al volver la pestaña al frente y al cambiar el
+  // día, y aquí se repintan el relieve y la lista con la cohorte nueva (26-dic-2026, pedido del dueño).
+  vigilarNucleo();
+  const alCambiarNucleo=async()=>{if(!cSup.isConnected){oyentesNucleo.delete(alCambiarNucleo);return;}await puente.refiltrarRelieve?.();puente.alCampana(ventana);};
+  oyentesNucleo.add(alCambiarNucleo);
   vistaRelieve(cSup,puenteSup);
   montarMonitorLista(cMon,PAGINA_FIJA?.conjunto?null:grupo2,(id)=>elegido(id,'mon')).then(()=>marcarMonitor?.(sel||null)); // la fila de la tabla en vivo elige en el sitio, sin saltar, en TODAS las páginas (30-nov-2026, pedido del dueño: en campaña medianos y otros grupos no podía); y marca la elección con la que se entró
   puente.alCampana(dias);
