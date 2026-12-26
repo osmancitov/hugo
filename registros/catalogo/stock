@@ -1,6 +1,6 @@
 {
  "mercado": "stock",
- "generado": "2026-12-24",
+ "generado": "2026-12-26",
  "activos": [
   {
    "codigo": "AAOI",
@@ -421,6 +421,7 @@
   {
    "codigo": "BYD",
    "nombre": "BYD Company Limited",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -482,6 +483,7 @@
   {
    "codigo": "COST",
    "nombre": "Costco",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -764,6 +766,7 @@
   {
    "codigo": "GIGADEV",
    "nombre": "GigaDevice Semiconductor Inc",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -1054,6 +1057,7 @@
   {
    "codigo": "KUAISHOU",
    "nombre": "Kuaishou Technology",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -1111,6 +1115,7 @@
   {
    "codigo": "MEITUAN",
    "nombre": "Meituan",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -1441,6 +1446,7 @@
   {
    "codigo": "POPMART",
    "nombre": "Pop Mart International Group Ltd",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -1983,6 +1989,7 @@
   {
    "codigo": "XIAOMI",
    "nombre": "Xiaomi Corp",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
@@ -2000,6 +2007,7 @@
   {
    "codigo": "ZHONGJI",
    "nombre": "Zhongji Innolight Co Ltd",
+   "tipo": "empresa",
    "meses": [
     "2612"
    ]
