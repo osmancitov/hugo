@@ -41,7 +41,7 @@ Un visor estático publicado por GitHub Pages, con sus registros guardados como 
 
 ## El reporte, el Vigía y el Executor
 
-- **El reporte** es el mensaje de Slack que se edita cada minuto con el estado del ciclo: color, número de ciclo, PR con sus dos puestos, tiempo en la zona, los dos precios con el porcentaje de la razón, la razón, lo negociado en la hora y el `piso`. Al cambiar de color sale un mensaje nuevo, en el minuto del cruce.
+- **El reporte** es el mensaje de Slack que se edita cada minuto con el estado del ciclo: el modo (solo el Executor), el color, la hora de la vela que decidió, el número de ciclo, G, el PR de ahora con el máximo del ciclo, S/C, el movimiento y lo negociado en la hora, la V (ese movimiento contra su norma), los dos puestos de la PR, el tiempo en la zona y los dos precios; el Executor cierra con el saldo. Al cambiar de color sale un mensaje nuevo, en el minuto del cruce.
 - **El Vigía** (`bot-vigia/`) es el programa de la nube que arma ese mensaje: mira el precio cada minuto y decide el color. Su código desplegado es el de `bot-vigia/worker.js`.
 - **El Executor** (`bot-executor/`) opera entre las dos fichas y escribe su propio bloque con las mismas líneas.
 - **El registro único de cruces** (`mercado/fondos/monitor-sox/cruces.json`) es la única lista de cruces del sistema: la escribe `registro-cruces.mjs` dentro de la lectura de cada 15 minutos, con la misma casa que el Executor (Binance), y de ella leen la página de Ciclos SOX, el Vigía y el Executor. El número de ciclo sale de ahí; cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más.

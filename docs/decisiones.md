@@ -31,6 +31,15 @@ Reglas fijadas por Osmancito, con la fecha en que las fijó. Lo que diga «decis
 - **El Automático no tiene esa salida**: no calcula el nivel S ni vende antes de tiempo; la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. El renglón S/C del parte muestra la S con un guion.
 - **El parte dice el modo**: la primera línea del bloque, en pantalla y en Slack, dice Automático o Auto Stop, el que esté corriendo.
 
+## La volatilidad en el parte (27-dic-2026)
+
+- **Un renglón nuevo, `V`, debajo de `M/Q`**, en el Vigía y en el Executor, con los mismos números en los dos: `V: 0,3× · 1,0×`.
+- **La medida es el rango de la hora**, el mismo número de la `M` del parte: el ancho del rango de la razón en las últimas 60 velas cerradas, en por ciento del eje. Cada bot compara su propia hora contra la misma norma publicada: no hay una tabla por casa.
+- **Dos normas en la misma línea, en este orden**: primero la del conjunto (la mediana de todas las horas de los últimos 14 días), que dice si el mercado está muerto o movido; después la de su clase (esa misma hora y ese mismo tipo de día), que dice si esta hora es normal para su clase. Ninguna de las dos sola: la de la clase lee 1,0× un domingo tranquilo y no dice nada; la del conjunto no distingue un martes normal de un domingo normal.
+- **Se escribe como cociente**, sin unidades: `V: 0,3× · 1,0×`. Sin tabla el renglón no sale; sin una de las dos normas, esa mitad va con un guion.
+- **Las dos normas se publican** en `tabla-cruces.json`, en los bloques `volatilidadConjunto` y `volatilidadClase`, que hornea el trabajo diario con las velas que ya baja. Los bots no piden una consulta más.
+- **El tamaño de la posición no se toca**: la volatilidad no escala la posición en esta versión.
+
 ## El registro vivo (25-nov-2026)
 
 - **Una lectura cada 15 minutos** de los activos de la lista, en stock y en cripto, con el instante real de cada consulta.
