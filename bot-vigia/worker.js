@@ -185,6 +185,31 @@ function probs(tablaTxt, pr) {
   return [cierre, max, n, positivos];
 }
 
+// La V del parte (27-dic-2026, pedido del dueño): el rango de la hora contra dos normas, las que publica la tabla
+// de cruces. La del conjunto (la mediana de todas las horas de los últimos 14 días) dice si el mercado está muerto;
+// la de su clase (esa misma hora y ese mismo tipo de día en esos 14 días), si esta hora es normal para su clase.
+// En el renglón va primero el conjunto y después la clase. Sin tabla devuelve null y el renglón no sale; sin una
+// de las dos normas, esa mitad sale null y se escribe un guion. Misma cuenta que el Executor.
+export function cocienteVolatilidad(tablaTxt, velaIso, movHora) {
+  if (!Number.isFinite(+movHora) || +movHora <= 0) return null;
+  let t;
+  try { t = JSON.parse(tablaTxt); } catch { return null; }
+  if (!t) return null;
+  const clase = t.volatilidadClase && t.volatilidadClase.horas;
+  const conj = t.volatilidadConjunto ? +t.volatilidadConjunto.mediana : NaN;
+  if (!clase && !Number.isFinite(conj)) return null;
+  const ms = Date.parse(velaIso);
+  let deClase = null;
+  if (clase && Number.isFinite(ms)) {
+    const local = new Date(ms - 4 * 3600000);   // hora de Caracas (UTC-4), la del bloque
+    const dia = local.getUTCDay();
+    const n = (clase[dia === 0 || dia === 6 ? 'finde' : 'semana'] || [])[local.getUTCHours()];
+    if (Number.isFinite(+n) && +n > 0) deClase = +(+movHora / +n).toFixed(1);
+  }
+  const deConj = Number.isFinite(conj) && conj > 0 ? +(+movHora / conj).toFixed(1) : null;
+  return { clase: deClase, conjunto: deConj };
+}
+
 // la tabla guardada en KV; si está vieja se baja (una vez al día como mucho y
 // sin reintentar antes de una hora). Nunca rompe la vuelta: si falla, sigue la
 // que había.
@@ -321,6 +346,12 @@ export function textoAviso(d, cambio) {
   const enPiso = pr === null || piso === null ? null : +(pr + (100 + pr + 0.4) * piso / 100).toFixed(1);
   L.push(`S/C: ${suelo === null ? raya : menos(suelo)} / ${enPiso === null ? raya : menos(enPiso)}`);
   L.push(`M/Q: ${hay(d.movHora) ? `${coma1(d.movHora)} %` : raya} / ${hay(d.montoHora) ? montoTxt(d.montoHora) : raya}`);
+  // V (27-dic-2026): el movimiento de la hora contra su clase y contra el conjunto. Sin tabla no hay renglón;
+  // sin una de las dos normas, esa mitad va con guion.
+  if (d.vol) {
+    const coc = (v) => (hay(v) ? `${coma1(v)}\u00d7` : raya);
+    L.push(`V: ${coc(d.vol.conjunto)} \u00b7 ${coc(d.vol.clase)}`);
+  }
   if (d.probs && d.probs.length >= 3) L.push(`Rank: ${puestoDe(d.probs[0], d.probs[2])} / ${puestoDe(d.probs[1], d.probs[2])}`);
   if (d.enZona) L.push(d.enZona);
   L.push('', `L/S: ${hay(d.pVerde) ? coma2(d.pVerde) : raya} / ${hay(d.pRoja) ? coma2(d.pRoja) : raya}`);
@@ -551,6 +582,8 @@ async function revisar(env) {
     // los dos porcentajes de la tabla de cruces, con la PR del momento
     const tablaTxt = await tablaVigente(env);
     d.probs = probs(tablaTxt, d.pr);
+    // V: el rango de la hora contra su clase y contra el conjunto, de la misma tabla
+    d.vol = cocienteVolatilidad(tablaTxt, d.vela, d.movHora);
     // Número de ciclo: el del registro único, el mismo que leen el Executor y la página.
     d.ciclo = cicloDe(await registroVigente(), d.ultimoCruce ? Date.parse(d.ultimoCruce.a) : null);
   }
