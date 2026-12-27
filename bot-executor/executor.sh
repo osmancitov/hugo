@@ -31,7 +31,7 @@
 
 set -u
 
-VERSION="v2.26"
+VERSION="v2.27"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -823,6 +823,28 @@ ciclo_actual() {
   printf '%s' "$out"
 }
 
+# Color del ciclo que sobrevive al reinicio (27-dic-2026, pedido del dueño). Antes,
+# si el programa arrancaba sin color previo (una actualización, por ejemplo),
+# zona_actual() empezaba en verde y solo lo cambiaba un cruce dentro de las velas
+# de la vuelta (~100 minutos): un ciclo de días se leía al revés que el Vigía.
+# El color se retoma del registro único de cruces, que es la misma fuente del
+# número de ciclo y del Vigía, y si no responde, del que quedó guardado en keys/.zona.
+color_guardado() {
+  local f="$DIR_CLAVES/.zona" c="" resp=""
+  resp=$(curl -sS --max-time 6 "$REGISTRO_CRUCES" 2>/dev/null)
+  [ -n "$resp" ] || resp=$(cat "$DIR_CLAVES/.registro-cruces.json" 2>/dev/null)
+  c=$(printf '%s' "$resp" | grep -o '"a": *"[a-z]*"' | tail -1 | sed 's/.*"\([a-z]*\)"$/\1/')
+  case "$c" in
+    verde|roja) printf '%s' "$c"; return 0 ;;
+  esac
+  if [ -f "$f" ]; then
+    c=$(head -n 1 "$f" 2>/dev/null | tr -d ' \t\r\n')
+    case "$c" in
+      verde|roja) printf '%s' "$c" ;;
+    esac
+  fi
+}
+
 
 # puestos en el ranking de la tabla para una PR dada: imprime "cierre max de"
 # (enteros), o nada si no hay tabla. El puesto es cuántos cruces cerraron (o
@@ -1571,6 +1593,10 @@ automatico() {
     # publicada, y salen juntas las velas y los precios. El saldo no se pide
     # aquí: solo si hay cruce, más abajo, antes de vender.
     sleep 2
+    # el color del arranque no es un verde por omisión (27-dic-2026): se retoma
+    # del registro de cruces o del que quedó guardado, y a partir de ahí manda el
+    # color previo mientras el cruce quede fuera de las velas de la vuelta
+    [ -z "$zona_prev" ] && zona_prev=$(color_guardado)
     tmpd=$(mktemp -d)
     ( zona_actual "$zona_prev" > "$tmpd/zona" 2>/dev/null ) & pz=$!
     ( buscar_precios; printf '%s\n%s\n' "$pv" "$pr" > "$tmpd/pp" ) & pp=$!
@@ -2001,7 +2027,11 @@ automatico() {
         fi
       fi
     fi
-    if [ -n "$zona" ] && [ -z "$vela_vieja" ]; then zona_prev="$zona"; dcc_prev="$dcc"; piso_prev="$piso"; primera=""; fi
+    if [ -n "$zona" ] && [ -z "$vela_vieja" ]; then
+      zona_prev="$zona"; dcc_prev="$dcc"; piso_prev="$piso"; primera=""
+      # el color queda en disco (27-dic-2026): el arranque siguiente lo retoma
+      printf '%s\n' "$zona" > "$DIR_CLAVES/.zona" 2>/dev/null
+    fi
     # espejo: se manda el bloque tal cual, sin que el Worker lo toque. Mensaje
     # nuevo en un cruce; el resto refresca el vivo, que la pantalla redibuja
     # una vez por minuto. El corte de 20 s solo evita mandar dos veces en el
