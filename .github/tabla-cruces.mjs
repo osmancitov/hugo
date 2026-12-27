@@ -100,6 +100,72 @@ let sumaVol = 0;
 for (let i = 1; i < razonVol.length; i++) sumaVol += Math.abs(razonVol[i] / razonVol[i - 1] - 1) * 10000;
 const volatilidad = razonVol.length > 1 ? Math.round(sumaVol / (razonVol.length - 1)) : null;
 
+// Las dos normas con las que el bloque compara el movimiento de la hora (27-dic-2026, pedido del dueño). Se miden
+// en por ciento del eje, la misma unidad de la M del parte, y salen de las velas que ya se bajaron para la tabla:
+// no piden una consulta más.
+//   clase    la mediana de esa misma hora y ese mismo tipo de día (lunes a viernes contra sábados y domingos) en
+//            los últimos DIAS_NORMA días, en hora de Caracas. Dice si esta hora es normal para su clase.
+//   conjunto la mediana de todas las horas de esos DIAS_NORMA días, mezcladas. Dice si el mercado está muerto.
+const DIAS_NORMA = 14;
+// Los rangos horarios de la ventana: una entrada por hora cerrada con 50 de sus 60 minutos.
+function rangosHorarios() {
+  const horaEnCurso = Math.floor(Date.now() / 1000 / 3600) * 3600;
+  const desdeNorma = horaEnCurso - DIAS_NORMA * 86400;
+  const salida = [];
+  let hora = null, vals = [];
+  const cierra = () => {
+    if (hora !== null && hora !== horaEnCurso && vals.length >= 50) {
+      salida.push({ hora, rango: (Math.max(...vals) / Math.min(...vals) - 1) * 100 });
+    }
+    vals = [];
+  };
+  for (const t of minutos) {
+    if (t < desdeNorma) continue;
+    const h = Math.floor(t / 3600) * 3600;
+    if (h !== hora) { cierra(); hora = h; }
+    vals.push(verde.get(t) / roja.get(t));
+  }
+  cierra();
+  return salida;
+}
+const mediana = (v) => {
+  const s = v.slice().sort((a, b) => a - b);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+};
+function normasVolatilidad() {
+  const rangos = rangosHorarios();
+  if (rangos.length < 24) return { clase: null, conjunto: null };   // sin un día largo de horas no hay norma
+  const porHora = new Map();      // "hora|tipo" -> rangos de esa clase
+  for (const { hora, rango } of rangos) {
+    const t = new Date((hora - 4 * 3600) * 1000);   // hora de Caracas (UTC-4)
+    const dia = t.getUTCDay();
+    const clave = `${t.getUTCHours()}|${dia === 0 || dia === 6 ? 'finde' : 'semana'}`;
+    if (!porHora.has(clave)) porHora.set(clave, []);
+    porHora.get(clave).push(rango);
+  }
+  // con menos de dos días de muestra en una clase no hay norma que valga para esa hora
+  const fila = (tipo) => Array.from({ length: 24 }, (_, h) => {
+    const v = porHora.get(`${h}|${tipo}`);
+    return v && v.length >= 2 ? +mediana(v).toFixed(2) : null;
+  });
+  return {
+    clase: {
+      unidad: 'por ciento del eje',
+      dias: DIAS_NORMA,
+      zona: 'America/Caracas',
+      horas: { semana: fila('semana'), finde: fila('finde') },
+    },
+    conjunto: {
+      unidad: 'por ciento del eje',
+      dias: DIAS_NORMA,
+      horas: rangos.length,
+      mediana: +mediana(rangos.map((r) => r.rango)).toFixed(2),
+    },
+  };
+}
+const NORMAS = normasVolatilidad();
+
 // misma cuenta que decidir() del Worker y que zona_actual del Executor
 let pos = 1;
 const eps = [];
@@ -190,6 +256,9 @@ const tabla = {
   metodo: { ventana: N, fijo: FIJO, friccion: 0.4 },
  // volatilidad por minuto de la razón en la ventana del cauce, en centésimas de % por minuto (19-dic-2026)
  volatilidad: { ventana: N, unidad: 'centésimas de % por minuto', porMinuto: volatilidad },
+ // Las dos normas de la V (27-dic-2026, pedido del dueño): la de su clase y la del conjunto. V = M / norma.
+ volatilidadClase: NORMAS.clase,
+ volatilidadConjunto: NORMAS.conjunto,
   n: ultimos.length,
   desde: iso(ultimos[0].t),
   hasta: iso(ultimos[ultimos.length - 1].t),
