@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.25
+# Executor v2.26
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (Automático, en dos
 #   formas: Automático y Auto Stop. Las dos hacen lo mismo en cada cruce
@@ -31,7 +31,7 @@
 
 set -u
 
-VERSION="v2.25"
+VERSION="v2.26"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -838,6 +838,38 @@ puestos() {
     }
     END { if (nm < 1 || nf < 1) exit; printf "%d %d %d %d", af + 1, am + 1, nf, ap }
   ' "$f"
+}
+
+# La V del parte (27-dic-2026, pedido del dueño): el rango de la hora contra dos normas, las que publica la tabla
+# de cruces: la del conjunto (la mediana de todas las horas de los últimos 14 días) y la de su clase (esa misma
+# hora y ese mismo tipo de día). En el renglón va primero el conjunto. Misma cuenta que el Vigía.
+# $1 = minuto de la vela que decidió (segundos), $2 = la M del parte (rango de la hora, en % del eje).
+# Imprime "clase conjunto", cada uno con un decimal, o vacío en el que no se pueda calcular.
+norma_volatilidad() {
+  local vela="$1" rango="$2" f="$DIR_CLAVES/.tabla-cruces.json" hora tipo bloque fila med clase conj
+  clase=""; conj=""
+  [ -f "$f" ] || return 0
+  case "$rango" in ''|*[!0-9.]*) return 0 ;; esac
+  # el archivo llega con sangría: se aplana una vez y se sacan las dos normas
+  bloque=$(tr -d ' \n\t' < "$f" 2>/dev/null)
+  case "$bloque" in *'"volatilidadClase"'*|*'"volatilidadConjunto"'*) ;; *) return 0 ;; esac
+  # contra el conjunto
+  med=$(printf '%s' "$bloque" | grep -o '"volatilidadConjunto":{[^}]*}' | grep -o '"mediana":[-0-9.]*' | head -n 1 | cut -d: -f2)
+  case "$med" in ''|null|*[!0-9.]*) ;; *) conj=$(awk -v v="$rango" -v n="$med" 'BEGIN { if (n + 0 <= 0 || v + 0 <= 0) exit; printf "%.1f", v / n }') ;; esac
+  # contra su clase: la misma hora y el mismo tipo de día, en Caracas
+  if [ -n "$vela" ] && [ "$vela" -gt 0 ] 2>/dev/null; then
+    read -r hora tipo <<< "$(TZ=America/Caracas date -d "@$vela" '+%-H %u' 2>/dev/null)"
+    case "$hora" in ''|*[!0-9]*) hora="" ;; *) hora=$((10#$hora)) ;; esac
+    if [ -n "$hora" ]; then
+      case "$tipo" in 6|7) tipo=finde ;; *) tipo=semana ;; esac
+      fila=$(printf '%s' "$bloque" | grep -o "\"$tipo\":\[[^]]*\]" | head -n 1)
+      if [ -n "$fila" ]; then
+        med=$(printf '%s' "$fila" | sed 's/.*:\[//; s/\]$//' | cut -d, -f$((hora + 1)))
+        case "$med" in ''|null|*[!0-9.]*) ;; *) clase=$(awk -v v="$rango" -v n="$med" 'BEGIN { if (n + 0 <= 0 || v + 0 <= 0) exit; printf "%.1f", v / n }') ;; esac
+      fi
+    fi
+  fi
+  printf '%s %s' "$clase" "$conj"
 }
 
 # precio de cierre de la ficha que se tiene (SOXL en verde, SOXS en roja) en un
@@ -1828,6 +1860,15 @@ automatico() {
       [ -z "$subsuelo" ] || subsuelo=$(fmt1 "$subsuelo" | sed 's/-/\xe2\x88\x92/')
       suma "S/C: ${suelo:-—} / ${subsuelo:-—}"
       suma "M/Q: $efi_h % / $mon_h"
+      # V (27-dic-2026): el movimiento de la hora contra su clase y contra el conjunto; sin tabla no hay renglón
+      v_norma=$(norma_volatilidad "$vela_s" "$efi")
+      if [ -n "$v_norma" ]; then
+        read -r v_clase v_conj <<< "$v_norma"
+        v_uno="—"; v_dos="—"
+        [ -z "$v_conj" ] || v_uno="$(fmt1 "$v_conj")×"
+        [ -z "$v_clase" ] || v_dos="$(fmt1 "$v_clase")×"
+        suma "V: $v_uno · $v_dos"
+      fi
       if [ -n "$pcierre" ] && [ -n "$pmax" ]; then suma "Rank: ${pcierre}º / ${pmax}º"; fi
       [ -z "$linea_zona" ] || suma "$linea_zona"
       suma ""
