@@ -5,7 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
-import { nivelAviso, avisoNivelPR, textoNivelPR, textoCercania, textoAviso, NIVELES_PR } from '../bot-vigia/worker.js';
+import { nivelAviso, avisoNivelPR, textoNivelPR, textoCercania, textoAviso, NIVELES_PR, cocienteVolatilidad } from '../bot-vigia/worker.js';
 
 const leer = (r) => fs.readFileSync(new URL('../' + r, import.meta.url), 'utf8');
 
@@ -153,7 +153,7 @@ test('el registro y la tabla se retienen en memoria: ni un put a KV por vuelta',
 // El parte (19-dic-2026): el mismo bloque del Executor, con sus rótulos y su orden.
 const parte = (extra = {}) => ({
   estado: 'verde', vela: '2026-12-19T16:54:00Z', pr: 3.8, prMax: 6.2, piso: -2.5,
-  probs: [8, 14, 30, 7], ciclo: 168, movHora: 0.19, montoHora: 26142,
+  probs: [8, 14, 30, 7], ciclo: 168, movHora: 0.19, montoHora: 26142, vol: { clase: 1, conjunto: 0.3 },
   pVerde: 44.9397, pRoja: 32.76, enZona: 'T: 24,7 h', ...extra,
 });
 
@@ -169,6 +169,7 @@ test('el parte lleva el bloque del Executor: mismos rótulos y mismo orden', () 
     'PR/max: 3,8 / 6,2',
     'S/C: 2,0 / 1,2',
     'M/Q: 0,2 % / $26 mil',
+    'V: 0,3× · 1,0×',
     'Rank: 8º / 14º',
     'T: 24,7 h',
     '',
@@ -202,11 +203,29 @@ test('el mensaje del cruce lleva el bloque entero y después el ciclo que empiez
   assert.ok(L[5].startsWith('PR/max: '), 'PR/max en el cruce');
   assert.ok(L[6].startsWith('S/C: '), 'S/C en el cruce');
   assert.ok(L[7].startsWith('M/Q: '), 'M/Q en el cruce');
-  assert.ok(L[8].startsWith('Rank: '), 'Rank en el cruce');
-  assert.equal(L[9], 'T: 0 h');
-  assert.equal(L[10], '');
-  assert.ok(L[11].startsWith('L/S: '));
+  assert.ok(L[8].startsWith('V: '), 'V en el cruce');
+  assert.ok(L[9].startsWith('Rank: '), 'Rank en el cruce');
+  assert.equal(L[10], 'T: 0 h');
+  assert.equal(L[11], '');
+  assert.ok(L[12].startsWith('L/S: '));
   assert.deepEqual(L.slice(-4), ['', '---', '', 'Inicio ciclo 169 rojo']);
+});
+
+test('la V: contra su clase y contra el conjunto, cada una con su norma', () => {
+  const fila = (h, v) => Array.from({ length: 24 }, (_, i) => (i === h ? v : 9));
+  const tabla = JSON.stringify({
+    volatilidadClase: { horas: { semana: fila(12, 0.5), finde: fila(12, 1.0) } },
+    volatilidadConjunto: { mediana: 2.5 },
+  });
+  // 19-dic-2026 es sábado: 16:54 UTC son las 12:54 de Caracas, hora 12 de fin de semana
+  assert.deepEqual(cocienteVolatilidad(tabla, '2026-12-19T16:54:00Z', 2), { clase: 2, conjunto: 0.8 });
+  // 21-dic-2026 es lunes, la misma hora: hora 12 de día de semana
+  assert.deepEqual(cocienteVolatilidad(tabla, '2026-12-21T16:54:00Z', 2), { clase: 4, conjunto: 0.8 });
+  // sin tabla no hay renglón; sin una de las dos normas, esa mitad va en null y se escribe un guion
+  assert.equal(cocienteVolatilidad(null, '2026-12-21T16:54:00Z', 2), null);
+  assert.equal(cocienteVolatilidad('{}', '2026-12-21T16:54:00Z', 2), null);
+  assert.deepEqual(cocienteVolatilidad(JSON.stringify({ volatilidadConjunto: { mediana: 2 } }), '2026-12-21T16:54:00Z', 1), { clase: null, conjunto: 0.5 });
+  assert.equal(cocienteVolatilidad(tabla, '2026-12-21T16:54:00Z', null), null);
 });
 
 test('el parte ya no tiene el renglón del piso ni los rótulos viejos', () => {
