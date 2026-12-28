@@ -301,7 +301,7 @@ function pintaComparacion(serie, cierresPrecio, ciclosPrecio) {
     const otro = ficha === 'SOXL' ? 'SOXS' : 'SOXL';
     notaCmp.textContent = 'El método de precio abre ' + cuenta(P.ciclos) + ' ciclos sobre ' + T.nombre + ' y la razón '
       + cuenta(R.ciclos) + ' con esta misma ficha (' + cuenta(todos.length) + ' en todo el par, los otros '
-      + cuenta(todos.length - R.ciclos) + ' con la ' + otro + '): ' + cuenta(misma) + ' abren en la misma vela, '
+      + cuenta(todos.length - R.ciclos) + ' con la ' + otro + '): ' + (misma === 1 ? '1 abre' : cuenta(misma) + ' abren') + ' en la misma vela, '
       + cuenta(en(5)) + ' en los cinco minutos y ' + cuenta(en(60)) + ' dentro de la hora. El de precio se queda fuera'
       + ' entre la venta y la compra siguiente; la razón nunca sale del mercado, porque en cada cruce cambia de ficha.';
   }
