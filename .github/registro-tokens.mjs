@@ -134,8 +134,12 @@ for (const clave of ORDEN) {
     continue;
   }
 
-  // 2) si avisa, la pasada larga y la confirmación de la ventana de 30
-  if (suyo.aviso) {
+  // 2) si avisa, la pasada larga y la confirmación de la ventana de 30. Las fichas del par no se hornean aquí:
+  // su serie la escribe la tabla de cruces sobre toda la historia del par (28-dic-2026), que es la ventana con la
+  // que se cuenta el par; aquí solo queda su estado, que ya salió de la pasada corta.
+  if (T.historia === 'par') {
+    console.log(clave + ': su serie la hornea la tabla de cruces sobre toda la historia del par; aquí solo el estado');
+  } else if (suyo.aviso) {
     try {
       const larga = await ciclosDe(T.simbolos[0], T, HISTORIA);
       if (larga.serie.length) {

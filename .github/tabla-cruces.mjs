@@ -22,9 +22,17 @@
 // Escribe mercado/fondos/monitor-sox/tabla-cruces.json. Si la variable DATOS
 // trae un archivo con las velas ya bajadas ({SOXLBUSDT:{ts:cierre},...}) se usa
 // ese en vez de pedirlas, para probar sin gastar consultas.
+//
+// Desde el 28-dic-2026 escribe también la serie del Registro de las dos fichas del par (SOXL y SOXS) sobre TODA la
+// historia del par —las mismas velas alineadas y la misma ventana del conteo del SOX—, y la cuenta del par en
+// cuenta-par.json. Antes esa serie se horneaba en registro-tokens sobre 90.000 velas y no se podía leer contra el
+// par: 45 y 48 ciclos contra 175. El método de cada ficha es el de precio de `docs/metodo-sox.md` (eje en la raíz
+// de máximo × mínimo de la ventana y las rayas al 2 % del precio), el que ya declara `registro` en tokens.mjs.
 
 import { writeFileSync, readFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import { TOKENS, ORDEN } from '../mercado/fondos/monitor-sox/tokens.mjs';
+import { ciclosDePrecio } from '../mercado/fondos/monitor-sox/motor-token.mjs';
 
 const FUENTE = 'https://data-api.binance.vision/api/v3/klines';
 const SIMBOLOS = { verde: 'SOXLBUSDT', roja: 'SOXSBUSDT' };
@@ -292,5 +300,53 @@ const SALIDA_TODAS = 'mercado/fondos/monitor-sox/curvas-todas.json';
 const todas = eps.filter((e) => e.t * 1000 >= CERO_RECORRIDO).map(curvaDe);
 writeFileSync(SALIDA_TODAS, JSON.stringify({ generado: tabla.generado, fuente: tabla.fuente, paso: 1, friccion: 0.4, ciclos: todas }) + '\n');
 console.log(`${todas.length} ciclos al minuto -> ${SALIDA_TODAS}`);
+
+// La cuenta del par, para que la página de cada ficha diga con qué se corresponde: cuántos ciclos tiene el
+// recorrido entero y cuántos son verdes y cuántos rojos. Es un archivo chiquito; la serie del par ya está arriba.
+const SALIDA_CUENTA = 'mercado/fondos/monitor-sox/cuenta-par.json';
+writeFileSync(SALIDA_CUENTA, JSON.stringify({
+  generado: tabla.generado,
+  fuente: tabla.fuente,
+  par: `${SIMBOLOS.verde} / ${SIMBOLOS.roja}`,
+  metodo: { ventana: N, fijo: FIJO },
+  desde: iso(minutos[0]),
+  hasta: iso(minutos[minutos.length - 1]),
+  total: eps.length,
+  verdes: eps.filter((e) => e.zona === 'verde').length,
+  rojas: eps.filter((e) => e.zona === 'roja').length,
+  abierto: eps.length ? eps[eps.length - 1].zona : null,
+}) + '\n');
+console.log(`${eps.length} ciclos del par -> ${SALIDA_CUENTA}`);
+
+// La serie del Registro de cada ficha del par, sobre la ventana del par (28-dic-2026). La forma es la misma que
+// deja registro-tokens para los tokens sueltos, así que la página la lee sin saber quién la horneó.
+const dosDecimales = (v) => +v.toFixed(2);
+const SALIDA_FICHA = (clave) => 'mercado/fondos/monitor-sox/registro-' + clave + '.json';
+for (const clave of ORDEN) {
+  const T = TOKENS[clave];
+  if (T.historia !== 'par') continue;
+  const mapa = T.simbolos[0] === SIMBOLOS.verde ? verde : roja;
+  const banda = T.registro || T.banda;
+  const puntos = minutos.map((t) => ({ t: t * 1000, c: mapa.get(t) }));
+  const { ciclos } = ciclosDePrecio(puntos, { ventana: T.ventana, pct: banda.valor });
+  const serie = ciclos
+    .filter((c) => Array.isArray(c.pts) && c.pts.length > 1)
+    .map((c) => ({
+      t0: c.t0, t1: c.t1 ?? null, dur: c.pts.length, abierto: !!c.abierto,
+      pr: c.pts.map((p) => dosDecimales(p[1])),
+    }));
+  writeFileSync(SALIDA_FICHA(clave), JSON.stringify({
+    generado: tabla.generado,
+    fuente: tabla.fuente,
+    token: clave,
+    ventana: T.ventana,
+    k: banda.valor,
+    banda,
+    friccion: 0.4,
+    velas: puntos.length,
+    ciclos: serie,
+  }) + '\n');
+  console.log(`${serie.length} ciclos de ${clave} sobre ${puntos.length} velas -> ${SALIDA_FICHA(clave)}`);
+}
 console.log(`${ultimos.length} cruces, de ${tabla.desde} a ${tabla.hasta} -> ${SALIDA}`);
 console.log(`${curvas.tramos.length} curvas de PR -> ${SALIDA_CURVAS}`);
