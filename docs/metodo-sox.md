@@ -39,6 +39,12 @@ Hay un solo registro de cruces, y sale de Binance: `mercado/fondos/monitor-sox/c
 
 La tabla horneada no compite con el registro: la identidad de un cruce es su vela, no una cercanía. Un cruce que la tabla ya horneó no se vuelve a dibujar, y uno que la tabla todavía no horneó abre su ciclo. El número del ciclo en curso es el del registro más los cruces que cada programa ya vio y el registro todavía no publicó, así que la página, el aviso y el Executor dicen el mismo número.
 
+## El registro de cada ficha
+
+Las páginas del SOXL y del SOXS son el mismo método medido sobre una sola ficha: el eje en la raíz de máximo × mínimo de la ventana de 900 y las dos rayas al 2 % del precio (`registro` en `tokens.mjs`). Desde el 28-dic-2026 se hornean sobre **toda la historia del par** —del 29-jul, cuando aparece SOXS, al último minuto cerrado—, no sobre las 90.000 velas de antes, para que su cuenta se pueda leer contra la del par. Las hornea la tabla de cruces, que ya tiene las velas alineadas, y `registro-tokens` no las toca.
+
+Con esa ventana, el 28-dic-2026, el par da 175 ciclos (87 verdes y 88 rojas, uno rojo abierto) y las fichas dan 87 ciclos el SOXL y 92 el SOXS. Los verdes cuadran en número, 87 y 87, aunque no ciclo a ciclo: 75 de los 87 abren en la misma vela o a menos de cinco minutos del cruce del par. Las rojas no cuadran: el método de precio abre cuatro más, 92 contra 88. La causa no es la banda sino lo que se mide: la razón de las dos fichas no es el precio de ninguna, así que una subida de SOXS que rompe su propia raya no siempre baja la razón el 4 % que abre la roja del par.
+
 ## Los nombres
 
 - **Razón**: SOXL / SOXS, con velas cerradas de 1 minuto de Binance (`SOXLBUSDT` / `SOXSBUSDT`). La vela del minuto en curso no entra.
