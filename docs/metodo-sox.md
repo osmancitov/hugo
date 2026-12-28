@@ -2,6 +2,21 @@
 
 Estudio sobre una sola historia, del 29-jul-2026 al 11-dic-2026. No predice: describe lo que hizo el par. Se ve en el Monitor SOX, en las figuras de «Los últimos 30 cruces» y «Los últimos 100 cruces», y en las gráficas de «Cauce». Esta es la explicación completa.
 
+## El método
+
+1. El eje se mide sobre las últimas 15 horas: el punto medio entre el máximo y el mínimo de ese tramo.
+2. Alrededor del eje van dos rayas, 2 % arriba y 2 % abajo.
+3. Se compra cuando el precio cierra por encima de la raya de arriba, y se vende cuando cierra por debajo de la de abajo.
+4. El ciclo gana si, mientras dura, el eje corre lo suficiente para cubrir la raya de la compra, la raya de la venta y la fricción de 0,4 %. Si corre menos, pierde.
+
+La fricción de 0,4 % se descompone en 0,1 % de comisión al entrar, 0,1 % de comisión al salir y 0,2 % de deslizamiento.
+
+El método no vive de acertar, vive de que el eje va subiendo detrás del precio.
+
+El 4 % de la razón que miden los programas es esa misma banda en la medida vieja: la razón se mueve cerca del doble que el precio de una moneda, así que 4 % de razón y 2 % de precio dibujan la misma raya.
+
+Los programas que corren hoy siguen midiendo la banda sobre la razón SOXL/SOXS con ese 4 %; pasarlos a precio es un paso aparte.
+
 ## Acta del método 900/4
 
 1. **Nombre del método**: 900/4.
