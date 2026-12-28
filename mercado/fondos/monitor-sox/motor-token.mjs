@@ -176,3 +176,92 @@ export function erosionDeSostener(puntos, horas = 72, pasoMuestreo = 15) {
   }
   return salida;
 }
+
+// Los dos métodos de banda del Registro (28-dic-2026, pedido del dueño). El de arriba mide la banda sobre el rango
+// de la ventana (k × rango); estos dos la miden sobre el eje, con un tanto por ciento fijo y sin rango:
+//
+//   precio  el método de `docs/metodo-sox.md`: eje = raíz de (máximo × mínimo) de la ventana —el punto medio en
+//           logaritmo— y las dos rayas al 2 % del eje. Es el del registro del SOXL.
+//   razón   el mismo, con la razón SOXL/SOXS y la banda del 4 %: es la medida vieja de esa misma raya, porque la
+//           razón se mueve cerca del doble que el precio de una moneda. Lo usan los programas que corren, y el
+//           registro del SOXL lo hornea al lado para poder comparar los dos conteos.
+//
+// La salida entra en la serie del ciclo: el cierre de un ciclo es el PR de la vela que lo cierra, no el de la
+// anterior (en la banda por rango el último punto se quedaba una vela corto).
+
+// La ventana deslizante de máximos y mínimos sobre los cierres.
+function extremosDe(puntos, N) {
+  const max = new Array(puntos.length), min = new Array(puntos.length);
+  const colaMax = [], colaMin = [];
+  for (let i = 0; i < puntos.length; i++) {
+    const c = puntos[i].c;
+    while (colaMax.length && puntos[colaMax[colaMax.length - 1]].c <= c) colaMax.pop();
+    colaMax.push(i);
+    while (colaMin.length && puntos[colaMin[colaMin.length - 1]].c >= c) colaMin.pop();
+    colaMin.push(i);
+    if (colaMax[0] <= i - N) colaMax.shift();
+    if (colaMin[0] <= i - N) colaMin.shift();
+    max[i] = puntos[colaMax[0]].c; min[i] = puntos[colaMin[0]].c;
+  }
+  return { max, min };
+}
+
+// Un ciclo por banda fija del eje: entra al cerrar por encima de la raya de arriba y sale al cerrar por debajo de
+// la de abajo. Entre las dos no hay posición.
+export function ciclosDePrecio(puntos, { ventana, pct }) {
+  const N = Math.max(2, Math.floor(ventana));
+  const ciclos = [];
+  if (!puntos || puntos.length <= N) return { ciclos, estado: { dentro: false, p0: null, t0: null } };
+  const { max, min } = extremosDe(puntos, N);
+  let dentro = false, p0 = null, t0 = null;
+  for (let i = N - 1; i < puntos.length; i++) {
+    const p = puntos[i], eje = Math.sqrt(max[i] * min[i]);
+    const arriba = eje * (1 + pct), abajo = eje * (1 - pct);
+    if (!dentro && p.c > arriba) {
+      dentro = true; p0 = p.c; t0 = p.t;
+      ciclos.push({ t0, entrada: p0, pts: [[p.t, -0.4]], abierto: true, i0: i });
+    } else if (dentro && p.c < abajo) {
+      const c = ciclos[ciclos.length - 1];
+      c.abierto = false; c.t1 = p.t; c.salida = p.c; c.i1 = i;
+      c.cierre = +((p.c / p0 - 1) * 100 - 0.4).toFixed(4);
+      c.pts.push([p.t, c.cierre]);
+      dentro = false;
+    } else if (dentro) {
+      ciclos[ciclos.length - 1].pts.push([p.t, +((p.c / p0 - 1) * 100 - 0.4).toFixed(4)]);
+    }
+  }
+  if (dentro && ciclos.length) { const c = ciclos[ciclos.length - 1]; c.t1 = puntos[puntos.length - 1].t; c.i1 = puntos.length - 1; c.cierre = c.pts[c.pts.length - 1][1]; }
+  return { ciclos, estado: { dentro, p0, t0 } };
+}
+
+// El mismo ciclo, medido sobre la razón de las dos fichas: al cruzar la raya de arriba se tiene la primera y al
+// cruzar la de abajo la segunda, así que el PR de cada ciclo es el cambio de la ficha que se tiene. `a` y `b` son
+// las velas de las dos fichas, ya emparejadas por el minuto.
+export function ciclosDeRazon(a, b, { ventana, pct }) {
+  const N = Math.max(2, Math.floor(ventana));
+  const ciclos = [];
+  if (!a || !b || a.length <= N || a.length !== b.length) return { ciclos, estado: { dentro: false, ficha: null, t0: null } };
+  const puntos = a.map((p, i) => ({ t: p.t, c: p.c / b[i].c, a: p.c, b: b[i].c }));
+  const { max, min } = extremosDe(puntos, N);
+  let dentro = false, ficha = null, p0 = null, t0 = null;
+  const precio = (p, f) => (f === 'SOXL' ? p.a : p.b);
+  for (let i = N - 1; i < puntos.length; i++) {
+    const p = puntos[i], eje = Math.sqrt(max[i] * min[i]);
+    const arriba = eje * (1 + pct), abajo = eje * (1 - pct);
+    const sale = dentro && ((ficha === 'SOXL' && p.c < abajo) || (ficha === 'SOXS' && p.c > arriba));
+    if (!dentro && (p.c > arriba || p.c < abajo)) {
+      dentro = true; ficha = p.c > arriba ? 'SOXL' : 'SOXS'; p0 = precio(p, ficha); t0 = p.t;
+      ciclos.push({ t0, ficha, entrada: p0, pts: [[p.t, -0.4]], abierto: true, i0: i });
+    } else if (sale) {
+      const c = ciclos[ciclos.length - 1];
+      c.abierto = false; c.t1 = p.t; c.salida = precio(p, ficha); c.i1 = i;
+      c.cierre = +((precio(p, ficha) / p0 - 1) * 100 - 0.4).toFixed(4);
+      c.pts.push([p.t, c.cierre]);
+      dentro = false;
+    } else if (dentro) {
+      ciclos[ciclos.length - 1].pts.push([p.t, +((precio(p, ficha) / p0 - 1) * 100 - 0.4).toFixed(4)]);
+    }
+  }
+  if (dentro && ciclos.length) { const c = ciclos[ciclos.length - 1]; c.t1 = puntos[puntos.length - 1].t; c.i1 = puntos.length - 1; c.cierre = c.pts[c.pts.length - 1][1]; }
+  return { ciclos, estado: { dentro, ficha, t0 } };
+}

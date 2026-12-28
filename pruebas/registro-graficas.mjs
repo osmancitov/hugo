@@ -85,9 +85,9 @@ async function conPagina(idsLienzo, cuerpo) {
 // El registro de un token, servido desde el repositorio como lo sirve el sitio.
 function servirRegistro(token) {
   return async (url) => {
-    const nombre = String(url).match(/registro-([A-Z]+)\.json/);
+    const nombre = String(url).match(/registro-([A-Z]+)(-razon)?\.json/);
     if (!nombre) return { ok: false, status: 404, json: async () => null };
-    const ruta = path.join(MONITOR, 'registro-' + nombre[1] + '.json');
+    const ruta = path.join(MONITOR, 'registro-' + nombre[1] + (nombre[2] || '') + '.json');
     if (!fs.existsSync(ruta)) return { ok: false, status: 404, json: async () => null };
     const datos = leerJson(ruta);
     return { ok: true, status: 200, json: async () => datos };
@@ -134,10 +134,14 @@ test('SOX: la curva, el déficit de la banda y el tamaño de los cierres se dibu
 });
 
 // Los tokens sueltos: token.mjs pinta las tres con sus propios ciclos. Si el dibujante falla, la excepción se
-// lleva por delante también la curva, que se dibuja al final.
+// lleva por delante también la curva, que se dibuja al final. El SOXL lleva además la comparación con la razón
+// (28-dic-2026): sus dos gráficas y la tabla tienen que salir dibujadas y con cifras, o el bloque se queda oculto
+// y la página parece la de antes.
 for (const token of ['EDEN', 'SOXL', 'SOXS']) {
   test(token + ': la curva, el déficit de la banda y el tamaño de los cierres se dibujan', async () => {
-    await conPagina(['curva-token', 'deficit-token', 'tamano-token'], async (pagina) => {
+    const lienzos = ['curva-token', 'deficit-token', 'tamano-token'];
+    if (token === 'SOXL') lienzos.push('deficit-razon', 'tamano-razon');
+    await conPagina(lienzos, async (pagina) => {
       globalThis.fetch = servirRegistro(token);
       globalThis.location = { search: '?token=' + token };
       await import(pathToFileURL(path.join(RAIZ, 'registros/token.mjs')).href + '?prueba=' + token);
@@ -149,6 +153,13 @@ for (const token of ['EDEN', 'SOXL', 'SOXS']) {
       exigirNota(pagina, 'tamano-token-nota', token);
       const cifras = pagina.textos.get('e-positivos');
       assert.ok(cifras && cifras.textContent !== '', token + ': las cifras del registro quedaron vacías');
+      if (token === 'SOXL') {
+        exigirDibujo(pagina, 'deficit-razon', token);
+        exigirDibujo(pagina, 'tamano-razon', token);
+        exigirNota(pagina, 'comparacion-nota', token);
+        const tabla = pagina.textos.get('comparacion-tabla');
+        assert.ok(tabla && String(tabla.innerHTML).includes('Razón'), token + ': la tabla de la comparación quedó vacía');
+      }
     });
   });
 }

@@ -15,7 +15,7 @@
 // El estado queda en observacion.json, que es lo que ordena y pliega el selector de la página.
 import { writeFile, readFile } from 'node:fs/promises';
 import { TOKENS, ORDEN } from '../mercado/fondos/monitor-sox/tokens.mjs';
-import { velas1m, cerradas, ciclosDePuntos } from '../mercado/fondos/monitor-sox/motor-token.mjs';
+import { velas1m, cerradas, ciclosDePuntos, ciclosDePrecio, ciclosDeRazon } from '../mercado/fondos/monitor-sox/motor-token.mjs';
 import { cuentaVictorias, cuentaCierres, cierresDe, estadoDeObservacion } from '../registros/curvas-banda.mjs';
 
 const HISTORIA = 90000; // 62 días de velas de un minuto, lo mismo que el Monitor
@@ -25,6 +25,7 @@ const MIN_CICLOS = 7;   // los que necesita la ventana de 7
 const ENTRADAS = 10;    // las entradas del Bull and bear que se publican por token
 const dosDecimales = (v) => +v.toFixed(2);
 const rutaSerie = (clave) => 'mercado/fondos/monitor-sox/registro-' + clave + '.json';
+const rutaRazon = (clave) => 'mercado/fondos/monitor-sox/registro-' + clave + '-razon.json';
 const rutaBull = (clave) => 'mercado/fondos/monitor-sox/bull-bear-' + clave + '.json';
 const RUTA_ESTADO = 'mercado/fondos/monitor-sox/observacion.json';
 
@@ -36,9 +37,34 @@ const serieDe = (ciclos) => ciclos
   .filter((c) => Array.isArray(c.pts) && c.pts.length > 1)
   .map((c) => ({ t0: c.t0, t1: c.t1 ?? null, dur: c.pts.length, abierto: !!c.abierto, pr: c.pts.map((p) => dosDecimales(p[1])) }));
 
+// La banda con la que se hornea: la del Registro si el token la declara, y si no la de su página.
+const bandaDe = (T) => T.registro || T.banda;
+
 async function ciclosDe(simbolo, T, velas) {
   const puntos = cerradas(await velas1m(simbolo, velas));
-  return { puntos, serie: serieDe(ciclosDePuntos(puntos, { ventana: T.ventana, k: T.banda.valor }).ciclos) };
+  const banda = bandaDe(T);
+  const salida = banda.modo === 'fijo'
+    ? ciclosDePrecio(puntos, { ventana: T.ventana, pct: banda.valor })
+    : ciclosDePuntos(puntos, { ventana: T.ventana, k: banda.valor });
+  return { puntos, serie: serieDe(salida.ciclos) };
+}
+
+// La serie de la razón (28-dic-2026): el mismo recorrido medido sobre SOXL/SOXS, con la banda del 4 %. Se hornea
+// solo para los tokens que la piden, y al lado de la suya, para que el Registro pueda poner los dos conteos juntos.
+// El par sale de la cabeza de la familia, que es la única que lleva las dos fichas en su lista de símbolos.
+const parDe = (T) => {
+  const cabeza = ORDEN.map((k) => TOKENS[k]).find((X) => X.familia === T.familia && X.simbolos.length === 2);
+  return cabeza ? cabeza.simbolos : T.simbolos;
+};
+
+async function serieDeRazon(T, velas) {
+  const [sA, sB] = parDe(T);
+  const a = cerradas(await velas1m(sA, velas));
+  const b = cerradas(await velas1m(sB, velas));
+  const porTiempo = new Map(b.map((p) => [p.t, p]));
+  const pares = a.filter((p) => porTiempo.has(p.t));
+  const puntos = pares.map((p) => porTiempo.get(p.t));
+  return { puntos: pares, serie: serieDe(ciclosDeRazon(pares, puntos, { ventana: T.ventana, pct: 0.04 }).ciclos) };
 }
 
 // La referencia con la que se compara la ventana corta: la de la serie ya horneada, que es larga y se mueve despacio.
@@ -109,18 +135,40 @@ for (const clave of ORDEN) {
       if (larga.serie.length) {
         const refLarga = referenciaDe(larga.serie) || referencia;
         suyo = estadoDeObservacion(cierresDe(larga.serie), refLarga);
+        const banda = bandaDe(T);
         const salida = {
           generado: new Date().toISOString(),
           fuente: 'binance.vision velas de 1 minuto',
           token: clave,
           ventana: T.ventana,
-          k: T.banda.valor,
+          k: banda.valor,
+          banda,
           friccion: 0.4,
           velas: larga.puntos.length,
           ciclos: larga.serie,
         };
         await writeFile(rutaSerie(clave), JSON.stringify(salida) + '\n');
         console.log(clave + ': en observación, horneado completo: ' + larga.serie.length + ' ciclos, ' + larga.puntos.length + ' velas');
+        if (T.registro) {
+          try {
+            const razon = await serieDeRazon(T, HISTORIA);
+            await writeFile(rutaRazon(clave), JSON.stringify({
+              generado: new Date().toISOString(),
+              fuente: 'binance.vision velas de 1 minuto',
+              token: clave,
+              par: parDe(T).join(' / '),
+              ventana: T.ventana,
+              banda: { modo: 'fijo', valor: 0.04 },
+              friccion: 0.4,
+              velas: razon.puntos.length,
+              ciclos: razon.serie,
+            }) + '\n');
+            console.log(clave + ': la razón horneada al lado: ' + razon.serie.length + ' ciclos');
+          } catch (e) {
+            console.error(clave + ': falló la serie de la razón (' + e.message + ')');
+            process.exitCode = 1;
+          }
+        }
       }
     } catch (e) {
       console.error(clave + ': falló la pasada larga (' + e.message + '); queda con su serie anterior');

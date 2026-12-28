@@ -5,7 +5,9 @@
 import { TOKENS, tokenElegido } from '../mercado/fondos/monitor-sox/tokens.mjs';
 // Las mismas dos gráficas del registro del SOX, con los ciclos de este token (20-dic-2026): el déficit de la banda
 // y el tamaño de los cierres. Todo token del Registro las lleva, con la misma lectura.
-import { pintaDeficit, pintaTamano } from './deficit-banda.mjs';
+import { pintaDeficit, pintaTamano } from './deficit-banda.mjs?v=2';
+// Las dos cuentas del déficit, las mismas de las gráficas: la comparación las usa para poner los dos conteos juntos.
+import { cuentaVictorias, cuentaCierres, cierresDe } from './curvas-banda.mjs';
 
 const clave = tokenElegido();
 const T = TOKENS[clave];
@@ -51,8 +53,15 @@ if (!DATOS) {
   let acum = 0;
   for (const c of conCurva) { c.ini = acum; c.dur = c.pr.length; acum += c.dur; }
   const total = acum;
+  // La banda se cuenta por lo que mide, no por la k de la lista (28-dic-2026): el SOXL pasó al método de precio.
+  const banda = DATOS.banda || T.banda;
+  const metodo = banda.modo === 'fijo'
+    ? 'eje en el punto medio del rango en logaritmo, raya fija al ' + String(+(banda.valor * 100).toFixed(2)).replace('.', ',') + ' % del precio'
+    : 'banda k ' + String(banda.valor).replace('.', ',') + ' × rango';
+  const descripcion = 'banda de ' + Math.round(T.ventana / 60) + ' h (' + entero(T.ventana) + ' velas), ' + metodo +
+    ' · fricción ' + String(DATOS.friccion ?? 0.4).replace('.', ',') + ' %';
   nota.textContent = conCurva.length + ' ciclos dibujados · ' + entero(DATOS.velas) + ' velas de 1 minuto · ventana de ' +
-    Math.round(T.ventana / 60) + ' h, banda k ' + String(T.banda.valor).replace('.', ',') + ' × rango';
+    Math.round(T.ventana / 60) + ' h, ' + (banda.modo === 'fijo' ? 'banda fija del ' + String(+(banda.valor * 100).toFixed(2)).replace('.', ',') + ' % del precio' : 'banda k ' + String(banda.valor).replace('.', ',') + ' × rango');
 
   const cierres = conCurva.filter((c) => !c.abierto).map((c) => c.pr[c.pr.length - 1]);
   const pos = cierres.filter((v) => v > 0), neg = cierres.filter((v) => v <= 0);
@@ -81,8 +90,14 @@ if (!DATOS) {
     ventana: DATOS.ventana,
     k: DATOS.k,
   };
-  pintaDeficit({ ...datosGrafica, lienzo: document.getElementById('deficit-token'), nota: document.getElementById('deficit-token-nota') });
-  pintaTamano({ ...datosGrafica, lienzo: document.getElementById('tamano-token'), nota: document.getElementById('tamano-token-nota') });
+  pintaDeficit({ ...datosGrafica, descripcion, lienzo: document.getElementById('deficit-token'), nota: document.getElementById('deficit-token-nota') });
+  pintaTamano({ ...datosGrafica, descripcion, lienzo: document.getElementById('tamano-token'), nota: document.getElementById('tamano-token-nota') });
+
+  // La comparación con la razón (28-dic-2026): solo el SOXL la lleva, porque es el único que tiene el par horneado.
+  if (clave === 'SOXL') {
+    const otra = await traeRazon();
+    if (otra) pintaComparacion(otra, cierres, conCurva);
+  }
 
   let vista = { x0: 0, x1: total };
   let arrastre = null;
@@ -199,4 +214,99 @@ if (!DATOS) {
   lienzo.addEventListener('dblclick', () => { vista = { x0: 0, x1: total }; dibuja(); });
   window.addEventListener('resize', dibuja);
   dibuja();
+}
+
+// La serie de la razón (28-dic-2026): el mismo recorrido medido sobre SOXL/SOXS con la banda del 4 %, que es la
+// medida vieja de la raya de precio. La hornea el mismo programa que la serie del token y va al lado de ella.
+async function traeRazon() {
+  try {
+    const r = await fetch('../mercado/fondos/monitor-sox/registro-' + clave + '-razon.json', { cache: 'no-store' });
+    if (!r.ok) return null;
+    const j = await r.json();
+    return j && Array.isArray(j.ciclos) && j.ciclos.length > 1 ? j : null;
+  } catch { return null; }
+}
+
+// Los dos conteos, uno al lado del otro: los ciclos, los cierres y las dos curvas del déficit, con el método de
+// precio —el de la página— y con el de la razón que usan los programas. Donde los dos abren en la misma vela, el de
+// precio replica al mixto; donde se separan, ahí está lo que el espejo no tiene de perfecto.
+function pintaComparacion(serie, cierresPrecio, ciclosPrecio) {
+  const seccion = document.getElementById('comparacion');
+  if (!seccion) return;
+  const cierresRazon = cierresDe(serie.ciclos);
+  if (cierresRazon.length < 2) return;
+
+  const cifras = (cierres, ciclos) => {
+    const pos = cierres.filter((v) => v > 0), neg = cierres.filter((v) => v <= 0);
+    const d = cuentaVictorias(cierres), t = cuentaCierres(cierres);
+    const ultimo = (s) => (s.length ? s[s.length - 1].pct : null);
+    const suma = (a) => a.reduce((s, v) => s + v, 0);
+    const compuesta = (a) => (a.reduce((p, v) => p * (1 + v / 100), 1) - 1) * 100;
+    const orden = cierres.slice().sort((a, b) => a - b);
+    return {
+      ciclos: ciclos.filter((c) => Array.isArray(c.pr) && c.pr.length > 1).length,
+      abiertos: ciclos.filter((c) => c.abierto).length,
+      positivos: pos.length, negativos: neg.length,
+      victorias: d.referencia, v7: ultimo(d.ventana7), v30: ultimo(d.ventana),
+      suma: suma(cierres), compuesta: compuesta(cierres),
+      mediana: orden[Math.floor(orden.length / 2)],
+      peor: orden[0], mejor: orden[orden.length - 1],
+      tamano: t.referencia, tam7: ultimo(t.ventana7), tam30: ultimo(t.ventana),
+    };
+  };
+
+  const P = cifras(cierresPrecio, ciclosPrecio);
+  const R = cifras(cierresRazon, serie.ciclos);
+  const pct = (v, dec = 2) => (v === null || v === undefined ? '—'
+    : (v > 0 ? '+' : '') + v.toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '\u2212') + ' %');
+  const cuenta = (v) => entero(v);
+  const filas = [
+    ['Ciclos dibujados', cuenta(P.ciclos), cuenta(R.ciclos)],
+    ['En curso al cerrar la serie', cuenta(P.abiertos), cuenta(R.abiertos)],
+    ['Positivos', cuenta(P.positivos), cuenta(R.positivos)],
+    ['Negativos', cuenta(P.negativos), cuenta(R.negativos)],
+    ['Victorias (la referencia)', pct(P.victorias, 1), pct(R.victorias, 1)],
+    ['Ventana de 7 (victorias)', pct(P.v7, 1), pct(R.v7, 1)],
+    ['Ventana de 30 (victorias)', pct(P.v30, 1), pct(R.v30, 1)],
+    ['Suma de los cierres', pct(P.suma), pct(R.suma)],
+    ['Compuesta de los cierres', pct(P.compuesta), pct(R.compuesta)],
+    ['Cierre mediano', pct(P.mediana), pct(R.mediana)],
+    ['Peor cierre', pct(P.peor), pct(R.peor)],
+    ['Mejor cierre', pct(P.mejor), pct(R.mejor)],
+    ['Tamaño medio del cierre', pct(P.tamano), pct(R.tamano)],
+    ['Ventana de 7 (tamaño)', pct(P.tam7), pct(R.tam7)],
+    ['Ventana de 30 (tamaño)', pct(P.tam30), pct(R.tam30)],
+  ];
+  const tabla = document.getElementById('comparacion-tabla');
+  if (tabla) {
+    tabla.innerHTML = '<table><thead><tr><th></th><th>Precio · 2 %</th><th>Razón · 4 %</th></tr></thead><tbody>'
+      + filas.map(([rotulo, a, b]) => '<tr><th scope="row">' + rotulo + '</th><td>' + a + '</td><td>' + b + '</td></tr>').join('')
+      + '</tbody></table>';
+  }
+
+  // Dónde se pegan y dónde se separan: la apertura de cada ciclo de precio contra el cruce más cercano de la razón.
+  const cruces = serie.ciclos.map((c) => c.t0);
+  const misma = ciclosPrecio.filter((c) => cruces.includes(c.t0)).length;
+  const en = (min) => ciclosPrecio.filter((c) => cruces.some((t) => Math.abs(t - c.t0) <= min * 60000)).length;
+  const notaCmp = document.getElementById('comparacion-nota');
+  if (notaCmp) {
+    notaCmp.textContent = 'El método de precio abre ' + cuenta(P.ciclos) + ' ciclos en las mismas velas y la razón '
+      + cuenta(R.ciclos) + ': ' + cuenta(misma) + ' abren en la misma vela, ' + cuenta(en(5)) + ' en los cinco minutos'
+      + ' y ' + cuenta(en(60)) + ' dentro de la hora. El de precio se queda fuera entre la venta y la compra siguiente;'
+      + ' la razón nunca sale del mercado, porque en cada cruce cambia de ficha.';
+  }
+
+  pintaDeficit({
+    cierres: cierresRazon, token: clave, friccion: serie.friccion, ventana: serie.ventana,
+    descripcion: 'la razón ' + (serie.par || 'SOXL / SOXS') + ' a ' + Math.round((serie.ventana || 900) / 60)
+      + ' h (' + entero(serie.ventana || 900) + ' velas), eje en el punto medio del rango en logaritmo y raya fija al 4 % del eje · fricción 0,4 %',
+    lienzo: document.getElementById('deficit-razon'), nota: document.getElementById('deficit-razon-nota'),
+  });
+  pintaTamano({
+    cierres: cierresRazon, token: clave, friccion: serie.friccion, ventana: serie.ventana,
+    descripcion: 'la razón ' + (serie.par || 'SOXL / SOXS') + ' a ' + Math.round((serie.ventana || 900) / 60)
+      + ' h (' + entero(serie.ventana || 900) + ' velas), eje en el punto medio del rango en logaritmo y raya fija al 4 % del eje · fricción 0,4 %',
+    lienzo: document.getElementById('tamano-razon'), nota: document.getElementById('tamano-razon-nota'),
+  });
+  seccion.hidden = false;
 }

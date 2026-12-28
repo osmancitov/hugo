@@ -63,7 +63,7 @@ function alCambiarTamano(lienzo, dibuja) {
   lienzo.__dibuja = dibuja;
 }
 
-function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana = null, k = null, modo = 'victorias' }) {
+function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana = null, k = null, descripcion = null, modo = 'victorias' }) {
   const ctx = lienzo ? lienzo.getContext('2d') : null;
   if (!ctx) return;
   const T = TOKENS[token] || TOKENS.SOX;
@@ -90,9 +90,11 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
     return (v < 0 ? '\u2212' : '') + s + ' %';
   };
 
-  const parametros = 'banda de ' + Math.round(velas / 60) + ' h (' + entero(velas) + ' velas), bordes al '
+  // La descripción del método la manda quien dibuja cuando la banda no es la del rango (28-dic-2026: el registro del
+  // SOXL dibuja el método de precio, y decir «bordes al 2 % del rango» sería mentir sobre lo que mide).
+  const parametros = descripcion || ('banda de ' + Math.round(velas / 60) + ' h (' + entero(velas) + ' velas), bordes al '
     + Math.round(borde * 100) + ' % del rango'
-    + (Number.isFinite(friccion) ? ' · fricción ' + friccion.toLocaleString('es-VE', { maximumFractionDigits: 2 }) + ' %' : '');
+    + (Number.isFinite(friccion) ? ' · fricción ' + friccion.toLocaleString('es-VE', { maximumFractionDigits: 2 }) + ' %' : ''));
 
   const ancho = () => lienzo.clientWidth || 1200;
   const alto = () => lienzo.clientHeight || 400;
