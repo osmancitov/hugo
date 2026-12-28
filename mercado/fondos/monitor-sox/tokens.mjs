@@ -9,6 +9,10 @@
 //            Solo la lleva el SOXL (28-dic-2026, pedido del dueño): el Registro dibuja el método de precio de
 //            `docs/metodo-sox.md` —eje en el punto medio del logaritmo y raya al 2 % del precio— y el monitor sigue
 //            con la banda del estudio hasta que se pase a precio, que es un paso aparte.
+//   historia 'par'  la serie del Registro se hornea sobre TODA la historia del par, del 29-jul al último minuto
+//            cerrado, y no sobre las 90.000 velas de antes (28-dic-2026, pedido del dueño): así el conteo de cada
+//            ficha se lee contra el del par, que se mide sobre esa misma ventana. La hornea la tabla de cruces,
+//            que ya tiene las velas alineadas; registro-tokens no la toca. Las dos fichas del SOX la llevan.
 //   fichas   las dos del par (SOX) o una sola (un token suelto).
 //   modulo   el motor que dibuja la página de ese token.
 //   familia  el mar al que pertenece (MARES): de ahí sale la marea que el token hereda.
@@ -50,7 +54,7 @@ export const TOKENS = {
     nombre: 'SOXL', titulo: 'Monitor SOXL', modulo: './monitor-token.mjs',
     fichas: ['SOXL'], simbolos: ['SOXLBUSDT'],
     ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
-    registro: { modo: 'fijo', valor: 0.02 },
+    registro: { modo: 'fijo', valor: 0.02 }, historia: 'par',
     familia: 'SOX', inversa: false,
     descripcion: 'SOXL contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
   },
@@ -58,7 +62,7 @@ export const TOKENS = {
     nombre: 'SOXS', titulo: 'Monitor SOXS', modulo: './monitor-token.mjs',
     fichas: ['SOXS'], simbolos: ['SOXSBUSDT'],
     ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
-    registro: { modo: 'fijo', valor: 0.02 },
+    registro: { modo: 'fijo', valor: 0.02 }, historia: 'par',
     familia: 'SOX', inversa: true,
     descripcion: 'SOXS contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
   },
