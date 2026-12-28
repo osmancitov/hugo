@@ -1,8 +1,8 @@
 {
- "generado": "2026-12-24T18:01:32.189Z",
+ "generado": "2026-12-28T15:01:20.652Z",
  "fuente": "data-api.binance.vision velas de 1 minuto",
  "metodo": "900/4",
- "ciclo": 175,
+ "ciclo": 176,
  "cruces": [
   {
    "vela": 1797338400000,
@@ -67,6 +67,10 @@
   {
    "vela": 1798134780000,
    "a": "roja"
+  },
+  {
+   "vela": 1798469580000,
+   "a": "verde"
   }
  ]
 }
