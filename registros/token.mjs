@@ -207,3 +207,22 @@ if (!DATOS) {
   window.addEventListener('resize', dibuja);
   dibuja();
 }
+
+// La línea del par (28-dic-2026, pedido del dueño): la serie de esta ficha se mide sobre toda la historia del par,
+// la misma ventana de su conteo, así que su cuenta se puede leer contra la del SOX. La cuenta del par la deja la
+// tabla de cruces en cuenta-par.json. Una sola línea, sin comparar métodos: la cuenta de la ficha y la del par.
+const parLinea = document.getElementById('e-par');
+if (parLinea && TOKENS[clave].familia === 'SOX') {
+  try {
+    const cuenta = await fetch('../mercado/fondos/monitor-sox/cuenta-par.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null));
+    if (cuenta && cuenta.total) {
+      const desde = new Intl.DateTimeFormat('es-VE', { timeZone: 'America/Caracas', day: 'numeric', month: 'long' }).format(new Date(cuenta.desde));
+      const total = DATOS && Array.isArray(DATOS.ciclos) ? DATOS.ciclos.filter((c) => Array.isArray(c.pr) && c.pr.length > 1).length : null;
+      parLinea.textContent = 'El par hizo ' + entero(cuenta.total) + ' ciclos desde el ' + desde + ': ' +
+        entero(cuenta.verdes) + ' verdes (SOXL) y ' + entero(cuenta.rojas) + ' rojas (SOXS).' +
+        (total === null ? '' : ' Esta página, la ficha ' + TOKENS[clave].nombre + ', cuenta ' + entero(total) + '.');
+      parLinea.hidden = false;
+    }
+  } catch { /* sin la cuenta del par, la línea no sale */ }
+}
+
