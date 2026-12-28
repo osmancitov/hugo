@@ -93,8 +93,9 @@ if (!DATOS) {
   pintaDeficit({ ...datosGrafica, descripcion, lienzo: document.getElementById('deficit-token'), nota: document.getElementById('deficit-token-nota') });
   pintaTamano({ ...datosGrafica, descripcion, lienzo: document.getElementById('tamano-token'), nota: document.getElementById('tamano-token-nota') });
 
-  // La comparación con la razón (28-dic-2026): solo el SOXL la lleva, porque es el único que tiene el par horneado.
-  if (clave === 'SOXL') {
+  // La comparación con la razón (28-dic-2026): la llevan los tokens que declaran su banda de registro, que son los
+  // dos del par; la serie de la razón es una sola por familia y la leen las dos páginas.
+  if (T.registro) {
     const otra = await traeRazon();
     if (otra) pintaComparacion(otra, cierres, conCurva);
   }
@@ -217,10 +218,11 @@ if (!DATOS) {
 }
 
 // La serie de la razón (28-dic-2026): el mismo recorrido medido sobre SOXL/SOXS con la banda del 4 %, que es la
-// medida vieja de la raya de precio. La hornea el mismo programa que la serie del token y va al lado de ella.
+// medida vieja de la raya de precio. La hornea el mismo programa que la serie del token, una sola por familia, y va
+// al lado de ella. Cada ciclo trae la ficha que se tenía, para que cada página compare con los suyos.
 async function traeRazon() {
   try {
-    const r = await fetch('../mercado/fondos/monitor-sox/registro-' + clave + '-razon.json', { cache: 'no-store' });
+    const r = await fetch('../mercado/fondos/monitor-sox/registro-' + T.familia + '-razon.json', { cache: 'no-store' });
     if (!r.ok) return null;
     const j = await r.json();
     return j && Array.isArray(j.ciclos) && j.ciclos.length > 1 ? j : null;
@@ -233,7 +235,13 @@ async function traeRazon() {
 function pintaComparacion(serie, cierresPrecio, ciclosPrecio) {
   const seccion = document.getElementById('comparacion');
   if (!seccion) return;
-  const cierresRazon = cierresDe(serie.ciclos);
+  // La página del verde se compara con los ciclos verdes de la razón y la del rojo con los rojos: es la parte de la
+  // cuenta del mixto que le toca a esta ficha. El total del par va en la nota, para que se vea el otro lado.
+  const ficha = T.inversa ? 'SOXS' : 'SOXL';
+  const todos = serie.ciclos.filter((c) => Array.isArray(c.pr) && c.pr.length > 1);
+  const suyos = todos.filter((c) => c.ficha === ficha);
+  const ciclosRazon = suyos.length > 1 ? suyos : todos;
+  const cierresRazon = cierresDe(ciclosRazon);
   if (cierresRazon.length < 2) return;
 
   const cifras = (cierres, ciclos) => {
@@ -256,7 +264,7 @@ function pintaComparacion(serie, cierresPrecio, ciclosPrecio) {
   };
 
   const P = cifras(cierresPrecio, ciclosPrecio);
-  const R = cifras(cierresRazon, serie.ciclos);
+  const R = cifras(cierresRazon, ciclosRazon);
   const pct = (v, dec = 2) => (v === null || v === undefined ? '—'
     : (v > 0 ? '+' : '') + v.toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '\u2212') + ' %');
   const cuenta = (v) => entero(v);
@@ -285,26 +293,28 @@ function pintaComparacion(serie, cierresPrecio, ciclosPrecio) {
   }
 
   // Dónde se pegan y dónde se separan: la apertura de cada ciclo de precio contra el cruce más cercano de la razón.
-  const cruces = serie.ciclos.map((c) => c.t0);
+  const cruces = ciclosRazon.map((c) => c.t0);
   const misma = ciclosPrecio.filter((c) => cruces.includes(c.t0)).length;
   const en = (min) => ciclosPrecio.filter((c) => cruces.some((t) => Math.abs(t - c.t0) <= min * 60000)).length;
   const notaCmp = document.getElementById('comparacion-nota');
   if (notaCmp) {
-    notaCmp.textContent = 'El método de precio abre ' + cuenta(P.ciclos) + ' ciclos en las mismas velas y la razón '
-      + cuenta(R.ciclos) + ': ' + cuenta(misma) + ' abren en la misma vela, ' + cuenta(en(5)) + ' en los cinco minutos'
-      + ' y ' + cuenta(en(60)) + ' dentro de la hora. El de precio se queda fuera entre la venta y la compra siguiente;'
-      + ' la razón nunca sale del mercado, porque en cada cruce cambia de ficha.';
+    const otro = ficha === 'SOXL' ? 'SOXS' : 'SOXL';
+    notaCmp.textContent = 'El método de precio abre ' + cuenta(P.ciclos) + ' ciclos sobre ' + T.nombre + ' y la razón '
+      + cuenta(R.ciclos) + ' con esta misma ficha (' + cuenta(todos.length) + ' en todo el par, los otros '
+      + cuenta(todos.length - R.ciclos) + ' con la ' + otro + '): ' + cuenta(misma) + ' abren en la misma vela, '
+      + cuenta(en(5)) + ' en los cinco minutos y ' + cuenta(en(60)) + ' dentro de la hora. El de precio se queda fuera'
+      + ' entre la venta y la compra siguiente; la razón nunca sale del mercado, porque en cada cruce cambia de ficha.';
   }
 
   pintaDeficit({
     cierres: cierresRazon, token: clave, friccion: serie.friccion, ventana: serie.ventana,
-    descripcion: 'la razón ' + (serie.par || 'SOXL / SOXS') + ' a ' + Math.round((serie.ventana || 900) / 60)
+    descripcion: 'la razón ' + (serie.par || 'SOXL / SOXS') + ' con la ficha ' + ficha + ' a ' + Math.round((serie.ventana || 900) / 60)
       + ' h (' + entero(serie.ventana || 900) + ' velas), eje en el punto medio del rango en logaritmo y raya fija al 4 % del eje · fricción 0,4 %',
     lienzo: document.getElementById('deficit-razon'), nota: document.getElementById('deficit-razon-nota'),
   });
   pintaTamano({
     cierres: cierresRazon, token: clave, friccion: serie.friccion, ventana: serie.ventana,
-    descripcion: 'la razón ' + (serie.par || 'SOXL / SOXS') + ' a ' + Math.round((serie.ventana || 900) / 60)
+    descripcion: 'la razón ' + (serie.par || 'SOXL / SOXS') + ' con la ficha ' + ficha + ' a ' + Math.round((serie.ventana || 900) / 60)
       + ' h (' + entero(serie.ventana || 900) + ' velas), eje en el punto medio del rango en logaritmo y raya fija al 4 % del eje · fricción 0,4 %',
     lienzo: document.getElementById('tamano-razon'), nota: document.getElementById('tamano-razon-nota'),
   });

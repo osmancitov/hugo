@@ -140,7 +140,8 @@ test('SOX: la curva, el déficit de la banda y el tamaño de los cierres se dibu
 for (const token of ['EDEN', 'SOXL', 'SOXS']) {
   test(token + ': la curva, el déficit de la banda y el tamaño de los cierres se dibujan', async () => {
     const lienzos = ['curva-token', 'deficit-token', 'tamano-token'];
-    if (token === 'SOXL') lienzos.push('deficit-razon', 'tamano-razon');
+    // los dos del par llevan la comparación con la razón (28-dic-2026)
+    if (token === 'SOXL' || token === 'SOXS') lienzos.push('deficit-razon', 'tamano-razon');
     await conPagina(lienzos, async (pagina) => {
       globalThis.fetch = servirRegistro(token);
       globalThis.location = { search: '?token=' + token };
@@ -153,7 +154,7 @@ for (const token of ['EDEN', 'SOXL', 'SOXS']) {
       exigirNota(pagina, 'tamano-token-nota', token);
       const cifras = pagina.textos.get('e-positivos');
       assert.ok(cifras && cifras.textContent !== '', token + ': las cifras del registro quedaron vacías');
-      if (token === 'SOXL') {
+      if (token === 'SOXL' || token === 'SOXS') {
         exigirDibujo(pagina, 'deficit-razon', token);
         exigirDibujo(pagina, 'tamano-razon', token);
         exigirNota(pagina, 'comparacion-nota', token);

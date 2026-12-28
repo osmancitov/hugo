@@ -58,6 +58,7 @@ export const TOKENS = {
     nombre: 'SOXS', titulo: 'Monitor SOXS', modulo: './monitor-token.mjs',
     fichas: ['SOXS'], simbolos: ['SOXSBUSDT'],
     ventana: 900, banda: { modo: 'rango', valor: 0.22 }, k: 0.22,
+    registro: { modo: 'fijo', valor: 0.02 },
     familia: 'SOX', inversa: true,
     descripcion: 'SOXS contra su banda de 15 horas: el ciclo, su precio real y la fricción.',
   },

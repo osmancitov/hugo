@@ -25,7 +25,8 @@ const MIN_CICLOS = 7;   // los que necesita la ventana de 7
 const ENTRADAS = 10;    // las entradas del Bull and bear que se publican por token
 const dosDecimales = (v) => +v.toFixed(2);
 const rutaSerie = (clave) => 'mercado/fondos/monitor-sox/registro-' + clave + '.json';
-const rutaRazon = (clave) => 'mercado/fondos/monitor-sox/registro-' + clave + '-razon.json';
+// La serie de la razón es del par, no del token: una sola por familia, que la leen las dos páginas.
+const rutaRazon = (T) => 'mercado/fondos/monitor-sox/registro-' + T.familia + '-razon.json';
 const rutaBull = (clave) => 'mercado/fondos/monitor-sox/bull-bear-' + clave + '.json';
 const RUTA_ESTADO = 'mercado/fondos/monitor-sox/observacion.json';
 
@@ -35,7 +36,12 @@ async function leeJSON(ruta) {
 
 const serieDe = (ciclos) => ciclos
   .filter((c) => Array.isArray(c.pts) && c.pts.length > 1)
-  .map((c) => ({ t0: c.t0, t1: c.t1 ?? null, dur: c.pts.length, abierto: !!c.abierto, pr: c.pts.map((p) => dosDecimales(p[1])) }));
+  .map((c) => ({
+    t0: c.t0, t1: c.t1 ?? null, dur: c.pts.length, abierto: !!c.abierto,
+    // la ficha que se tiene en el ciclo: la lleva la serie de la razón, y la página de cada token se queda con las suyas
+    ...(c.ficha ? { ficha: c.ficha } : {}),
+    pr: c.pts.map((p) => dosDecimales(p[1])),
+  }));
 
 // La banda con la que se hornea: la del Registro si el token la declara, y si no la de su página.
 const bandaDe = (T) => T.registro || T.banda;
@@ -152,7 +158,7 @@ for (const clave of ORDEN) {
         if (T.registro) {
           try {
             const razon = await serieDeRazon(T, HISTORIA);
-            await writeFile(rutaRazon(clave), JSON.stringify({
+            await writeFile(rutaRazon(T), JSON.stringify({
               generado: new Date().toISOString(),
               fuente: 'binance.vision velas de 1 minuto',
               token: clave,
