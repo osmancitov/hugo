@@ -11,6 +11,11 @@
 // curvas caben con un poco de aire arriba y abajo, y un recorrido mínimo impide que una serie casi plana se amplíe
 // hasta parecer un sismograma.
 //
+// El 28-dic-2026 el dueño vio que la escala todavía sobraba: curvas de −3 a +3 en un eje de −4 a 6. La culpa era de
+// la ventana de 7, que arranca en el ciclo 7 y deja sus primeros puntos fuera del recuadro: esos puntos no se ven
+// pero abrían la escala. Ahora la escala cuenta solo lo que cae dentro del eje, el aire es de un veinticincoavo y
+// los dos bordes se redondean al paso de la rejilla.
+//
 // Lo piden las dos vistas del Registro: la del SOX (curva.mjs deja los cierres en window.__curva y aquí se pintan)
 // y la de un token suelto (token.mjs llama a pintaDeficit y a pintaTamano con sus propios cierres). Los dos dibujos
 // salen de la misma lista de cierres y del mismo dibujante: aquí no se vuelve a bajar la serie ni se recalculan los
@@ -24,19 +29,21 @@ import { VENTANA, cuentaVictorias, cuentaCierres } from './curvas-banda.mjs';
 // El aire de cada lado y el recorrido mínimo de cada gráfica (25-dic-2026). Al mover las cuentas a curvas-banda.mjs
 // estas tres constantes se quedaron sin casa y el dibujante siguió pidiéndolas: sin ellas la gráfica no se pinta y
 // la página se queda en blanco sin avisar (26-dic-2026). Viven aquí, junto al dibujante que las usa.
-const AIRE = 0.1;  // el aire de cada lado: un décimo del recorrido de los datos
-const ESCALA_VICTORIAS = { minimo: 6, aireMinimo: 1, pasos: [1, 2, 5, 10, 20], tope: [0, 100] };
-const ESCALA_CIERRES = { minimo: 0.5, aireMinimo: 0.2, pasos: [0.2, 0.5, 1, 2, 5, 10, 20, 50], tope: null };
+const AIRE = 0.04;  // el aire de cada lado: un veinticincoavo del recorrido de los datos (28-dic-2026)
+const ESCALA_VICTORIAS = { minimo: 4, aireMinimo: 0.5, pasos: [1, 2, 5, 10, 20], tope: [0, 100] };
+const ESCALA_CIERRES = { minimo: 0.4, aireMinimo: 0.1, pasos: [0.2, 0.5, 1, 2, 5, 10, 20, 50], tope: null };
 
 // El paso de las rayas: el menor de la lista que deje la rejilla en ocho intervalos o menos.
 function pasoDe(ancho, pasos) {
   return pasos.find((p) => ancho / p <= 8 + 1e-9) || pasos[pasos.length - 1];
 }
 
-// La escala de una gráfica, siempre la de los datos: el recorrido de la referencia y de las dos curvas, abierto al
-// recorrido mínimo si viene más apretado y con su aire a los dos lados. Los bordes no se redondean a un múltiplo
-// del paso (eso abría la escala de más): las rayas caen en los múltiplos que quedan dentro, y así el pico y el
-// valle se ven enteros sin que la gráfica pierda el cuerpo.
+// La escala de una gráfica, siempre la de los datos que se ven: el recorrido de la referencia y de las tres curvas,
+// abierto al recorrido mínimo si viene más apretado y con su aire a los dos lados. Los dos bordes se redondean al
+// paso de la rejilla, hacia afuera, para que la primera y la última raya caigan justo en el piso y en el techo; el
+// redondeo es a lo sumo un paso por lado, y con el paso fino que sale de un recorrido apretado eso es poco. Si la
+// serie cruza el cero, el cero queda dentro de la escala: es la raya que separa el verde del rojo y no puede
+// quedar fuera por el redondeo.
 function escalaDeDatos(valores, referencia, { minimo, aireMinimo, pasos, tope }) {
   let bajo = Math.min(referencia, ...valores);
   let alto = Math.max(referencia, ...valores);
@@ -45,8 +52,10 @@ function escalaDeDatos(valores, referencia, { minimo, aireMinimo, pasos, tope })
   const aire = Math.max(aireMinimo, (alto - bajo) * AIRE);
   bajo -= aire;
   alto += aire;
+  if (bajo < 0 && alto > 0) { bajo = Math.min(bajo, 0); alto = Math.max(alto, 0); }
   if (tope) { bajo = Math.max(tope[0], bajo); alto = Math.min(tope[1], alto); }
-  return { piso: bajo, techo: alto, paso: pasoDe(alto - bajo, pasos) };
+  const paso = pasoDe(alto - bajo, pasos);
+  return { piso: Math.floor(bajo / paso + 1e-9) * paso, techo: Math.ceil(alto / paso - 1e-9) * paso, paso };
 }
 
 const porCiento = (v, dec = 1) => v.toLocaleString('es-VE', { minimumFractionDigits: dec, maximumFractionDigits: dec }).replace('-', '\u2212') + ' %';
@@ -82,7 +91,10 @@ function pinta({ lienzo, nota, cierres, token = 'SOX', friccion = null, ventana 
 
   const serie = esTamano ? cuentaCierres(cierres) : cuentaVictorias(cierres);
   const { n, referencia, ventana: serieVentana, acumulada, ventana7: serieCorta, victorias } = serie;
-  const valores = [...serieCorta.map((p) => p.pct), ...serieVentana.map((p) => p.pct), ...acumulada.map((p) => p.pct)];
+  // Solo lo que cae dentro del eje: la ventana de 7 empieza en el ciclo 7 y el eje en el 30, así que sus primeros
+  // puntos se dibujan fuera del recuadro. Contarlos abría la escala con curvas que no se ven (28-dic-2026).
+  const enEje = (serie) => serie.filter((p) => p.ciclo >= VENTANA).map((p) => p.pct);
+  const valores = [...enEje(serieCorta), ...enEje(serieVentana), ...enEje(acumulada)];
   const { piso, techo, paso } = escalaDeDatos(valores, referencia, esTamano ? ESCALA_CIERRES : ESCALA_VICTORIAS);
   const decimales = paso < 0.5 ? 2 : paso < 1 ? 1 : 0;
   const rotulo = (v) => {

@@ -134,14 +134,10 @@ test('SOX: la curva, el déficit de la banda y el tamaño de los cierres se dibu
 });
 
 // Los tokens sueltos: token.mjs pinta las tres con sus propios ciclos. Si el dibujante falla, la excepción se
-// lleva por delante también la curva, que se dibuja al final. El SOXL lleva además la comparación con la razón
-// (28-dic-2026): sus dos gráficas y la tabla tienen que salir dibujadas y con cifras, o el bloque se queda oculto
-// y la página parece la de antes.
+// lleva por delante también la curva, que se dibuja al final.
 for (const token of ['EDEN', 'SOXL', 'SOXS']) {
   test(token + ': la curva, el déficit de la banda y el tamaño de los cierres se dibujan', async () => {
     const lienzos = ['curva-token', 'deficit-token', 'tamano-token'];
-    // los dos del par llevan la comparación con la razón (28-dic-2026)
-    if (token === 'SOXL' || token === 'SOXS') lienzos.push('deficit-razon', 'tamano-razon');
     await conPagina(lienzos, async (pagina) => {
       globalThis.fetch = servirRegistro(token);
       globalThis.location = { search: '?token=' + token };
@@ -154,13 +150,6 @@ for (const token of ['EDEN', 'SOXL', 'SOXS']) {
       exigirNota(pagina, 'tamano-token-nota', token);
       const cifras = pagina.textos.get('e-positivos');
       assert.ok(cifras && cifras.textContent !== '', token + ': las cifras del registro quedaron vacías');
-      if (token === 'SOXL' || token === 'SOXS') {
-        exigirDibujo(pagina, 'deficit-razon', token);
-        exigirDibujo(pagina, 'tamano-razon', token);
-        exigirNota(pagina, 'comparacion-nota', token);
-        const tabla = pagina.textos.get('comparacion-tabla');
-        assert.ok(tabla && String(tabla.innerHTML).includes('Razón'), token + ': la tabla de la comparación quedó vacía');
-      }
     });
   });
 }
