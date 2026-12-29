@@ -36,6 +36,24 @@ main h3 { margin: 1.2rem 0 .4rem; font-size: 1rem; }
 #caidas-dobles { margin: .3rem 0 0 1.2rem; padding: 0; }
 #caidas-dobles li { margin: .18rem 0; font-size: .95rem; }
 #total-caidas { color: var(--tenue); font-size: .85rem; margin: .4rem 0 0; }
+.mercados.tokens details.resto summary {
+  display: inline-flex;
+  align-items: center;
+  gap: .35rem;
+  cursor: pointer;
+  border: 1px solid var(--borde);
+  border-radius: 999px;
+  font-family: 'Lora', Georgia, serif;
+  font-size: .9rem;
+  padding: .35rem .8rem;
+  color: var(--oro);
+  list-style: none;
+}
+.mercados.tokens details.resto summary::marker { content: ''; }
+.mercados.tokens details.resto summary::-webkit-details-marker { display: none; }
+.mercados.tokens details.resto summary::before { content: '▸'; color: var(--oro); }
+.mercados.tokens details.resto[open] summary::before { content: '▾'; }
+.mercados.tokens details.resto summary:hover { border-color: var(--oro); color: #f0e2bd; }
 /* Alto reservado desde el primer momento: cada panel nace con el mismo viewBox que su gráfica, así los títulos
    quedan en su sitio y nada salta cuando llegan los datos (12-dic-2026). */
 #estado, #tramo-actual { min-height: 1.2rem; }

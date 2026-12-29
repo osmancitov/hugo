@@ -117,7 +117,7 @@ export function familias() {
 export function menuTokens(nav, clave, estado = null) {
   const numero = (k) => {
     const e = estado && estado[k];
-    if (!e || e.deficit7 === null || e.deficit7 === undefined) return '';
+    if (!e || e.deficit7 === null || e.deficit7 === undefined || k === 'SOXL' || k === 'SOXS') return '';
     return ' <b>' + String(e.deficit7).replace('.', ',') + ' %</b>';
   };
   const enlace = (k, clase) => {
