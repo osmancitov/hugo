@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.35
+# Executor v2.36
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -40,7 +40,7 @@
 
 set -u
 
-VERSION="v2.35"
+VERSION="v2.36"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1098,6 +1098,7 @@ aviso_ip_ok() {
   [ "${IP_NO_AUTORIZADA:-0}" = "1" ] || return 0
   IP_NO_AUTORIZADA=0
   anotar "IP" "IP verificada: la lectura de saldos volvió"
+  suma ""
   suma "IP verificada"
 }
 

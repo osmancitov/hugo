@@ -86,7 +86,7 @@ test('el menú y el bloque colocan el modo al final, no arriba', () => {
   assert.ok(FUENTE.includes('5) echo; automatico reporte ;;'), 'la 5 arranca Reporte, el que no opera');
   assert.ok(FUENTE.includes('6) echo; automatico auto ;;'), 'la 6 arranca Auto, el que aguanta hasta el cruce');
   assert.ok(FUENTE.includes('7) echo; automatico auto_stop ;;'), 'la 7 arranca Auto Stop, el que vende y no compra');
-  assert.ok(FUENTE.includes('VERSION="v2.35"'), 'la versión subió a v2.35');
+  assert.ok(FUENTE.includes('VERSION="v2.36"'), 'la versión subió a v2.36');
   assert.ok(FUENTE.includes(String.raw`printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"`), 'el título de pantalla conserva Executor y la versión');
   assert.ok(!FUENTE.includes(String.raw`printf '  \033[1;36mExecutor\033[0m  \033[2m%s · %s\033[0m\n' "$VERSION" "$(nombre_modo "$modo")"`), 'el modo no se agrega al título de pantalla');
   assert.ok(FUENTE.includes('suma ""\n      suma "Executor $VERSION · $(nombre_modo "$modo")"\n      marca="refresco"'), 'el bloque cierra con una línea vacía y el modo');

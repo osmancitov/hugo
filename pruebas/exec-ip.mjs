@@ -121,6 +121,7 @@ test('avisa en cada lectura rechazada, sin publicar otro mensaje ni soltar el vi
     'fallo ip',
     'lectura',
     'registro IP | IP verificada: la lectura de saldos volvió',
+    'parte ',
     'parte IP verificada',
     'lectura',
     '',
