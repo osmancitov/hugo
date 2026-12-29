@@ -105,10 +105,9 @@ Las líneas de referencia se prolongan en horizontal, con su último valor, hast
 
 El Vigía y el Executor escriben bloques parecidos: líneas cortas, separadas por una línea en blanco, sin rótulos de más.
 
-El título del parte del Executor incluye `Executor v2.29 · <modo>` y cierra con el saldo; el Vigía no lleva ni el modo ni el saldo. Todo lo demás es el mismo bloque, en el mismo orden y con las mismas unidades.
+El título de pantalla del Executor sigue siendo `Executor v2.30`. El bloque empieza con el emoji solo, en su propia línea, una línea en blanco y los datos desde la fecha y la hora; después del saldo y otra línea en blanco, cierra con `Executor v2.30 · <modo>`. Ese mismo bloque se publica en Slack. El Vigía no lleva ni el modo ni el saldo.
 
 ```
-Executor v2.29 · Auto
 🟢
 
 Dic 27 · 4:54 pm
@@ -125,9 +124,11 @@ T: 75 h
 L/S: 38,28 / 37,41
 
 Saldo: 0,00 / 185,59 / 0,26
+
+Executor v2.30 · Auto
 ```
 
-- La primera línea es el título `Executor v2.29 · <modo>`; `Reporte`, `Auto` o `Auto Stop` dicen cuál de las tres formas está corriendo. Debajo va el emoji solo, una línea en blanco y luego los datos desde la fecha y la hora.
+- El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Al final, después del saldo y otra línea en blanco, va el modo (`Reporte`, `Auto` o `Auto Stop`) junto a `Executor v2.30`.
 - El Vigía solo muestra 🟢 verde o 🔴 roja, el color del ciclo.
 - La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
 - `Ciclo:` es el número del registro único de cruces (ver [arquitectura.md](arquitectura.md)); cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más. No sale en el mensaje del cruce: ahí va al final, con el ciclo que empieza.

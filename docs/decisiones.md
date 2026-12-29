@@ -41,8 +41,13 @@ Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.
 - **Auto Stop** es nuevo: en el cruce que abre ciclo nuevo vende la ficha que sale y **no compra** la del ciclo nuevo. Se queda fuera y no vuelve a entrar hasta que se arranque el programa en Auto. Una sola venta; mientras está fuera no compra nada en los cruces siguientes.
 - **La marca de fuera es un archivo propio**, `keys/.fuera`, y no toca los otros estados (`cruces.json`, `.zona`, `.monitor-cambios`). Mientras existe, el parte muestra `PR/max: fuera`.
 - **La S ya no vende**: el nivel `S = prmax − 0,04 × (100 + prmax)` se calcula y se muestra en los tres modos, y no dispara ninguna venta. Se retiró del programa la venta por Salida y su estado `keys/.salida-suelo`; un archivo viejo de ese estado se ignora. Sin PR máximo del ciclo el renglón dice `sin máximo`.
-- **El título del parte dice el modo**: en pantalla y en Slack abre como `Executor v2.29 · <modo>` (Reporte, Auto o Auto Stop); debajo va el emoji solo, una línea en blanco y los datos desde la fecha y la hora.
+- **El título del parte dice el modo**: en v2.29, el bloque abría en pantalla y en Slack con `Executor v2.29 · <modo>` (Reporte, Auto o Auto Stop), y debajo iban el emoji y los datos.
 - **Un solo nombre por modo**: `nombre_modo()` en `executor.sh` es el único sitio donde viven los tres rótulos.
+
+## Título de pantalla y bloque (v2.30, 29-dic-2026)
+
+- El título de pantalla conserva `Executor v2.30`, sin el modo.
+- El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Después del saldo y otra línea en blanco, cierra con `Executor v2.30 · <modo>` (Reporte, Auto o Auto Stop). El mismo bloque va a Slack.
 
 ## La volatilidad en el parte (27-dic-2026)
 

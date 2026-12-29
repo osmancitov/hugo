@@ -51,7 +51,7 @@ test('la S se calcula en los tres modos y no vende', () => {
   assert.ok(FUENTE.includes('suma "C/S: ${subsuelo:-—} / $suelo"'), 'el renglón C/S lleva la C primero y la S después, y la S sale siempre');
 });
 
-test('el menú y el título del parte identifican el modo que corre', () => {
+test('el menú y el bloque colocan el modo al final, no arriba', () => {
   assert.ok(FUENTE.includes('echo "  4) Vender"'), 'opción 4: Vender');
   assert.ok(FUENTE.includes('echo "  5) Reporte"'), 'opción 5: Reporte');
   assert.ok(FUENTE.includes('echo "  6) Auto"'), 'opción 6: Auto');
@@ -61,13 +61,16 @@ test('el menú y el título del parte identifican el modo que corre', () => {
   assert.ok(FUENTE.includes('5) echo; automatico reporte ;;'), 'la 5 arranca Reporte, el que no opera');
   assert.ok(FUENTE.includes('6) echo; automatico auto ;;'), 'la 6 arranca Auto, el que aguanta hasta el cruce');
   assert.ok(FUENTE.includes('7) echo; automatico auto_stop ;;'), 'la 7 arranca Auto Stop, el que vende y no compra');
-  assert.ok(FUENTE.includes('suma "Executor $VERSION · $(nombre_modo "$modo")"'), 'el título lleva la versión y el nombre del modo que corre');
-  assert.ok(!FUENTE.includes('suma "$(nombre_modo "$modo")"'), 'el modo no queda como línea suelta');
+  assert.ok(FUENTE.includes('VERSION="v2.30"'), 'la versión subió a v2.30');
+  assert.ok(FUENTE.includes(String.raw`printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"`), 'el título de pantalla conserva Executor y la versión');
+  assert.ok(!FUENTE.includes(String.raw`printf '  \033[1;36mExecutor\033[0m  \033[2m%s · %s\033[0m\n' "$VERSION" "$(nombre_modo "$modo")"`), 'el modo no se agrega al título de pantalla');
+  assert.ok(FUENTE.includes('suma ""\n      suma "Executor $VERSION · $(nombre_modo "$modo")"\n      marca="refresco"'), 'el bloque cierra con una línea vacía y el modo');
+  assert.ok(FUENTE.indexOf('suma "Executor $VERSION · $(nombre_modo "$modo")"') > FUENTE.indexOf('suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"'), 'el modo va después del saldo');
   assert.ok(
     FUENTE.includes("verde) suma \"$(printf '\\360\\237\\237\\242')\" ;;")
       && FUENTE.includes("roja)  suma \"$(printf '\\360\\237\\224\\264')\" ;;")
       && FUENTE.includes('suma ""\n      suma "${fecha_lectura:+$fecha_lectura · }$hora_lectura"'),
-    'el emoji queda en su línea y después viene el blanco antes de fecha y hora',
+    'el bloque empieza con el emoji solo, luego una línea en blanco y los datos desde la fecha y hora',
   );
   for (const [clave, rotulo] of [['reporte', 'Reporte'], ['auto_stop', 'Auto Stop'], ['auto', 'Auto']]) {
     assert.match(FUENTE, new RegExp(clave + "\\)\\s+printf '" + rotulo + "'"), `nombre_modo dice «${rotulo}» para ${clave}`);

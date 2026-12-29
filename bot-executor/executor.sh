@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.28
+# Executor v2.30
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -33,7 +33,7 @@
 
 set -u
 
-VERSION="v2.29"
+VERSION="v2.30"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1225,8 +1225,8 @@ aviso_fallo() {
   aviso_manual "$1" "No se hizo: ${2:-sin respuesta}"
 }
 
-# El nombre de cada modo, en un solo sitio: el menú, el parte y los avisos
-# dicen lo mismo. Las claves son las que viajan por el código (v2.28).
+# El nombre de cada modo, en un solo sitio: el cierre del parte.
+# Las claves son las que viajan por el código (v2.28).
 nombre_modo() {
   case "$1" in
     reporte)   printf 'Reporte' ;;
@@ -1627,13 +1627,11 @@ automatico() {
       else
         lleva_zona=""
       fi
-      # El título identifica el modo que realmente está corriendo.
-      # El emoji queda solo en la línea siguiente.
-      # la marca de fuera del modo Auto Stop (v2.28): archivo propio, los demás
-      # estados no se tocan
+      # El bloque empieza con el emoji solo en su línea.
+      # La marca de fuera del modo Auto Stop (v2.28) vive en un archivo propio.
+      # Los demás estados no se tocan.
       fuera=""
       [ "$modo" = "auto_stop" ] && [ -f "$DIR_CLAVES/.fuera" ] && fuera=1
-      suma "Executor $VERSION · $(nombre_modo "$modo")"
       case "$zona" in
         verde) suma "$(printf '\360\237\237\242')" ;;
         roja)  suma "$(printf '\360\237\224\264')" ;;
@@ -1957,6 +1955,8 @@ automatico() {
     # una vez por minuto. El corte de 20 s solo evita mandar dos veces en el
     # mismo segundo cuando la espera cae justo en el :00.
     if [ -n "$bloque" ]; then
+      suma ""
+      suma "Executor $VERSION · $(nombre_modo "$modo")"
       marca="refresco"
       [ -n "$disparo" ] && marca="corte"
       ahora=$(date +%s)
