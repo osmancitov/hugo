@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.30
+# Executor v2.31
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -28,12 +28,18 @@
 #   mensaje vivo se suelta, así que el refresco siguiente abre uno nuevo.
 #   Sin token en el aparato, el mismo bloque sigue saliendo por /aviso del
 #   Worker del Vigía.
+#   IP no autorizada (v2.31): si la casa rechaza la petición porque la IP de
+#   ahora no está en la clave (-2015 con "request ip" en el mensaje), sale la
+#   frase corta "IP verificar" en el parte, como mensaje propio en Slack y con
+#   la misma voz de la alerta del cruce. Una vez por caída y un recordatorio
+#   cada 6 h; no cuenta como falla de orden ni entra en el tope de 3. Cuando la
+#   lectura vuelve, el parte lo dice en una línea, sin voz ni mensaje propio.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v2.30"
+VERSION="v2.31"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -133,6 +139,8 @@ saldo() {
     return
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
+    # (v2.31) el rechazo por IP tiene su propio aviso, además del de Saldo
+    es_ip_no_autorizada "$resp" && aviso_ip
     msg=$(error_api "$resp")
     printf '%s\n' "$msg"
     aviso_manual "Saldo" "$msg"
@@ -353,6 +361,7 @@ vender() {
     echo "$msg"; aviso_fallo "Venta" "$msg"; return
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
+    es_ip_no_autorizada "$resp" && aviso_ip
     err=$(error_api "$resp"); printf '%s\n' "$err"; aviso_fallo "Venta" "$err"; return
   fi
   while :; do
@@ -436,6 +445,7 @@ vender() {
         echo "$msg"; aviso_fallo "Venta" "$msg"; return
       fi
       if printf '%s' "$r" | grep -q '"code"'; then
+        es_ip_no_autorizada "$r" && aviso_ip
         err=$(error_api "$r"); printf '%s\n' "$err"; aviso_fallo "Venta" "$err"; return
       fi
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
@@ -468,6 +478,7 @@ comprar() {
     echo "$msg"; aviso_fallo "Compra" "$msg"; return
   fi
   if printf '%s' "$resp" | grep -q '"code"'; then
+    es_ip_no_autorizada "$resp" && aviso_ip
     err=$(error_api "$resp"); printf '%s\n' "$err"; aviso_fallo "Compra" "$err"; return
   fi
   usdt=$(libre_de "$resp" USDT)
@@ -542,6 +553,7 @@ comprar() {
         echo "$msg"; aviso_fallo "Compra" "$msg"; return
       fi
       if printf '%s' "$r" | grep -q '"code"'; then
+        es_ip_no_autorizada "$r" && aviso_ip
         err=$(error_api "$r"); printf '%s\n' "$err"; aviso_fallo "Compra" "$err"; return
       fi
       eq=$(printf '%s' "$r" | sed -n 's/.*"executedQty":"\([^"]*\)".*/\1/p')
@@ -951,8 +963,20 @@ pct1() {
 # clasifica la respuesta de la lectura de saldos: ok (lista de activos),
 # clave (rechazo real de clave, IP o permiso: -2014/-2015) o caida
 # (sin respuesta, o error transitorio de la API: -1003, -1021, etc.)
+# (v2.31) La casa rechaza la petición porque la IP de ahora no está autorizada
+# en la clave. Binance usa el mismo código (-2015) para una clave mala, una
+# clave sin permiso y una IP fuera de la lista; lo que distingue a la IP es que
+# el mensaje la nombra: "Invalid API-key, IP, or permissions for action,
+# request ip: 1.2.3.4". Sin esa IP en el mensaje no se puede afirmar que sea
+# esto, y entonces el fallo sigue contando como clave.
+es_ip_no_autorizada() {
+  printf '%s' "$1" | grep -Eq '"code": ?-2015' || return 1
+  printf '%s' "$1" | grep -qi 'request ip'
+}
+
 estado_lectura() {
   if printf '%s' "$1" | grep -q '"asset"'; then echo ok
+  elif es_ip_no_autorizada "$1"; then echo ip
   elif printf '%s' "$1" | grep -Eq '"code": ?-201[45]'; then echo clave
   else echo caida; fi
 }
@@ -1018,17 +1042,26 @@ registrar_falla() {
 # Deja RESP_ACT con la respuesta; ESTADO_LECTURA con ok|clave|caida.
 # Si rechaza la clave, se confirma la lectura antes de mostrar el fallo.
 leer_saldos() {
-  local primer_motivo=""
+  local primer_motivo="" primer_estado=""
   MOTIVO_SALDO=""
   RESP_ACT=$(activos)
   ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
   [ "$ESTADO_LECTURA" = "ok" ] || registrar_falla "$RESP_ACT" "$ESTADO_LECTURA"
-  if [ "$ESTADO_LECTURA" = "clave" ]; then
+  # (v2.31) el rechazo por IP se confirma una vez antes de dar el aviso: el
+  # aviso es fuerte y no se da por un tropiezo de un segundo.
+  if [ "$ESTADO_LECTURA" = "clave" ] || [ "$ESTADO_LECTURA" = "ip" ]; then
     primer_motivo=$(mensaje_api "$RESP_ACT")
+    primer_estado="$ESTADO_LECTURA"
     sleep 3
     RESP_ACT=$(activos)
     ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
-    [ "$ESTADO_LECTURA" != "ok" ] || anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó"
+    if [ "$ESTADO_LECTURA" = "ok" ]; then
+      if [ "$primer_estado" = "ip" ]; then
+        anotar "Lectura" "rechazo por IP transitorio: el segundo intento pasó"
+      else
+        anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó"
+      fi
+    fi
   fi
   if [ "$ESTADO_LECTURA" != "ok" ]; then
     MOTIVO_SALDO=$(mensaje_api "$RESP_ACT")
@@ -1071,6 +1104,37 @@ avisar() {
   fi
   printf '\a'; sleep 1; printf '\a'; sleep 1; printf '\a'
   anotar "Modo" "$1"
+}
+
+# (v2.31) El aviso de IP no autorizada, en los tres sitios: la frase corta
+# "IP verificar" en el parte (la pone el bucle), como mensaje propio en Slack y
+# con la misma voz de la alerta del cruce. Uno por caída y un recordatorio cada
+# 6 h mientras siga, para no llenar el canal ni la voz a cada minuto.
+# El archivo guarda la hora del último aviso; se borra cuando la lectura vuelve.
+IP_AVISO_FILE="$DIR_CLAVES/.ip-aviso"
+IP_AVISO_CADA=21600
+aviso_ip() {
+  local ahora t=0
+  ahora=$(date +%s)
+  [ -f "$IP_AVISO_FILE" ] && read -r _ t < "$IP_AVISO_FILE" 2>/dev/null
+  t=${t:-0}
+  case "$t" in ''|*[!0-9]*) t=0 ;; esac
+  if [ "$t" -gt 0 ] && [ $((ahora - t)) -lt "$IP_AVISO_CADA" ]; then return 1; fi
+  printf 'aviso %s\n' "$ahora" > "$IP_AVISO_FILE" 2>/dev/null
+  vibrar_aviso
+  hablar_aviso "IP verificar"
+  espejo "corte" "IP verificar"
+  anotar "IP" "IP verificar: la clave no acepta la IP de ahora"
+  return 0
+}
+
+# (v2.31) La lectura volvió: se borra la marca del aviso y el parte lo dice en
+# una línea, sin voz y sin mensaje propio.
+aviso_ip_ok() {
+  [ -f "$IP_AVISO_FILE" ] || return 0
+  rm -f "$IP_AVISO_FILE" 2>/dev/null
+  anotar "IP" "IP verificada: la lectura de saldos volvió"
+  suma "IP verificada"
 }
 
 # espejo (9-dic-2026; directo desde el 17-dic-2026): manda a Slack el mismo
@@ -1259,7 +1323,11 @@ ejecutar_cambio() {
   # --- venta del color saliente ---
   par="${mon_o}USDT"
   resp=$(activos)
-  if [ "$(estado_lectura "$resp")" != "ok" ]; then
+  est=$(estado_lectura "$resp")
+  if [ "$est" != "ok" ]; then
+    # (v2.31) si la casa rechaza por IP, el aviso sale aquí, antes de mandar
+    # una sola orden y sin contar como falla: el cruce queda perdido.
+    [ "$est" = "ip" ] && aviso_ip
     api_msg=$(mensaje_api "$resp")
     decir "${api_msg:-La lectura de saldos está caída: no opero hasta que vuelva.}"
     return 2
@@ -1297,6 +1365,13 @@ ejecutar_cambio() {
           HECHO_CAMBIO=1
           break
         fi
+        # (v2.31) rechazo por IP: no es falla de la orden ni cuenta para las
+        # tres seguidas; sale el aviso y el cruce se deja pasar.
+        if [ -n "$r" ] && es_ip_no_autorizada "$r"; then
+          aviso_ip
+          decir "La IP no está autorizada: no se vende."
+          return 2
+        fi
         # saldo insuficiente o bajo el mínimo: no es falla, se salta la venta
         api_msg=$(mensaje_api "$r")
         [ -z "$api_msg" ] || decir "$api_msg"
@@ -1313,6 +1388,13 @@ ejecutar_cambio() {
       decir "La venta no salió; intento de nuevo ($fallas de 3)."
       sleep 10
       resp=$(activos)
+      # (v2.31) con la lectura rechazada por IP no se puede concluir nada del
+      # saldo: sin este corte, free=0 haría creer que la orden sí pasó.
+      if [ "$(estado_lectura "$resp")" = "ip" ]; then
+        aviso_ip
+        decir "La IP no está autorizada: no puedo confirmar el saldo de la venta."
+        return 2
+      fi
       free=$(libre_de "$resp" "$mon_o"); free=${free:-0}
       p=$(precio_de "$par")
       # por si la orden pasó y la respuesta se perdió
@@ -1349,6 +1431,7 @@ ejecutar_cambio() {
     [ "$ir" -lt 3 ] && sleep 5
   done
   if [ "$lec" != "ok" ]; then
+    [ "$lec" = "ip" ] && aviso_ip
     api_msg=$(mensaje_api "$resp")
     decir "${api_msg:-Comprando todo el $nom_d: la lectura de saldos está caída, no compro hasta que vuelva.}"
   elif ! awk -v u="${usdt:-0}" -v m="${mnot:-5}" 'BEGIN { exit !(m != "" && u >= m) }'; then
@@ -1369,6 +1452,12 @@ ejecutar_cambio() {
         HECHO_CAMBIO=1
         break
       fi
+      # (v2.31) rechazo por IP: aviso y nada más, sin contar como falla
+      if [ -n "$r" ] && es_ip_no_autorizada "$r"; then
+        aviso_ip
+        decir "La IP no está autorizada: no se compra."
+        return 2
+      fi
       # saldo insuficiente o bajo el mínimo: no es falla, se salta la compra
       api_msg=$(mensaje_api "$r")
       [ -z "$api_msg" ] || decir "$api_msg"
@@ -1384,6 +1473,12 @@ ejecutar_cambio() {
       decir "La compra no salió; intento de nuevo ($fallas de 3)."
       sleep 10
       resp=$(activos)
+      # (v2.31) igual que en la venta: sin lectura válida no se decide la compra
+      if [ "$(estado_lectura "$resp")" = "ip" ]; then
+        aviso_ip
+        decir "La IP no está autorizada: no puedo confirmar el saldo de la compra."
+        return 2
+      fi
       usdt=$(libre_de "$resp" USDT); usdt=${usdt:-0}
       fd=$(libre_de "$resp" "$mon_d"); fd=${fd:-0}
       pd=$(precio_de "$par")
@@ -1835,16 +1930,22 @@ automatico() {
         fi
         # la lectura salió bien: se olvida el fallo, sin dejar rastro
         saldo_fallo=""
+        # (v2.31) si venía un aviso de IP, se borra la marca y queda dicha la vuelta
+        aviso_ip_ok
       else
         # se recuerda el motivo, para mostrarlo en cada vuelta
         saldo_fallo=${MOTIVO_SALDO:-sin lista}
+        # (v2.31) IP no autorizada: el aviso sale aquí, una vez por caída
+        [ "$ESTADO_LECTURA" = "ip" ] && aviso_ip
       fi
       # la última lectura de saldo fallida se muestra en cada refresco hasta
       # que una salga bien; entonces desaparece sin decir nada
       if [ -n "$saldo_fallo" ]; then
         suma ""
         suma "Saldo: no disponible"
-        # el mensaje de la casa tal cual, sin aviso propio de que cambió la IP
+        # (v2.31) la frase corta en su línea, empezando por IP: es el aviso que
+        # él reconoce de un golpe. Debajo va el mensaje de la casa tal cual.
+        [ "$ESTADO_LECTURA" = "ip" ] && suma "IP verificar"
         suma "$saldo_fallo"
       fi
       # El titulo va despues del saldo de antes del cruce (14-dic-2026, pedido del dueno):
@@ -1899,7 +2000,11 @@ automatico() {
         elif [ "$ESTADO_LECTURA" != "ok" ]; then
           # cruce con la lectura caída: se DESCARTA (decidido por Osman).
           # Queda en pantalla y anotado, y se espera el siguiente cruce.
-          suma "Cruce a $(palabra_ciclo "$zona") perdido: sin lectura de saldos."
+          if [ "$ESTADO_LECTURA" = "ip" ]; then
+            suma "Cruce a $(palabra_ciclo "$zona") perdido: la IP no está autorizada."
+          else
+            suma "Cruce a $(palabra_ciclo "$zona") perdido: sin lectura de saldos."
+          fi
           zona_prev="$zona"
         else
           # el título del cruce ya va arriba, con su divisoria: aquí no se repite
