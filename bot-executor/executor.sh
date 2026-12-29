@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.31
+# Executor v2.32
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -28,18 +28,18 @@
 #   mensaje vivo se suelta, así que el refresco siguiente abre uno nuevo.
 #   Sin token en el aparato, el mismo bloque sigue saliendo por /aviso del
 #   Worker del Vigía.
-#   IP no autorizada (v2.31): si la casa rechaza la petición porque la IP de
-#   ahora no está en la clave (-2015 con "request ip" en el mensaje), sale la
-#   frase corta "IP verificar" en el parte, como mensaje propio en Slack y con
-#   la misma voz de la alerta del cruce. Una vez por caída y un recordatorio
-#   cada 6 h; no cuenta como falla de orden ni entra en el tope de 3. Cuando la
+#   IP no autorizada (v2.32): si la casa rechaza la petición porque la IP de
+#   ahora no está en la clave (-2015 con "request ip" en el mensaje), sale de
+#   inmediato la frase corta "IP verificar" en el parte, como mensaje propio
+#   en Slack y con la misma voz de la alerta del cruce. Se repite en cada vuelta
+#   que falle. No cuenta como falla de orden ni entra en el tope de 3. Cuando la
 #   lectura vuelve, el parte lo dice en una línea, sin voz ni mensaje propio.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v2.31"
+VERSION="v2.32"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -66,6 +66,7 @@ SLACK_TOKEN_VISTO=""
 SLACK_FALLO_MSG=""
 SLACK_FALLO_TS=0
 
+IP_NO_AUTORIZADA=0
 NL=$'\n'
 
 LATIDO_PID=""
@@ -1040,32 +1041,15 @@ registrar_falla() {
 }
 
 # Deja RESP_ACT con la respuesta; ESTADO_LECTURA con ok|clave|caida.
-# Si rechaza la clave, se confirma la lectura antes de mostrar el fallo.
+# Cada vuelta usa una sola lectura; si es IP, el aviso se dispara antes del registro.
 leer_saldos() {
-  local primer_motivo="" primer_estado=""
   MOTIVO_SALDO=""
   RESP_ACT=$(activos)
   ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
+  [ "$ESTADO_LECTURA" = "ip" ] && aviso_ip
   [ "$ESTADO_LECTURA" = "ok" ] || registrar_falla "$RESP_ACT" "$ESTADO_LECTURA"
-  # (v2.31) el rechazo por IP se confirma una vez antes de dar el aviso: el
-  # aviso es fuerte y no se da por un tropiezo de un segundo.
-  if [ "$ESTADO_LECTURA" = "clave" ] || [ "$ESTADO_LECTURA" = "ip" ]; then
-    primer_motivo=$(mensaje_api "$RESP_ACT")
-    primer_estado="$ESTADO_LECTURA"
-    sleep 3
-    RESP_ACT=$(activos)
-    ESTADO_LECTURA=$(estado_lectura "$RESP_ACT")
-    if [ "$ESTADO_LECTURA" = "ok" ]; then
-      if [ "$primer_estado" = "ip" ]; then
-        anotar "Lectura" "rechazo por IP transitorio: el segundo intento pasó"
-      else
-        anotar "Lectura" "rechazo de clave transitorio: el segundo intento pasó"
-      fi
-    fi
-  fi
   if [ "$ESTADO_LECTURA" != "ok" ]; then
     MOTIVO_SALDO=$(mensaje_api "$RESP_ACT")
-    [ -n "$MOTIVO_SALDO" ] || MOTIVO_SALDO="$primer_motivo"
     [ -n "$MOTIVO_SALDO" ] || MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
   fi
 }
@@ -1106,33 +1090,21 @@ avisar() {
   anotar "Modo" "$1"
 }
 
-# (v2.31) El aviso de IP no autorizada, en los tres sitios: la frase corta
-# "IP verificar" en el parte (la pone el bucle), como mensaje propio en Slack y
-# con la misma voz de la alerta del cruce. Uno por caída y un recordatorio cada
-# 6 h mientras siga, para no llenar el canal ni la voz a cada minuto.
-# El archivo guarda la hora del último aviso; se borra cuando la lectura vuelve.
-IP_AVISO_FILE="$DIR_CLAVES/.ip-aviso"
-IP_AVISO_CADA=21600
+# (v2.32) Cada rechazo por IP dispara el aviso de inmediato: la frase corta
+# "IP verificar" va en el parte, como mensaje propio en Slack y con la misma
+# voz de la alerta del cruce. El estado de la caída solo marca si debe decirse al volver.
 aviso_ip() {
-  local ahora t=0
-  ahora=$(date +%s)
-  [ -f "$IP_AVISO_FILE" ] && read -r _ t < "$IP_AVISO_FILE" 2>/dev/null
-  t=${t:-0}
-  case "$t" in ''|*[!0-9]*) t=0 ;; esac
-  if [ "$t" -gt 0 ] && [ $((ahora - t)) -lt "$IP_AVISO_CADA" ]; then return 1; fi
-  printf 'aviso %s\n' "$ahora" > "$IP_AVISO_FILE" 2>/dev/null
+  IP_NO_AUTORIZADA=1
   vibrar_aviso
   hablar_aviso "IP verificar"
   espejo "corte" "IP verificar"
   anotar "IP" "IP verificar: la clave no acepta la IP de ahora"
-  return 0
 }
 
-# (v2.31) La lectura volvió: se borra la marca del aviso y el parte lo dice en
-# una línea, sin voz y sin mensaje propio.
+# La lectura volvió: una sola línea en el parte, sin voz ni mensaje propio.
 aviso_ip_ok() {
-  [ -f "$IP_AVISO_FILE" ] || return 0
-  rm -f "$IP_AVISO_FILE" 2>/dev/null
+  [ "${IP_NO_AUTORIZADA:-0}" = "1" ] || return 0
+  IP_NO_AUTORIZADA=0
   anotar "IP" "IP verificada: la lectura de saldos volvió"
   suma "IP verificada"
 }
@@ -1930,20 +1902,19 @@ automatico() {
         fi
         # la lectura salió bien: se olvida el fallo, sin dejar rastro
         saldo_fallo=""
-        # (v2.31) si venía un aviso de IP, se borra la marca y queda dicha la vuelta
+        # (v2.32) si había fallos de IP, se cierra la transición y queda dicha la vuelta
         aviso_ip_ok
       else
         # se recuerda el motivo, para mostrarlo en cada vuelta
         saldo_fallo=${MOTIVO_SALDO:-sin lista}
-        # (v2.31) IP no autorizada: el aviso sale aquí, una vez por caída
-        [ "$ESTADO_LECTURA" = "ip" ] && aviso_ip
+        # (v2.32) el aviso inmediato ya salió dentro de leer_saldos.
       fi
       # la última lectura de saldo fallida se muestra en cada refresco hasta
       # que una salga bien; entonces desaparece sin decir nada
       if [ -n "$saldo_fallo" ]; then
         suma ""
         suma "Saldo: no disponible"
-        # (v2.31) la frase corta en su línea, empezando por IP: es el aviso que
+        # (v2.32) la frase corta en su línea, empezando por IP: es el aviso que
         # él reconoce de un golpe. Debajo va el mensaje de la casa tal cual.
         [ "$ESTADO_LECTURA" = "ip" ] && suma "IP verificar"
         suma "$saldo_fallo"
