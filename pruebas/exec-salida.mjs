@@ -25,6 +25,31 @@ function nivel(prmax) {
   return execFileSync('awk', ['-v', `p=${prmax}`, `BEGIN { printf "%.1f", ${expresion()} }`], { encoding: 'utf8' });
 }
 
+function funcion(nombre) {
+  const m = FUENTE.match(new RegExp('^' + nombre + '\\(\\) \\{\\n[\\s\\S]*?\\n\\}', 'm'));
+  assert.ok(m, 'no encontré ' + nombre + ' en executor.sh');
+  return m[0];
+}
+
+test('cada mensaje o bloque del parte queda separado por una línea en blanco', () => {
+  const funciones = [funcion('separar_bloque'), funcion('suma'), funcion('decir')].join('\n\n');
+  const salida = execFileSync('bash', ['-c', [
+    "NL=$'\\n'",
+    "bloque=''",
+    "CRUCE_LOG=''",
+    funciones,
+    "suma 'Uno'",
+    "suma 'Dos'",
+    "suma ''",
+    "decir 'Tres'",
+    "suma 'Cuatro'",
+    "printf '\\n--BLOQUE--\\n%s' \"$bloque\"",
+  ].join('\n')], { encoding: 'utf8' });
+  const [pantalla, bloque] = salida.split('\n--BLOQUE--\n');
+  assert.equal(pantalla, 'Uno\n\nDos\n\nTres\n\nCuatro\n');
+  assert.equal(bloque, 'Uno\n\nDos\n\nTres\n\nCuatro');
+});
+
 test('el nivel de la S es el 4 % de (100 + PR) bajo el máximo, no 4 puntos fijos', () => {
   for (const prmax of [0, 5.3, 10, 18.1, 30, 45.8]) {
     const esperado = (prmax - 0.04 * (100 + prmax)).toFixed(1);
@@ -61,7 +86,7 @@ test('el menú y el bloque colocan el modo al final, no arriba', () => {
   assert.ok(FUENTE.includes('5) echo; automatico reporte ;;'), 'la 5 arranca Reporte, el que no opera');
   assert.ok(FUENTE.includes('6) echo; automatico auto ;;'), 'la 6 arranca Auto, el que aguanta hasta el cruce');
   assert.ok(FUENTE.includes('7) echo; automatico auto_stop ;;'), 'la 7 arranca Auto Stop, el que vende y no compra');
-  assert.ok(FUENTE.includes('VERSION="v2.33"'), 'la versión subió a v2.33');
+  assert.ok(FUENTE.includes('VERSION="v2.34"'), 'la versión subió a v2.34');
   assert.ok(FUENTE.includes(String.raw`printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"`), 'el título de pantalla conserva Executor y la versión');
   assert.ok(!FUENTE.includes(String.raw`printf '  \033[1;36mExecutor\033[0m  \033[2m%s · %s\033[0m\n' "$VERSION" "$(nombre_modo "$modo")"`), 'el modo no se agrega al título de pantalla');
   assert.ok(FUENTE.includes('suma ""\n      suma "Executor $VERSION · $(nombre_modo "$modo")"\n      marca="refresco"'), 'el bloque cierra con una línea vacía y el modo');

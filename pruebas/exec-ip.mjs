@@ -74,10 +74,10 @@ function correr(script, dir, cuerpo, extras = {}) {
   return fs.readFileSync(salida, 'utf8');
 }
 
-test('el parte muestra código y mensaje, o conserva texto si falta el código', () => {
-  assert.equal(motivo(IP_RECHAZO), '-2015 · Invalid API-key, IP, or permissions for action, request ip: 190.12.34.56');
-  assert.equal(motivo(IP_RECHAZO_SIN_IP), '-2015 · Invalid API-key, IP, or permissions for action.');
-  assert.equal(motivo(CLAVE_MALA), '-2014 · API-key format invalid.');
+test('el parte muestra solo el mensaje de Binance, sin anteponer el código', () => {
+  assert.equal(motivo(IP_RECHAZO), 'Invalid API-key, IP, or permissions for action, request ip: 190.12.34.56');
+  assert.equal(motivo(IP_RECHAZO_SIN_IP), 'Invalid API-key, IP, or permissions for action.');
+  assert.equal(motivo(CLAVE_MALA), 'API-key format invalid.');
   assert.equal(motivo('{"msg":"Service unavailable."}'), 'Service unavailable.');
   assert.equal(motivo('{"error":"Bad gateway"}'), '{"error":"Bad gateway"}');
   assert.equal(motivo('Gateway timeout'), 'Gateway timeout');
@@ -133,14 +133,15 @@ test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a a
   assert.ok(!FUENTE.includes('.ip-aviso'), 'se eliminó el estado persistente del aviso');
 });
 
-test('el parte deja el error completo al final y conserva el aviso de IP', () => {
+test('el parte deja solo el mensaje de Binance y separa el aviso de IP', () => {
   const parte = FUENTE.slice(FUENTE.indexOf('if [ -n "$saldo_fallo" ]; then'), FUENTE.indexOf('if [ -n "$vela_vieja" ] || [ -n "$disparo" ]'));
   const i = parte.indexOf('suma "Saldo: no disponible"');
   const j = parte.indexOf('suma ""', i);
   const k = parte.indexOf('suma "$saldo_fallo"', j);
-  const l = parte.indexOf('suma "IP verificar"', k);
-  assert.ok(i >= 0 && j > i && k > j, 'el error completo va después de una línea en blanco tras el saldo no disponible');
-  assert.ok(l > k, 'el aviso de IP permanece en el parte, después del mensaje completo');
+  const l = parte.indexOf('suma ""', k);
+  const m = parte.indexOf('suma "IP verificar"', l);
+  assert.ok(i >= 0 && j > i && k > j, 'el mensaje va después de una línea en blanco tras el saldo no disponible');
+  assert.ok(l > k && m > l, 'el aviso de IP va después de una línea en blanco del mensaje de Binance');
 });
 
 test('el rechazo por IP no cuenta como falla de orden ni para el programa', () => {

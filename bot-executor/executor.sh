@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.33
+# Executor v2.34
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -29,9 +29,9 @@
 #   Sin token en el aparato, el mismo bloque sigue saliendo por /aviso del
 #   Worker del Vigía.
 #   Rechazo -2015: sale de inmediato la frase corta "IP verificar" en el
-#   el parte, como mensaje propio en Slack y con la misma voz de la alerta
-#   del cruce. El código agrupa problemas de clave, IP o permisos, así que
-#   el aviso pide revisar la IP pero no afirma que sea la única causa.
+#   parte, como mensaje propio en Slack y con la misma voz de la alerta
+#   del cruce. El parte conserva solo el mensaje de Binance, sin el código,
+#   y separa cada mensaje o bloque del siguiente con una línea en blanco.
 #   Se repite en cada vuelta que falle. No cuenta como falla de orden ni
 #   entra en el tope de 3. Cuando la lectura vuelve, el parte lo dice una
 #   vez, sin voz ni mensaje propio.
@@ -40,7 +40,7 @@
 
 set -u
 
-VERSION="v2.33"
+VERSION="v2.34"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1012,17 +1012,13 @@ fallo_linea() {
   [ -n "$cod$msg" ] && printf '%s\n' "${cod:+cod $cod}${msg:+: $msg}"
 }
 
-# Formatea el error de la lectura de saldo para el parte: si hay código y
-# mensaje, muestra ambos; sin código conserva el mensaje o el texto recibido.
+# Formatea el error de la lectura de saldo para el parte: si hay un mensaje,
+# lo muestra tal cual, sin anteponer el código; si no, conserva el texto.
 # Una respuesta vacía se describe como sin respuesta.
 motivo_saldo() {
-  local codigo msg
-  codigo=$(printf '%s' "$1" | sed -n 's/.*"code"[[:space:]]*:[[:space:]]*\(-\{0,1\}[0-9][0-9]*\)[[:space:]]*[,}].*/\1/p')
+  local msg
   msg=$(mensaje_api "$1")
-  if [ -n "$codigo" ]; then
-    if [ -n "$msg" ]; then printf '%s · %s' "$codigo" "$msg"
-    else printf '%s' "$1"; fi
-  elif [ -n "$msg" ]; then printf '%s' "$msg"
+  if [ -n "$msg" ]; then printf '%s' "$msg"
   elif [ -n "$1" ]; then printf '%s' "$1"
   else printf 'sin respuesta'; fi
 }
@@ -1061,8 +1057,18 @@ contar_cambios() {
   awk -v a="$(date +%s)" -v w="$1" 'BEGIN { n = 0 } $1 > a - w { n++ } END { print n }' "$f"
 }
 
+# separa cada mensaje del bloque con una línea en blanco, salvo que ya
+# haya una separación explícita
+separar_bloque() {
+  [ -n "$bloque" ] || return 0
+  case "$bloque" in *"$NL") return 0 ;; esac
+  printf '\n'
+  bloque="${bloque}${NL}"
+}
+
 # dice un paso del cruce en pantalla y lo acumula para el registro
 decir() {
+  [ -z "$1" ] || separar_bloque
   printf '%s\n' "$1"
   CRUCE_LOG="${CRUCE_LOG:-}${1}
 "
@@ -1072,6 +1078,7 @@ decir() {
 # imprime una línea y la acumula en $bloque, para que el espejo mande
 # exactamente lo que se vio en pantalla
 suma() {
+  [ -z "$1" ] || separar_bloque
   printf '%s\n' "$1"
   bloque="${bloque:+$bloque$NL}$1"
 }
@@ -1913,6 +1920,7 @@ automatico() {
         suma "Saldo: no disponible"
         suma ""
         suma "$saldo_fallo"
+        suma ""
         [ "$ESTADO_LECTURA" = "ip" ] && suma "IP verificar"
       fi
       # El titulo va despues del saldo de antes del cruce (14-dic-2026, pedido del dueno):

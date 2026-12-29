@@ -105,30 +105,37 @@ Las líneas de referencia se prolongan en horizontal, con su último valor, hast
 
 El Vigía y el Executor escriben bloques parecidos: líneas cortas, separadas por una línea en blanco, sin rótulos de más.
 
-El título de pantalla del Executor sigue siendo `Executor v2.33`. El bloque empieza con el emoji solo, en su propia línea, una línea en blanco y los datos desde la fecha y la hora; después del saldo y otra línea en blanco, cierra con `Executor v2.33 · <modo>`. Ese mismo bloque se publica en Slack. El Vigía no lleva ni el modo ni el saldo.
+El título de pantalla del Executor sigue siendo `Executor v2.34`. El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Cada mensaje o bloque queda separado del siguiente por una línea en blanco; después del saldo y otra línea en blanco, cierra con `Executor v2.34 · <modo>`. Ese mismo bloque se publica en Slack. El Vigía no lleva ni el modo ni el saldo.
 
 ```
 🟢
 
 Dic 27 · 4:54 pm
+
 Ciclo: 175
+
 G: 9/30
 
 PR/max: 0,8 / 2,0
+
 C/S: −1,3 / −2,1
+
 M/Q: 0,8 % / $39 mil
+
 V: 0,3× · 1,0×
+
 Rank: 10º / 24º
+
 T: 75 h
 
 L/S: 38,28 / 37,41
 
 Saldo: 0,00 / 185,59 / 0,26
 
-Executor v2.33 · Auto
+Executor v2.34 · Auto
 ```
 
-- El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Al final, después del saldo y otra línea en blanco, va el modo (`Reporte`, `Auto` o `Auto Stop`) junto a `Executor v2.33`.
+- El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Cada mensaje o bloque queda separado del siguiente por una línea en blanco. Al final, después del saldo y otra línea en blanco, va el modo (`Reporte`, `Auto` o `Auto Stop`) junto a `Executor v2.34`.
 - El Vigía solo muestra 🟢 verde o 🔴 roja, el color del ciclo.
 - La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
 - `Ciclo:` es el número del registro único de cruces (ver [arquitectura.md](arquitectura.md)); cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más. No sale en el mensaje del cruce: ahí va al final, con el ciclo que empieza.
@@ -141,8 +148,8 @@ Executor v2.33 · Auto
 - `T:` es el tiempo en la zona.
 - `piso` no es un renglón: es la distancia en puntos de PR entre el PR de ahora y el que habría si la razón tocara su borde, con reparto igual entre las dos fichas. Va siempre en negativo, porque la banda del otro lado siempre está contra la ficha que se tiene. El Executor lo usa para la C y para los avisos; no se escribe.
 - Los avisos de acercamiento al cruce van en esos mismos puntos de PR, no en unidades de razón: dos niveles, a 2 y 1 puntos del piso. Se mira la magnitud, porque el piso va siempre en negativo. Cada nivel avisa una sola vez, al pasar de lejos a cerca, y se rearma cuando el piso se aleja más de 3 puntos. El Executor lo dice con voz, con el número de puntos que toca, y el Vigía manda su aviso igual que antes.
-- Si falla la lectura de saldo, el bloque muestra `Saldo: no disponible`, una línea en blanco y luego el error completo; cuando hay código, va delante del mensaje con ` · `. Si no hay código, se deja el texto como llegó.
-- El aviso se activa por cualquier código `-2015`, con o sin `request ip` en el mensaje, porque ese código agrupa causas de clave API, IP y permisos. `-2014` y `-1022` no disparan el aviso. Sale `IP verificar` después de la línea del error completo en el parte, en Slack como mensaje propio y con voz, inmediatamente y en cada vuelta que falle; no cuenta como falla de orden. Cuando la lectura vuelve, el parte dice una vez `IP verificada`, sin voz ni mensaje propio.
+- Si falla la lectura de saldo, el bloque muestra `Saldo: no disponible`, una línea en blanco y solo el mensaje de Binance, tal como llega, sin anteponer el código. Si el rechazo activa el aviso de IP, `IP verificar` aparece después de otra línea en blanco. Cada mensaje o bloque queda separado del siguiente por una línea en blanco; si no hay mensaje de Binance, se conserva el texto recibido.
+- El aviso se activa por cualquier código `-2015`, con o sin `request ip` en el mensaje, porque ese código agrupa causas de clave API, IP y permisos. `-2014` y `-1022` no disparan el aviso. El parte muestra solo el mensaje de Binance, seguido de una línea en blanco y `IP verificar`; cada mensaje o bloque queda separado del siguiente por una línea en blanco. En Slack sale un mensaje propio y la voz lo dice, inmediatamente y en cada vuelta que falle; no cuenta como falla de orden. Cuando la lectura vuelve, el parte dice una vez `IP verificada`, sin voz ni mensaje propio.
 - Los avisos de nivel van al revés, cuando el ciclo sube: al alcanzar 5, 10 y 15 puntos de PR sale un aviso por nivel y por ciclo, cada uno con su emoji (amarillo el 5, azul el 10 y violeta el 15). No se repiten si el PR oscila alrededor del nivel: el estado guarda el nivel más alto ya avisado y solo sube, y al cambiar de color se rearma. Si el PR salta de golpe a un nivel alto, se anuncia el más alto alcanzado, no los tres seguidos.
 - La conclusión se escribe solo cuando hay algo que decir: sin vela nueva o cruce.
 - La línea del saldo es solo del Executor: el Vigía no consulta saldos.
