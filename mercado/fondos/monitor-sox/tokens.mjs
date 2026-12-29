@@ -115,16 +115,11 @@ export function familias() {
 // observación, cada uno con su número —el déficit de la ventana de 7—, y debajo, plegado, el resto. Un token sin
 // estado, como el SOX, que tiene su tabla aparte, no se pliega: es la cabeza de su familia y la puerta del registro.
 export function menuTokens(nav, clave, estado = null) {
-  const numero = (k) => {
-    const e = estado && estado[k];
-    if (!e || e.deficit7 === null || e.deficit7 === undefined || k === 'SOXL' || k === 'SOXS') return '';
-    return ' <b>' + String(e.deficit7).replace('.', ',') + ' %</b>';
-  };
   const enlace = (k, clase) => {
     const e = estado && estado[k];
     const titulo = e && e.confirmado ? ' title="la ventana de 30 también está por debajo"' : '';
     return '<a href="?token=' + k + '" data-token="' + k + '"' + (clase ? ' class="' + clase + '"' : '') + titulo + '>' +
-      TOKENS[k].nombre + numero(k) + '</a>';
+      TOKENS[k].nombre + '</a>';
   };
   const arriba = estado ? ORDEN.filter((k) => !estado[k] || estado[k].aviso) : ORDEN;
   const resto = estado ? ORDEN.filter((k) => estado[k] && !estado[k].aviso) : [];

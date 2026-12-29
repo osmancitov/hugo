@@ -3,18 +3,22 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { menuTokens } from '../mercado/fondos/monitor-sox/tokens.mjs';
 
-test('el selector de Monitor y Registros no añade porcentajes a SOXL ni SOXS', () => {
-  const nav = { innerHTML: '', querySelectorAll: () => [] };
-  menuTokens(nav, 'SOX', {
-    SOXL: { deficit7: 14.29, aviso: true },
-    SOXS: { deficit7: 28.57, aviso: true },
-    EDEN: { deficit7: 4.76, aviso: true },
-  });
-  assert.match(nav.innerHTML, /data-token="SOXL"[^>]*>SOXL<\/a>/);
-  assert.match(nav.innerHTML, /data-token="SOXS"[^>]*>SOXS<\/a>/);
-  assert.doesNotMatch(nav.innerHTML, /data-token="SOXL"[^>]*>SOXL[^<]*%/);
-  assert.doesNotMatch(nav.innerHTML, /data-token="SOXS"[^>]*>SOXS[^<]*%/);
-  assert.match(nav.innerHTML, /data-token="EDEN"[^>]*>EDEN <b>4,76 %<\/b><\/a>/);
+test('ningún botón de navegación muestra porcentajes, ni activo ni Dormidos', () => {
+  for (const edenAviso of [true, false]) {
+    const nav = { innerHTML: '', querySelectorAll: () => [] };
+    menuTokens(nav, 'SOX', {
+      SOX: { deficit7: 8.76, aviso: true },
+      SOXL: { deficit7: 14.29, aviso: true },
+      SOXS: { deficit7: 28.57, aviso: true },
+      EDEN: { deficit7: 4.76, aviso: edenAviso },
+    });
+    assert.match(nav.innerHTML, /data-token="SOX"[^>]*>SOX<\/a>/);
+    assert.match(nav.innerHTML, /data-token="SOXL"[^>]*>SOXL<\/a>/);
+    assert.match(nav.innerHTML, /data-token="SOXS"[^>]*>SOXS<\/a>/);
+    assert.match(nav.innerHTML, /data-token="EDEN"[^>]*>EDEN<\/a>/);
+    assert.doesNotMatch(nav.innerHTML, /%|<b>/);
+    if (!edenAviso) assert.match(nav.innerHTML, /<summary>Dormidos \(1\)<\/summary>/);
+  }
 });
 
 test('Monitor y Registros visten Dormidos como botón del menú con marcador propio', () => {
