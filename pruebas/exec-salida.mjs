@@ -51,17 +51,24 @@ test('la S se calcula en los tres modos y no vende', () => {
   assert.ok(FUENTE.includes('suma "C/S: ${subsuelo:-—} / $suelo"'), 'el renglón C/S lleva la C primero y la S después, y la S sale siempre');
 });
 
-test('el menú ofrece los tres modos y el parte dice cuál corre', () => {
-  assert.ok(FUENTE.includes('echo "  4) Reporte"'), 'opción 4: Reporte');
-  assert.ok(FUENTE.includes('echo "  5) Auto"'), 'opción 5: Auto');
-  assert.ok(FUENTE.includes('echo "  6) Auto Stop"'), 'opción 6: Auto Stop');
-  assert.ok(FUENTE.includes('echo "  7) Vender"'), 'opción 7: Vender');
+test('el menú y el título del parte identifican el modo que corre', () => {
+  assert.ok(FUENTE.includes('echo "  4) Vender"'), 'opción 4: Vender');
+  assert.ok(FUENTE.includes('echo "  5) Reporte"'), 'opción 5: Reporte');
+  assert.ok(FUENTE.includes('echo "  6) Auto"'), 'opción 6: Auto');
+  assert.ok(FUENTE.includes('echo "  7) Auto Stop"'), 'opción 7: Auto Stop');
   assert.ok(FUENTE.includes('echo "  8) exit"'), 'opción 8: exit');
-  assert.ok(FUENTE.includes('4) echo; automatico reporte ;;'), 'la 4 arranca Reporte, el que no opera');
-  assert.ok(FUENTE.includes('5) echo; automatico auto ;;'), 'la 5 arranca Auto, el que aguanta hasta el cruce');
-  assert.ok(FUENTE.includes('6) echo; automatico auto_stop ;;'), 'la 6 arranca Auto Stop, el que vende y no compra');
-  assert.ok(FUENTE.includes('7) echo; vender ;;'), 'la 7 sigue vendiendo a mano');
-  assert.ok(FUENTE.includes('suma "$(nombre_modo "$modo")"'), 'el parte abre con el nombre del modo');
+  assert.ok(FUENTE.includes('4) echo; vender ;;'), 'la 4 vende a mano');
+  assert.ok(FUENTE.includes('5) echo; automatico reporte ;;'), 'la 5 arranca Reporte, el que no opera');
+  assert.ok(FUENTE.includes('6) echo; automatico auto ;;'), 'la 6 arranca Auto, el que aguanta hasta el cruce');
+  assert.ok(FUENTE.includes('7) echo; automatico auto_stop ;;'), 'la 7 arranca Auto Stop, el que vende y no compra');
+  assert.ok(FUENTE.includes('suma "Executor $VERSION · $(nombre_modo "$modo")"'), 'el título lleva la versión y el nombre del modo que corre');
+  assert.ok(!FUENTE.includes('suma "$(nombre_modo "$modo")"'), 'el modo no queda como línea suelta');
+  assert.ok(
+    FUENTE.includes("verde) suma \"$(printf '\\360\\237\\237\\242')\" ;;")
+      && FUENTE.includes("roja)  suma \"$(printf '\\360\\237\\224\\264')\" ;;")
+      && FUENTE.includes('suma ""\n      suma "${fecha_lectura:+$fecha_lectura · }$hora_lectura"'),
+    'el emoji queda en su línea y después viene el blanco antes de fecha y hora',
+  );
   for (const [clave, rotulo] of [['reporte', 'Reporte'], ['auto_stop', 'Auto Stop'], ['auto', 'Auto']]) {
     assert.match(FUENTE, new RegExp(clave + "\\)\\s+printf '" + rotulo + "'"), `nombre_modo dice «${rotulo}» para ${clave}`);
   }
@@ -69,7 +76,7 @@ test('el menú ofrece los tres modos y el parte dice cuál corre', () => {
 });
 
 test('Reporte no manda una sola orden ni toca estado de posición', () => {
-  // v2.28: el modo 4 publica el bloque y no opera. El cruce se dice y se
+  // v2.29: el modo 5 publica el bloque y no opera. El cruce se dice y se
   // anota; ni compra, ni vende, ni deja marca en .fuera ni en .monitor-cambios.
   const marca = 'if [ "$modo" = "reporte" ]; then\n          # Reporte (v2.28)';
   assert.ok(FUENTE.includes(marca), 'el cruce de Reporte se atiende aparte, antes de operar');

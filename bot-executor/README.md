@@ -2,17 +2,17 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.28**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.29**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
 1. **Actualizar**: instala la versión nueva del script y deja en el canal el resultado, con la versión en la que queda.
 2. **Saldo**: las monedas con saldo, de todas las billeteras, y al final, tras un renglón en blanco, los dos precios vivos (`SOXL` y `SOXS`) de la misma fuente del saldo: la marca de precio que queda en el canal junto a la hora.
 3. **Comprar**: con el saldo en dólares, a precio de mercado.
-4. **Reporte**: el monitor que mira sin arriesgar; corre el ciclo y publica el bloque como los otros, y no manda una sola orden.
-5. **Auto**: el monitor que opera solo; aguanta hasta el cruce.
-6. **Auto Stop**: el mismo monitor, que al cruce vende la ficha que sale y no compra la nueva; se queda fuera hasta que se arranque en Auto.
-7. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
+4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
+5. **Reporte**: el monitor que mira sin arriesgar; corre el ciclo y publica el bloque como los otros, y no manda una sola orden.
+6. **Auto**: el monitor que opera solo; aguanta hasta el cruce.
+7. **Auto Stop**: el mismo monitor, que al cruce vende la ficha que sale y no compra la nueva; se queda fuera hasta que se arranque en Auto.
 8. **exit**: cierra el programa y, si la terminal es suya, también la ventana.
 
 El prompt de todos los menús es `ejecutar:`. Esc sale del menú principal y, en los submenús de comprar y vender, vuelve al anterior sin ejecutar nada. Ctrl+C sale desde cualquier parte. **exit** cierra el programa y la ventana de la terminal, pero solo cuando esa terminal es suya: si el programa lo lanzó un script, con nohup o quedó en segundo plano, cierra solo el programa y no toca la terminal. La lectura es tecla a tecla: un Esc solo se reconoce como salida y las flechas se ignoran.
@@ -23,9 +23,9 @@ Siempre a mercado y siempre manuales. Montos: todo o una cantidad en dólares. A
 
 ## El automático
 
-Se enciende desde la opción 4, la 5 o la 6 y corre hasta que él lo para, hasta llegar al tope de cambios o hasta que una orden falla tres veces seguidas.
+Se enciende desde la opción 5, la 6 o la 7 y corre hasta que él lo para, hasta llegar al tope de cambios o hasta que una orden falla tres veces seguidas.
 
-**Las tres formas.** Hacen la misma vuelta y publican el mismo bloque. **Reporte** (opción 4) no opera: no manda una sola orden a la casa ni toca estado de posición; sirve para mirar sin arriesgar, y el cruce solo queda dicho en pantalla y en el registro. Las otras dos, en cada cruce, venden lo que haya del color saliente (si la cantidad redondeada pasa el mínimo), con los mismos topes y los mismos reintentos. **Auto** (opción 5) compra el nuevo con todo y la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. **Auto Stop** (opción 6) vende y no compra: se queda fuera del ciclo nuevo y no vuelve a entrar hasta que se arranque el programa en Auto. Deja su marca en `keys/.fuera`, un archivo suyo que no toca los otros estados, y mientras está fuera el parte muestra `PR/max: fuera`, porque la PR de un ciclo que no tiene no es suya. El parte abre con el nombre del modo que corre.
+**Las tres formas.** Hacen la misma vuelta y publican el mismo bloque. **Reporte** (opción 5) no opera: no manda una sola orden a la casa ni toca estado de posición; sirve para mirar sin arriesgar, y el cruce solo queda dicho en pantalla y en el registro. Las otras dos, en cada cruce, venden lo que haya del color saliente (si la cantidad redondeada pasa el mínimo), con los mismos topes y los mismos reintentos. **Auto** (opción 6) compra el nuevo con todo y la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. **Auto Stop** (opción 7) vende y no compra: se queda fuera del ciclo nuevo y no vuelve a entrar hasta que se arranque el programa en Auto. Deja su marca en `keys/.fuera`, un archivo suyo que no toca los otros estados, y mientras está fuera el parte muestra `PR/max: fuera`, porque la PR de un ciclo que no tiene no es suya. El título del parte incluye la versión y el modo que corre.
 
 **La vuelta.** Una por minuto, pegada al :00. A los dos segundos se piden juntas las velas y los precios. El rango sigue siendo de 900 velas cerradas de 1 minuto. Se guardan en `keys/.velas-SOXLBUSDT` y `keys/.velas-SOXSBUSDT` los cierres que permiten reproducir la misma página de hasta 1.000 velas. Normalmente se pide solo el nuevo cierre por par y, si ya llegó, la vela abierta, que indica el largo de la página pero no entra en la cuenta. Si hay un hueco, el archivo no sirve, o la vela sigue atrasada, se vuelve a la página completa y a los mismos reintentos. Si aun así no llega la vela, esa vuelta no decide ni opera.
 
@@ -49,7 +49,7 @@ Si instalas el Executor en más de un aparato, ejecuta el modo en uno solo por c
 
 ## El espejo en Slack
 
-El programa arma el mismo bloque de la pantalla y lo publica él mismo en el canal del Executor, con el token de su bot: `chat.postMessage` para el mensaje nuevo y `chat.update` para el vivo. Mientras corre mantiene un mensaje vivo que se edita cuando la pantalla se redibuja. En un cruce, y en cada operación a mano, manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado.
+La primera línea del parte es `Executor v2.29 · <modo>`; debajo va el emoji solo en su línea, una línea en blanco y los datos desde la fecha y la hora. El programa arma el mismo bloque de la pantalla y lo publica él mismo en el canal del Executor, con el token de su bot: `chat.postMessage` para el mensaje nuevo y `chat.update` para el vivo. Mientras corre mantiene un mensaje vivo que se edita cuando la pantalla se redibuja. En un cruce, y en cada operación a mano, manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado.
 
 El token vive en `keys/.slack-token`, se lee de ahí y nunca se imprime ni entra al repo; su ruta se puede cambiar con la variable `EXECUTOR_SLACK_TOKEN_FILE`. El id del mensaje vivo se guarda al lado, en `keys/.slack-ts`: con ese id edita el mismo mensaje y, si el archivo falta o Slack responde que el mensaje ya no existe, publica uno nuevo y guarda el suyo.
 

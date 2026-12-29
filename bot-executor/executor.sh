@@ -11,9 +11,9 @@
 #   Auto. La S del parte (el 4 % del máximo del ciclo) se calcula y se muestra
 #   en los tres modos, y no dispara ninguna venta. Tope 6 cambios en 15 h;
 #   orden fallida se reintenta y a la tercera falla seguida para y avisa).
-#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Reporte  5) Auto
-#   6) Auto Stop  7) Vender
-#   8) exit: cierra el programa y, si la terminal es suya, la ventana
+#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender  5) Reporte
+#   6) Auto  7) Auto Stop  8) exit: cierra el programa y, si la terminal es suya,
+#   la ventana
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
 #   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
@@ -33,7 +33,7 @@
 
 set -u
 
-VERSION="v2.28"
+VERSION="v2.29"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1627,13 +1627,13 @@ automatico() {
       else
         lleva_zona=""
       fi
-      # el modo abre el bloque (21-dic-2026): el mismo parte sale para las tres
-      # formas, y así el canal dice cuál está corriendo
+      # El título identifica el modo que realmente está corriendo.
+      # El emoji queda solo en la línea siguiente.
       # la marca de fuera del modo Auto Stop (v2.28): archivo propio, los demás
       # estados no se tocan
       fuera=""
       [ "$modo" = "auto_stop" ] && [ -f "$DIR_CLAVES/.fuera" ] && fuera=1
-      suma "$(nombre_modo "$modo")"
+      suma "Executor $VERSION · $(nombre_modo "$modo")"
       case "$zona" in
         verde) suma "$(printf '\360\237\237\242')" ;;
         roja)  suma "$(printf '\360\237\224\264')" ;;
@@ -2145,7 +2145,7 @@ terminal_propia() {
   return 0
 }
 
-# la opción 7: se cierra el programa y, si la terminal es suya, la ventana. Al
+# la opción 8: se cierra el programa y, si la terminal es suya, la ventana. Al
 # intérprete se le manda el mismo SIGHUP que manda la terminal al cerrarse, para
 # que salga como si se hubiera escrito exit. Se manda desde un proceso aparte y
 # con una pausa corta, para que el programa alcance a recoger lo suyo.
@@ -2172,10 +2172,10 @@ while true; do
   echo "  1) Actualizar"
   echo "  2) Saldo"
   echo "  3) Comprar"
-  echo "  4) Reporte"
-  echo "  5) Auto"
-  echo "  6) Auto Stop"
-  echo "  7) Vender"
+  echo "  4) Vender"
+  echo "  5) Reporte"
+  echo "  6) Auto"
+  echo "  7) Auto Stop"
   echo "  8) exit"
   echo
   printf "ejecutar: "
@@ -2187,10 +2187,10 @@ while true; do
     1) echo; actualizar ;;
     2) echo; saldo ;;
     3) echo; comprar ;;
-    4) echo; automatico reporte ;;
-    5) echo; automatico auto ;;
-    6) echo; automatico auto_stop ;;
-    7) echo; vender ;;
+    4) echo; vender ;;
+    5) echo; automatico reporte ;;
+    6) echo; automatico auto ;;
+    7) echo; automatico auto_stop ;;
     8) echo; salir_del_todo ;;
     0) break ;;
     *) echo "Opción no válida." ;;
