@@ -49,15 +49,15 @@ Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.
 - El título de pantalla conserva `Executor v2.30`, sin el modo.
 - El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Después del saldo y otra línea en blanco, cierra con `Executor v2.30 · <modo>` (Reporte, Auto o Auto Stop). El mismo bloque va a Slack.
 
-## El aviso de IP no autorizada (v2.32, 29-dic-2026)
+## El aviso de IP no autorizada (v2.33, 29-dic-2026)
 
-- **El caso**: la clave de la casa lleva la IP declarada y el proveedor de internet cambia la IP. La casa rechaza la lectura de saldos y las órdenes con `-2015` y el mensaje `Invalid API-key, IP, or permissions for action, request ip: …`.
-- **Se distingue de lo demás**: `-2014` es la clave mal formada; un `-2015` sin la IP en el mensaje es una clave mala o sin permiso y sigue contando como clave; sin respuesta es la red. Solo el `-2015` que nombra la IP de la petición es este caso.
+- **El caso**: el código `-2015` de Binance reúne rechazos por clave API inválida, IP no permitida o permisos insuficientes; el mensaje no separa esas causas.
+- **Detección**: se decide por el código `-2015`, no por el texto del mensaje ni por que aparezca `request ip`. El aviso solicita revisar la IP, pero no afirma que sea la única causa. `-2014` (formato de clave inválido) y `-1022` (firma inválida) no lo disparan. Fuente: [errores de Binance Spot](https://developers.binance.com/en/docs/products/spot/errors).
+- **Error completo en el parte**: cuando falla la lectura de saldo, `Saldo: no disponible`, una línea en blanco y luego el error de Binance. Si incluye código y mensaje, se muestra `código · mensaje`; sin código, se conserva el texto recibido sin inventar uno.
 - **La frase es `IP verificar`**, elegida por él: empieza por IP para reconocerla de un golpe y no usa la palabra «cambio», que ya significa cambio de zona o de cruce. «Autorizar» le sonaba a orden.
-- **En los tres sitios**: una línea en el parte, debajo de `Saldo: no disponible` y antes del mensaje de la casa; un mensaje propio en Slack; y la voz, con el mismo motor de la alerta del cruce.
+- **En los tres sitios**: la línea `IP verificar` en el parte después del error completo, sin otro espacio en blanco; un mensaje propio en Slack; y la voz, con el mismo motor de la alerta del cruce.
 - **Aviso inmediato y repetido**: no se hace una segunda lectura para confirmar; cada vez que falla una vuelta se da el aviso, sin esperar. No se guarda hora de aviso ni se limita la repetición.
-- **No es una falla de orden**: no entra en el tope de tres fallas seguidas ni detiene el programa. El cruce de ese minuto se pierde como cuando no hay lectura, con su línea en el parte.
-- **La vuelta**: cuando la lectura vuelve, el parte dice `IP verificada` en una línea, sin voz ni mensaje propio. El estado de la caída solo se mantiene en memoria para poder decir esa transición.
+- **Al recuperarse**: una línea `IP verificada` en el parte, sin voz ni mensaje propio.
 
 ## La volatilidad en el parte (27-dic-2026)
 

@@ -1,4 +1,4 @@
-// El aviso de IP no autorizada (v2.32): el primer rechazo se atiende sin una
+// El aviso de IP no autorizada (v2.33): el primer rechazo se atiende sin una
 // segunda lectura y cada vuelta fallida vuelve a avisar. Estas pruebas sacan
 // las funciones del script tal como están escritas y simulan respuestas de la casa.
 import test from 'node:test';
@@ -18,6 +18,8 @@ function funcion(nombre) {
 }
 
 const DETECCION = [funcion('es_ip_no_autorizada'), funcion('estado_lectura')].join('\n\n');
+const FORMATO = [funcion('mensaje_api'), funcion('motivo_saldo')].join('\n\n');
+const motivo = (resp) => execFileSync('bash', ['-c', FORMATO + '\nmotivo_saldo "$1"\n', 'bash', resp], { encoding: 'utf8' });
 const estado = (resp) => execFileSync('bash', ['-c', DETECCION + '\nestado_lectura "$1"\n', 'bash', resp], { encoding: 'utf8' }).trim();
 const esIp = (resp) => {
   try {
@@ -28,24 +30,25 @@ const esIp = (resp) => {
 
 // Respuestas simuladas con la forma que documenta la casa.
 const IP_RECHAZO = '{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action, request ip: 190.12.34.56"}';
+const IP_RECHAZO_SIN_IP = '{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action."}';
 const CLAVE_MALA = '{"code":-2014,"msg":"API-key format invalid."}';
-const CLAVE_SIN_PERMISO = '{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action."}';
+const CLAVE_MALA_ESPACIADA = '{"code" : -2014,"msg":"API-key format invalid."}';
+const FIRMA_MALA = '{"code":-1022,"msg":"Signature for this request is not valid."}';
 const SALDOS_OK = '{"asset":"USDT","free":"10.00000000","locked":"0","freeze":"0"}';
 
-test('el rechazo por IP se reconoce y se distingue de una clave mala y de la red caída', () => {
-  assert.equal(estado(IP_RECHAZO), 'ip', 'la respuesta con la IP en el mensaje es la de IP');
-  assert.ok(esIp(IP_RECHAZO));
-  assert.equal(estado(CLAVE_MALA), 'clave', '-2014 es la clave, no la IP');
-  assert.equal(estado(CLAVE_SIN_PERMISO), 'clave', 'un -2015 sin la IP en el mensaje no se puede afirmar que sea la IP');
-  assert.ok(!esIp(CLAVE_SIN_PERMISO));
-  assert.equal(estado(''), 'caida', 'sin respuesta es la red, no la clave ni la IP');
+test('el código -2015 dispara el aviso con y sin texto de IP; -2014 y -1022 no', () => {
+  for (const resp of [IP_RECHAZO, IP_RECHAZO_SIN_IP]) {
+    assert.equal(estado(resp), 'ip', 'todo -2015 se clasifica para revisar la IP');
+    assert.ok(esIp(resp));
+  }
+  assert.equal(estado(CLAVE_MALA), 'clave', '-2014 es formato de clave inválido');
+  assert.equal(estado(CLAVE_MALA_ESPACIADA), 'clave', 'los espacios del JSON no alteran el -2014');
+  assert.ok(!esIp(CLAVE_MALA));
+  assert.equal(estado(FIRMA_MALA), 'caida', '-1022 es firma, no aviso de IP');
+  assert.ok(!esIp(FIRMA_MALA));
+  assert.equal(estado(''), 'caida', 'sin respuesta es la red');
   assert.equal(estado(SALDOS_OK), 'ok');
   assert.ok(!esIp(SALDOS_OK));
-});
-
-test('la IP también se reconoce si la casa la nombra en otro texto', () => {
-  const otra = '{"code":-2015,"msg":"Invalid API-key, IP, or permissions for action, Request IP: 10.0.0.7"}';
-  assert.equal(estado(otra), 'ip', 'la comparación no depende de mayúsculas');
 });
 
 // Stubs de los tres canales y de los registros, siempre apuntados al archivo de salida.
@@ -71,6 +74,16 @@ function correr(script, dir, cuerpo, extras = {}) {
   return fs.readFileSync(salida, 'utf8');
 }
 
+test('el parte muestra código y mensaje, o conserva texto si falta el código', () => {
+  assert.equal(motivo(IP_RECHAZO), '-2015 · Invalid API-key, IP, or permissions for action, request ip: 190.12.34.56');
+  assert.equal(motivo(IP_RECHAZO_SIN_IP), '-2015 · Invalid API-key, IP, or permissions for action.');
+  assert.equal(motivo(CLAVE_MALA), '-2014 · API-key format invalid.');
+  assert.equal(motivo('{"msg":"Service unavailable."}'), 'Service unavailable.');
+  assert.equal(motivo('{"error":"Bad gateway"}'), '{"error":"Bad gateway"}');
+  assert.equal(motivo('Gateway timeout'), 'Gateway timeout');
+  assert.equal(motivo(''), 'sin respuesta');
+});
+
 test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a avisar tras recuperarse', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exec-ip-'));
   const script = [
@@ -93,7 +106,7 @@ test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a a
     script,
     dir,
     'leer_saldos; leer_saldos; RESP_SIMULADA="$RESP_OK"; leer_saldos; aviso_ip_ok; aviso_ip_ok; leer_saldos; aviso_ip_ok',
-    { RESP_SIMULADA: IP_RECHAZO, RESP_OK: SALDOS_OK },
+    { RESP_SIMULADA: IP_RECHAZO_SIN_IP, RESP_OK: SALDOS_OK },
   );
   assert.equal(salida, [
     'lectura',
@@ -120,13 +133,14 @@ test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a a
   assert.ok(!FUENTE.includes('.ip-aviso'), 'se eliminó el estado persistente del aviso');
 });
 
-test('el parte lleva la frase en su propia línea, debajo del saldo que no está', () => {
+test('el parte deja el error completo al final y conserva el aviso de IP', () => {
   const parte = FUENTE.slice(FUENTE.indexOf('if [ -n "$saldo_fallo" ]; then'), FUENTE.indexOf('if [ -n "$vela_vieja" ] || [ -n "$disparo" ]'));
   const i = parte.indexOf('suma "Saldo: no disponible"');
-  const j = parte.indexOf('suma "IP verificar"');
-  const k = parte.indexOf('suma "$saldo_fallo"');
-  assert.ok(i >= 0 && j > i && k > j, 'la frase va entre «Saldo: no disponible» y el mensaje de la casa');
-  assert.ok(parte.includes('[ "$ESTADO_LECTURA" = "ip" ] && suma "IP verificar"'), 'solo sale cuando el fallo es de IP');
+  const j = parte.indexOf('suma ""', i);
+  const k = parte.indexOf('suma "$saldo_fallo"', j);
+  const l = parte.indexOf('suma "IP verificar"', k);
+  assert.ok(i >= 0 && j > i && k > j, 'el error completo va después de una línea en blanco tras el saldo no disponible');
+  assert.ok(l > k, 'el aviso de IP permanece en el parte, después del mensaje completo');
 });
 
 test('el rechazo por IP no cuenta como falla de orden ni para el programa', () => {

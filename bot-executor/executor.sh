@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.32
+# Executor v2.33
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -28,18 +28,19 @@
 #   mensaje vivo se suelta, así que el refresco siguiente abre uno nuevo.
 #   Sin token en el aparato, el mismo bloque sigue saliendo por /aviso del
 #   Worker del Vigía.
-#   IP no autorizada (v2.32): si la casa rechaza la petición porque la IP de
-#   ahora no está en la clave (-2015 con "request ip" en el mensaje), sale de
-#   inmediato la frase corta "IP verificar" en el parte, como mensaje propio
-#   en Slack y con la misma voz de la alerta del cruce. Se repite en cada vuelta
-#   que falle. No cuenta como falla de orden ni entra en el tope de 3. Cuando la
-#   lectura vuelve, el parte lo dice en una línea, sin voz ni mensaje propio.
+#   Rechazo -2015: sale de inmediato la frase corta "IP verificar" en el
+#   el parte, como mensaje propio en Slack y con la misma voz de la alerta
+#   del cruce. El código agrupa problemas de clave, IP o permisos, así que
+#   el aviso pide revisar la IP pero no afirma que sea la única causa.
+#   Se repite en cada vuelta que falle. No cuenta como falla de orden ni
+#   entra en el tope de 3. Cuando la lectura vuelve, el parte lo dice una
+#   vez, sin voz ni mensaje propio.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v2.32"
+VERSION="v2.33"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -961,24 +962,18 @@ pct1() {
     sub(/\./, ",", s); print s }'
 }
 
-# clasifica la respuesta de la lectura de saldos: ok (lista de activos),
-# clave (rechazo real de clave, IP o permiso: -2014/-2015) o caida
-# (sin respuesta, o error transitorio de la API: -1003, -1021, etc.)
-# (v2.31) La casa rechaza la petición porque la IP de ahora no está autorizada
-# en la clave. Binance usa el mismo código (-2015) para una clave mala, una
-# clave sin permiso y una IP fuera de la lista; lo que distingue a la IP es que
-# el mensaje la nombra: "Invalid API-key, IP, or permissions for action,
-# request ip: 1.2.3.4". Sin esa IP en el mensaje no se puede afirmar que sea
-# esto, y entonces el fallo sigue contando como clave.
+# Clasifica el rechazo de saldos: el código -2015 agrupa clave API inválida,
+# IP no permitida y falta de permisos, sin una distinción fiable por el
+# texto. Se avisa "IP verificar" ante cualquier -2015. El -2014 es formato
+# de clave inválido; los errores de firma como -1022 no disparan el aviso.
 es_ip_no_autorizada() {
-  printf '%s' "$1" | grep -Eq '"code": ?-2015' || return 1
-  printf '%s' "$1" | grep -qi 'request ip'
+  printf '%s' "$1" | grep -Eq '"code"[[:space:]]*:[[:space:]]*-2015([^0-9]|$)'
 }
 
 estado_lectura() {
   if printf '%s' "$1" | grep -q '"asset"'; then echo ok
   elif es_ip_no_autorizada "$1"; then echo ip
-  elif printf '%s' "$1" | grep -Eq '"code": ?-201[45]'; then echo clave
+  elif printf '%s' "$1" | grep -Eq '"code"[[:space:]]*:[[:space:]]*-201[45]([^0-9]|$)'; then echo clave
   else echo caida; fi
 }
 
@@ -1017,16 +1012,19 @@ fallo_linea() {
   [ -n "$cod$msg" ] && printf '%s\n' "${cod:+cod $cod}${msg:+: $msg}"
 }
 
-# motivo de una lectura de saldo fallida, para la línea del bloque: el
-# mensaje de la casa tal cual llega y, si no viene, el motivo mínimo.
-# $1 = respuesta de la casa
+# Formatea el error de la lectura de saldo para el parte: si hay código y
+# mensaje, muestra ambos; sin código conserva el mensaje o el texto recibido.
+# Una respuesta vacía se describe como sin respuesta.
 motivo_saldo() {
-  local msg
+  local codigo msg
+  codigo=$(printf '%s' "$1" | sed -n 's/.*"code"[[:space:]]*:[[:space:]]*\(-\{0,1\}[0-9][0-9]*\)[[:space:]]*[,}].*/\1/p')
   msg=$(mensaje_api "$1")
-  if [ -n "$msg" ]; then printf '%s' "$msg"
-  elif [ -z "$1" ]; then printf 'sin respuesta'
-  elif printf '%s' "$1" | grep -q '"asset"'; then printf 'sin precios'
-  else printf 'sin lista'; fi
+  if [ -n "$codigo" ]; then
+    if [ -n "$msg" ]; then printf '%s · %s' "$codigo" "$msg"
+    else printf '%s' "$1"; fi
+  elif [ -n "$msg" ]; then printf '%s' "$msg"
+  elif [ -n "$1" ]; then printf '%s' "$1"
+  else printf 'sin respuesta'; fi
 }
 
 # anota una lectura fallida en registros/saldos.txt: clasificación, código y mensaje
@@ -1049,8 +1047,7 @@ leer_saldos() {
   [ "$ESTADO_LECTURA" = "ip" ] && aviso_ip
   [ "$ESTADO_LECTURA" = "ok" ] || registrar_falla "$RESP_ACT" "$ESTADO_LECTURA"
   if [ "$ESTADO_LECTURA" != "ok" ]; then
-    MOTIVO_SALDO=$(mensaje_api "$RESP_ACT")
-    [ -n "$MOTIVO_SALDO" ] || MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
+    MOTIVO_SALDO=$(motivo_saldo "$RESP_ACT")
   fi
 }
 
@@ -1090,7 +1087,7 @@ avisar() {
   anotar "Modo" "$1"
 }
 
-# (v2.32) Cada rechazo por IP dispara el aviso de inmediato: la frase corta
+# (v2.33) Cada rechazo por IP dispara el aviso de inmediato: la frase corta
 # "IP verificar" va en el parte, como mensaje propio en Slack y con la misma
 # voz de la alerta del cruce. El estado de la caída solo marca si debe decirse al volver.
 aviso_ip() {
@@ -1902,22 +1899,21 @@ automatico() {
         fi
         # la lectura salió bien: se olvida el fallo, sin dejar rastro
         saldo_fallo=""
-        # (v2.32) si había fallos de IP, se cierra la transición y queda dicha la vuelta
+        # (v2.33) si había fallos de IP, se cierra la transición y queda dicha la vuelta
         aviso_ip_ok
       else
         # se recuerda el motivo, para mostrarlo en cada vuelta
         saldo_fallo=${MOTIVO_SALDO:-sin lista}
-        # (v2.32) el aviso inmediato ya salió dentro de leer_saldos.
+        # (v2.33) el aviso inmediato ya salió dentro de leer_saldos.
       fi
       # la última lectura de saldo fallida se muestra en cada refresco hasta
       # que una salga bien; entonces desaparece sin decir nada
       if [ -n "$saldo_fallo" ]; then
         suma ""
         suma "Saldo: no disponible"
-        # (v2.32) la frase corta en su línea, empezando por IP: es el aviso que
-        # él reconoce de un golpe. Debajo va el mensaje de la casa tal cual.
-        [ "$ESTADO_LECTURA" = "ip" ] && suma "IP verificar"
+        suma ""
         suma "$saldo_fallo"
+        [ "$ESTADO_LECTURA" = "ip" ] && suma "IP verificar"
       fi
       # El titulo va despues del saldo de antes del cruce (14-dic-2026, pedido del dueno):
       # el reporte cierra igual que uno normal y la divisoria separa lo que viene.
