@@ -25,11 +25,24 @@ Reglas fijadas por Osmancito, con la fecha en que las fijó. Lo que diga «decis
 
 ## El Executor en dos formas (21-dic-2026)
 
+Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.28 el que aguanta hasta el cruce se llama **Auto**, el nombre **Auto Stop** pasó al modo nuevo, y la Salida ya no vende: se muestra en el parte y nada más (ver «El Executor en tres modos» abajo). Lo demás sigue siendo cierto.
+
 - **Dos automáticos en el menú**: 5) **Automático**, el que aguanta hasta el cruce, y 6) **Auto Stop**, el que sale en S con trailing; exit queda en la 7. Es el mismo programa: una sola función, con el modo como dato.
 - **Las dos formas hacen lo mismo en el ciclo**: al cruce venden el color saliente y compran el nuevo con todo, con el mismo tope de 6 cambios en 15 h y los mismos reintentos. Nada más cambia entre una y otra.
 - **El Auto Stop lleva la Salida**: el nivel S = prmax − 0,04 × (100 + prmax) persigue el máximo del ciclo y vende el 4 % del precio máximo abajo, antes del cruce.
 - **El Automático no tiene esa salida**: no calcula el nivel S ni vende antes de tiempo; la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. El renglón S/C del parte muestra la S con un guion.
 - **El parte dice el modo**: la primera línea del bloque, en pantalla y en Slack, dice Automático o Auto Stop, el que esté corriendo.
+
+## El Executor en tres modos (v2.28, 29-dic-2026)
+
+- **Tres modos en el menú, uno detrás del otro**: 4) **Reporte**, 5) **Auto** y 6) **Auto Stop**; Vender queda en la 7 y exit en la 8. Es el mismo programa: una sola función, con el modo como dato.
+- **Reporte** es nuevo: corre el ciclo y publica el bloque igual que los otros, y no compra ni vende nada. No manda una sola orden a la casa y no deja marca de venta ni de compra: no toca `.fuera` ni `.monitor-cambios`. El número de ciclo y los topes siguen su curso. El cruce queda dicho en pantalla y anotado en `saldos.txt` como «(reporte)».
+- **Auto** es el Automático de siempre: vende el color saliente y compra el nuevo con todo en cada cruce, y aguanta hasta el cruce.
+- **Auto Stop** es nuevo: en el cruce que abre ciclo nuevo vende la ficha que sale y **no compra** la del ciclo nuevo. Se queda fuera y no vuelve a entrar hasta que se arranque el programa en Auto. Una sola venta; mientras está fuera no compra nada en los cruces siguientes.
+- **La marca de fuera es un archivo propio**, `keys/.fuera`, y no toca los otros estados (`cruces.json`, `.zona`, `.monitor-cambios`). Mientras existe, el parte muestra `PR/max: fuera`.
+- **La S ya no vende**: el nivel `S = prmax − 0,04 × (100 + prmax)` se calcula y se muestra en los tres modos, y no dispara ninguna venta. Se retiró del programa la venta por Salida y su estado `keys/.salida-suelo`; un archivo viejo de ese estado se ignora. Sin PR máximo del ciclo el renglón dice `sin máximo`.
+- **El parte dice el modo**: la primera línea del bloque, en pantalla y en Slack, dice Reporte, Auto o Auto Stop, el que esté corriendo.
+- **Un solo nombre por modo**: `nombre_modo()` en `executor.sh` es el único sitio donde viven los tres rótulos.
 
 ## La volatilidad en el parte (27-dic-2026)
 

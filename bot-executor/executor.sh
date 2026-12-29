@@ -1,17 +1,19 @@
 #!/usr/bin/env bash
-# Executor v2.26
+# Executor v2.28
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
-#   primero orden de prueba y confirmación), etapa 3 (Automático, en dos
-#   formas: Automático y Auto Stop. Las dos hacen lo mismo en cada cruce
-#   nuevo de la banda: venden lo que haya del color saliente (si la cantidad
-#   redondeada pasa el mínimo; si no, se salta sin error) y compran el nuevo
-#   con todo. El Auto Stop vende antes, sola, cuando el PR de una vela
-#   cerrada baja del nivel de Salida, que persigue el máximo del ciclo; el
-#   Automático no tiene esa salida y aguanta hasta el cruce. Tope 6 cambios
-#   en 15 h; orden fallida se reintenta y a la tercera falla seguida para y avisa).
-#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Vender
-#   5) Automático  6) Auto Stop
-#   7) exit: cierra el programa y, si la terminal es suya, la ventana
+#   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
+#   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
+#   no opera: no manda una sola orden ni toca estado de posición. En cada cruce
+#   nuevo de la banda Auto y Auto Stop venden lo que haya del color saliente (si
+#   la cantidad redondeada pasa el mínimo; si no, se salta sin error). Auto
+#   compra la ficha nueva con todo y aguanta hasta el cruce. Auto Stop vende y
+#   NO compra: se queda fuera y no vuelve a entrar hasta que se arranque en
+#   Auto. La S del parte (el 4 % del máximo del ciclo) se calcula y se muestra
+#   en los tres modos, y no dispara ninguna venta. Tope 6 cambios en 15 h;
+#   orden fallida se reintenta y a la tercera falla seguida para y avisa).
+#   Menú: 1) Actualizar  2) Saldo  3) Comprar  4) Reporte  5) Auto
+#   6) Auto Stop  7) Vender
+#   8) exit: cierra el programa y, si la terminal es suya, la ventana
 #   (Esc o Ctrl+C para salir)
 #   Una vuelta por minuto, pegada al :00: a los 2 s se leen las velas y los
 #   precios, se decide la zona, y el saldo se lee también en cada vuelta: el
@@ -19,7 +21,7 @@
 #   No hay lectura dentro del minuto. La última lectura de saldo fallida se
 #   recuerda y el bloque la muestra en cada refresco, con su motivo y desde
 #   cuándo, hasta que una salga bien.
-#   Espejo: el Automático manda a Slack el mismo bloque que muestra en
+#   Espejo: el modo que corre manda a Slack el mismo bloque que muestra en
 #   pantalla, directo con el token de su bot (chat.postMessage y
 #   chat.update). Mientras corre refresca un solo mensaje vivo; en un cruce
 #   manda el aviso de corte: ese bloque queda como mensaje propio y el
@@ -31,7 +33,7 @@
 
 set -u
 
-VERSION="v2.27"
+VERSION="v2.28"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -77,8 +79,8 @@ soltar_wakelock() {
 }
 
 arrancar_latido() {
-  # El aviso de vivo lo lleva el Automático y solo mientras corre: con el Automático
-  # apagado no hay notificación (14-dic-2026, decisión del dueño: nada de avisos con el
+  # El aviso de vivo lo lleva el modo que corre y solo mientras corre: con el
+  # ciclo parado no hay notificación (14-dic-2026, decisión del dueño: nada de avisos con el
   # ciclo parado, ni de cruce viejo ni de estado). Aquí solo se mata el aviso que dejó una
   # versión anterior y se borra el que quedó puesto en la pantalla.
   rm -f "$DIR_BASE/latido.sh"
@@ -557,10 +559,10 @@ comprar() {
 }
 
 
-# --- Automático (etapa 3): cambio completo de moneda al cruce de la banda ---
-# Dos formas (21-dic-2026, pedido del dueño): el Automático aguanta hasta el
-# cruce y el Auto Stop es el de siempre, con la Salida que persigue el máximo
-# del ciclo.
+# --- Los tres modos (etapa 3): cambio de moneda al cruce de la banda ---
+# Tres formas (v2.28, pedido del dueño): Reporte mira y publica sin operar; Auto
+# aguanta hasta el cruce; Auto Stop vende al cruce y no compra, y se queda fuera
+# hasta que se arranque en Auto. La S es información en los tres.
 
 # la zona del semáforo con las velas del minuto (la misma cuenta del monitor):
 # imprime "zona distancia razón eje borde cambio_color movimiento_1h monto_1h";
@@ -1068,7 +1070,7 @@ avisar() {
       --priority high --sound >/dev/null 2>&1
   fi
   printf '\a'; sleep 1; printf '\a'; sleep 1; printf '\a'
-  anotar "Automático" "$1"
+  anotar "Modo" "$1"
 }
 
 # espejo (9-dic-2026; directo desde el 17-dic-2026): manda a Slack el mismo
@@ -1223,6 +1225,17 @@ aviso_fallo() {
   aviso_manual "$1" "No se hizo: ${2:-sin respuesta}"
 }
 
+# El nombre de cada modo, en un solo sitio: el menú, el parte y los avisos
+# dicen lo mismo. Las claves son las que viajan por el código (v2.28).
+nombre_modo() {
+  case "$1" in
+    reporte)   printf 'Reporte' ;;
+    auto)      printf 'Auto' ;;
+    auto_stop) printf 'Auto Stop' ;;
+    *)         printf 'Auto' ;;
+  esac
+}
+
 # un cruce a un color: vende lo que haya del color saliente y compra el
 # color nuevo con todo el saldo, contando cada paso en pantalla y en el
 # registro. La venta solo va si la cantidad YA redondeada a la baja vale el
@@ -1233,10 +1246,11 @@ aviso_fallo() {
 # pero la respuesta se perdió, no opera dos veces.
 # Deja HECHO_CAMBIO=1 si ejecutó al menos una orden.
 ejecutar_cambio() {
-  local destino="$1"
+  local destino="$1" comprar_nuevo="${2:-si}"
   local mon_o mon_d nom_o nom_d par resp free step mnot p qty r fallas eq cq info monto usdt fd pd
   local coml ds vals2 vv rv uu fv2 fr2 fu2 est pverde projo otro alin lec ir api_msg
   HECHO_CAMBIO=0
+  SIN_POSICION=0
   case "$destino" in
     verde) mon_d=SOXLB; mon_o=SOXSB; nom_d=verde; nom_o=rojo ;;
     roja)  mon_d=SOXSB; mon_o=SOXLB; nom_d=rojo; nom_o=verde ;;
@@ -1310,6 +1324,12 @@ ejecutar_cambio() {
     done
   fi
   # --- compra del color nuevo con todo el saldo ---
+  # El modo Auto Stop pide vender sin comprar (v2.28). Auto y Auto Corte llegan
+  # aquí con comprar_nuevo=si y no cambian en nada.
+  if [ "$comprar_nuevo" = "no" ]; then
+    decir ""
+    decir "Sin compra: el ciclo queda en dólares."
+  else
   par="${mon_d}USDT"
   info=$(reglas_de "$par")
   mnot=$(printf '%s' "$info" | sed -n 's/.*"minNotional":"\([^"]*\)".*/\1/p')
@@ -1380,6 +1400,7 @@ ejecutar_cambio() {
       fi
     done
   fi
+  fi
   # --- estado final del cruce ---
   resp=$(activos)
   vals2=$(valores "$resp") || vals2=""
@@ -1407,6 +1428,7 @@ ejecutar_cambio() {
       alin="Alineado con el ciclo $(palabra_ciclo "$destino")."
     elif awk -v x="$otro" 'BEGIN { exit !(x < 5) }'; then
       alin="Sin posición: solo polvo."
+      SIN_POSICION=1
     fi
     # título y cada línea aparte, sangradas como los saldos (15-dic-2026, pedido del dueño)
     decir ""
@@ -1422,149 +1444,25 @@ ejecutar_cambio() {
   return 0
 }
 
-# Cada salida tiene un identificador de orden que puede consultarse sin volver a enviarla.
-consulta_suelo() {
-  local par="$1" id="$2" q firma
-  q="symbol=$par&origClientOrderId=$id&timestamp=$(date +%s%3N)&recvWindow=5000"
-  firma=$(printf '%s' "$q" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
-  curl -sS --max-time 15 -H "X-MBX-APIKEY: $API_KEY" "$API/api/v3/order?$q&signature=$firma" 2>/dev/null
-}
-
-campo_suelo() {
-  printf '%s' "$1" | sed -n 's/.*"'"$2"'"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p'
-}
-
-guardar_suelo() {
-  local f="$DIR_CLAVES/.salida-suelo" tmp
-  tmp=$(mktemp "$f.XXXXXX" 2>/dev/null) || return 1
-  if printf '%s %s %s %s\n' "$1" "$2" "$3" "$4" > "$tmp" && mv -f "$tmp" "$f"; then return 0; fi
-  rm -f "$tmp"
-  return 1
-}
-
-resultado_suelo() {
-  local r="$1" estado eq cq p
-  estado=$(campo_suelo "$r" status)
-  eq=$(campo_suelo "$r" executedQty)
-  if [ "$estado" = "FILLED" ] && [ -n "$eq" ] && awk -v q="$eq" 'BEGIN { exit !(q > 0) }'; then
-    guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" vendido || return 2
-    suelo_hist_estado="vendido"
-    cq=$(campo_suelo "$r" cummulativeQuoteQty)
-    p=$(awk -v q="$eq" -v c="$cq" 'BEGIN { if (c > 0) print c / q }')
-    decir "Vendido: $(fmt "$eq")${p:+ a $(fmt "$p")} por $(fmt "${cq:-0}") USDT."
-    coml_suelo=$(mostrar_comision "$r")
-    [ -z "$coml_suelo" ] || decir "$coml_suelo"
-    decir "Ciclo terminado. Sin reentrada hasta el próximo cruce."
-    return 0
-  fi
-  case "$estado" in
-    CANCELED|REJECTED|EXPIRED|EXPIRED_IN_MATCH)
-      guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" "$estado" || return 2
-      suelo_hist_estado="$estado"
-      decir "Orden de suelo sin completar: $estado${eq:+ (ejecutado: $eq)}. No se reenvía."
-      return 1 ;;
-  esac
-  return 2
-}
-
-cantidad_suelo() {
-  local info="$1" libre="$2" precio="$3" lote mercado nocional
-  lote=$(printf '%s' "$info" | grep -o '{[^{}]*}' | grep -m1 '"filterType"[[:space:]]*:[[:space:]]*"LOT_SIZE"')
-  mercado=$(printf '%s' "$info" | grep -o '{[^{}]*}' | grep -m1 '"filterType"[[:space:]]*:[[:space:]]*"MARKET_LOT_SIZE"')
-  nocional=$(printf '%s' "$info" | grep -o '{[^{}]*}' | grep -m1 '"filterType"[[:space:]]*:[[:space:]]*"\(MIN_NOTIONAL\|NOTIONAL\)"')
-  [ -n "$lote" ] && [ -n "$mercado" ] && [ -n "$nocional" ] || return 2
-  awk -v q="$libre" -v p="$precio" -v s="$(campo_suelo "$lote" stepSize)" -v mn="$(campo_suelo "$lote" minQty)" -v mx="$(campo_suelo "$lote" maxQty)" \
-    -v ms="$(campo_suelo "$mercado" stepSize)" -v mmn="$(campo_suelo "$mercado" minQty)" -v mmx="$(campo_suelo "$mercado" maxQty)" \
-    -v vmin="$(campo_suelo "$nocional" minNotional)" -v vmax="$(campo_suelo "$nocional" maxNotional)" '
-      BEGIN {
-        if (!(p > 0 && s > 0 && mx > 0 && vmin > 0) || ms == "" || mmx == "") exit 2
-        if (ms > 0 && ms != s) exit 2
-        n = int(q / s + 1e-9) * s
-        if (n <= 0 || n > q + 1e-12 || n < mn || n < mmn || n * p < vmin) exit 1
-        if (n > mx || (mmx > 0 && n > mmx) || (vmax > 0 && n * p > vmax)) exit 2
-        printf "%.8f", n
-      }'
-}
-
-vender_suelo() {
-  local ficha par libre p info qty rc r motivo reserva
-  case "$zona" in verde) ficha=SOXLB ;; roja) ficha=SOXSB ;; *) return 3 ;; esac
-  par="${ficha}USDT"
-  libre=$(libre_de "$RESP_ACT" "$ficha")
-  # No vende otra ficha y no crea orden si el saldo libre no es operable.
-  awk -v q="$libre" 'BEGIN { exit !(q > 0) }' || return 3
-  if [ "$zona" = "verde" ]; then p="$pv"; else p="$pr"; fi
-  [ -n "$p" ] || p=$(precio_de "$par")
-  info=$(reglas_de "$par")
-  qty=$(cantidad_suelo "$info" "$libre" "$p"); rc=$?
-  [ "$rc" != 1 ] || return 3
-  if [ "$rc" != 0 ]; then
-    motivo=$(mensaje_api "$info")
-    decir "${motivo:-No pude comprobar las reglas o el precio del activo para vender por suelo.}"
-    return 1
-  fi
-  suelo_hist_ts="$max_cruce_observado"; suelo_hist_par="$par"; suelo_hist_id="ex-suelo-$par-$suelo_hist_ts"
-  reserva="$DIR_CLAVES/.suelo-$suelo_hist_ts"
-  mkdir "$reserva" 2>/dev/null || return 3
-  if ! guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" pendiente; then
-    rmdir "$reserva" 2>/dev/null
-    decir "No pude guardar la salida por suelo; no envié la orden."
-    return 1
-  fi
-  suelo_hist_estado="pendiente"
-  decir "Venta por salida: PR ${pneto#+} / nivel $suelo."
-  r=$(orden order "symbol=$par&side=SELL&type=MARKET&quantity=$qty&newClientOrderId=$suelo_hist_id&newOrderRespType=FULL")
-  resultado_suelo "$r"; rc=$?
-  [ "$rc" = 2 ] || return "$rc"
-  motivo=$(mensaje_api "$r")
-  [ -z "$motivo" ] || decir "$motivo"
-  case "$(printf '%s' "$r" | sed -n 's/.*"code"[[:space:]]*:[[:space:]]*\(-[0-9][0-9]*\).*/\1/p')" in
-    -1013|-1021|-1022|-1100|-1102|-1111|-1121|-2014|-2015)
-      # Petición rechazada antes de entrar en el motor; queda anotada y no se reintenta.
-      guardar_suelo "$suelo_hist_ts" "$suelo_hist_par" "$suelo_hist_id" rechazada && suelo_hist_estado="rechazada"
-      return 1 ;;
-  esac
-  r=$(consulta_suelo "$par" "$suelo_hist_id")
-  resultado_suelo "$r"; rc=$?
-  if [ "$rc" = 2 ]; then decir "Binance no confirmó la venta. Automático parado; no se reenvía la orden."; fi
-  return "$rc"
-}
-
-# el bucle del Automático: cada minuto muestra el reporte completo (horas en el
+# el bucle de los tres modos: cada minuto muestra el reporte completo (horas en el
 # color, R/E, prox. cambio) más los saldos;
 # y lee la zona y los saldos reales para decidir.
 # Solo opera en un cruce nuevo de la señal: vende lo que haya del color
-# saliente (si la cantidad redondeada pasa el mínimo) y compra el nuevo con
-# todo. Si hay saldos mixtos al encenderse, avisa y alinea en el primer
-# cruce. Tope de 6 cambios en 15 h: al llegar, para y avisa. Orden fallida:
+# saliente (si la cantidad redondeada pasa el mínimo) y, si el modo compra,
+# compra el nuevo con todo. Reporte no opera y Auto Stop no compra. Si hay
+# saldos mixtos al encenderse, avisa y alinea en el primer cruce. Tope de 6 cambios en 15 h: al llegar, para y avisa. Orden fallida:
 # reintenta y a la tercera falla seguida para y avisa. Esc o Ctrl+C paran.
-# $1 = con_stop (el Auto Stop, con la Salida) o sin_stop (el Automático); por defecto, con_stop.
+# $1 = el modo: reporte (no opera), auto (aguanta hasta el cruce) o auto_stop
+# (vende al cruce y se queda fuera). Por defecto, auto.
 automatico() {
-  local con_stop="${1:-con_stop}"
+  local modo="${1:-auto}"
+  local comprar="si" fuera="" nota_compra=""
   leer_claves || return
   local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
   local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pmax_ts="" pmax_g="" pmax_v="" mxp_lm_ts="" mxp_inicio="" max_cruce_observado="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
-  local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp="" suelo="" suelo_num="" subsuelo="" suelo_evento="" coml_suelo=""
+  local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp="" suelo="" suelo_num="" subsuelo=""
   local ESTADO_LECTURA="" RESP_ACT=""
-  local suelo_hist_ts="" suelo_hist_par="" suelo_hist_id="" suelo_hist_estado="" sz_z="" sz_r="" sz_p="" sz_t="" respuesta_suelo=""
-  if [ -s "$DIR_CLAVES/.salida-suelo" ]; then
-    read -r suelo_hist_ts suelo_hist_par suelo_hist_id suelo_hist_estado < "$DIR_CLAVES/.salida-suelo"
-    if ! [[ "$suelo_hist_ts" =~ ^[0-9]+$ && "$suelo_hist_par" =~ ^SOX[LS]BUSDT$ && "$suelo_hist_id" = "ex-suelo-$suelo_hist_par-$suelo_hist_ts" ]]; then
-      printf '%s\n' 'Estado de la salida por suelo ilegible. No se inició el Automático.'
-      return
-    fi
-  fi
-  if [ "$suelo_hist_estado" = "pendiente" ]; then
-    CRUCE_LOG=""
-    respuesta_suelo=$(consulta_suelo "$suelo_hist_par" "$suelo_hist_id")
-    resultado_suelo "$respuesta_suelo"; rc=$?
-    [ -z "$CRUCE_LOG" ] || anotar "Salida por suelo pendiente" "$CRUCE_LOG"
-    if [ "$rc" = 2 ]; then
-      printf '%s\n' 'La venta por suelo sigue sin confirmación. No se inició el Automático ni se reenvió la orden.'
-      return
-    fi
-  fi
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
   # pueden no sonar: se avisa una vez, con calma
   if { command -v termux-tts-speak >/dev/null 2>&1 || command -v termux-vibrate >/dev/null 2>&1; } \
@@ -1583,7 +1481,7 @@ automatico() {
     # alcanza a calcularla, ni el aviso ni el archivo repiten el número del
     # tramo anterior, que es como la notificación llegó a mostrar el +11 del
     # tramo de SOXL que cerró a las 9:46 pm
-    pneto=""; prtxt=""; prmax=""; suelo_evento=""
+    pneto=""; prtxt=""; prmax=""
     echo
     printf '  \033[1;36mExecutor\033[0m  \033[2m%s\033[0m\n' "$VERSION"
     echo
@@ -1683,6 +1581,17 @@ automatico() {
       [ -z "$primera" ] && [ "$zona" != "$zona_prev" ] && disparo=1
       # con vela vieja no se decide: ni cruce ni orden en esta vuelta
       [ -n "$vela_vieja" ] && disparo=""
+      # Auto Stop (v2.28): en el cruce vende y no compra, y se queda fuera.
+      # Reporte no opera: solo lo dice.
+      comprar="si"; nota_compra=""
+      if [ -n "$disparo" ] && [ "$modo" = "auto_stop" ]; then
+        comprar="no"
+        nota_compra=" · sin compra"
+        [ -n "$fuera" ] && nota_compra=" · fuera"
+      elif [ -n "$disparo" ] && [ "$modo" = "reporte" ]; then
+        comprar="no"
+        nota_compra=" · reporte"
+      fi
       flip_pend=""
       [ -n "$disparo" ] && flip_pend=1
       if [ -n "$flip_pend" ]; then
@@ -1702,7 +1611,7 @@ automatico() {
             awk -v x="$rc_lm" 'BEGIN { exit !(x > 0) }' && razon_cruce="$rc_lm"
             # y el precio de la ficha en esa misma vela: sin él la PR se quedaba
             # en un guion cuando el cruce caía fuera del historial de la vuelta
-            # (12-dic-2026, visto por el dueño en el Automático)
+            # (12-dic-2026, visto por el dueño en el modo Auto)
             awk -v x="$pclm" 'BEGIN { exit !(x > 0) }' && precio_cruce="$pclm"
             # el historial largo trae los minutos en milisegundos
             mxp_lm_ts=""
@@ -1718,12 +1627,13 @@ automatico() {
       else
         lleva_zona=""
       fi
-      # el modo abre el bloque (21-dic-2026): el mismo parte sale para las dos
-      # formas del automático, y así el canal dice cuál está corriendo
-      case "$con_stop" in
-        con_stop) suma "Auto Stop" ;;
-        *)        suma "Automático" ;;
-      esac
+      # el modo abre el bloque (21-dic-2026): el mismo parte sale para las tres
+      # formas, y así el canal dice cuál está corriendo
+      # la marca de fuera del modo Auto Stop (v2.28): archivo propio, los demás
+      # estados no se tocan
+      fuera=""
+      [ "$modo" = "auto_stop" ] && [ -f "$DIR_CLAVES/.fuera" ] && fuera=1
+      suma "$(nombre_modo "$modo")"
       case "$zona" in
         verde) suma "$(printf '\360\237\237\242')" ;;
         roja)  suma "$(printf '\360\237\224\264')" ;;
@@ -1837,11 +1747,13 @@ automatico() {
           # total se memoriza y estorba en la pantalla del teléfono)
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
+        [ -n "$fuera" ] && prtxt="fuera"
         # G (17-dic-2026, pedido del dueño): cuántos de los últimos 30 ciclos cerraron
         # en ganancia, con el total de la ventana. La misma cuenta y la misma línea que el Vigía.
         if [ -n "$ppos" ] && [ -n "$pn" ] 2>/dev/null; then suma "G: $ppos/$pn"; fi
         suma ""
-        if [ -n "$pneto" ]; then suma "PR/max: ${pneto#+} / ${prmax#+}"; else suma "PR/max: —"; fi
+        if [ -n "$fuera" ]; then suma "PR/max: fuera"
+        elif [ -n "$pneto" ]; then suma "PR/max: ${pneto#+} / ${prmax#+}"; else suma "PR/max: —"; fi
       fi
 
       linea_zona=""
@@ -1871,20 +1783,24 @@ automatico() {
       # todas las vueltas, como en el Vigía.
       # Niveles en puntos de PR. El movimiento de banda se mide desde el precio
       # actual; (100 + PR + 0,4) lo convierte a la base de entrada sin cobrar otra fricción.
-      # La Salida es el 4 % del precio máximo llevado a puntos de PR (18-dic-2026,
-      # pedido del dueño: 4 puntos fijos se desviaban a medida que crecía la PR).
-      # Solo la tiene el Auto Stop (21-dic-2026): el Automático no tiene nivel S
-      # ni venta temprana, y el renglón S/C muestra la S con un guion.
+      # La S es el 4 % del precio máximo llevado a puntos de PR (18-dic-2026:
+      # 4 puntos fijos se desviaban a medida que crecía la PR). Desde v2.28 se
+      # calcula y se muestra en los tres modos, y no dispara ninguna venta.
       suelo_num=""; suelo=""; subsuelo=""
-      if [ "$con_stop" = "con_stop" ] && [ -n "$prmax" ]; then
+      if [ -n "$prmax" ]; then
         suelo_num=$(awk -v p="${prmax/,/.}" 'BEGIN { printf "%.1f", p - 0.04 * (100 + p) }')
       fi
       if [ -n "$pneto" ] && [ -n "$piso" ]; then
         subsuelo=$(awk -v p="${pneto/,/.}" -v d="$piso" 'BEGIN { printf "%.1f", p + (100 + p + 0.4) * d / 100 }')
       fi
-      [ -z "$suelo_num" ] || suelo=$(fmt1 "$suelo_num" | sed 's/-/\xe2\x88\x92/')
+      if [ -n "$suelo_num" ]; then
+        suelo=$(fmt1 "$suelo_num" | sed 's/-/\xe2\x88\x92/')
+      else
+        # sin PR máximo del ciclo no hay nivel: el parte lo dice, no deja el hueco
+        suelo="sin máximo"
+      fi
       [ -z "$subsuelo" ] || subsuelo=$(fmt1 "$subsuelo" | sed 's/-/\xe2\x88\x92/')
-      suma "S/C: ${suelo:-—} / ${subsuelo:-—}"
+      suma "C/S: ${subsuelo:-—} / $suelo"
       suma "M/Q: $efi_h % / $mon_h"
       # V (27-dic-2026): el movimiento de la hora contra su clase y contra el conjunto; sin tabla no hay renglón
       v_norma=$(norma_volatilidad "$vela_s" "$efi")
@@ -1952,28 +1868,11 @@ automatico() {
           suma "---"
           suma ""
           # el ciclo que empieza, con su número (18-dic-2026, pedido del dueño)
-          suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$(palabra_ciclo "$zona")"
+          suma "Inicio ciclo ${ciclo_n:+$ciclo_n }$(palabra_ciclo "$zona")${nota_compra}"
         fi
       fi
-      # Solo el Suelo puede vender aquí. Una orden a mercado no garantiza ese precio;
-      # la comparación es con el PR de la vela cerrada, en la misma escala del parte.
-      if [ "$con_stop" = "con_stop" ] && [ -z "$disparo" ] && [ -z "$vela_vieja" ] && [ "$ESTADO_LECTURA" = "ok" ] \
-         && [ -n "$suelo_num" ] && [ -n "$pneto" ] && [ -n "$max_cruce_observado" ] \
-         && [ "$max_cruce_observado" != "$suelo_hist_ts" ] \
-         && awk -v p="${pneto/,/.}" -v s="$suelo_num" 'BEGIN { exit !(p <= s) }'; then
-        sz_t=""; sz_z=""; sz_p=""
-        if [ -f "$DIR_CLAVES/.cruce" ]; then read -r sz_z sz_r sz_p sz_t < "$DIR_CLAVES/.cruce"; fi
-        # La base usada para el PR también debe pertenecer al cruce identificado.
-        if [ "$sz_t" = "$max_cruce_observado" ] && [ "$sz_z" = "$zona" ] && [ "$sz_p" = "$cp" ]; then
-          CRUCE_LOG=""
-          vender_suelo; rc=$?
-          if [ "$rc" != 3 ]; then
-            suelo_evento=1
-            [ "$rc" = 0 ] || { decir "Automático parado: venta de salida sin completar."; alto=1; }
-            [ -z "$CRUCE_LOG" ] || anotar "Salida por suelo" "$CRUCE_LOG"
-          fi
-        fi
-      fi
+      # La S se muestra y no vende (v2.28): ninguna vuelta vende por nivel. La
+      # única venta es la del cruce, y solo en los modos que operan.
       if [ -n "$disparo" ]; then
         suma ""
         vibrar_aviso
@@ -1989,8 +1888,15 @@ automatico() {
         elif awk -v x="$uu" 'BEGIN { exit !(x >= 5) }'; then
           conv=1
         fi
-        if [ -n "$conv" ] && [ "$ncambios" -ge 6 ]; then
-          avisar "Tope de 6 cambios en 15 h. Automático parado."
+        if [ "$modo" = "reporte" ]; then
+          # Reporte (v2.28): se ve el cruce y no se manda una sola orden. No se
+          # toca ningún estado de posición: ni .fuera ni .monitor-cambios; el
+          # número de ciclo y los topes siguen su curso.
+          echo
+          decir "Cruce a $(palabra_ciclo "$zona"): reporte, no se opera."
+          [ -n "$CRUCE_LOG" ] && anotar "Cruce a $(palabra_ciclo "$zona") (reporte)" "$CRUCE_LOG"
+        elif [ -n "$conv" ] && [ "$ncambios" -ge 6 ]; then
+          avisar "Tope de 6 cambios en 15 h. Modo parado."
           alto=1
         elif [ "$ESTADO_LECTURA" != "ok" ]; then
           # cruce con la lectura caída: se DESCARTA (decidido por Osman).
@@ -2002,16 +1908,30 @@ automatico() {
           # (14-dic-2026, pedido del dueño)
           echo
           CRUCE_LOG=""
-          ejecutar_cambio "$zona"; rc=$?
+          ejecutar_cambio "$zona" "$comprar"; rc=$?
           if [ "$rc" = 0 ]; then
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $(palabra_ciclo "$zona")" "$CRUCE_LOG"
+            if [ "$comprar" = "no" ]; then
+              # sin posición y sin compra: queda fuera, con la marca en su archivo
+              if [ "$SIN_POSICION" = "1" ]; then
+                printf '%s %s\n' "$(date +%s)" "$zona" > "$DIR_CLAVES/.fuera" 2>/dev/null
+                fuera=1
+              fi
+            elif [ "$HECHO_CAMBIO" = "1" ]; then
+              # volvió a entrar: la marca de fuera ya no vale
+              rm -f "$DIR_CLAVES/.fuera" 2>/dev/null
+            fi
             if [ "$HECHO_CAMBIO" = "1" ]; then
               date +%s >> "$DIR_CLAVES/.monitor-cambios"
               ncambios=$(contar_cambios 54000)
               echo
-              avisar "Cambio hecho a $(palabra_ciclo "$zona") ($ncambios de 6 en 15 h)."
+              if [ "$comprar" = "no" ]; then
+                avisar "Vendido sin compra ($ncambios de 6 en 15 h)."
+              else
+                avisar "Cambio hecho a $(palabra_ciclo "$zona") ($ncambios de 6 en 15 h)."
+              fi
               if [ "$ncambios" -ge 6 ]; then
-                avisar "Tope de 6 cambios en 15 h. Automático parado."
+                avisar "Tope de 6 cambios en 15 h. Modo parado."
                 alto=1
               fi
             fi
@@ -2021,7 +1941,7 @@ automatico() {
           else
             echo
             [ -n "$CRUCE_LOG" ] && anotar "Cruce a $(palabra_ciclo "$zona") (falló)" "$CRUCE_LOG"
-            avisar "Una orden falló 3 veces seguidas. Automático parado."
+            avisar "Una orden falló 3 veces seguidas. Modo parado."
             alto=1
           fi
         fi
@@ -2038,7 +1958,7 @@ automatico() {
     # mismo segundo cuando la espera cae justo en el :00.
     if [ -n "$bloque" ]; then
       marca="refresco"
-      { [ -n "$disparo" ] || [ -n "$suelo_evento" ]; } && marca="corte"
+      [ -n "$disparo" ] && marca="corte"
       ahora=$(date +%s)
       if [ "$marca" = "corte" ] || [ $((ahora - ESPEJO_TS)) -ge 20 ]; then
         espejo "$marca" "$bloque"
@@ -2082,7 +2002,7 @@ automatico() {
   trap - INT
   trap 'parar_latido; soltar_wakelock' EXIT
   printf '\033[?25h'
-  echo "Automático parado."
+  echo "Modo parado."
 }
 
 
@@ -2137,7 +2057,7 @@ actualizar() {
 
 
 
-# avisos del Automático: vibración y voz sin estorbar la lectura;
+# avisos del modo que corre: vibración y voz sin estorbar la lectura;
 # si el teléfono no las soporta, no hacen nada y no estorban
 vibrar_aviso() {
   command -v termux-vibrate >/dev/null 2>&1 || return 0
@@ -2252,10 +2172,11 @@ while true; do
   echo "  1) Actualizar"
   echo "  2) Saldo"
   echo "  3) Comprar"
-  echo "  4) Vender"
-  echo "  5) Automático"
+  echo "  4) Reporte"
+  echo "  5) Auto"
   echo "  6) Auto Stop"
-  echo "  7) exit"
+  echo "  7) Vender"
+  echo "  8) exit"
   echo
   printf "ejecutar: "
   leer_opcion; rc=$?
@@ -2266,10 +2187,11 @@ while true; do
     1) echo; actualizar ;;
     2) echo; saldo ;;
     3) echo; comprar ;;
-    4) echo; vender ;;
-    5) echo; automatico sin_stop ;;
-    6) echo; automatico con_stop ;;
-    7) echo; salir_del_todo ;;
+    4) echo; automatico reporte ;;
+    5) echo; automatico auto ;;
+    6) echo; automatico auto_stop ;;
+    7) echo; vender ;;
+    8) echo; salir_del_todo ;;
     0) break ;;
     *) echo "Opción no válida." ;;
   esac

@@ -25,9 +25,9 @@ Los programas que corren hoy siguen midiendo la banda sobre la razón SOXL/SOXS 
    - **Congelamiento de perillas**: 11-dic-2026, 06:20, hora de Venezuela; commit 63e2f9ce9. Banda ±3,333 % → ±4 %. Desde ahí ningún parámetro que cambie el resultado se ha movido.
    - **Bautizo (inicio del registro)**: el primer cruce posterior al congelamiento. Todavía no ha ocurrido al 13-dic-2026 18:35, hora de Venezuela.
 
-3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. El ciclo queda abierto hasta que la razón cruza al otro lado, con una salida temprana que solo tiene el Auto Stop del Executor: la Salida vende a mercado cuando el PR de una vela cerrada toca o baja del máximo del ciclo menos el 4 % de (100 + PR máximo), y no se vuelve a entrar hasta el cruce siguiente. El Monitor, el Vigía y el Automático del Executor no tienen esa salida: miden el ciclo hasta el cruce.
+3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. El ciclo queda abierto hasta que la razón cruza al otro lado, El Executor muestra en el parte la S, el 4 % del máximo del ciclo pasado a puntos de PR, en sus tres modos, y no vende por ese nivel: desde v2.28 ninguna vuelta vende por nivel, y la única venta es la del cruce. El Monitor, el Vigía y el modo Auto del Executor miden el ciclo hasta el cruce. El modo Auto Stop vende en el cruce y no compra la ficha nueva; el modo Reporte no opera.
 
-4. **Sin excepciones en las perillas**: la banda, el eje, la ventana y la fricción son las mismas en los cuatro programas. El Vigía solo avisa; no decide ni opera. La única regla de salida que existe es la Salida del Auto Stop, y no mueve ninguna de esas perillas.
+4. **Sin excepciones en las perillas**: la banda, el eje, la ventana y la fricción son las mismas en los cuatro programas. El Vigía solo avisa; no decide ni opera. No hay regla de salida por nivel: la S se muestra y no vende, y no mueve ninguna de esas perillas.
 
 5. **Regla de registro**: la posición verde abierta el 11-dic a las 06:12, hora de Venezuela, ocho minutos antes del congelamiento, no cuenta ni por la entrada ni por la salida. El registro empieza en el primer cruce posterior al congelamiento.
 
@@ -56,10 +56,10 @@ Con esa ventana, el 28-dic-2026, el par da 175 ciclos (87 verdes y 88 rojas, uno
 - **Mov. 1 h**: lo mismo con el rango de la última hora.
 - **V**: el movimiento de la hora contra dos normas. Es el rango de la última hora (la misma cuenta de Mov. 1 h) dividido por cada una. La primera es la del conjunto: la mediana de todas las horas de los últimos 14 días, mezcladas. La segunda es la de su clase: la mediana de esa misma hora y ese mismo tipo de día —lunes a viernes contra sábados y domingos— en esos 14 días, en hora de Caracas. Se escribe `V: 0,3× · 1,0×`: 0,3× dice que el mercado, mirado entero, está muerto, y 1,0× que este domingo a las 16 es normal para un domingo. Las dos normas las publica la tabla de cruces, en `volatilidadConjunto` y `volatilidadClase`.
 - **PR (precio real)**: el cambio del precio de la ficha que se tiene desde el cierre de la vela del cruce, menos 0,4 % de fricción: (precio de ahora / precio del cruce − 1) × 100 − 0,4, con signo y un decimal. No se voltea el signo: la ficha que se tiene sube cuando va bien, sea verde o roja. Arranca en −0,4 en el cruce y es el número de la curva violeta del Monitor sin el eje.
-- **S (Salida)**: el PR máximo del ciclo menos el 4 % de (100 + PR máximo), o sea `S = prmax − 0,04 × (100 + prmax)`. Es el 4 % del precio máximo pasado a puntos de PR: a 0 de PR vale −4 y a 45 vale 39,2, no 41. Si el PR de una vela cerrada lo toca o baja, el Auto Stop vende a mercado la ficha que tiene y no compra otra; la comparación es con el PR del parte, que ya lleva el 0,4 de la entrada, así que el nivel no lo descuenta otra vez. Una sola venta por ciclo; la reentrada es el cruce siguiente. Solo la tiene el Auto Stop: el Automático no calcula ese nivel y aguanta hasta el cruce. En el código es `suelo_num`, `bot-executor/executor.sh` línea 1847, y la venta se dispara en la línea 1930.
-- **C (Cruce)**: la distancia que le queda a la razón para tocar su borde, puesta en puntos de PR y medida desde el PR de ahora: `PR + (100 + PR + 0,4) × d`, con `d` el desplazamiento de la ficha si la razón toca su borde. No es un umbral que se compare con el PR: el cruce se detecta sobre la razón, y la C es ese mismo cruce expresado en puntos de PR, así que se mueve cada minuto con el PR y con la banda. En el código es `subsuelo`, línea 1850, y se imprime en el renglón S/C.
-- **Dos salidas, la que llegue primero**: el Auto Stop vende si el PR de una vela cerrada toca la S, y vende también si la razón toca el borde de la banda. No se comparan las dos distancias, porque el cruce se mira en la razón y no en el PR. Si llega primero la S, vende la ficha y espera el cruce para volver a entrar; si llega primero el cruce, hace el cambio normal.
-- **Los tres llevan un 4 y no son lo mismo**: la banda es 4 % de la razón sobre el eje, la Salida es 4 % del precio máximo (100 + PR) llevado a puntos de PR, y la C es esa banda pasada a puntos de PR desde el PR de ahora. Son tres cuentas distintas con el mismo número delante.
+- **S (Salida)**: el PR máximo del ciclo menos el 4 % de (100 + PR máximo), o sea `S = prmax − 0,04 × (100 + prmax)`. Es el 4 % del precio máximo pasado a puntos de PR: a 0 de PR vale −4 y a 45 vale 39,2, no 41. Se calcula y se muestra en los tres modos del Executor y **no dispara ninguna venta** desde v2.28: es un número del parte. Sin PR máximo del ciclo el renglón dice `sin máximo`. En el código es `suelo_num`, `bot-executor/executor.sh` línea 1790.
+- **C (Cruce)**: la distancia que le queda a la razón para tocar su borde, puesta en puntos de PR y medida desde el PR de ahora: `PR + (100 + PR + 0,4) × d`, con `d` el desplazamiento de la ficha si la razón toca su borde. No es un umbral que se compare con el PR: el cruce se detecta sobre la razón, y la C es ese mismo cruce expresado en puntos de PR, así que se mueve cada minuto con el PR y con la banda. En el código es `subsuelo`, línea 1793, y se imprime en el renglón C/S.
+- **Una sola salida**: el cruce. La S no se compara con el PR para vender; se muestra y nada más.
+- **Los tres llevan un 4 y no son lo mismo**: la banda es 4 % de la razón sobre el eje, la S es 4 % del precio máximo (100 + PR) llevado a puntos de PR, y la C es esa banda pasada a puntos de PR desde el PR de ahora. Son tres cuentas distintas con el mismo número delante.
 - **Fricción**: 0,4 % por cambio, 0,2 % de comisión y 0,2 % de resbalón.
 - **R/E**: el porcentaje que la razón lleva sobre el eje, (razón / eje − 1) × 100, con signo y un decimal. El eje no se escribe.
 - **Ranking de la PR**: dos puestos entre los últimos 30 cruces cerrados. El primero es el de cierre: cuántos terminaron en ese nivel o más. El segundo es el de máximo: cuántos llegaron en su mejor momento. El puesto es ese número más uno; el total no se escribe. Se recalculan en cada vuelta.
@@ -72,7 +72,7 @@ Con esa ventana, el 28-dic-2026, el par da 175 ciclos (87 verdes y 88 rojas, uno
 ventana       900 velas de 1 minuto = 15 h
 FIJO          0,04   ±4 % del eje: la banda y el disparo
 fricción      0,4 %  por cambio (0,2 comisión + 0,2 resbalón)
-salida        0,04 × (100 + PR) bajo el máximo del ciclo (el 4 % del precio máximo en puntos de PR; solo el Auto Stop)
+salida        0,04 × (100 + PR) bajo el máximo del ciclo (el 4 % del precio máximo en puntos de PR; se muestra, no vende)
 ```
 
 Los cuatro programas que calculan el método repiten estas constantes en su propio bloque: `bot-executor/executor.sh`, `bot-vigia/worker.js`, `bot-vigia/vigia.mjs` y `mercado/fondos/monitor-sox/monitor-sox.mjs`.
@@ -85,7 +85,7 @@ Los cuatro programas que calculan el método repiten estas constantes en su prop
 4. Banda fija: eje × (1 ± 0,04).
 5. Punto de disparo: el borde de la banda. No hay un disparo aparte.
 7. La razón cruza el borde de arriba: cambia a SOXL. Cruza el de abajo: cambia a SOXS. Entre los dos, se mantiene.
-8. Salida, solo en el Auto Stop: si el PR de una vela cerrada toca o baja del máximo del ciclo menos el 4 % de (100 + máximo), vende la ficha a mercado y no compra otra hasta el cruce siguiente.
+8. Sin salida por nivel: la S se muestra en el parte y no vende. La única venta es la del cruce, y solo en los modos que operan.
 
 ## Qué se dibuja
 
@@ -108,7 +108,7 @@ El Vigía y el Executor escriben bloques parecidos: líneas cortas, separadas po
 El Executor abre con el modo que corre y cierra con el saldo; el Vigía no lleva ninguna de las dos. Todo lo demás es el mismo bloque, en el mismo orden y con las mismas unidades.
 
 ```
-Automático
+Auto
 🟢
 
 Dic 27 · 4:54 pm
@@ -116,7 +116,7 @@ Ciclo: 175
 G: 9/30
 
 PR/max: 0,8 / 2,0
-S/C: −2,1 / −1,3
+C/S: −1,3 / −2,1
 M/Q: 0,8 % / $39 mil
 V: 0,3× · 1,0×
 Rank: 10º / 24º
@@ -127,13 +127,13 @@ L/S: 38,28 / 37,41
 Saldo: 0,00 / 185,59 / 0,26
 ```
 
-- La primera línea, `Automático` o `Auto Stop`, es solo del Executor: dice cuál de las dos formas está corriendo.
+- La primera línea, `Reporte`, `Auto` o `Auto Stop`, es solo del Executor: dice cuál de las tres formas está corriendo.
 - El Vigía solo muestra 🟢 verde o 🔴 roja, el color del ciclo.
 - La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
 - `Ciclo:` es el número del registro único de cruces (ver [arquitectura.md](arquitectura.md)); cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más. No sale en el mensaje del cruce: ahí va al final, con el ciclo que empieza.
 - `G:` son los ciclos cerrados en ganancia entre los últimos 30.
 - `PR/max:` lleva el PR de ahora y el máximo del ciclo, sin el `+` y con un decimal.
-- `S/C:` lleva la Salida y la C, las dos en puntos de PR, con el menos tipográfico. En el Automático la S es un guion, porque esa forma no tiene Salida.
+- `C/S:` lleva la C y la S, las dos en puntos de PR, con el menos tipográfico: primero la distancia al cruce, después la S. La S se muestra en los tres modos del Executor y no vende; si el cruce no se identifica, dice `sin máximo`. El Vigía sigue rotulando ese renglón `S/C`, con la S primero: su bloque es el de la nube y no cambió en v2.28.
 - `M/Q:` lleva el movimiento de la última hora (el ancho del rango de la razón en esas 60 velas, en por ciento del eje) y lo negociado por las dos fichas en esa misma hora.
 - `V:` es ese mismo movimiento de la hora contra dos normas, en cocientes y separadas por un punto medio: primero contra el conjunto (la mediana de todas las horas de los últimos 14 días) y después contra su clase (esa misma hora y ese mismo tipo de día). `V: 0,3× · 1,0×` se lee «el mercado está muerto, y esta hora es normal para un domingo». Las dos normas las publica la tabla de cruces y las leen los dos; sin tabla el renglón no sale, y sin una de las dos normas esa mitad va con un guion.
 - `Rank:` lleva los dos puestos entre los últimos 30 cruces: por cierre y por máximo. Se cae si no hay tabla.
@@ -194,5 +194,5 @@ En el tramo de la sequía, con 27 cruces, el mejor corte fue 8,6 % y dio +16,4 %
 - `mercado/fondos/monitor-sox/monitor-sox.mjs`: `metodoDoble` (banda, eje, rango, siete líneas) y `ventanaRecorrido` con `velasSueltas` (las dos ventanas del recorrido, «Los últimos 30 cruces» y «Los últimos 100 cruces»).
 - `mercado/fondos/monitor-sox/index.html`: las secciones de la página.
 - `.github/tabla-cruces.mjs`: la tabla diaria de los 30 cruces.
-- `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda y el mismo cruce. El Executor repite la banda en su propio bloque y añade la Salida (línea 1847, solo en el Auto Stop) y la C (línea 1850).
+- `bot-vigia/worker.js`, `bot-vigia/vigia.mjs`: la misma banda y el mismo cruce. El Executor repite la banda en su propio bloque y añade la S (línea 1790, solo como número del parte) y la C (línea 1793).
 - La fuente de las velas es Binance público (`data-api.binance.vision`), `SOXLBUSDT` y `SOXSBUSDT`, velas cerradas de 1 minuto, para el Monitor, el Executor y el Vigía local. El Vigía de la nube lee HTX porque Binance bloquea a la nube (403).
