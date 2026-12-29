@@ -1,4 +1,4 @@
-// El aviso de IP no autorizada (v2.33): el primer rechazo se atiende sin una
+// El aviso de IP no autorizada (v2.35): el primer rechazo se atiende sin una
 // segunda lectura y cada vuelta fallida vuelve a avisar. Estas pruebas sacan
 // las funciones del script tal como están escritas y simulan respuestas de la casa.
 import test from 'node:test';
@@ -84,7 +84,7 @@ test('el parte muestra solo el mensaje de Binance, sin anteponer el código', ()
   assert.equal(motivo(''), 'sin respuesta');
 });
 
-test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a avisar tras recuperarse', () => {
+test('avisa en cada lectura rechazada, sin publicar otro mensaje ni soltar el vivo', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exec-ip-'));
   const script = [
     'set -u',
@@ -112,13 +112,11 @@ test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a a
     'lectura',
     'vibra',
     'voz IP verificar',
-    'slack corte | IP verificar',
     'registro IP | IP verificar: la clave no acepta la IP de ahora',
     'fallo ip',
     'lectura',
     'vibra',
     'voz IP verificar',
-    'slack corte | IP verificar',
     'registro IP | IP verificar: la clave no acepta la IP de ahora',
     'fallo ip',
     'lectura',
@@ -126,11 +124,45 @@ test('avisa en la primera lectura, repite en la siguiente vuelta y no vuelve a a
     'parte IP verificada',
     'lectura',
     '',
-  ].join('\n'), 'el primer aviso ocurre antes del registro, se repite una vuelta después y la recuperación se anota solo una vez');
+  ].join('\n'), 'la voz avisa en cada rechazo; el reporte queda en el mismo mensaje y la recuperación se anota solo una vez');
   assert.equal(salida.split('\n').filter((linea) => linea === 'lectura').length, 4, 'cada ciclo usa solo una lectura');
-  assert.equal((salida.match(/voz IP verificar/g) || []).length, 2, 'no hay aviso de voz después de que la lectura vuelve');
+  assert.equal((salida.match(/voz IP verificar/g) || []).length, 2, 'la voz se mantiene en cada vuelta rechazada');
+  assert.ok(!salida.includes('slack corte'), 'el aviso de IP no publica un mensaje propio ni suelta el vivo');
   assert.ok(!salida.includes('espera'), 'no se pausa para confirmar una segunda lectura');
   assert.ok(!FUENTE.includes('.ip-aviso'), 'se eliminó el estado persistente del aviso');
+});
+
+test('el IP no abre ni suelta el mensaje vivo; el cruce conserva el corte', () => {
+  assert.ok(!funcion('aviso_ip').includes('espejo'), 'el aviso de IP queda dentro del parte editado');
+  assert.ok(FUENTE.includes('marca="refresco"\n      [ -n "$disparo" ] && marca="corte"'), 'solo el cruce pasa por la marca de corte');
+  assert.ok(funcion('slack_parte').includes('if [ "$marca" = "corte" ]; then'), 'el camino de corte sigue existiendo para el cruce');
+});
+
+test('el refresco actualiza el mensaje vivo y el corte real sigue publicando otro', () => {
+  const script = [
+    'set -u',
+    'SLACK_CANAL="C0CPUD7B8N9"',
+    'SLACK_TS="123.456"',
+    'RESP_T=""',
+    'json_texto() { printf "%s" "$1"; }',
+    'slack_ts_leer() { return 0; }',
+    'slack_api() { printf "%s\\n" "$1" >> "$SALIDA"; RESP_T="{\\"ok\\":true}"; }',
+    'slack_ok() { case "$1" in *true*) return 0;; *) return 1;; esac; }',
+    'slack_error() { printf "error"; }',
+    'slack_fallo() { printf "fallo\\n" >> "$SALIDA"; }',
+    'slack_ts_borrar() { printf "borrar\\n" >> "$SALIDA"; }',
+    'slack_ts_guardar() { printf "guardar %s\\n" "$1" >> "$SALIDA"; }',
+    funcion('slack_parte'),
+  ].join('\n');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'exec-live-'));
+  const salida = path.join(dir, 'salida.txt');
+  fs.writeFileSync(salida, '');
+  const r = spawnSync('bash', ['-c', script + '\nslack_parte "refresco" "reporte"; slack_parte "corte" "cruce"'], {
+    encoding: 'utf8', env: { ...process.env, SALIDA: salida },
+  });
+  assert.equal(r.status, 0, `estado ${r.status}; stderr: ${r.stderr}`);
+  assert.equal(fs.readFileSync(salida, 'utf8'), 'chat.update\nchat.postMessage\nborrar\n',
+    'el refresco usa chat.update y el corte del cruce conserva su mensaje aparte');
 });
 
 test('el parte deja solo el mensaje de Binance y separa el aviso de IP', () => {

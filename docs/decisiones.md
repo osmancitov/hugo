@@ -59,6 +59,12 @@ Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.
 - **Aviso inmediato y repetido**: no se hace una segunda lectura para confirmar; cada vez que falla una vuelta se da el aviso, sin esperar. No se guarda hora de aviso ni se limita la repetición.
 - **Al recuperarse**: una línea `IP verificada` en el parte, sin voz ni mensaje propio.
 
+## El Executor en v2.35: formato y mensaje vivo
+
+- El reporte recupera las funciones `suma()` y `decir()` de la v2.33, tomadas del commit histórico. Los renglones de cada grupo quedan juntos; la línea en blanco se usa entre grupos, no entre cada renglón.
+- En la falla de saldo `-2015`, el bloque conserva el mensaje de Binance y añade una línea en blanco antes de `IP verificar`. No se publica un mensaje aparte por IP ni se suelta el mensaje vivo. La voz queda como estaba y `IP verificada` sigue siendo una sola línea al recuperarse, sin voz ni mensaje propio.
+- El refresco normal sigue usando `chat.update` sobre el mensaje vivo. El corte real del cruce conserva su mensaje propio y su liberación del vivo.
+
 ## La volatilidad en el parte (27-dic-2026)
 
 - **Un renglón nuevo, `V`, debajo de `M/Q`**, en el Vigía y en el Executor, con los mismos números en los dos: `V: 0,3× · 1,0×`.

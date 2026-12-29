@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.34
+# Executor v2.35
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -29,18 +29,18 @@
 #   Sin token en el aparato, el mismo bloque sigue saliendo por /aviso del
 #   Worker del Vigía.
 #   Rechazo -2015: sale de inmediato la frase corta "IP verificar" en el
-#   parte, como mensaje propio en Slack y con la misma voz de la alerta
-#   del cruce. El parte conserva solo el mensaje de Binance, sin el código,
-#   y separa cada mensaje o bloque del siguiente con una línea en blanco.
-#   Se repite en cada vuelta que falle. No cuenta como falla de orden ni
-#   entra en el tope de 3. Cuando la lectura vuelve, el parte lo dice una
-#   vez, sin voz ni mensaje propio.
+#   parte y con la misma voz de la alerta del cruce, sin mensaje propio ni
+#   corte del mensaje vivo. El parte conserva solo el mensaje de Binance, sin
+#   el código, y añade una línea en blanco antes de "IP verificar". Se repite
+#   en cada vuelta que falle. No cuenta como falla de orden ni entra en el
+#   tope de 3. Cuando la lectura vuelve, el parte dice "IP verificada" una vez,
+#   sin voz ni mensaje propio.
 # Solo bash, curl y openssl. Las claves se leen de archivos locales
 # y nunca se imprimen.
 
 set -u
 
-VERSION="v2.34"
+VERSION="v2.35"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1057,18 +1057,8 @@ contar_cambios() {
   awk -v a="$(date +%s)" -v w="$1" 'BEGIN { n = 0 } $1 > a - w { n++ } END { print n }' "$f"
 }
 
-# separa cada mensaje del bloque con una línea en blanco, salvo que ya
-# haya una separación explícita
-separar_bloque() {
-  [ -n "$bloque" ] || return 0
-  case "$bloque" in *"$NL") return 0 ;; esac
-  printf '\n'
-  bloque="${bloque}${NL}"
-}
-
 # dice un paso del cruce en pantalla y lo acumula para el registro
 decir() {
-  [ -z "$1" ] || separar_bloque
   printf '%s\n' "$1"
   CRUCE_LOG="${CRUCE_LOG:-}${1}
 "
@@ -1078,7 +1068,6 @@ decir() {
 # imprime una línea y la acumula en $bloque, para que el espejo mande
 # exactamente lo que se vio en pantalla
 suma() {
-  [ -z "$1" ] || separar_bloque
   printf '%s\n' "$1"
   bloque="${bloque:+$bloque$NL}$1"
 }
@@ -1094,14 +1083,13 @@ avisar() {
   anotar "Modo" "$1"
 }
 
-# (v2.33) Cada rechazo por IP dispara el aviso de inmediato: la frase corta
-# "IP verificar" va en el parte, como mensaje propio en Slack y con la misma
-# voz de la alerta del cruce. El estado de la caída solo marca si debe decirse al volver.
+# (v2.35) Cada rechazo por IP mantiene el aviso dentro del parte que se edita.
+# La voz se intenta en cada vuelta rechazada; nunca se abre un mensaje propio
+# ni se suelta el mensaje vivo por este motivo.
 aviso_ip() {
   IP_NO_AUTORIZADA=1
   vibrar_aviso
   hablar_aviso "IP verificar"
-  espejo "corte" "IP verificar"
   anotar "IP" "IP verificar: la clave no acepta la IP de ahora"
 }
 
