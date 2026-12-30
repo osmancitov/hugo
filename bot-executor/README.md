@@ -2,7 +2,7 @@
 
 El programa de Osman para operar su cuenta desde su Debian. Un solo script, `executor.sh`, con bash, curl y openssl. Se arranca con `./executor.sh`. Todo lo suyo vive en esta carpeta y no toca el resto del repositorio. También corre en el teléfono con Termux: los pasos están en [TERMUX.md](TERMUX.md).
 
-La versión va al lado del título: **v2.37**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
+La versión va al lado del título: **v2.38**. Es numérica, nació en 0.01 y suma 0.01 por cada cambio del programa.
 
 ## El menú
 
@@ -12,7 +12,7 @@ La versión va al lado del título: **v2.37**. Es numérica, nació en 0.01 y su
 4. **Vender**: cuál (verde o roja) y cuánto (todo o manual), a precio de mercado.
 5. **Reporte**: el monitor que mira sin arriesgar; corre el ciclo y publica el bloque como los otros, y no manda una sola orden.
 6. **Auto**: el monitor que opera solo; aguanta hasta el cruce.
-7. **Auto Stop**: el mismo monitor, que al cruce vende la ficha que sale y no compra la nueva; se queda fuera hasta que se arranque en Auto.
+7. **Auto Sell**: el mismo monitor, que al cruce vende lo que haya y se acaba ahí; no compra la nueva y no vuelve a entrar hasta que se arranque en Auto.
 8. **exit**: cierra el programa y, si la terminal es suya, también la ventana.
 
 El prompt de todos los menús es `ejecutar:`. Esc sale del menú principal y, en los submenús de comprar y vender, vuelve al anterior sin ejecutar nada. Ctrl+C sale desde cualquier parte. **exit** cierra el programa y la ventana de la terminal, pero solo cuando esa terminal es suya: si el programa lo lanzó un script, con nohup o quedó en segundo plano, cierra solo el programa y no toca la terminal. La lectura es tecla a tecla: un Esc solo se reconoce como salida y las flechas se ignoran.
@@ -25,7 +25,7 @@ Siempre a mercado y siempre manuales. Montos: todo o una cantidad en dólares. A
 
 Se enciende desde la opción 5, la 6 o la 7 y corre hasta que él lo para, hasta llegar al tope de cambios o hasta que una orden falla tres veces seguidas.
 
-**Las tres formas.** Hacen la misma vuelta y publican el mismo bloque. **Reporte** (opción 5) no opera: no manda una sola orden a la casa ni toca estado de posición; sirve para mirar sin arriesgar, y el cruce solo queda dicho en pantalla y en el registro. Las otras dos, en cada cruce, venden lo que haya del color saliente (si la cantidad redondeada pasa el mínimo), con los mismos topes y los mismos reintentos. **Auto** (opción 6) compra el nuevo con todo y la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. **Auto Stop** (opción 7) vende y no compra: se queda fuera del ciclo nuevo y no vuelve a entrar hasta que se arranque el programa en Auto. Deja su marca en `keys/.fuera`, un archivo suyo que no toca los otros estados, y esa marca solo anota `· fuera` la línea del cruce. El estado del parte no sale de la marca sino del saldo real de cada vuelta: con la ficha del ciclo por encima del mínimo operable cuenta como dentro y el renglón `PR/max` muestra sus números; sin esa ficha dice `PR/max: fuera`, porque la PR de un ciclo que no tiene no es suya; y si la lectura de saldos falla, el renglón deja el guion y no afirma ni dentro ni fuera. El título de pantalla muestra `Executor v2.37`; el bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Los renglones van juntos dentro de cada grupo; solo se deja una línea en blanco entre grupos. Al final, después del saldo y una línea en blanco, va `Executor v2.37 · <modo>`.
+**Las tres formas.** Hacen la misma vuelta y publican el mismo bloque. **Reporte** (opción 5) no opera: no manda una sola orden a la casa ni toca estado de posición; sirve para mirar sin arriesgar, y el cruce solo queda dicho en pantalla y en el registro. Las otras dos, en cada cruce, venden lo que haya del color saliente (si la cantidad redondeada pasa el mínimo), con los mismos topes y los mismos reintentos. **Auto** (opción 6) compra el nuevo con todo y la posición aguanta hasta el cruce, como el ciclo que miden el Monitor y el Vigía. **Auto Sell** (opción 7) vende y no compra: en cada cruce intenta vender lo que haya y se acaba ahí, sin ficha nueva, y no vuelve a entrar hasta que se arranque el programa en Auto. El título de pantalla muestra `Executor v2.38`; el bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Los renglones van juntos dentro de cada grupo; solo se deja una línea en blanco entre grupos. Al final, después del saldo y una línea en blanco, va `Executor v2.38 · <modo>`.
 
 **La vuelta.** Una por minuto, pegada al :00. A los dos segundos se piden juntas las velas y los precios. El rango sigue siendo de 900 velas cerradas de 1 minuto. Se guardan en `keys/.velas-SOXLBUSDT` y `keys/.velas-SOXSBUSDT` los cierres que permiten reproducir la misma página de hasta 1.000 velas. Normalmente se pide solo el nuevo cierre por par y, si ya llegó, la vela abierta, que indica el largo de la página pero no entra en la cuenta. Si hay un hueco, el archivo no sirve, o la vela sigue atrasada, se vuelve a la página completa y a los mismos reintentos. Si aun así no llega la vela, esa vuelta no decide ni opera.
 
@@ -33,7 +33,7 @@ Se enciende desde la opción 5, la 6 o la 7 y corre hasta que él lo para, hasta
 
 **El número de ciclo y `t`.** El número se toma de `cruces.json` en cada vuelta; si el color local no coincide con el último publicado, el Executor le suma uno. Si falla la lectura usa lo que guardó. El historial largo que reconstruye `t` y el precio del cruce se sigue pidiendo al entrar, al cumplirse 30 minutos desde la última lectura larga válida o en la primera vuelta sin un cruce nuevo después de un cruce. No se cambia ese ritmo porque podría cambiar el número que muestra el parte.
 
-**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR/max, C/S (Cruce / Salida), M/Q (movimiento / monto), V (el movimiento de la hora contra sus dos normas), Rank, T, L/S y saldo. El renglón `PR/max` sale del saldo real de la vuelta (v2.37): la ficha del ciclo por encima del mínimo operable (5 USDT) cuenta como dentro y el renglón lleva sus números; sin esa ficha dice `fuera`; si la lectura de saldos falla, deja el guion. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
+**La pantalla.** Muestra la zona, la hora de la vela, el número del ciclo, G, PR/max, C/S (Cruce / Salida), M/Q (movimiento / monto), V (el movimiento de la hora contra sus dos normas), Rank, T, L/S y saldo. El máximo es el mayor cierre dentro del ciclo de la ficha; queda en `keys/.prmax` con el minuto del cruce. Se limpia al cambiar de ciclo. Un archivo viejo que solo identifica el color no se toma como máximo del ciclo nuevo. La forma exacta está en [docs/metodo-sox.md](../docs/metodo-sox.md).
 
 **En un cruce** vende lo que haya del color saliente y compra el nuevo con todo el saldo. El reporte va con títulos secos y el detalle sangrado debajo, uno por bloque: `Vendiendo rojo:` con lo vendido y la comisión, `Saldos:` con verde, rojo, USDT y BNB, un renglón en blanco, `Comprando verde:` igual que la venta, y al final `Estado actual:` con el verde, el rojo y la línea de alineación, cada uno en su renglón, más el `Holding`. La compra valida la lectura igual que la venta: si el USDT no alcanza o la venta aún no se refleja, espera cinco segundos y relee, hasta tres veces, antes de decir que no hay con qué comprar. El ciclo se mantiene hasta un cruce al color contrario; si solo tiene dólares, solo compra; si no hay nada que convertir, no hace nada.
 
@@ -51,7 +51,7 @@ Si instalas el Executor en más de un aparato, ejecuta el modo en uno solo por c
 
 ## El espejo en Slack
 
-El título de pantalla sigue mostrando `Executor v2.37`. El bloque de Slack empieza con el emoji solo, en su propia línea, una línea en blanco y luego los datos desde la fecha y la hora. Los renglones van juntos dentro de cada grupo; solo se deja una línea en blanco entre grupos. Después del saldo y otra línea en blanco, cierra con `Executor v2.37 · <modo>`. El programa arma el mismo bloque que muestra en pantalla y lo publica él mismo en el canal del Executor, con el token de su bot: `chat.postMessage` para el mensaje nuevo y `chat.update` para el vivo. Mientras corre mantiene un mensaje vivo que se edita cuando la pantalla se redibuja. En un cruce, y en cada operación a mano, manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado. El aviso de IP queda dentro del bloque normal, que se sigue editando en vivo.
+El título de pantalla sigue mostrando `Executor v2.38`. El bloque de Slack empieza con el emoji solo, en su propia línea, una línea en blanco y luego los datos desde la fecha y la hora. Los renglones van juntos dentro de cada grupo; solo se deja una línea en blanco entre grupos. Después del saldo y otra línea en blanco, cierra con `Executor v2.38 · <modo>`. El programa arma el mismo bloque que muestra en pantalla y lo publica él mismo en el canal del Executor, con el token de su bot: `chat.postMessage` para el mensaje nuevo y `chat.update` para el vivo. Mientras corre mantiene un mensaje vivo que se edita cuando la pantalla se redibuja. En un cruce, y en cada operación a mano, manda el bloque como mensaje propio y suelta el vivo, de modo que el canal queda estado, evento, estado. El aviso de IP queda dentro del bloque normal, que se sigue editando en vivo.
 
 El token vive en `keys/.slack-token`, se lee de ahí y nunca se imprime ni entra al repo; su ruta se puede cambiar con la variable `EXECUTOR_SLACK_TOKEN_FILE`. El id del mensaje vivo se guarda al lado, en `keys/.slack-ts`: con ese id edita el mismo mensaje y, si el archivo falta o Slack responde que el mensaje ya no existe, publica uno nuevo y guarda el suyo.
 
@@ -75,7 +75,7 @@ Viven solo en `keys/`, junto al script: `.binance-api-key`, `.binance-secret-key
 
 1. Solo lectura: saldo y actualizar.
 2. Vender y comprar manuales.
-3. Ejecución automática al cruce de la banda, en tres modos: Reporte, Auto y Auto Stop.
+3. Ejecución automática al cruce de la banda, en tres modos: Reporte, Auto y Auto Sell.
 
 ## Estilo
 
