@@ -65,12 +65,18 @@ Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.
 - En la falla de saldo `-2015`, el bloque conserva el mensaje de Binance y añade una línea en blanco antes de `IP verificar`. No se publica un mensaje aparte por IP ni se suelta el mensaje vivo. La voz queda como estaba y `IP verificada` sigue siendo una sola línea al recuperarse, sin voz ni mensaje propio.
 - El refresco normal sigue usando `chat.update` sobre el mensaje vivo. El corte real del cruce conserva su mensaje propio y su liberación del vivo.
 
-## El estado de posición en el parte (v2.37, 30-dic-2026)
+## El estado de posición en el parte (v2.37, 30-dic-2026; se quitó en v2.38)
 
 - **El estado sale del saldo real, no de la marca `.fuera`**: en cada refresco, si la ficha del ciclo está por encima del mínimo operable (5 USDT) cuenta como dentro y el renglón `PR/max` muestra sus números; si no hay esa ficha, dice `PR/max: fuera`. Así una compra a mano deja de convivir con un «fuera» viejo.
 - **Si la lectura de saldos falla, el parte no afirma ni dentro ni fuera**: el renglón deja el guion y el aviso queda sin PR, como cuando no hay número que dar.
 - **No cambia la operación**: la compra, la venta y el momento del cruce siguen igual, y la marca `keys/.fuera` se sigue escribiendo en el cruce de Auto Stop para anotar la línea del ciclo nuevo.
 - **Una sola lectura por vuelta**: la lectura de saldos se adelanta dentro de la misma vuelta y el cruce sigue usando esa misma lectura, sin pedir otra.
+
+## El Auto Sell y el estado de fuera que se va (v2.38, 30-dic-2026)
+
+- **La opción 7 se llama Auto Sell**: menú, pie del bloque y README dicen `Auto Sell`. Es la misma operación automática, sin comprar: en cada cruce intenta vender lo que haya y se acaba ahí. La clave interna del modo sigue siendo `auto_stop`.
+- **Se va el estado de fuera**: ni la marca `keys/.fuera`, ni su escritura, ni su lectura, ni la nota `· fuera` de la línea del cruce, ni el estado de posición que la v2.37 calculaba desde el saldo. El renglón `PR/max` vuelve a mostrar sus números del ciclo y, sin el dato, el guion.
+- **Sin criterios nuevos**: el saldo se sigue leyendo para lo mismo de siempre (el renglón del bloque y cuánto vender en el cruce), con la consideración de no vender por debajo de 5 USDT y el mínimo por orden del par. La detección del cruce, la compra de los otros modos, el formato por bloques, la voz y el Worker no se tocan.
 
 ## La volatilidad en el parte (27-dic-2026)
 

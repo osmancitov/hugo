@@ -25,7 +25,7 @@ Los programas que corren hoy siguen midiendo la banda sobre la razón SOXL/SOXS 
    - **Congelamiento de perillas**: 11-dic-2026, 06:20, hora de Venezuela; commit 63e2f9ce9. Banda ±3,333 % → ±4 %. Desde ahí ningún parámetro que cambie el resultado se ha movido.
    - **Bautizo (inicio del registro)**: el primer cruce posterior al congelamiento. Todavía no ha ocurrido al 13-dic-2026 18:35, hora de Venezuela.
 
-3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. El ciclo queda abierto hasta que la razón cruza al otro lado, El Executor muestra en el parte la S, el 4 % del máximo del ciclo pasado a puntos de PR, en sus tres modos, y no vende por ese nivel: desde v2.28 ninguna vuelta vende por nivel, y la única venta es la del cruce. El Monitor, el Vigía y el modo Auto del Executor miden el ciclo hasta el cruce. El modo Auto Stop vende en el cruce y no compra la ficha nueva; el modo Reporte no opera.
+3. **Perillas congeladas, tal como están en el código**: N = 900 velas de un minuto; eje = raíz de máximo × mínimo de la razón SOXL/SOXS; banda ±4 % de un solo disparo; fricción 0,4 % por cambio; posición inicial verde. El ciclo queda abierto hasta que la razón cruza al otro lado, El Executor muestra en el parte la S, el 4 % del máximo del ciclo pasado a puntos de PR, en sus tres modos, y no vende por ese nivel: desde v2.28 ninguna vuelta vende por nivel, y la única venta es la del cruce. El Monitor, el Vigía y el modo Auto del Executor miden el ciclo hasta el cruce. El modo Auto Sell vende en el cruce y no compra la ficha nueva; el modo Reporte no opera.
 
 4. **Sin excepciones en las perillas**: la banda, el eje, la ventana y la fricción son las mismas en los cuatro programas. El Vigía solo avisa; no decide ni opera. No hay regla de salida por nivel: la S se muestra y no vende, y no mueve ninguna de esas perillas.
 
@@ -135,7 +135,7 @@ Saldo: 0,00 / 185,59 / 0,26
 Executor v2.34 · Auto
 ```
 
-- El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Cada mensaje o bloque queda separado del siguiente por una línea en blanco. Al final, después del saldo y otra línea en blanco, va el modo (`Reporte`, `Auto` o `Auto Stop`) junto a `Executor v2.34`.
+- El bloque empieza con el emoji solo, una línea en blanco y los datos desde la fecha y la hora. Cada mensaje o bloque queda separado del siguiente por una línea en blanco. Al final, después del saldo y otra línea en blanco, va el modo (`Reporte`, `Auto` o `Auto Sell`) junto a `Executor v2.34`.
 - El Vigía solo muestra 🟢 verde o 🔴 roja, el color del ciclo.
 - La hora es la de la vela que decidió, no la del reloj, y va en hora de Caracas; cuando esa vela no es la del minuto en curso, la hora lleva `atrasada`, en el Vigía y en el Executor. Así un número viejo se ve viejo.
 - `Ciclo:` es el número del registro único de cruces (ver [arquitectura.md](arquitectura.md)); cuando el Vigía acaba de ver un cruce que el registro todavía no publicó, cuenta uno más. No sale en el mensaje del cruce: ahí va al final, con el ciclo que empieza.
