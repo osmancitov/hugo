@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Executor v2.36
+# Executor v2.37
 # Bot local de Osman. Etapa 1 (lectura), etapa 2 (compra/venta manual:
 #   primero orden de prueba y confirmación), etapa 3 (tres modos que operan
 #   solos, v2.28: Reporte, Auto y Auto Stop. Reporte publica el mismo bloque y
@@ -40,7 +40,7 @@
 
 set -u
 
-VERSION="v2.36"
+VERSION="v2.37"
 
 DIR_BASE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DIR_CLAVES="$DIR_BASE/keys"
@@ -1520,7 +1520,7 @@ automatico() {
   leer_claves || return
   local fecha_lectura="" mm_v="" dd_v="" prmax="" alto="" zona="" zona_p="" zona_prev="" razon="" eje="" borde="" dcc="" dcc_prev="" piso="" piso_prev="" ndv=0 ndr=0 ccs ccv ccr sz vals vv rv uu conv ncambios disparo espera paso i tecla tecla2 primera=1 noti rc=0 hora_lectura="" objetivo=0 resto=0 vela_s="" minuto_s=0 intentos=0 vela_vieja="" saldo_fallo="" ciclo_n="" MOTIVO_SALDO=""
   local meses_v=() flip_pend="" lm="" hh="" lleva_base=0 lleva_tope=0 lleva_ts=0 lleva_zona="" razon_cruce="" rc_lm="" cz="" cr="" linea_zona="" lleva_min="" pdur="" pv2="" pr2="" propio=""
-  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pmax_ts="" pmax_g="" pmax_v="" mxp_lm_ts="" mxp_inicio="" max_cruce_observado="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn=""
+  local precio_cruce="" precio_actual="" pclm="" mxp_lm="" mxp_paso="" cand="" pmax_ts="" pmax_g="" pmax_v="" mxp_lm_ts="" mxp_inicio="" max_cruce_observado="" cp="" pneto="" minuto_cruce="" tcross="" tclm="" ct="" forzar_deep="" pcierre="" pmax="" pnum="" prtxt="" pn="" estado_pos="" ficha_val=""
   local bloque="" ESPEJO_TS=0 marca="" ahora=0 pmax_tmp="" suelo="" suelo_num="" subsuelo=""
   local ESTADO_LECTURA="" RESP_ACT=""
   # en teléfono sin el seguro de pantalla apagada, la voz y la vibración
@@ -1549,7 +1549,8 @@ automatico() {
     tabla_cruces
     # dos segundos para que la vela del minuto recién cerrado ya esté
     # publicada, y salen juntas las velas y los precios. El saldo no se pide
-    # aquí: solo si hay cruce, más abajo, antes de vender.
+    # con ellas: se lee una sola vez por vuelta, más abajo y antes de armar el
+    # bloque (v2.37), porque el estado de posición sale de esa lectura.
     sleep 2
     # el color del arranque no es un verde por omisión (27-dic-2026): se retoma
     # del registro de cruces o del que quedó guardado, y a partir de ahí manda el
@@ -1687,6 +1688,31 @@ automatico() {
       else
         lleva_zona=""
       fi
+      # El saldo se lee en cada vuelta, siempre, para que el bloque diga cómo
+      # está la cuenta aunque no haya nada que decidir. Una sola lectura por
+      # vuelta: el cruce usa la misma, no pide otra. Desde v2.37 se lee antes de
+      # armar el bloque porque el estado de posición sale de ella.
+      leer_saldos
+      if [ "$ESTADO_LECTURA" = "ok" ]; then
+        # En un cruce se conserva la muestra justo antes de decidir si se opera.
+        if [ -n "$disparo" ]; then vals=$(valores "$RESP_ACT")
+        else vals=$(valores "$RESP_ACT" "$pv" "$pr"); fi
+      fi
+      vv=""; rv=""; uu=""
+      if [ -n "$vals" ]; then
+        vv=$(printf '%s' "$vals" | awk '{print $1}')
+        rv=$(printf '%s' "$vals" | awk '{print $2}')
+        uu=$(printf '%s' "$vals" | awk '{print $3}')
+      fi
+      # El estado del parte sale del saldo real (v2.37), no de la marca .fuera:
+      # con la ficha del ciclo por encima del mínimo operable (5 USDT) está
+      # dentro, y sin ella fuera. Si la lectura de saldos falla, queda vacío y el
+      # parte no afirma ni una cosa ni la otra: el renglón deja el guion.
+      estado_pos=""
+      if [ -n "$vals" ]; then
+        if [ "$zona" = "verde" ]; then ficha_val="$vv"; else ficha_val="$rv"; fi
+        if awk -v x="$ficha_val" 'BEGIN { exit !(x >= 5) }'; then estado_pos="dentro"; else estado_pos="fuera"; fi
+      fi
       # El bloque empieza con el emoji solo en su línea.
       # La marca de fuera del modo Auto Stop (v2.28) vive en un archivo propio.
       # Los demás estados no se tocan.
@@ -1805,13 +1831,18 @@ automatico() {
           # total se memoriza y estorba en la pantalla del teléfono)
           [ -n "$pcierre" ] && [ -n "$pmax" ] && prtxt="$pneto · ${pcierre}º / ${pmax}º"
         fi
-        [ -n "$fuera" ] && prtxt="fuera"
+        # (v2.37) el renglón, el archivo del aviso y la notificación llevan lo
+        # mismo: "fuera" si no hay ficha del ciclo; nada si la lectura de saldos
+        # falló, porque entonces no se puede afirmar ni dentro ni fuera
+        if [ "$estado_pos" = "fuera" ]; then prtxt="fuera"
+        elif [ "$estado_pos" != "dentro" ]; then prtxt=""; fi
         # G (17-dic-2026, pedido del dueño): cuántos de los últimos 30 ciclos cerraron
         # en ganancia, con el total de la ventana. La misma cuenta y la misma línea que el Vigía.
         if [ -n "$ppos" ] && [ -n "$pn" ] 2>/dev/null; then suma "G: $ppos/$pn"; fi
         suma ""
-        if [ -n "$fuera" ]; then suma "PR/max: fuera"
-        elif [ -n "$pneto" ]; then suma "PR/max: ${pneto#+} / ${prmax#+}"; else suma "PR/max: —"; fi
+        if [ "$estado_pos" = "fuera" ]; then suma "PR/max: fuera"
+        elif [ "$estado_pos" = "dentro" ] && [ -n "$pneto" ]; then suma "PR/max: ${pneto#+} / ${prmax#+}"
+        else suma "PR/max: —"; fi
       fi
 
       linea_zona=""
@@ -1875,20 +1906,10 @@ automatico() {
       suma "L/S: ${pv2:-—} / ${pr2:-—}"
       [ -z "$primera" ] && avisos_piso "$piso_prev" "$piso"
       [ -z "$primera" ] && [ -n "$pneto" ] && [ -n "$max_cruce_observado" ] && avisos_nivel_pr "$pneto" "$max_cruce_observado"
-      # el saldo se lee en cada vuelta, siempre, para que el bloque diga
-      # cómo está la cuenta aunque no haya nada que decidir. Una sola
-      # lectura por vuelta: el cruce usa la misma, no pide otra.
-      leer_saldos
-      if [ "$ESTADO_LECTURA" = "ok" ]; then
-        # En un cruce se conserva la muestra justo antes de decidir si se opera.
-        if [ -n "$disparo" ]; then vals=$(valores "$RESP_ACT")
-        else vals=$(valores "$RESP_ACT" "$pv" "$pr"); fi
-      fi
+      # el saldo ya se leyó arriba, una sola vez por vuelta (v2.37): aquí solo
+      # se escribe en el bloque, en el sitio de siempre
       if [ -n "$vals" ]; then
         suma ""
-        vv=$(printf '%s' "$vals" | awk '{print $1}')
-        rv=$(printf '%s' "$vals" | awk '{print $2}')
-        uu=$(printf '%s' "$vals" | awk '{print $3}')
         suma "Saldo: $(fmt2 "$vv") / $(fmt2 "$rv") / $(fmt2 "$uu")"
         if [ -n "$primera" ] && awk -v v="$vv" -v r="$rv" 'BEGIN { exit !(v >= 5 && r >= 5) }'; then
           avisar "Saldos mixtos: alinearé en el próximo cruce."

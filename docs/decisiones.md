@@ -39,7 +39,7 @@ Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.
 - **Reporte** es nuevo: corre el ciclo y publica el bloque igual que los otros, y no compra ni vende nada. No manda una sola orden a la casa y no deja marca de venta ni de compra: no toca `.fuera` ni `.monitor-cambios`. El número de ciclo y los topes siguen su curso. El cruce queda dicho en pantalla y anotado en `saldos.txt` como «(reporte)».
 - **Auto** es el Automático de siempre: vende el color saliente y compra el nuevo con todo en cada cruce, y aguanta hasta el cruce.
 - **Auto Stop** es nuevo: en el cruce que abre ciclo nuevo vende la ficha que sale y **no compra** la del ciclo nuevo. Se queda fuera y no vuelve a entrar hasta que se arranque el programa en Auto. Una sola venta; mientras está fuera no compra nada en los cruces siguientes.
-- **La marca de fuera es un archivo propio**, `keys/.fuera`, y no toca los otros estados (`cruces.json`, `.zona`, `.monitor-cambios`). Mientras existe, el parte muestra `PR/max: fuera`.
+- **La marca de fuera es un archivo propio**, `keys/.fuera`, y no toca los otros estados (`cruces.json`, `.zona`, `.monitor-cambios`). Desde v2.37 esa marca ya no decide el renglón `PR/max`: solo anota `· fuera` la línea del cruce; el estado del parte sale del saldo real (ver abajo).
 - **La S ya no vende**: el nivel `S = prmax − 0,04 × (100 + prmax)` se calcula y se muestra en los tres modos, y no dispara ninguna venta. Se retiró del programa la venta por Salida y su estado `keys/.salida-suelo`; un archivo viejo de ese estado se ignora. Sin PR máximo del ciclo el renglón dice `sin máximo`.
 - **El título del parte dice el modo**: en v2.29, el bloque abría en pantalla y en Slack con `Executor v2.29 · <modo>` (Reporte, Auto o Auto Stop), y debajo iban el emoji y los datos.
 - **Un solo nombre por modo**: `nombre_modo()` en `executor.sh` es el único sitio donde viven los tres rótulos.
@@ -64,6 +64,13 @@ Los nombres y la regla de salida de este apartado son los de entonces. Desde v2.
 - El reporte recupera las funciones `suma()` y `decir()` de la v2.33, tomadas del commit histórico. Los renglones de cada grupo quedan juntos; la línea en blanco se usa entre grupos, no entre cada renglón.
 - En la falla de saldo `-2015`, el bloque conserva el mensaje de Binance y añade una línea en blanco antes de `IP verificar`. No se publica un mensaje aparte por IP ni se suelta el mensaje vivo. La voz queda como estaba y `IP verificada` sigue siendo una sola línea al recuperarse, sin voz ni mensaje propio.
 - El refresco normal sigue usando `chat.update` sobre el mensaje vivo. El corte real del cruce conserva su mensaje propio y su liberación del vivo.
+
+## El estado de posición en el parte (v2.37, 30-dic-2026)
+
+- **El estado sale del saldo real, no de la marca `.fuera`**: en cada refresco, si la ficha del ciclo está por encima del mínimo operable (5 USDT) cuenta como dentro y el renglón `PR/max` muestra sus números; si no hay esa ficha, dice `PR/max: fuera`. Así una compra a mano deja de convivir con un «fuera» viejo.
+- **Si la lectura de saldos falla, el parte no afirma ni dentro ni fuera**: el renglón deja el guion y el aviso queda sin PR, como cuando no hay número que dar.
+- **No cambia la operación**: la compra, la venta y el momento del cruce siguen igual, y la marca `keys/.fuera` se sigue escribiendo en el cruce de Auto Stop para anotar la línea del ciclo nuevo.
+- **Una sola lectura por vuelta**: la lectura de saldos se adelanta dentro de la misma vuelta y el cruce sigue usando esa misma lectura, sin pedir otra.
 
 ## La volatilidad en el parte (27-dic-2026)
 
