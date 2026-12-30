@@ -123,9 +123,10 @@ export function familias() {
 // estado, como el SOX, que tiene su tabla aparte, no se pliega: es la cabeza de su familia y la puerta del registro.
 //
 // modo (30-dic-2026, pedido del dueño): el Registro se navega como un árbol, con un solo criterio por nivel.
-//   modo.arbol         un nivel de opciones iguales, en el orden de la lista, y Dormidos como una rama más: un
-//                      enlace que se abre como las demás, no un pliegue. Sin familias anidadas.
-//   modo.rama          'dormidos': el menú de esa rama, con sus tokens y nada más.
+//   modo.arbol         un nivel de opciones iguales, en el orden de la lista, sin familias anidadas y sin pliegue:
+//                      todos los tokens son opciones normales, también el que la pasada diaria marca como dormido
+//                      («no se justifica una subagrupación para tener a uno solo ahí», 30-dic-2026). La
+//                      distinción puede volver más adelante; hoy no se hace.
 // Sin modo, el menú queda como el del Monitor.
 export function menuTokens(nav, clave, estado = null, modo = {}) {
   const enlace = (k, clase) => {
@@ -146,10 +147,7 @@ export function menuTokens(nav, clave, estado = null, modo = {}) {
   const plegado = resto.length
     ? '<details class="resto"><summary>Dormidos (' + resto.length + ')</summary><span class="grupo">' + resto.map((k) => enlace(k, 'hijo')).join('') + '</span></details>'
     : '';
-  const rama = resto.length ? '<a href="?dormidos=1" data-rama="dormidos">Dormidos</a>' : '';
-  if (modo.rama === 'dormidos') nav.innerHTML = resto.map((k) => enlace(k, '')).join('');
-  else if (modo.arbol) nav.innerHTML = arriba.map((k) => enlace(k, '')).join('') + rama;
-  else nav.innerHTML = grupos + plegado;
+  nav.innerHTML = modo.arbol ? ORDEN.map((k) => enlace(k, '')).join('') : grupos + plegado;
   for (const a of nav.querySelectorAll('a')) a.addEventListener('click', () => sessionStorage.removeItem('menu'));
   for (const a of nav.querySelectorAll('a')) {
     const suyo = a.dataset.token === clave;

@@ -35,32 +35,27 @@ test('Monitor: Dormidos es un botón del menú con marcador propio', () => {
   assert.match(html, /details\.resto\[open\] summary::before\s*\{\s*content:\s*'▾';?\s*\}/);
 });
 
-test('Registros: un solo nivel de opciones iguales y Dormidos como una rama, no como un pliegue', () => {
+test('Registros: un solo nivel de opciones iguales, sin agrupar a ningún token', () => {
+  // EDEN llega marcado como dormido en observacion.json: en el Registro eso no cambia nada (30-dic-2026).
   const estado = {
     SOXL: { deficit7: 14.29, aviso: true },
     SOXS: { deficit7: 28.57, aviso: true },
     EDEN: { deficit7: 4.76, aviso: false },
   };
-  const nav = navVacio();
-  menuTokens(nav, null, estado, { arbol: true });
-  // las opciones del nivel, todas como enlaces y sin familias anidadas
-  for (const k of ['SOX', 'SOXL', 'SOXS']) assert.match(nav.innerHTML, new RegExp('data-token="' + k + '"'), k);
-  assert.doesNotMatch(nav.innerHTML, /<details|class="grupo"|class="hijo"|class="familia"/);
-  // Dormidos es una opción más, con su enlace, y el dormido no se cuela en el nivel de arriba
-  assert.match(nav.innerHTML, /<a href="\?dormidos=1" data-rama="dormidos">Dormidos<\/a>/);
-  assert.doesNotMatch(nav.innerHTML, /data-token="EDEN"/);
-
-  // la rama enseña sus tokens y nada más
-  const rama = navVacio();
-  menuTokens(rama, 'EDEN', estado, { rama: 'dormidos' });
-  assert.match(rama.innerHTML, /data-token="EDEN"/);
-  assert.doesNotMatch(rama.innerHTML, /data-token="SOX"|data-token="SOXL"|data-token="SOXS"/);
-
-  // sin estado no hay rama: el menú sale con los cuatro tokens
+  for (const clave of [null, 'EDEN']) {
+    const nav = navVacio();
+    menuTokens(nav, clave, estado, { arbol: true });
+    // las cuatro opciones, en el orden de la lista y todas como enlaces del mismo nivel
+    const orden = [...nav.innerHTML.matchAll(/data-token="([A-Z]+)"/g)].map((m) => m[1]);
+    assert.deepEqual(orden, ['SOX', 'SOXL', 'SOXS', 'EDEN'], 'las cuatro opciones, ninguna aparte');
+    assert.doesNotMatch(nav.innerHTML, /<details|class="grupo"|class="hijo"|class="familia"/);
+    assert.doesNotMatch(nav.innerHTML, /dormidos|Dormidos/);
+  }
+  // sin estado, el mismo nivel: la página no depende de observacion.json para armar el menú
   const sinEstado = navVacio();
   menuTokens(sinEstado, null, null, { arbol: true });
-  for (const k of ['SOX', 'SOXL', 'SOXS', 'EDEN']) assert.match(sinEstado.innerHTML, new RegExp('data-token="' + k + '"'), k);
-  assert.doesNotMatch(sinEstado.innerHTML, /dormidos=1/);
+  const orden = [...sinEstado.innerHTML.matchAll(/data-token="([A-Z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(orden, ['SOX', 'SOXL', 'SOXS', 'EDEN']);
 });
 
 test('el Registro no elige token por su cuenta; el Monitor sigue abriendo con el primero', () => {
@@ -75,5 +70,5 @@ test('Registros nace con las opciones y sin contenido: nada se ve hasta que se e
   assert.match(html, /id="vista-sox" hidden/);
   assert.match(html, /id="vista-eden" hidden/);
   assert.match(html, /<nav class="mercados" aria-label="Mercados"><a class="actual" href="\.\/" title="Cambiar selección">Registros<\/a><\/nav>/);
-  assert.doesNotMatch(html, /details\.resto|Dormidos \(/);
+  assert.doesNotMatch(html, /details\.resto|Dormidos|dormidos=1/);
 });

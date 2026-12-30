@@ -4,36 +4,22 @@ for (const a of document.querySelectorAll('nav a')) a.addEventListener('click', 
 // Monitor (tokens.mjs) y cada token trae su registro. El del SOX lee la tabla horneada de siempre; el de un token
 // suelto se calcula con sus velas de 1 minuto y la banda de su lista.
 // (30-dic-2026, pedido del dueño): la sección se abre con sus opciones y nada elegido, y el contenido sale solo al
-// elegir una. Dormidos es una rama del mismo árbol —un enlace que se abre como las demás—, no un pliegue.
+// elegir una. Todas las opciones van al mismo nivel: ningún token se agrupa aparte, dormido o no.
 import { TOKENS, menuTokens, tokenEnDireccion } from '../mercado/fondos/monitor-sox/tokens.mjs';
 // La marea y el Bull and bear del token (25-dic-2026): un bloque compartido para los cuatro, sin copias por token.
 import { pintaMarea } from './marea-token.mjs?v=1';
 import { pintaBullBear } from './bull-bear.mjs?v=1';
 const clave = tokenEnDireccion(); // null mientras no se elija una opción: la página no elige por su cuenta
-// El estado lo escribe la pasada diaria en observacion.json; es lo que separa los tokens que avisan de los dormidos.
-// Si el archivo falta, no hay rama: el menú sale con los cuatro tokens y nada más.
-let estado = null;
-try { const r = await fetch('../mercado/fondos/monitor-sox/observacion.json', { cache: 'no-cache' }); if (r.ok) estado = await r.json(); } catch { /* sin estado */ }
-const estados = estado && estado.tokens ? estado.tokens : null; // el archivo trae { generado, criterio, tokens }
-const dormido = (k) => Boolean(estados && estados[k] && !estados[k].aviso);
-const enDormidos = clave ? dormido(clave) : new URLSearchParams(location.search).get('dormidos') === '1';
-// La cadena de botones encendidos, como en el resto del sitio (3-dic-2026): Registros siempre, y Dormidos cuando se
-// está en esa rama. Cada eslabón vuelve a su nivel —Registros a las opciones, Dormidos a las suyas—, y el
-// encabezado sigue llevando a la portada.
-const navMercados = document.querySelector('nav.mercados');
-if (enDormidos) {
-  const rama = document.createElement('a');
-  rama.href = '?dormidos=1'; rama.textContent = 'Dormidos'; rama.className = 'actual'; rama.title = 'Cambiar selección';
-  rama.setAttribute('aria-current', 'page');
-  rama.addEventListener('click', () => sessionStorage.removeItem('menu'));
-  navMercados.append(rama);
-}
-// El menú de tokens sale de la lista, no del html (20-dic-2026): un nivel de opciones iguales y, cuando hay
-// dormidos, su rama. Ninguna queda encendida hasta que se elija.
-menuTokens(document.querySelector('nav.tokens'), clave, estados, enDormidos ? { rama: 'dormidos' } : { arbol: true });
+// El estado lo escribe la pasada diaria en observacion.json; aquí solo pone el aviso de la ventana de 30 en el
+// botón del token que lo tenga. No ordena ni agrupa: las opciones son todas iguales.
+let estados = null;
+try { const r = await fetch('../mercado/fondos/monitor-sox/observacion.json', { cache: 'no-cache' }); if (r.ok) estados = (await r.json()).tokens || null; } catch { /* sin estado */ }
+// El menú de tokens sale de la lista, no del html (20-dic-2026): un nivel de opciones iguales, ninguna encendida
+// hasta que se elija.
+menuTokens(document.querySelector('nav.tokens'), clave, estados, { arbol: true });
 // El título sale de la lista, como el menú (21-dic-2026): con EDEN fijo, SOXL y SOXS se presentaban como «Ciclos EDEN».
 document.title = clave ? 'Ciclos ' + TOKENS[clave].nombre + ' · Registros · Observatorio Bursátil'
-  : enDormidos ? 'Dormidos · Registros · Observatorio Bursátil' : 'Registros · Observatorio Bursátil';
+  : 'Registros · Observatorio Bursátil';
 if (clave) {
   document.getElementById('intro').hidden = false;
   const tituloToken = document.getElementById('titulo-token');
