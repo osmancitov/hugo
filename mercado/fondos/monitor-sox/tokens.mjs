@@ -79,10 +79,17 @@ export const ORDEN = ['SOX', 'SOXL', 'SOXS', 'EDEN'];
 
 // El token de la dirección (?token=EDEN); sin parámetro manda el primero de la lista.
 export function tokenElegido() {
+  return tokenEnDireccion() || ORDEN[0];
+}
+
+// El token que la dirección pide de verdad, o null si no pide ninguno (30-dic-2026, pedido del dueño): el
+// Registro se abre con sus opciones y nada elegido, y solo carga un registro cuando se elige uno. El Monitor
+// sigue con tokenElegido, porque es una sola página y siempre enseña un token.
+export function tokenEnDireccion() {
   let codigo = null;
   try { codigo = new URLSearchParams(location.search).get('token'); } catch { codigo = null; }
   const clave = String(codigo || '').toUpperCase();
-  return TOKENS[clave] ? clave : ORDEN[0];
+  return TOKENS[clave] ? clave : null;
 }
 
 // Las horas de la ventana, para los rótulos («15 horas», «20 horas»).
@@ -114,7 +121,13 @@ export function familias() {
 // El menú de tokens, agrupado por familias y ordenado por el estado (25-dic-2026): arriba los que están en
 // observación, cada uno con su número —el déficit de la ventana de 7—, y debajo, plegado, el resto. Un token sin
 // estado, como el SOX, que tiene su tabla aparte, no se pliega: es la cabeza de su familia y la puerta del registro.
-export function menuTokens(nav, clave, estado = null) {
+//
+// modo (30-dic-2026, pedido del dueño): el Registro se navega como un árbol, con un solo criterio por nivel.
+//   modo.arbol         un nivel de opciones iguales, en el orden de la lista, y Dormidos como una rama más: un
+//                      enlace que se abre como las demás, no un pliegue. Sin familias anidadas.
+//   modo.rama          'dormidos': el menú de esa rama, con sus tokens y nada más.
+// Sin modo, el menú queda como el del Monitor.
+export function menuTokens(nav, clave, estado = null, modo = {}) {
   const enlace = (k, clase) => {
     const e = estado && estado[k];
     const titulo = e && e.confirmado ? ' title="la ventana de 30 también está por debajo"' : '';
@@ -133,7 +146,10 @@ export function menuTokens(nav, clave, estado = null) {
   const plegado = resto.length
     ? '<details class="resto"><summary>Dormidos (' + resto.length + ')</summary><span class="grupo">' + resto.map((k) => enlace(k, 'hijo')).join('') + '</span></details>'
     : '';
-  nav.innerHTML = grupos + plegado;
+  const rama = resto.length ? '<a href="?dormidos=1" data-rama="dormidos">Dormidos</a>' : '';
+  if (modo.rama === 'dormidos') nav.innerHTML = resto.map((k) => enlace(k, '')).join('');
+  else if (modo.arbol) nav.innerHTML = arriba.map((k) => enlace(k, '')).join('') + rama;
+  else nav.innerHTML = grupos + plegado;
   for (const a of nav.querySelectorAll('a')) a.addEventListener('click', () => sessionStorage.removeItem('menu'));
   for (const a of nav.querySelectorAll('a')) {
     const suyo = a.dataset.token === clave;
