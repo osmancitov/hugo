@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-31T01:45:23.510Z",
+ "generado": "2026-12-31T17:18:08.423Z",
  "fuente": "binance.vision velas de 1 minuto",
  "metodo": {
   "ventana": 900,
@@ -9,7 +9,7 @@
  "volatilidad": {
   "ventana": 900,
   "unidad": "centésimas de % por minuto",
-  "porMinuto": 23
+  "porMinuto": 24
  },
  "volatilidadClase": {
   "unidad": "por ciento del eje",
@@ -17,19 +17,19 @@
   "zona": "America/Caracas",
   "horas": {
    "semana": [
-    2.05,
-    3.08,
+    1.77,
+    2.96,
     1.9,
-    2.12,
-    3.38,
-    3.63,
+    2.52,
+    2.96,
+    3.48,
     2.21,
-    3.37,
-    3.24,
+    2.83,
+    2.81,
     3.53,
-    8.98,
-    7.16,
-    4.04,
+    8.16,
+    6.9,
+    3.71,
     4.11,
     3.18,
     2.42,
@@ -38,7 +38,7 @@
     1.98,
     2.43,
     3.08,
-    4.92,
+    4.45,
     3.46,
     2.18
    ],
@@ -74,7 +74,7 @@
   "unidad": "por ciento del eje",
   "dias": 14,
   "horas": 336,
-  "mediana": 2.26
+  "mediana": 2.21
  },
  "n": 30,
  "desde": "2026-12-08T14:46:00.000Z",
