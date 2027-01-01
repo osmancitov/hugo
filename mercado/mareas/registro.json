@@ -1,6 +1,15 @@
 [
   {
     "fecha": "1 ene",
+    "tramo": "hoy 10 am a 5 pm",
+    "franja": "Franja bajista",
+    "desenlace": "Techo de 33,80 a la 1:14 pm, piso de 33,42 a las 4:53 pm y cierre en 33,50.",
+    "titulo": "SOXL se movió en 38 centavos y cerró en 33,50",
+    "visto": "SOXL abrió en 33,76 a las 10:00 am y bajó a 33,55 a las 10:34 am. Se movió entre 33,52 y 33,70 hasta la 1:00 pm y a la 1:14 pm marcó el techo de 33,80. De ahí volvió a 33,65 a la 1:55 pm y pasó la tarde entre 33,59 y 33,77. En la última hora bajó a 33,55 a las 4:22 pm y al piso de 33,42 a las 4:53 pm. Cerró en 33,50 a las 5:00 pm (−0,77 % en el tramo).",
+    "modelo": "Entre el piso y el techo hubo 38 centavos. Para el corte de las 4:00 am, mirar si supera el 33,80 o pierde el 33,42."
+  },
+  {
+    "fecha": "1 ene",
     "tramo": "hoy 4 am a 10 am",
     "franja": "Franja bajista",
     "desenlace": "Techo de 33,97 a las 9:33 am, piso de 33,66 a las 7:31 am y cierre en 33,78.",
